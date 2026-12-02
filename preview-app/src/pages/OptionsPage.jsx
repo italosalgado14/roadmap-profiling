@@ -12,6 +12,12 @@ const FILTERS = [
   { id: 'card', label: 'Overview only' },
 ]
 
+// Several options can share one curriculum (three of them live in the AI
+// Security path), so the count of linked options and the count of curricula
+// differ. Both are derived so a new card cannot leave the intro out of date.
+const linked = OPTIONS.filter(o => o.route)
+const curricula = new Set(linked.map(o => o.route)).size
+
 const LINK_LABEL = { roadmap: 'Open the roadmap', graph: 'Open the curriculum graph' }
 
 export default function OptionsPage() {
@@ -27,8 +33,8 @@ export default function OptionsPage() {
       <h1 id="options-title" className="page-title">The wide map</h1>
       <p className="page-subtitle">
         Every career option this site considers, described the same way and in no
-        particular order. {OPTIONS.length} options, eight of which have a curriculum
-        behind them. Read this to work out which path is worth your time.
+        particular order. {OPTIONS.length} options, {linked.length} of which lead into one
+        of {curricula} curricula. Read this to work out which path is worth your time.
       </p>
 
       <div className="verdict-notice">

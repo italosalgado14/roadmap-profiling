@@ -23,7 +23,7 @@ export const OVERLAY = {
   version: 1,
   graph: "edge-ai",
   owner: "the site author",
-  updated: "2026-10",
+  updated: "2026-11",
 
   tracks: ["edge", "robotics"],
 
