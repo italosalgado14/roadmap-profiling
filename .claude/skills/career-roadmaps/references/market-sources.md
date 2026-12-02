@@ -4,6 +4,8 @@ Reference file for the `career-roadmaps` skill. Use these sources when justifyin
 
 **Last reviewed:** 2026-09-26 (BLS finance and database occupations, the CCM-Eleva Big Data figures and the fintech gaps added 2026-10-25)
 
+**Edition check:** 2026-12-02. Two sources have a newer edition that has not been read yet; see *Newer editions found, not yet read* below. No summary or figure in this file was changed by that check.
+
 ## How to use this file
 
 1. **Check for newer editions first.** Most of these sources update yearly or faster. Before relying on a summary below, search the web for a newer edition and prefer it if one exists. Update this file when you find one.
@@ -285,6 +287,17 @@ Verified on 2026-09-26 and cited in the roadmaps or the strategy essay alongside
 - **market-claims-ledger.md** (this folder): the claims actually cited in the roadmaps and the strategy essay, one row each with source, edition, horizon, geography and URL, plus verdicts on claims that were dropped.
 
 - **O*NET OnLine** (https://www.onetonline.org): US occupational database with tasks, skills and technologies per occupation. Useful for mapping courses to concrete job tasks, and it's the taxonomy used by the Anthropic Economic Index.
+
+## Newer editions found, not yet read
+
+Checked by web search on 2026-12-02. These editions exist, but their publisher pages could not be opened from the automated session, so nothing from them is summarized here and no roadmap cites them. Until someone reads the primary document, the roadmaps keep citing the earlier edition with its date, which stays a valid dated citation. Do not copy figures for these from press coverage (rule 1 asks for the newer edition, and the ledger asks for figures read on the publisher's page).
+
+| Source | Newer edition | Where | What to do when it is read |
+|---|---|---|---|
+| ILIA (CENIA and ECLAC) | ILIA 2026, 4th edition, presented 20 Oct 2026, 20 countries per press coverage | https://www.cepal.org/es/publicaciones/90413-indice-latinoamericano-inteligencia-artificial-ilia-2026 (returned HTTP 403 to automated fetches) | Replace section 10 and ledger rows L44 and L46; re-check the Chile talent claim cited in `applied_ai_roadmap.md`. L45 reports a 2024 study and may not have a 2026 equivalent |
+| Gartner Top Strategic Technology Trends | 2027 edition, released 20 Oct 2026 | https://www.gartner.com/en/newsroom/press-releases/2026-10-20-gartner-identifies-the-top-strategic-technology-trends-for-2027 (not opened) | Replace the supplementary-table row and ledger row L34; check whether physical AI and AI security platforms are still named before keeping the technology-direction claim in `final_roadmap_reference.md` |
+
+Checked on the same day with no newer edition found: WEF Future of Jobs (the next edition of the two-yearly series is expected in early 2027), Anthropic Economic Index (June 2026 is still the latest found), and the CCM-Eleva mining workforce study (2025 to 2034 is still the latest; the series publishes in December). The ILO published a mid-2026 report, *Labour market trends in Latin America and the Caribbean*, and no *Panorama Laboral 2026* was found; it was not read. The remaining sources were not re-checked, since each was released or reviewed between July and September 2026.
 
 ## Gaps to fill
 
