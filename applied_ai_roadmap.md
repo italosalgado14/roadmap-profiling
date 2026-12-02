@@ -63,7 +63,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Resources:**
 - **Best match:** Coursera, *Python for Everybody*, University of Michigan (Coursera Plus)
 - *Automate the Boring Stuff with Python* (free)
-- Real Python guides on type hints, async and packaging (free)
+- Real Python guides on type hints, async and packaging (free), why: type hints checked by a type checker, async/await and the event loop, and packaging with pyproject.toml; the beginner tutorials are not the point
 
 **Study approach:** This path lives in Python, so the bar is higher than scripting. Get comfortable with type hints, `async`/`await`, virtual environments and packaging, because LLM application code is mostly concurrent network calls waiting on a slow dependency. The habit that matters: type your function signatures from the first line, since structured model output and typed code fit together and save an entire class of parsing bug later.
 
@@ -75,7 +75,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** git-scm.com tutorial and *Pro Git* book, chapters 1 to 3 (free), why: the commit graph, what the index is, and merge against rebase
-- GitHub Skills interactive courses (free)
+- GitHub Skills interactive courses (free), why: branching, pull requests, resolving merge conflicts and GitHub Actions basics, practised in a real repository
 
 **Study approach:** What makes Git tractable is its data model: a commit is an immutable snapshot plus pointers to its parents, a branch is only a movable label on one commit, and the index is a deliberate staging area between your files and your history. Hold that and the rest follows, including why merge and rebase are not rival rituals but two different outcomes, one recording that two lines of work joined and the other rewriting yours on top of someone else's. Understand that rewriting history others have pulled is the one genuinely destructive operation. Nothing exotic is needed here, but every later node assumes work arrives in reviewable increments rather than one heroic push, and that review is where a prompt change or an evaluation threshold gets questioned before it ships.
 
@@ -113,7 +113,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Resources:**
 - **Best match:** *Think Stats* (free)
 - Coursera, *Statistics with Python*, University of Michigan (Coursera Plus)
-- StatQuest video series (free)
+- StatQuest video series (free), why: distributions, confidence intervals, hypothesis tests and p-values explained visually; enough to judge whether an evaluation difference is real
 
 **Study approach:** This node exists to let you say whether an evaluation result means anything, and the central idea is sampling variation: a score measured on forty examples is an estimate with a width, so two models differing by three points may be indistinguishable. Understand the confidence interval as the honest expression of that width, and understand why it narrows with the square root of the sample size, which is what tells you how large an evaluation set has to be before it can detect the improvement you care about. Understand paired comparison, since evaluating two systems on the same items removes most of the noise and is nearly free. Understand multiple comparisons as the trap that follows: testing twenty prompt variants on one small set will produce a winner by chance, which is why a held-out confirmation matters. Understand that averages conceal, so a mean score over mixed categories can improve while the category you depend on degrades. This is not a mathematics track; it is the literacy that stops you shipping a regression because the eval set was too small.
 
@@ -205,7 +205,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Andrej Karpathy, *Let's build GPT* (free)
-- 3Blue1Brown, neural networks series (free)
+- 3Blue1Brown, neural networks series (free), why: what a layer computes, gradient descent and backpropagation as intuition, and the attention and transformer chapters
 - Jay Alammar, *The Illustrated Transformer* (free)
 
 **Study approach:** This node is deliberately not a training course: the goal is that a model card becomes readable and the behaviour of a deployed model becomes predictable. Understand an embedding as a learned position in a space where distance means similarity, because that single idea underpins retrieval, clustering and the way text and images are compared later. Understand attention as learned retrieval, each position forming a query and comparing it against every other position's key to decide what to pull in, and understand that this comparison is quadratic in sequence length, which is why context is expensive and why a long prompt costs more than proportionally. Understand tokenization, since it explains why a model counts characters badly, why some languages cost far more per word and why a context limit is measured in tokens. Understand the next-token objective as the source of the model's characteristic behaviours, including repetition under low-temperature sampling and fluent invention when it has no grounding. Understand backpropagation at the level of knowing that the model is fitted by following gradients, which is enough to reason about what fine-tuning can and cannot change.
@@ -217,7 +217,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Unlocks:** Prompting & structured output, AI evaluation, Embeddings & semantic search, Multimodal applications, LLM serving & inference, LLM fine-tuning
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** DeepLearning.AI short courses on LLM application development (free)
+- **Best match:** DeepLearning.AI short courses on LLM application development (free), why: tokens and context windows, chat message roles, sampling parameters and the request-response loop of an LLM API
 - Documentation for two competing model families (free), why: context limits, pricing per token, sampling parameters and the stated refusal behaviour, compared side by side, because the differences are where the design constraints are
 - Provider model cards and changelogs (free)
 
@@ -234,7 +234,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Unlocks:** Context engineering, Guardrails & injection defense, Tool use & function calling
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** Anthropic prompt engineering guide (free)
+- **Best match:** Anthropic prompt engineering guide (free), why: clear instructions, examples, role and structure in a prompt, chaining prompts, and getting reliably parseable output
 - OpenAI structured outputs documentation (free), why: how a JSON schema constrains decoding, and which schema constructs are actually supported
 - Instructor and Pydantic AI documentation (free), why: validation and automatic retry on a failed parse, which is the pattern worth copying even without the library
 
@@ -249,7 +249,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Resources:**
 - **Best match:** Provider prompt-caching documentation (free), why: what makes a prefix cacheable, how long an entry lives and how it is billed, since this is the single largest cost lever in a long-context application
 - Published context-engineering write-ups from agent teams (free)
-- Long-context evaluation papers (free arXiv)
+- Long-context evaluation papers (free arXiv), why: how recall degrades with position and length (the lost-in-the-middle effect), so context is budgeted rather than filled
 
 **Study approach:** Deciding what goes into the window and what stays out: chunking, summarization, memory, caching and budgets. This is usually the difference between a demo and a product, and the practice is currently ahead of the textbooks, so read what teams publish rather than waiting for a course. Remember that a model attends unevenly across a long context, so more context is not automatically better.
 
@@ -272,7 +272,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Prerequisites:** Prompting & structured output
 **Tracks:** AI product & retrieval / Agentic systems / Evaluation & trust
 **Resources:**
-- **Best match:** OWASP GenAI Security Project, *LLM Top 10* (free)
+- **Best match:** OWASP GenAI Security Project, *LLM Top 10* (free), why: direct and indirect prompt injection, sensitive information disclosure, excessive agency and improper output handling as named risk classes
 - Provider safety and trust documentation (free), why: the built-in refusal behaviour and content filters, so you know what the model already blocks and what remains yours to handle
 - See also the AI Security roadmap on this site, why: the adversarial depth this node only introduces
 
@@ -316,7 +316,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Provider function-calling documentation (free), why: how a tool schema is declared, how a tool call and its result are returned to the model, and how parallel and failed calls are handled
-- Anthropic tool-use guide (free)
+- Anthropic tool-use guide (free), why: describing a tool with a JSON schema, the call-and-result loop, parallel calls and handling tool errors
 
 **Study approach:** Function calling is the point where a model stops producing text and starts causing effects, and the knowledge is about containing that. Understand the mechanism plainly: you declare a schema, the model emits a structured request, your code executes it and returns the result into the context, so the model never runs anything itself and every actual action is yours. Understand that the schema and its descriptions are the prompt for this behaviour, which is why a vague parameter name produces a wrongly populated call, and why validating arguments at the boundary is not optional. Understand error handling as the part that decides whether the feature survives users: a tool that returns a useful, specific error lets the model correct itself, while one that throws or returns nothing produces a loop or an invented result. Understand idempotency as the structural defence, because a model will retry and you often cannot tell a retry from a new intent, so the same call arriving twice must not charge twice or send twice. Understand that deciding which actions may run unsupervised is a risk decision rather than a technical one: reads are cheap to get wrong, writes and payments are not, and a confirmation step is how that line is drawn.
 
@@ -328,7 +328,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Resources:**
 - **Best match:** Ragas documentation (free), why: the metrics that separate retrieval quality from answer quality, context precision and recall against faithfulness, which is the split that makes a RAG system improvable
 - Published retrieval-evaluation write-ups from practitioner teams (free)
-- Papers on query rewriting and reranking (free arXiv)
+- Papers on query rewriting and reranking (free arXiv), why: hypothetical-document and multi-query rewriting, and cross-encoder reranking as a second stage after cheap retrieval
 
 **Study approach:** Query rewriting, multi-hop retrieval, metadata filtering, freshness, and permission-aware retrieval so a user never sees a document they should not. The last one is not optional in an enterprise setting and is much harder to retrofit than to design in. Multi-hop is where naive systems fail most visibly, because the answer requires combining two documents neither of which is a good match for the question.
 
@@ -370,7 +370,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Resources:**
 - **Best match:** Anthropic, *Building effective agents* (free)
 - LangGraph documentation (free), why: an agent expressed as an explicit state machine with checkpoints, which is what makes a long-running agent resumable and debuggable
-- DeepLearning.AI agent short courses (free)
+- DeepLearning.AI agent short courses (free), why: orchestrator and worker roles, handoffs, shared state, and when several agents beat one
 
 **Study approach:** Planning loops, state, handoffs, termination conditions and budgets. Read the Anthropic piece early, because it is honest about when not to build an agent, and the answer is more often than the field admits: a single well-prompted call with good context beats a five-step agent most of the time and is far easier to debug. When you do build one, cap the loop and the spend explicitly.
 
@@ -404,7 +404,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Tracks:** AI product & retrieval / Evaluation & trust
 **Resources:**
 - **Best match:** Hugging Face PEFT documentation (free), why: LoRA rank and target-module selection, quantized training, and adapter merging and loading
-- DeepLearning.AI short courses on fine-tuning (free)
+- DeepLearning.AI short courses on fine-tuning (free), why: when fine-tuning beats prompting or retrieval, preparing a dataset, LoRA and other parameter-efficient methods, and evaluating the tuned model against the base
 - Axolotl documentation (free), why: the dataset formats and the training configuration, which is where most fine-tuning effort actually goes
 
 **Study approach:** Fine-tuning changes how a model behaves rather than what it knows, and understanding that distinction prevents most of the wasted effort here. Understand that missing facts are a retrieval problem, since training does not install reliable recall, while format, tone, a specialized vocabulary and a task the base model performs inconsistently are exactly what tuning fixes. Understand low-rank adaptation concretely: the base weights are frozen and a small pair of matrices is learned beside them, which is why memory cost collapses, why the artifact is megabytes rather than gigabytes, why it can be swapped per customer, and why catastrophic forgetting is largely avoided. Understand quantized training as the same idea with the base model held in four bits, which is what puts this work on one ordinary GPU. Understand the difference between instruction tuning, which teaches the shape of a good response, and preference tuning, which teaches which of two acceptable responses is better, since they need different data and answer different complaints. Understand that the dataset is the work: a few thousand clean, consistent examples beat a large noisy set, and without a domain evaluation written before training you cannot tell whether anything improved. Reach for this after prompting, retrieval and evaluation are exhausted, not before.
@@ -415,7 +415,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Prerequisites:** AI evaluation
 **Tracks:** Evaluation & trust
 **Resources:**
-- **Best match:** Hamel Husain's LLM-as-a-judge and evals guides at hamel.dev (free)
+- **Best match:** Hamel Husain's LLM-as-a-judge and evals guides at hamel.dev (free), why: building a judge from labelled examples, measuring its agreement with human reviewers, and error analysis before any metric
 - Paper: *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, Zheng et al. (free arXiv)
 - Maven, *AI Evals For Engineers & PMs*, Hamel Husain and Shreya Shankar (paid)
 
@@ -512,7 +512,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Prerequisites:** Multi-agent systems, AI evaluation
 **Tracks:** Agentic systems
 **Resources:**
-- **Best match:** Provider research posts and arXiv (free)
+- **Best match:** Provider research posts and arXiv (free), why: extended reasoning and its cost, planning and task decomposition, memory across long tasks, and how long-horizon performance is measured
 - Published long-horizon agent evaluations (free)
 
 **Study approach:** Reasoning models, test-time compute, long-running agents and the evaluation problem they create: how to score a task that takes hours and has no single correct answer. The published state moves faster than any course, so track it rather than study it, and be skeptical in both directions. The durable question is measurement, and that is where a reader of this path already has an advantage.

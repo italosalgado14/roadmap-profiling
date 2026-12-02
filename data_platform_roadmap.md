@@ -195,7 +195,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Tracks:** All specializations (elective)
 **Resources:**
 - **Best match:** Anthropic Claude Code docs (free), why: project memory files, custom commands, hooks and permission settings, the mechanisms that make an assistant aware of your repository's conventions
-- Anthropic prompt engineering guide (free)
+- Anthropic prompt engineering guide (free), why: clear instructions, examples and structured output, applied to generating and reviewing SQL and pipeline code
 - MCP docs (free), why: the tool and resource primitives, so you see how an assistant is given scoped access to a warehouse or a catalog
 
 **Study approach:** An elective, and an increasingly practical one. Coding assistants and agents now write a large share of SQL, pipeline code and tests, so the skill is directing them well and reviewing what they produce: checking joins for fan-out, filters for off-by-one dates, and tests that actually test something. Treat machine-written data code as a colleague's pull request, never as finished work.
@@ -251,7 +251,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Book: Kafka: The Definitive Guide, 2nd ed. (free from Confluent), why: the reference, free in electronic form
-- Confluent Kafka tutorials (free)
+- Confluent Kafka tutorials (free), why: topics, partitions and offsets, consumer groups and rebalancing, delivery guarantees and schema evolution
 - Book: Designing Data-Intensive Applications, Kleppmann & Riccomini, 2nd ed., stream chapters (paid)
 
 **Study approach:** Learn logs and topics, partitions and keys, consumer groups and offsets, delivery semantics (at-most-once, at-least-once, effectively-once), and the duality of streams and tables. The streaming specialization goes deep into stateful processing; every data engineer needs this much to move data in seconds and to understand the systems that feed their batch pipelines. Learn delivery semantics by breaking them: kill a consumer mid-run and count what was lost or duplicated.
@@ -282,7 +282,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Resources:**
 - **Best match:** Dagster University (free), why: teaches asset-based orchestration, the direction the field has moved
 - Apache Airflow docs (free), why: the DAG and task model, scheduling intervals and backfills, idempotent task design, retries and sensors; the operator catalogue is reference material
-- Astronomer Airflow guides (free)
+- Astronomer Airflow guides (free), why: DAG design, idempotent tasks, backfills, sensors and dynamic task mapping
 
 **Study approach:** Orchestration is the control plane of a batch platform. Learn dependencies, schedules and sensors, retries and timeouts, backfills, and why every task must be idempotent. Dagster University teaches asset-based orchestration (declaring the data you want rather than the steps to run), which is the direction the field has moved; learn Airflow too, because it runs a large share of existing platforms.
 
@@ -321,7 +321,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Resources:**
 - **Best match:** dbt Learn fundamentals course (free), why: short, official and hands-on
 - Book: Analytics Engineering with SQL and dbt, Machado & Russa (paid)
-- dbt best practice guides (free)
+- dbt best practice guides (free), why: staging, intermediate and mart layers, naming, tests and documentation, and incremental models
 
 **Study approach:** Analytics engineering treats transformations as software: version-controlled SQL models in layers (staging, intermediate, marts), tests, documentation, incremental models and reusable macros. The official dbt fundamentals course is short and hands-on; the O'Reilly book adds the modeling discipline. Learn to keep models small and named for what they mean, because the project will outlive its first author.
 
@@ -346,7 +346,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Resources:**
 - **Best match:** Book: Streaming Systems, Akidau, Chernyak & Lax (paid), why: the conceptual foundation, from the authors of the Dataflow model
 - Apache Flink docs and training (free), why: event time against processing time, watermarks, windowing, and keyed state with checkpointing, which is the whole of stateful stream processing
-- Spark Structured Streaming guide (free)
+- Spark Structured Streaming guide (free), why: event time and watermarks, windowed aggregation, state stores, checkpointing and output modes
 
 **Study approach:** Stateful stream processing is where streaming becomes hard. Learn event time versus processing time, watermarks and late data, tumbling, sliding and session windows, stream-to-stream and stream-to-table joins, state backends and checkpoints, and what exactly-once actually guarantees. *Streaming Systems* gives the conceptual model from the authors of the Dataflow model; Flink's docs and training make it concrete.
 
@@ -388,7 +388,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Book: Designing Data-Intensive Applications, Kleppmann & Riccomini, 2nd ed. (paid), why: written for exactly this path
-- MIT 6.5840 Distributed Systems (free lectures)
+- MIT 6.5840 Distributed Systems (free lectures), why: replication and Raft consensus, linearizability, fault tolerance, and the MapReduce, GFS and Spanner case studies
 - AWS Builders' Library (free), why: the articles on timeouts, retries with backoff and jitter, and idempotency, which is the operational core of a pipeline that must survive partial failure
 
 **Study approach:** Every data platform is a distributed system, and most of its incidents are distributed-systems failures in disguise: a partition that went stale, a retry that duplicated work, a consumer that fell behind. Learn replication, partitioning, consistency models, consensus, partial failure and backpressure. Kleppmann and Riccomini's second edition is written for exactly this path; MIT's 6.5840 lectures give the theory.
@@ -439,7 +439,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Tracks:** Streaming & real-time data
 **Resources:**
 - **Best match:** TimescaleDB and InfluxDB docs (free), why: time partitioning, continuous aggregates and downsampling, and retention policies, because time-series data is defined by what you throw away
-- Eclipse Mosquitto MQTT tutorials (free)
+- Eclipse Mosquitto MQTT tutorials (free), why: topics and wildcards, quality-of-service levels, retained messages and last-will, and broker authentication
 - OPC UA specification overview (free), why: the protocol most plant equipment actually speaks
 
 **Study approach:** Industrial data has properties that break the assumptions a warehouse pipeline is built on, and those properties are the subject. Understand that the network is unreliable by default, so a device must buffer locally and reconcile when the link returns, which is why MQTT's quality-of-service levels exist and why at-least-once delivery means your consumer will see duplicates and must tolerate them. Understand retained messages and last-will as the mechanisms that let a newly connected subscriber learn the current state and detect a device that vanished. Understand OPC UA as a different kind of protocol: not just a transport but an information model, where a machine publishes a typed, self-describing address space, so a client can discover what a device is instead of being told which register to poll. Understand that time is the hard part: a device's clock drifts, readings arrive out of order and late, and the timestamp that matters is when the measurement was taken rather than when it arrived. Understand that this data's value decays with age, which is why retention, downsampling and continuous aggregates are design decisions rather than housekeeping, and why keeping every raw reading forever is usually the wrong answer. Test with the network pulled, because edge buffering is where these pipelines actually fail.
@@ -581,7 +581,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Resources:**
 - **Best match:** Book: Kafka: The Definitive Guide, 2nd ed., operations chapters (free from Confluent)
 - Strimzi docs (free), why: running brokers on Kubernetes, including storage, rolling upgrades and partition rebalancing, which is where operating a broker differs from using one
-- Confluent and Aiven engineering blogs (free)
+- Confluent and Aiven engineering blogs (free), why: partition sizing and rebalancing, tiered storage, upgrades without downtime, consumer-lag monitoring and incident write-ups
 
 **Study approach:** This node is about the decisions you own whether you run the brokers or buy them, and almost all of them follow from one structural fact: a topic's partitions are its unit of both parallelism and ordering. Understand that ordering is guaranteed only within a partition, so the key you choose decides which events stay in sequence relative to each other, and that partition count sets a ceiling on consumer parallelism which is painful to raise later because raising it reshuffles the key-to-partition mapping. Understand retention and compaction as two different purposes, retention keeping a window of history for replay and compaction keeping only the latest value per key so a topic becomes a durable snapshot of current state. Understand consumer lag as the single most important health signal, because it tells you whether consumption is keeping up with production and nothing else does. Understand rebalancing and why it is disruptive, since every consumer stops while partitions are reassigned, which is why a slow consumer leaving and rejoining repeatedly is a classic self-inflicted outage. Understand replication and the acknowledgement settings as an explicit durability against latency trade, where accepting a write before replicas have it is how data is lost on a broker failure. Understand quotas as protection from one badly behaved client, and capacity planning as a question about throughput, retention and disk rather than about message count.
 
@@ -617,7 +617,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Resources:**
 - **Best match:** Unity Catalog, Snowflake and BigQuery access control docs (free), why: where these controls are actually configured
 - Apache Ranger docs (free), why: centralized policies with row filters and column masking, and why access control enforced at the engine rather than in each query is the only version that holds
-- OWASP Cheat Sheet Series (free)
+- OWASP Cheat Sheet Series (free), why: the access control, secrets management, cryptographic storage and logging sheets, applied to data stores
 
 **Study approach:** Data security is access control applied at the granularity data needs. Learn role- and attribute-based access control, row- and column-level security, dynamic masking, encryption at rest and in transit with managed keys, secrets in pipelines, and audit logs that answer who read what and when. Configure these in the platforms where they actually live (Unity Catalog, Snowflake, BigQuery, Apache Ranger), not in an abstraction.
 
@@ -679,7 +679,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Resources:**
 - **Best match:** HiveMQ, MQTT Essentials (free), why: the clearest free introduction to MQTT-based plant data
 - OPC Foundation, OPC UA overview (free)
-- ISA-95 overview material (free)
+- ISA-95 overview material (free), why: the levels from field devices to enterprise systems, the equipment hierarchy, and where data crosses between operations and business systems
 
 **Study approach:** Industrial data is where streaming meets operational technology. Learn the ISA-95 levels from sensors to enterprise systems, SCADA and historians, OPC UA and MQTT, the unified namespace pattern for publishing plant data, and the network segmentation that keeps operational technology safe when data flows out of it. This is the data side of the Edge AI and Control paths, and in Chile it is the bridge into mining and energy.
 
@@ -691,7 +691,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Resources:**
 - **Best match:** Book: Platform Engineering, Fournier & Nowland (paid), why: written by practitioners who built internal platforms
 - Backstage docs (free), why: the software catalog and templates, which is how self-serve becomes a paved path rather than a wiki page nobody follows
-- CNCF Platforms white paper (free)
+- CNCF Platforms white paper (free), why: a platform treated as a product with its teams as users, the capabilities it offers, and how its success is measured
 
 **Study approach:** A self-serve data platform lets product and analytics teams build pipelines without filing tickets. Learn platform engineering applied to data: templates and golden paths for new pipelines, environments on demand, guardrails such as policies, quotas and default tests instead of manual review, a developer portal, and measuring adoption and lead time. Fournier and Nowland's book is written by people who built internal platforms.
 

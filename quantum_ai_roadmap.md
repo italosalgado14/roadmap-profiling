@@ -85,7 +85,7 @@
 - Boyd & Vandenberghe, *Convex Optimization* (free PDF)
 - Allen Downey, *Think Stats* and *Think Bayes* (free)
 - Cerezo et al., *Variational Quantum Algorithms*, Nature Reviews Physics (free, arXiv)
-- IBM Quantum Learning: measurement and expectation-value material (free)
+- IBM Quantum Learning: measurement and expectation-value material (free), why: the Born rule, expectation values as averages over shots, and variance as the reason shot counts matter
 
 **Study approach:** Treat this as a refresher, not a first course: a STEM degree already covered the material, so spend the time re-tooling the two pieces quantum work leans on hardest. For the calculus and optimization half, you need just enough analysis to train variational circuits, so prioritize gradients and optimization over integration theory. Be fluent with the chain rule and gradient descent, then learn why noisy quantum cost landscapes are hard: gradient-free optimizers (COBYLA, SPSA) and the parameter-shift rule that gives analytic quantum gradients. Skim convex optimization for vocabulary (convexity, Lagrange multipliers, KKT) but don't go deep, since quantum loss surfaces are generally non-convex and prone to barren plateaus. For the probability half, frame everything around the measurement problem: a circuit's output is a probability distribution you sample with finitely many shots, so you are always doing statistical estimation. Solidify expectation, variance, the binomial/multinomial distributions, and how standard error shrinks as 1/sqrt(shots): this number directly sets how many shots an experiment needs. Pick up Bayesian estimation and maximum likelihood for the calibration and tomography you will meet on the hardware track. The two habits that matter: always ask how a parameter's gradient is actually estimated on real hardware, and never report a measured expectation value without its shot-noise error bar.
 
@@ -96,8 +96,8 @@
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Cormen, Leiserson, Rivest & Stein, *Introduction to Algorithms* (CLRS) (paid)
-- Tim Roughgarden, *Algorithms Illuminated* / Stanford algorithms lectures (free lectures; paid book)
-- Scott Aaronson, *Quantum Computing Since Democritus* (paid) and lecture notes (free)
+- Tim Roughgarden, *Algorithms Illuminated* / Stanford algorithms lectures (free lectures; paid book), why: asymptotic analysis, divide and conquer, graph search and NP-completeness: the classical baseline every quantum speedup is measured against
+- Scott Aaronson, *Quantum Computing Since Democritus* (paid) and lecture notes (free), why: complexity classes as the language for what quantum computers can and cannot do; the philosophy chapters are optional
 - Ronald de Wolf, *Quantum Computing: Lecture Notes*, complexity sections (free, arXiv)
 - Complexity Zoo: online complexity-class reference (free), why: a lookup for BQP, BPP, NP and QMA and their known relationships, which is how you judge whether a claimed quantum speedup is plausible
 
@@ -125,7 +125,7 @@
 **Resources:**
 - **Best match:** Bjarne Stroustrup, *A Tour of C++* (paid)
 - learncpp.com: modern C++ tutorial (free), why: ownership, RAII and references, enough to read and extend a simulator's performance-critical core
-- Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560 (free)
+- Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560 (free), why: what a control stack must do to a real qubit (pulses, readout, timing), which is the work the performance-critical code serves
 - QICK: Quantum Instrumentation Control Kit, open-source RFSoC/FPGA control stack + paper (free)
 - Qiskit Aer: C++ high-performance simulator source and docs (free)
 
@@ -143,10 +143,10 @@
 **Prerequisites:** Complex linear algebra
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** IBM Quantum Learning, *Basics of Quantum Information* course, quantum.cloud.ibm.com/learning (free)
+- **Best match:** IBM Quantum Learning, *Basics of Quantum Information* course, quantum.cloud.ibm.com/learning (free), why: state vectors, measurement, unitary operations, and multiple systems and entanglement in the circuit picture
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch. 2 is the canonical postulates treatment (paid)
-- Umesh Vazirani, *Quantum Mechanics and Quantum Computation*, UC Berkeley (free; the edX run is archived, use the surviving lecture notes and videos)
-- John Preskill, *Ph219/CS219 Lecture Notes*, Caltech, for postulate-level depth (free)
+- Umesh Vazirani, *Quantum Mechanics and Quantum Computation*, UC Berkeley (free; the edX run is archived, use the surviving lecture notes and videos), why: qubits, superposition and measurement built from the postulates with minimal physics, then entanglement and Bell inequalities
+- John Preskill, *Ph219/CS219 Lecture Notes*, Caltech, for postulate-level depth (free), why: states, observables, measurement and time evolution stated as postulates, and the density operator
 - 3Blue1Brown, *Essence of Linear Algebra*, YouTube, to lock the prerequisite intuition (free)
 
 **Study approach:** You have the math, so skip the historical wave-particle and Schrödinger-PDE material that physics courses open with and go straight to the linear-algebra formulation. Learn the four postulates as concrete operations: states are complex unit vectors, observables are Hermitian matrices, evolution is a unitary, and the Born rule turns amplitudes into probabilities. Do not let Dirac notation intimidate you: a ket is just a column vector and a bra its conjugate transpose. The one habit that matters: re-derive every postulate as a small NumPy computation on 2- and 4-dimensional vectors until the abstraction feels like matrix algebra you already know.
@@ -161,7 +161,7 @@
 - PennyLane Codebook, *Introduction to Quantum Computing* nodes on qubits and the Bloch sphere (free)
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, §1.2 and §4.2 on the Bloch sphere (paid)
 - Microsoft, *Quantum Katas*, single-qubit gate exercises in Q# (free)
-- Qiskit, *Qiskit Global Summer School* lectures, YouTube (free)
+- Qiskit, *Qiskit Global Summer School* lectures, YouTube (free), why: single-qubit states as points on the Bloch sphere, and gates as rotations of it
 
 **Study approach:** Overlearn the Bloch sphere: it is the one mental model that makes single-qubit reasoning automatic. Map every state and every gate to a rotation: Pauli X/Y/Z, H, S, and T each become a specific rotation you should be able to picture. Internalize that global phase is physically unobservable while relative phase is everything, because conflating the two is the classic beginner mistake. Your RF and control background is a direct advantage here: single-qubit gates are literally calibrated microwave pulses (Rabi, Ramsey), so connect the sphere geometry to pulse-level control from day one. The habit that matters: before running any gate, predict where the Bloch vector moves.
 
@@ -175,7 +175,7 @@
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, Box 12.1 (no-cloning theorem) and §2.4-2.5 (density operators, partial trace) (paid)
 - John Watrous, *The Theory of Quantum Information*, free PDF, rigorous tensor-product and entanglement treatment (free)
 - PennyLane Codebook: entanglement and Bell-state demo nodes (free)
-- Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv (free)
+- Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv (free), why: tensor products, entangled states, and the EPR-pair and Bell-inequality chapters
 
 **Study approach:** Make peace with the fact that an n-qubit state lives in a 2ⁿ-dimensional tensor-product space; that 2ⁿ-dimensional state space is what makes generic classical simulation hard and is a prerequisite for quantum advantage, but dimension alone is not sufficient: entanglement structure and non-stabilizerness (magic) matter, since stabilizer states in the same space are classically simulable (Gottesman-Knill). Construct the four Bell states by hand and learn to test separability: a product state factors as a tensor product, an entangled one provably does not. Treat partial measurement concretely: measuring one half of a Bell pair instantly determines the marginal of the other, which is best understood via the reduced density matrix (partial trace). The habit that matters: for a two-qubit pure state, compute the reduced density matrix and check its purity, the reduced state is mixed (purity < 1) iff the state is entangled; for mixed states this test fails, so reach for the PPT / Peres-Horodecki criterion or concurrence instead.
 
@@ -207,7 +207,7 @@
 **Resources:**
 - **Best match:** IBM, *Quantum Learning* and Qiskit docs (free), why: circuit construction, the gate set, measurement and the primitives, plus how a job is submitted and its counts interpreted; this is the SDK reference you will return to constantly
 - Xanadu, *PennyLane Codebook* & demos, best once you reach variational/QML (free)
-- IBM, *Qiskit Global Summer School*, recorded lectures + labs (free)
+- IBM, *Qiskit Global Summer School*, recorded lectures + labs (free), why: building, transpiling and simulating circuits, and reading results as distributions of counts
 - Google, *Cirq* docs (free), why: how a circuit is written against a specific device's qubit grid and native gates, which makes hardware constraints visible in a way a device-agnostic SDK hides
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, theory grounding (paid)
 
@@ -223,7 +223,7 @@
 - Qiskit documentation (free), why: the transpilation, backend and primitives pages, so you understand that the circuit you wrote is not the circuit that runs, and that a primitive hides a layer of batching and error handling
 - AWS, *Amazon Braket* documentation and example notebooks on GitHub (paid, per shot), why: one program expressed against several vendors' hardware, which is how you see what is genuinely portable and what is device-specific
 - Microsoft, *Azure Quantum* documentation and Q# tooling (free tooling; providers charge per job), why: Q# treats qubits as managed resources with explicit borrowing and release, which is a clearer model of quantum memory than a circuit diagram gives
-- Qiskit Global Summer School lectures, YouTube (free)
+- Qiskit Global Summer School lectures, YouTube (free), why: how a circuit is mapped to a device's native gates and connectivity, and what queueing, shots and calibration data mean for a result
 
 **Study approach:** Get one real job running on free IBM hardware in your first session: that single queue-and-results loop teaches more about shots, sampling noise and readout error than weeks of theory. Learn the primitives, not just gates: Sampler returns measurement samples/quasi-probabilities of bitstrings and Estimator returns expectation values of observables. In Qiskit Runtime, the Estimator exposes the resilience/error-mitigation options, while SamplerV2 returns raw shot data (a BitArray of counts) and does not apply mitigation by default. Internalize the real constraints: limited qubit connectivity forces SWAP overhead during transpilation, and gate plus readout error and decoherence cap usable circuit depth. The habit: run noiseless simulator, then a noisy fake backend, then real hardware, and explain every discrepancy. Stay honest that today's devices are NISQ: small, noisy, and not yet error-corrected.
 
@@ -233,11 +233,11 @@
 **Prerequisites:** Quantum gates & the circuit model
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** IBM Quantum Learning, *Fundamentals of Quantum Algorithms* course, Deutsch-Jozsa & oracle lessons (free)
+- **Best match:** IBM Quantum Learning, *Fundamentals of Quantum Algorithms* course, Deutsch-Jozsa & oracle lessons (free), why: the query model, Deutsch-Jozsa and Bernstein-Vazirani, and phase kickback as the mechanism behind them
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch. 1.4 on early algorithms (paid)
 - Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv, oracle & query-model treatment (free)
 - Microsoft, *Quantum Katas*, Deutsch-Jozsa and oracle implementation exercises in Q# (free)
-- Qiskit Global Summer School lectures on YouTube: phase kickback walkthroughs (free)
+- Qiskit Global Summer School lectures on YouTube: phase kickback walkthroughs (free), why: phase kickback worked through on small circuits
 
 **Study approach:** Start by hand-deriving phase kickback on a single controlled gate until it is muscle memory: it is the one idea that unlocks every algorithm that follows. Do not get lost debating whether oracles are 'cheating'; treat them as a query-cost abstraction and move on. Code Deutsch-Jozsa and Bernstein-Vazirani in Qiskit, then trace the statevector after each gate to *see* the interference cancel the wrong answers. These algorithms are toy problems with no practical payoff, so spend your time on the mechanism, not the applications. The habit that matters: always ask 'where did the destructive interference happen?' for any speedup you study later.
 
@@ -259,7 +259,7 @@
 **Resources:**
 - **Best match:** IBM Quantum Learning, *Fundamentals of Quantum Algorithms*, QFT and QPE units with Qiskit code (free)
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch. 5 on QFT & phase estimation (paid)
-- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD, phase estimation chapter (free)
+- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD, phase estimation chapter (free), why: the quantum Fourier transform circuit, and phase estimation with its precision and success-probability analysis
 - Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv, clean QFT derivation (free)
 - PennyLane: QPE demos and the *Codebook* Fourier-transform module (free)
 
@@ -285,9 +285,9 @@
 **Tracks:** Quantum algorithms · Quantum hardware & control stack
 **Resources:**
 - **Best match:** Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch.1-2 (paid)
-- IBM, *Quantum Learning*, protocol tutorials with runnable circuits (free)
+- IBM, *Quantum Learning*, protocol tutorials with runnable circuits (free), why: teleportation, superdense coding and entanglement swapping, each built and run as a circuit
 - John Watrous, *The Theory of Quantum Information*, rigorous treatment (free)
-- Ronald de Wolf, *Quantum Computing Lecture Notes*, clean protocol derivations (free)
+- Ronald de Wolf, *Quantum Computing Lecture Notes*, clean protocol derivations (free), why: teleportation, superdense coding and the no-cloning argument derived on paper
 
 **Study approach:** Derive each protocol on paper before touching code: teleportation and superdense coding are two faces of the same Bell-basis manipulation, and seeing that duality matters far more than memorizing the circuits. Then implement each on a simulator and confirm the conditional corrections and decoding actually recover the right state. Treat BB84 as your entry point into eavesdropping and security reasoning, not just another circuit. Skip the heavy QKD-hardware and finite-key-analysis literature at this stage; you only need the conceptual core that feeds QEC and quantum networking. On the hardware specialization, treat teleportation as your first dynamic circuit: its corrections need a mid-circuit measurement and a classically conditioned gate, which the control stack must execute before the qubit decoheres, so build it with Qiskit's `if_test` feed-forward rather than the deferred-measurement shortcut.
 
@@ -300,7 +300,7 @@
 - **Best match:** IBM Quantum Learning, *Fundamentals of Quantum Algorithms*, Grover's algorithm unit (free)
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch. 6 on quantum search (paid)
 - PennyLane, *Codebook* Grover module and amplitude-amplification demos (free)
-- Andrew Childs, *Lecture Notes on Quantum Algorithms*, amplitude amplification & estimation (free)
+- Andrew Childs, *Lecture Notes on Quantum Algorithms*, amplitude amplification & estimation (free), why: amplitude amplification as a generalization of Grover, amplitude estimation, and the optimality bound
 - Microsoft, *Quantum Katas*, Grover's search and oracle-construction exercises (free)
 
 **Study approach:** Internalize Grover as a geometric rotation in the 2D plane spanned by the 'good' and 'bad' states: that picture tells you why you need about sqrt(N) iterations and why over-rotating makes it worse. Build the diffusion operator yourself rather than calling a library Grover, so you understand the reflection-about-the-mean. Then generalize: amplitude amplification is the real prize, since it speeds up any subroutine with a checkable success condition, and amplitude estimation underlies quantum Monte Carlo. Stay honest about the limit: quadratic, not exponential, and the oracle must be cheap to implement or the speedup evaporates. The habit: count oracle calls, not raw gates, when reasoning about advantage.
@@ -313,7 +313,7 @@
 **Resources:**
 - **Best match:** Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv, complexity & query-complexity chapters (free)
 - John Preskill: Caltech *Ph219/CS219* lecture notes, complexity-theory sections (free)
-- Scott Aaronson, *Quantum Computing Since Democritus* (paid) and his complexity lecture notes (free)
+- Scott Aaronson, *Quantum Computing Since Democritus* (paid) and his complexity lecture notes (free), why: BQP and its relation to P, NP and PSPACE, oracle separations, and what the lower bounds rule out
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, computational-complexity chapter (paid)
 - Umesh Vazirani: UC Berkeley *Quantum Mechanics and Quantum Computation*, complexity lectures (free; the edX run is archived, the lectures survive)
 
@@ -363,7 +363,7 @@
 **Prerequisites:** Quantum mechanics foundations
 **Tracks:** Quantum hardware & control stack
 **Resources:**
-- **Best match:** Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560 (free)
+- **Best match:** Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560 (free), why: the transmon as an anharmonic oscillator, coupling and readout through a resonator, and where coherence is lost
 - Kjaergaard et al., *Superconducting Qubits: Current State of Play*, Annual Reviews / arXiv (free)
 - Bruzewicz et al., *Trapped-Ion Quantum Computing: Progress and Challenges*, arXiv (free)
 - Slussarenko & Pryde, *Photonic quantum information processing: A concise review*, Applied Physics Reviews / arXiv (free)
@@ -392,7 +392,7 @@
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch.2 (density operators) & ch.8 (quantum operations) (paid)
-- John Preskill, *Caltech Ph219/CS219 Lecture Notes*, ch.2 (density operators, partial trace) & ch.3 (quantum channels, Kraus operators) (free)
+- John Preskill, *Caltech Ph219/CS219 Lecture Notes*, ch.2 (density operators, partial trace) & ch.3 (quantum channels, Kraus operators) (free), why: mixed states, the partial trace, and noise as a quantum channel written with Kraus operators
 - John Watrous, *The Theory of Quantum Information*, free PDF, rigorous treatment of channels and partial trace (free)
 - QuTiP: open-source simulator docs & tutorials, build and evolve density matrices numerically (free)
 - IBM Quantum Learning, *Basics of Quantum Information* unit on density matrices (free)
@@ -407,7 +407,7 @@
 **Resources:**
 - **Best match:** Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch. 5.3 order finding & factoring (paid)
 - IBM Quantum Learning, *Fundamentals of Quantum Algorithms*, order-finding & phase-estimation lessons with current Qiskit (free; avoid the archived Qiskit Textbook, whose Shor code targets a removed API)
-- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD, factoring & hidden-subgroup view (free)
+- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD, factoring & hidden-subgroup view (free), why: order finding reduced to phase estimation, modular-arithmetic circuits, and the hidden-subgroup framing
 - Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv, Shor derivation (free)
 - NIST: Post-Quantum Cryptography standards FIPS 203/204/205 (ML-KEM, ML-DSA, SLH-DSA) for the defensive side (free)
 
@@ -421,7 +421,7 @@
 **Resources:**
 - **Best match:** Scott Aaronson: 'Read the Fine Print', Nature Physics 11, 291-293 (2015), free PDF on scottaaronson.com (free on the author's website, not arXiv)
 - Harrow, Hassidim & Lloyd: original *Quantum algorithm for linear systems of equations* paper, arXiv (free)
-- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD, linear-systems & Hamiltonian-simulation context (free)
+- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD, linear-systems & Hamiltonian-simulation context (free), why: the linear-systems algorithm, its dependence on sparsity and condition number, and the input and output caveats
 - IBM Quantum Learning / Qiskit textbook archive: HHL walkthrough with worked example (free)
 - Maria Schuld & Francesco Petruccione, *Machine Learning with Quantum Computers*, Springer, on QML linear-algebra primitives (paid)
 
@@ -433,7 +433,7 @@
 **Prerequisites:** Quantum gates & the circuit model, QFT & phase estimation
 **Tracks:** Quantum ML researcher · Quantum algorithms
 **Resources:**
-- **Best match:** Andrew Childs, *Lecture Notes on Quantum Algorithms*, rigorous Trotter error analysis (free)
+- **Best match:** Andrew Childs, *Lecture Notes on Quantum Algorithms*, rigorous Trotter error analysis (free), why: product formulas, and how their error scales with step count and commutators
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, simulation chapter (paid)
 - Xanadu, *PennyLane* Hamiltonian-simulation demos (free), why: runnable spin-chain examples, where you can watch Trotter step size trade circuit depth against simulation error
 - Childs & Wiebe: Hamiltonian-simulation papers (product formulas, post-Trotter) on arXiv (free)
@@ -459,7 +459,7 @@
 **Prerequisites:** Quantum gates & the circuit model, Density matrices & open systems
 **Tracks:** Quantum algorithms · Quantum error correction
 **Resources:**
-- **Best match:** Daniel Gottesman, *Stabilizer codes and quantum error correction* notes/thesis (free)
+- **Best match:** Daniel Gottesman, *Stabilizer codes and quantum error correction* notes/thesis (free), why: stabilizer groups, Clifford operations, and the Gottesman-Knill theorem on efficient classical simulation
 - Aaronson & Gottesman, *Improved simulation of stabilizer circuits* (CHP), arXiv (free)
 - Google, *Stim*, fast stabilizer-circuit simulator (free)
 - quimb / ITensor: tensor-network & MPS simulation libraries (free)
@@ -476,7 +476,7 @@
 - **Best match:** John Watrous, *The Theory of Quantum Information*, free PDF (free), why: the chapters on distance measures and entropy, for fidelity and trace distance as the two ways of asking how different two states are, and what each one guarantees
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch.9 (distance measures), ch.11 (entropy), ch.12 (capacities) (paid)
 - Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv, compact treatment of information measures (free)
-- John Preskill, *Caltech Ph219/CS219 Lecture Notes*, ch.10 on quantum Shannon theory (free)
+- John Preskill, *Caltech Ph219/CS219 Lecture Notes*, ch.10 on quantum Shannon theory (free), why: von Neumann entropy, quantum channel capacities, and the limits on compressing and sending quantum information
 - Mark Wilde, *Quantum Information Theory* (Cambridge), free arXiv preprint version, for capacities depth (free preprint; paid print)
 
 **Study approach:** This is a desirable branch, not a critical spine: learn it for fluency in the literature, not to derive coding theory from scratch. Anchor everything in two distance measures: fidelity and trace distance, and know how they bound each other (Fuchs-van de Graaf), because every error-correction and benchmarking paper uses them. Compute von Neumann entropy as the Shannon entropy of the density matrix's eigenvalues: that one fact demystifies most of it. Read Watrous selectively for definitions and skip the channel-capacity coding theorems unless you go toward QEC theory. The habit that matters: when you meet a new quantity, immediately ask what it reduces to for a pure state and for the maximally mixed state.
@@ -487,8 +487,8 @@
 **Prerequisites:** Density matrices & open systems
 **Tracks:** Quantum ML researcher · Quantum hardware & control stack · Quantum error correction
 **Resources:**
-- **Best match:** John Preskill, *Quantum Computing in the NISQ era and beyond*, Quantum journal / arXiv:1801.00862, the paper that named the era (free)
-- Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560, where T1/T2 and gate error come from physically (free)
+- **Best match:** John Preskill, *Quantum Computing in the NISQ era and beyond*, Quantum journal / arXiv:1801.00862, the paper that named the era (free), why: what noisy devices of tens to hundreds of qubits can plausibly do, and why fault tolerance remains the long-term goal
+- Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560, where T1/T2 and gate error come from physically (free), why: relaxation and dephasing times, their physical sources, and how they bound gate fidelity
 - Kjaergaard et al., *Superconducting Qubits: Current State of Play*, honest survey of real device error rates (free)
 - Qiskit: Aer noise-model docs & IBM Quantum Learning hardware unit, build noise models from device data (free)
 - Microsoft: Azure Quantum / Q# documentation and quantum-simulator noise-model guides (free)
@@ -501,8 +501,8 @@
 **Prerequisites:** Qubit modalities & device physics
 **Tracks:** Quantum hardware & control stack
 **Resources:**
-- **Best match:** Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560, control wiring & cryogenic setup sections (free)
-- Stefanazzi et al., *The QICK (Quantum Instrumentation Control Kit)*, Rev. Sci. Instrum. / arXiv (free, open RFSoC-FPGA control platform)
+- **Best match:** Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560, control wiring & cryogenic setup sections (free), why: attenuation and filtering down the cryostat stages, microwave drive and flux lines, and the readout chain
+- Stefanazzi et al., *The QICK (Quantum Instrumentation Control Kit)*, Rev. Sci. Instrum. / arXiv (free, open RFSoC-FPGA control platform), why: direct digital synthesis of control pulses on an RFSoC, readout, and timing control
 - Krinner et al., *Engineering cryogenic setups for 100-qubit-scale superconducting circuits*, EPJ Quantum Technology (free)
 - Bardin et al.: cryo-CMOS qubit controller papers, IEEE J. Solid-State Circuits (free preprints)
 - Vendor documentation: Quantum Machines, Zurich Instruments and Qblox RF control hardware (free docs)
@@ -540,7 +540,7 @@
 **Resources:**
 - **Best match:** Farhi, Goldstone & Gutmann, *A Quantum Approximate Optimization Algorithm*, arXiv:1411.4028 (free)
 - PennyLane / Xanadu: QAOA and max-cut demos, pennylane.ai (free)
-- IBM Quantum Learning & Qiskit: optimization / QAOA tutorials (free)
+- IBM Quantum Learning & Qiskit: optimization / QAOA tutorials (free), why: encoding an optimization problem as a cost Hamiltonian, the alternating ansatz, and the classical optimizer loop
 - Cerezo et al., *Variational Quantum Algorithms*, Nature Reviews Physics / arXiv:2012.09265 (free)
 
 **Study approach:** Start with max-cut: encode it as a cost Hamiltonian, build the alternating cost and mixer layers, and optimize the angles with a classical routine. Use the PennyLane or Qiskit walkthroughs rather than reinventing them. Understand the adiabatic connection (large p approaches the optimum) and, just as importantly, why small-p QAOA struggles to beat strong classical heuristics like Goemans-Williamson. The habit that matters: always benchmark approximation ratio against a good classical solver before claiming anything.
@@ -554,7 +554,7 @@
 - **Best match:** Scott Aaronson, *Read the Fine Print*, on the I/O caveats of quantum linear algebra (free)
 - Ewin Tang: dequantization papers (recommendation systems, low-rank linear algebra), arXiv (free)
 - Schuld & Petruccione, *Machine Learning with Quantum Computers*, QML grounding (paid)
-- Aaronson, *Quantum Computing Since Democritus* / lecture notes, complexity framing (free)
+- Aaronson, *Quantum Computing Since Democritus* / lecture notes, complexity framing (free), why: when a claimed quantum speedup survives a careful classical comparison, and the input assumptions that decide it
 
 **Study approach:** Start with Aaronson's Read the Fine Print to understand the input/output (state-preparation and readout) bottleneck that quietly kills many advertised exponential speedups. Then study Tang's dequantization results: given matched sample-and-query access, classical algorithms match QML and quantum-linear-algebra speedups up to polynomial factors. The habit that matters: for any claimed QML speedup, ask what the input model is and whether the classical baseline is granted the same access. Don't memorize the algorithms: internalize the proof template and exactly where it does and doesn't apply (low-rank versus sparse, condition-number dependence).
 
@@ -565,7 +565,7 @@
 **Tracks:** Quantum algorithms
 **Resources:**
 - **Best match:** Martyn, Rossi, Tan & Chuang, *Grand Unification of Quantum Algorithms*, arXiv, the map (free)
-- Gilyén, Su, Low & Wiebe, *Quantum singular value transformation* paper, arXiv (free)
+- Gilyén, Su, Low & Wiebe, *Quantum singular value transformation* paper, arXiv (free), why: block encodings, polynomial transformations of singular values, and how search, simulation and linear systems fall out as special cases
 - Low & Chuang, *Hamiltonian simulation by qubitization*, arXiv (free)
 - Xanadu, *PennyLane* QSP and QSVT demos (free), why: runnable block-encoding examples, which make concrete the idea that a matrix can be embedded in a unitary and then have a polynomial applied to it
 
@@ -591,7 +591,7 @@
 **Tracks:** Quantum ML researcher · Quantum hardware & control stack
 **Resources:**
 - **Best match:** Unitary Fund, *Mitiq* library, docs and tutorials (free), why: zero-noise extrapolation and probabilistic error cancellation, read for what each technique assumes about the noise and what it costs in extra shots
-- Temme, Bravyi & Gambetta, *Error Mitigation for Short-Depth Quantum Circuits*, PRL/arXiv, the foundational ZNE & PEC paper (free)
+- Temme, Bravyi & Gambetta, *Error Mitigation for Short-Depth Quantum Circuits*, PRL/arXiv, the foundational ZNE & PEC paper (free), why: zero-noise extrapolation and probabilistic error cancellation, and their sampling overhead
 - IBM Quantum Learning: error-suppression and error-mitigation course, plus Qiskit Runtime resilience-level docs (free)
 - Cai et al., *Quantum Error Mitigation*, Rev. Mod. Phys., the comprehensive review (free, arXiv)
 - Kandala et al., *Error mitigation extends the computational reach of a noisy quantum processor*, Nature, real-hardware demonstration (free, arXiv)
@@ -605,7 +605,7 @@
 **Tracks:** Quantum error correction
 **Resources:**
 - **Best match:** Joschka Roffe, *Quantum Error Correction: An Introductory Guide*, arXiv, the best modern on-ramp (free)
-- Daniel Gottesman, *Stabilizer Codes and Quantum Error Correction* (thesis) and Caltech lecture notes (free)
+- Daniel Gottesman, *Stabilizer Codes and Quantum Error Correction* (thesis) and Caltech lecture notes (free), why: the stabilizer formalism, CSS codes, code distance and syndrome measurement
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, ch.10 on quantum error correction (paid)
 - Lidar & Brun (eds.), *Quantum Error Correction*, Cambridge (paid), why: a reference to consult rather than read; the stabilizer-code and threshold chapters are the load-bearing ones
 - IBM Quantum Learning / Qiskit: surface-code and stabilizer tutorials, plus Google's surface-code experiment papers (free)
@@ -618,11 +618,11 @@
 **Prerequisites:** Quantum error correction
 **Tracks:** Quantum error correction
 **Resources:**
-- **Best match:** Joschka Roffe, *Quantum Error Correction: An Introductory Guide*, arXiv (free)
+- **Best match:** Joschka Roffe, *Quantum Error Correction: An Introductory Guide*, arXiv (free), why: the repetition code up to the surface code, syndrome-extraction circuits and the decoding problem
 - Google, *Stim*, detector-error-model generation and syndrome sampling (free)
 - Oscar Higgott, *PyMatching*, minimum-weight perfect-matching decoder (free), why: how syndrome measurements become a matching problem, which is the clearest concrete picture of what a decoder actually does
-- Daniel Gottesman: stabilizer-codes notes, CSS/surface-code grounding (free)
-- IBM, *Qiskit* QEC tutorials, repetition and surface-code walkthroughs (free)
+- Daniel Gottesman: stabilizer-codes notes, CSS/surface-code grounding (free), why: how CSS and surface codes follow from the stabilizer formalism
+- IBM, *Qiskit* QEC tutorials, repetition and surface-code walkthroughs (free), why: repetition and surface-code circuits run with a noise model, and logical error rate against distance
 
 **Study approach:** Climb the ladder in order: repetition code first (bit-flip only), then Steane as a full CSS code, then the rotated surface code. For each, implement syndrome extraction explicitly and feed the syndromes to a decoder, but match the decoder to the code: MWPM via PyMatching fits the repetition and surface codes, whose errors form a matching graph (each error flips at most two detectors), while the Steane [[7,1,3]] code lacks that structure and wants a lookup-table / syndrome-table decoder instead. Reach for union-find only after MWPM. Use Stim to build detector-error models and sample syndromes at scale rather than hand-rolling noisy simulation. The habit that matters: always sweep the physical error rate and plot the logical error rate, because the threshold crossing is the whole point of QEC.
 
@@ -632,11 +632,11 @@
 **Prerequisites:** Quantum gates & the circuit model, Noise, decoherence & NISQ
 **Tracks:** Quantum hardware & control stack
 **Resources:**
-- **Best match:** Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560, single-qubit drive & DRAG pulse sections (free)
+- **Best match:** Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560, single-qubit drive & DRAG pulse sections (free), why: resonant drive as rotation, pulse envelopes, and DRAG as the correction for leakage to the third level
 - Qiskit Dynamics documentation (free; Qiskit Pulse was removed in Qiskit 2.0, so pulse work is simulation-first now), why: solving the time-dependent Schrodinger equation for a driven qubit, which is what connects a pulse shape to the gate it implements
-- Khaneja et al., *Optimal Control of Coupled Spin Dynamics (GRAPE)*, J. Magn. Reson. 2005 (free, the classic paper)
+- Khaneja et al., *Optimal Control of Coupled Spin Dynamics (GRAPE)*, J. Magn. Reson. 2005 (free, the classic paper), why: gradient-based numerical optimization of a pulse shape against a target unitary
 - QuTiP: open-source quantum dynamics simulator with the optimal-control module, qutip.org (free)
-- Qiskit Global Summer School: pulse-level control lectures, YouTube (free)
+- Qiskit Global Summer School: pulse-level control lectures, YouTube (free), why: pulse schedules, calibrating amplitude and frequency, and Rabi and Ramsey experiments
 
 **Study approach:** Start from the physics, not the API: a gate is a rotation generated by driving the qubit at its transition frequency. Pulse area (integrated Rabi frequency) sets the rotation angle; the drive phase sets the rotation axis in the xy-plane and a finite detuning tilts that axis toward z. Use a Rabi sweep to calibrate amplitude→angle and a Ramsey sequence to measure detuning and T2*. Reproduce a Rabi and a Ramsey numerically in QuTiP before touching cloud hardware so the parameters mean something. Then build pulse schedules in Qiskit Dynamics (Qiskit Pulse itself was removed in Qiskit 2.0) and shape DRAG pulses, and study GRAPE/CRAB as the optimization layer that finds high-fidelity, leakage-suppressed waveforms, but note they suppress leakage only when the leakage levels (e.g. the transmon |2⟩ state) are part of the simulated Hilbert space. The one habit: always connect a pulse parameter (amplitude, duration, detuning, phase) to the Bloch-sphere rotation it produces.
 
@@ -660,7 +660,7 @@
 - PennyLane / Xanadu, *Hybrid computation* demos, pennylane.ai (free)
 - Cerezo et al., *Variational Quantum Algorithms*, Nature Reviews Physics / arXiv (free)
 - AWS, *Amazon Braket Hybrid Jobs* documentation (paid, per shot), why: how a classical optimization loop is co-located with the quantum device, since queue latency between iterations is what makes a naive hybrid loop unusable
-- IBM Quantum Learning: quantum.cloud.ibm.com/learning courses (free)
+- IBM Quantum Learning: quantum.cloud.ibm.com/learning courses (free), why: where the classical optimizer, error mitigation and circuit execution sit in a hybrid workflow, and what batching and sessions cost
 
 **Study approach:** Start by treating the QPU as a slow, noisy, expensive accelerator sitting behind a classical control loop: that framing kills most magical thinking. Build one end-to-end hybrid job on a real cloud QPU and instrument everything: queue time, transpilation, shot count, classical-optimizer iterations. Read the Qiskit Runtime primitives docs to see how IBM actually productionizes this with sessions, batching, and error mitigation. Mind the free tier: IBM's Open Plan now caps real-QPU use at roughly 10 minutes of execution time per month, and error mitigation (resilience levels / ZNE) multiplies the number of circuit executions, so iterate on a simulator and spend hardware time only on a final, deliberately tiny run. The one habit that matters: always benchmark the same problem on a strong classical baseline first, so you can state precisely what (if anything) quantum buys you. Edge-AI orchestration instincts transfer directly here: this is MLOps with a weirder accelerator.
 
@@ -688,7 +688,7 @@
 - IBM, *qiskit-addon-opt-mapper* documentation (free; IBM archived the old Qiskit Optimization module in July 2026, so do not build new work on it), why: how a constrained optimization problem becomes an unconstrained quadratic one, and what the penalty weights do to the solution landscape
 - D-Wave, *Ocean SDK* docs and QUBO/Ising formulation guides (free), why: expressing a problem as a quadratic binary model, and the embedding step where a logical variable becomes a chain of physical qubits, which is the real constraint on problem size
 - Cerezo et al., *Variational Quantum Algorithms*, Nature Reviews Physics / arXiv (free)
-- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD (free)
+- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD (free), why: the adiabatic and optimization chapters, to judge which claimed speedups have proofs
 
 **Study approach:** The transferable skill is modeling: learn to rewrite scheduling, routing, and portfolio problems as QUBO/Ising, because that formulation is reusable whether you target QAOA, a D-Wave annealer, or a classical solver. Implement QAOA on a small Max-Cut by hand once so you understand the cost and mixer layers and the parameter landscape before leaning on libraries. The habit that matters: always run a strong classical baseline (simulated annealing (dimod/neal in the Ocean stack), Google OR-Tools CP-SAT, python-mip with CBC, or a specialized heuristic) on the exact same instance, because most published 'quantum optimization' wins evaporate under fair benchmarking. Gurobi or CPLEX are stronger still but commercial; reach for them only via a free academic license if you qualify. Read the QAOA and annealing literature critically; current evidence for practical advantage here is weak.
 
@@ -698,11 +698,11 @@
 **Prerequisites:** Shor's algorithm & quantum arithmetic
 **Tracks:** Quantum algorithms
 **Resources:**
-- **Best match:** NIST, *FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA)* post-quantum standards (free)
+- **Best match:** NIST, *FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA)* post-quantum standards (free), why: what each standard is for (key encapsulation versus signatures), parameter sets, and key and signature sizes; the algorithm internals are reference
 - Open Quantum Safe, *liboqs* library and OQS OpenSSL provider (free), why: the standardized key-encapsulation and signature schemes with their real key and signature sizes, which is what actually breaks protocols when you migrate
-- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD (period finding / Shor) (free)
+- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD (period finding / Shor) (free), why: period finding and Shor's algorithm, the attack these standards answer
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, Shor's-algorithm chapter (paid, ~$75)
-- Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv (free)
+- Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv (free), why: the Shor and hidden-subgroup chapters, to see exactly which hardness assumptions break
 
 **Study approach:** Split this cleanly in two: the threat (why Shor's algorithm kills RSA and elliptic-curve crypto given a large fault-tolerant machine) and the response (lattice- and hash-based schemes that resist it). You don't need to re-derive Shor: know its resource requirements well enough to argue timelines honestly (millions of physical qubits, not yet here). Spend most of your time on the NIST standards FIPS 203/204/205 and actually run a PQC library (liboqs / OQS OpenSSL) to do a hybrid key exchange. The habit that matters: think in terms of harvest-now-decrypt-later and crypto-agility, migration is a multi-year engineering problem that must start before the quantum computer exists.
 
@@ -715,7 +715,7 @@
 - **Best match:** Beverland et al., *Assessing requirements to scale to practical quantum advantage*, arXiv (free)
 - Microsoft, *Azure Quantum Resource Estimator*, runnable estimation tool (free)
 - Joschka Roffe, *Quantum Error Correction: An Introductory Guide*, overhead context (free)
-- Andrew Childs, *Lecture Notes on Quantum Algorithms*, for the algorithm-side T-counts (free)
+- Andrew Childs, *Lecture Notes on Quantum Algorithms*, for the algorithm-side T-counts (free), why: the T-counts and query complexities of the algorithms being costed
 
 **Study approach:** Treat this as the reality-check node. Read Beverland et al. to learn the standard methodology (logical-qubit counts, T-counts, code distance, and magic-state-distillation overhead) then run the Azure Quantum Resource Estimator on a couple of real algorithms. Internalize that physical-qubit counts for useful chemistry or Shor land in the millions, and why the overhead multipliers (distance, distillation, routing) drive that. Don't get lost in code-construction details. The habit that matters: pair every estimate with its assumed physical error rate, because the numbers are meaningless without it.
 
@@ -726,7 +726,7 @@
 **Tracks:** Quantum hardware & control stack · Quantum error correction
 **Resources:**
 - **Best match:** IBM Quantum, *Qiskit Experiments* library and docs (free), why: the T1 and T2 relaxation and dephasing measurements, randomized benchmarking and tomography, read for what each experiment can and cannot tell you about a device
-- Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560, characterization section (free)
+- Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560, characterization section (free), why: T1, T2 and Ramsey measurements, readout calibration and randomized benchmarking
 - Magesan, Gambetta & Emerson, *Scalable and Robust Randomized Benchmarking of Quantum Processes*, PRL / arXiv (free)
 - Sandia, *pyGSTi* gate-set tomography toolkit, pygsti.info (free)
 - Nielsen & Chuang, *Quantum Computation and Quantum Information*, quantum process tomography (paid)
@@ -778,10 +778,10 @@
 **Tracks:** Quantum ML researcher · Quantum algorithms
 **Resources:**
 - **Best match:** IBM Quantum, *Qiskit Finance* tutorials: amplitude estimation, option pricing, portfolio optimization (free)
-- IBM Quantum Learning: amplitude-estimation course material, quantum.cloud.ibm.com/learning (free)
-- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD (amplitude amplification) (free)
+- IBM Quantum Learning: amplitude-estimation course material, quantum.cloud.ibm.com/learning (free), why: amplitude estimation and its variants that avoid phase estimation, as used for pricing and risk
+- Andrew Childs, *Lecture Notes on Quantum Algorithms*, UMD (amplitude amplification) (free), why: amplitude amplification, the source of the quadratic speedup
 - Nielsen & Chuang, *Quantum Computation and Quantum Information* (amplitude-estimation foundations) (paid, ~$75)
-- Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv (free)
+- Ronald de Wolf, *Quantum Computing: Lecture Notes*, arXiv (free), why: the amplitude amplification and estimation chapters behind the quadratic Monte Carlo speedup
 
 **Study approach:** Anchor on one idea: quantum amplitude estimation promises a quadratic speedup over classical Monte-Carlo for pricing and risk, understand exactly where the O(1/ε) vs O(1/ε²) scaling comes from and what it costs in circuit depth. Work the Qiskit Finance tutorials for option pricing and value-at-risk to see amplitude estimation and QUBO portfolio models concretely. Pair every demo with resource counting: qubit and depth requirements push real advantage well past current hardware, so be precise about the crossover point. The habit: separate 'asymptotically faster' from 'faster on a machine that exists', and always say which you mean.
 
@@ -795,7 +795,7 @@
 - PennyLane demos: geometric/equivariant QML, quantum kernels and quantum embeddings (free), the best hands-on resource
 - Huang et al., *Power of data in quantum machine learning* (Nature Comms 2021) and *Quantum advantage in learning from experiments* (Science 2022), arXiv (free), the strongest provable-separation results
 - Ewin Tang: dequantization / quantum-inspired algorithms, arXiv (free), the essential skepticism anchor showing many speedups vanish classically
-- Cerezo et al. *Variational Quantum Algorithms* review and McClean et al. barren-plateaus paper, arXiv (free)
+- Cerezo et al. *Variational Quantum Algorithms* review and McClean et al. barren-plateaus paper, arXiv (free), why: ansatz design, cost functions and optimizers, and why gradients vanish as circuits grow
 
 **Study approach:** The defining skill here is calibrated skepticism: most QML advantage claims collapse under scrutiny, and Tang's dequantization results show exactly why heuristic speedups are not enough. Read the proven-separation papers (Huang et al. on quantum data and learning from experiments) alongside the dequantization literature so you can tell provable from hopeful. Geometric and equivariant QML is the most principled current direction: work the PennyLane demos hands-on rather than just reading. Keep barren plateaus front and center as the central trainability obstacle that bounds what is realistically learnable. Your honest, baseline-anchored take is itself a research asset: most of the field needs more of it.
 
@@ -819,8 +819,8 @@
 **Prerequisites:** Quantum error correction
 **Tracks:** Quantum error correction
 **Resources:**
-- **Best match:** Joschka Roffe, *Quantum Error Correction: An Introductory Guide*, arXiv (free)
-- Craig Gidney, **Stim** (fast stabilizer/circuit simulator) and Oscar Higgott, **PyMatching** (MWPM decoder), open source with tutorials (free)
+- **Best match:** Joschka Roffe, *Quantum Error Correction: An Introductory Guide*, arXiv (free), why: the common vocabulary of codes, thresholds and decoders that research papers assume
+- Craig Gidney, **Stim** (fast stabilizer/circuit simulator) and Oscar Higgott, **PyMatching** (MWPM decoder), open source with tutorials (free), why: simulating noisy stabilizer circuits at scale, and decoding them with minimum-weight perfect matching to estimate logical error rates
 - Higgott & Gidney *Sparse Blossom* and Delfosse & Nickerson union-find decoder, arXiv (free), the real-time decoder frontier
 - Google Quantum AI, *Suppressing quantum errors by scaling a surface code logical qubit*, Nature 2023 / arXiv (free), the first demonstration that scaling the surface code (d=3 to d=5) reduces the logical error rate, operating near threshold; and *Quantum error correction below the surface code threshold* (Willow), Nature 2024 / arXiv (free), the actual below-threshold milestone with sustained exponential suppression (Λ>1 across d=3,5,7)
 - Bravyi et al. (IBM) *High-threshold and low-overhead fault-tolerant quantum memory*, Nature 2024 / arXiv, and Panteleev-Kalachev good qLDPC codes (free)
@@ -834,7 +834,7 @@
 **Tracks:** Quantum hardware & control stack
 **Resources:**
 - **Best match:** Fermilab, *QICK*, open-source FPGA/RFSoC qubit-control framework (free)
-- Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560 (free)
+- Krantz et al., *A Quantum Engineer's Guide to Superconducting Qubits*, arXiv:1904.06560 (free), why: the readout, reset and feedback timing budgets that coherence times impose
 - Qiskit Dynamics docs (free; Qiskit Pulse is retired), why: pulse-level simulation, where a drive amplitude and duration become a rotation and calibration stops being abstract
 - QuTiP: open-systems and control simulation toolkit (free)
 - Zurich Instruments / Quantum Machines OPX: control-hardware documentation (free vendor docs), why: the signal chain from arbitrary waveform generator through mixer to the fridge, and the real-time feedback latency budget, which is the physical reality a circuit abstracts away

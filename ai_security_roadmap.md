@@ -139,7 +139,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Prerequisites:** Web platform & HTTP, Security fundamentals & threat modeling
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** OWASP, *Top 10* project (free)
+- **Best match:** OWASP, *Top 10* project (free), why: the ten risk classes (broken access control, injection, cryptographic failures and the rest), what each looks like in code and how it is prevented
 - PortSwigger, *Web Security Academy* labs (free), why: the labs rather than the reading now; work injection, broken access control, SSRF and deserialization until the exploitation step is routine
 - PentesterLab: guided vulnerability exercises (paid, with a free tier)
 
@@ -151,7 +151,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Prerequisites:** Python, OWASP Top 10 & web vulns
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** OWASP, *Cheat Sheet Series* (free)
+- **Best match:** OWASP, *Cheat Sheet Series* (free), why: the input validation, output encoding, query parameterization, session and password-storage sheets, used as review checklists; it is a reference, not a text to read through
 - OWASP, *Application Security Verification Standard (ASVS)* (free), why: a requirement checklist written at three assurance levels, which turns a vague request to make it secure into specific, testable statements
 - Johnsson, Deogun & Sawano, *Secure by Design* (paid)
 
@@ -164,7 +164,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** OWASP, *Authentication* and *Session Management* cheat sheets (free)
-- PortSwigger: access-control and authentication labs (free)
+- PortSwigger: access-control and authentication labs (free), why: IDOR and privilege escalation, broken authentication flows, and session and JWT attacks, each exploited by hand
 - NIST, *SP 800-63B* digital identity guidelines (free)
 
 **Study approach:** Broken access control tops the OWASP list for a reason: it's the most common serious bug and the hardest to catch with scanners. Master password storage (Argon2/bcrypt), session tokens, MFA, and the difference between authentication and authorization. Study RBAC vs ABAC and the object-level checks that prevent one user reading another's data. The habit that matters: for every endpoint, ask "who is allowed, and where is that enforced?"
@@ -198,7 +198,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Prerequisites:** OWASP Top 10 & web vulns, ML / LLM systems literacy
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** OWASP GenAI Security Project, *LLM Top 10 2026* (free)
+- **Best match:** OWASP GenAI Security Project, *LLM Top 10 2026* (free), why: prompt injection (direct and indirect), improper output handling, excessive agency and the other risk classes, with their mitigations
 - Lakera *Gandalf: Agent Breaker* and prompt-injection primers (free)
 - Simon Willison: ongoing writing on prompt injection (free)
 
@@ -248,7 +248,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Resources:**
 - **Best match:** AWS / Azure / GCP: well-architected security pillar docs (free), why: the shared-responsibility boundary, the account and subscription hierarchy, and the default network posture, which is where most cloud breaches actually originate
 - CIS Benchmarks: per-cloud hardening baselines (free)
-- flAWS and CloudGoat: intentionally vulnerable cloud labs (free)
+- flAWS and CloudGoat: intentionally vulnerable cloud labs (free), why: public buckets, leaked keys, metadata-service abuse and IAM privilege escalation, learned by exploiting them
 
 **Study approach:** Pick one cloud and go deep before going broad: the concepts transfer, the console details don't. Internalize the shared-responsibility model (what the provider secures vs. what you do), then the security primitives: identity, networking, storage, logging, and encryption. The flAWS and CloudGoat labs teach cloud attack paths by walking you through real misconfigurations. The habit that matters: assume every resource is public until you've proven otherwise.
 
@@ -259,7 +259,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Tracks:** Cloud & infra security
 **Resources:**
 - **Best match:** AWS IAM and Microsoft Entra ID: docs (free), why: how a policy is evaluated, how a role is assumed and why that chain is the real attack path, plus conditional access and the difference between an identity and a workload identity
-- Rhino Security Labs: cloud privilege-escalation research (free)
+- Rhino Security Labs: cloud privilege-escalation research (free), why: the catalogue of IAM privilege-escalation paths (passing roles, policy-version and attach-policy abuse) and how each is detected
 - Cloudsplaining and pathfinding.cloud: IAM path-analysis tooling (free; PMapper has gone unmaintained)
 
 **Study approach:** Cloud breaches are overwhelmingly IAM breaches: over-broad roles, forgotten access keys, and escalation paths through chained permissions. Master policy evaluation, roles vs. users, federation, and how attackers pivot from a low-privilege foothold to admin. Learn to right-size permissions with access analyzers rather than guessing. The habit that matters: grant the minimum permission that makes the task work, then verify with tooling that no escalation path remains.
@@ -317,9 +317,9 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Prerequisites:** OWASP LLM Top 10 & prompt injection, AuthN/AuthZ & session security
 **Tracks:** Application security · AI security & governance
 **Resources:**
-- **Best match:** OWASP Agentic Security Initiative, *Securing Agentic Applications* guide (free)
+- **Best match:** OWASP Agentic Security Initiative, *Securing Agentic Applications* guide (free), why: threat-modelling an agent's tools, memory and identity, and controls such as least-privilege tools and human approval
 - Anthropic: Model Context Protocol (MCP) and tool-use docs (free)
-- Google and Microsoft: agent security guidance (free)
+- Google and Microsoft: agent security guidance (free), why: limiting an agent's authority, treating tool output as untrusted input, and defence in depth against indirect prompt injection
 
 **Study approach:** The moment a model can take real actions (call tools, run code, spend money) prompt injection becomes remote code execution by proxy. It is one of the least-understood areas in security. Learn to scope tool permissions tightly, sandbox execution, require human-in-the-loop for high-impact actions, and treat the model as a confused deputy that an attacker can weaponize against your own privileges. The habit that matters: an agent should hold the least privilege that lets it do its job, enforced *outside* the model.
 
@@ -343,7 +343,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Resources:**
 - **Best match:** SLSA and in-toto: provenance frameworks (free)
 - Sigstore / cosign: artifact signing (free)
-- CycloneDX and SPDX: SBOM specifications (free)
+- CycloneDX and SPDX: SBOM specifications (free), why: what an SBOM records (components, versions, hashes, licences, the dependency graph) and how it is generated and consumed; the full schemas are reference
 
 **Study approach:** Supply-chain attacks (SolarWinds, xz-utils, malicious npm/PyPI packages) are now among the highest-impact threats, and defending them is a fast-growing niche. Learn artifact signing, build provenance, SBOM generation and consumption, and the SLSA levels that structure it all. Connect this directly to the model and data supply-chain course in Phase 4: the concepts transfer to ML artifacts. The habit that matters: never trust an artifact you can't verify the provenance of.
 
@@ -378,7 +378,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Tracks:** Cloud & infra security
 **Resources:**
 - **Best match:** NIST, *SP 800-207: Zero Trust Architecture* (free)
-- Google, *BeyondCorp* papers (free)
+- Google, *BeyondCorp* papers (free), why: access decided per request from user and device identity rather than network location, and how a perimeter was migrated away
 - Cloud networking security docs: VPC, security groups, service mesh (free)
 
 **Study approach:** The network perimeter is dead; identity is the new perimeter. Learn segmentation, VPC design, firewalls/security groups, and the zero-trust model where every request is authenticated and authorized regardless of network location. Understand service-mesh mTLS as the practical implementation of "never trust, always verify" between services. The habit that matters: design so that a compromised host inside the network still can't reach what it shouldn't.
@@ -401,7 +401,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Justin Richer & Antonio Sanso, *OAuth 2 in Action* (paid)
-- oauth.net and the OpenID Connect specs (free)
+- oauth.net and the OpenID Connect specs (free), why: the authorization-code flow with PKCE, the difference between access, refresh and ID tokens, and token validation; the less common grant types are reference
 - Keycloak: open-source identity provider docs (free), why: the OAuth 2.0 and OpenID Connect flows seen from the provider's side, token lifetimes and introspection, and federation, which is how identity actually crosses an organisation's boundary
 
 **Study approach:** Delegated authorization and SSO underpin every modern app, and the implementation traps are legendary (implicit flow misuse, missing state/PKCE, token validation shortcuts, redirect-URI abuse). Learn the OAuth 2.0/OIDC flows properly, what each token is and how to validate it, and how SAML fits in enterprise. Every track meets it: SSO in applications, OIDC federation from CI to cloud, and OAuth-based authorization for agents and MCP servers. The habit that matters: validate every token's signature, issuer, audience, and expiry, never trust a token because it arrived.
@@ -521,7 +521,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Resources:**
 - **Best match:** Microsoft, *PyRIT* (Python Risk Identification Tool) (free)
 - NVIDIA, *garak* LLM vulnerability scanner (free)
-- Anthropic and OpenAI: red-teaming methodology writeups (free)
+- Anthropic and OpenAI: red-teaming methodology writeups (free), why: how a red-team exercise is scoped, how findings are graded and reproduced, and how manual probing turns into automated evaluations
 
 **Study approach:** One-off manual testing doesn't scale to systems that change with every model update, so the goal is *repeatable* security evaluation wired into CI. Learn systematic jailbreak and harm probing, automated red-team tooling, and how to turn findings into a regression suite that runs on every deploy. This blends your pentesting instinct with an engineering pipeline. The habit that matters: every AI vulnerability you find becomes a permanent test case, not a fixed one-off.
 
@@ -545,7 +545,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Resources:**
 - **Best match:** Elastic Security and OpenSearch: docs (free), why: how events are normalized into a common schema, how a detection rule is written and tuned, and why the false-positive rate decides whether an alert is ever acted on
 - AWS CloudTrail and GCP Cloud Audit Logs: docs (free), why: which API calls are recorded by default and which are not, the event format, and how to make the trail itself tamper-resistant
-- Splunk: free training courses (free)
+- Splunk: free training courses (free), why: search-language basics, building a detection from log fields, and dashboards and alerts
 
 **Study approach:** You can't detect or investigate what you don't log. Learn what to collect (audit logs, auth events, network flow), how to centralize it, and how to protect log integrity so an attacker can't cover their tracks. A SIEM is where telemetry becomes alerts: this node sets up the detection-engineering course next to it in this phase. The habit that matters: log for the investigation you'll wish you had, and make the logs tamper-evident.
 
@@ -590,7 +590,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Prerequisites:** Dependency & vulnerability management
 **Tracks:** Application security · DevSecOps & supply chain
 **Resources:**
-- **Best match:** CISA: vulnerability-management guidance (free)
+- **Best match:** CISA: vulnerability-management guidance (free), why: the Known Exploited Vulnerabilities catalogue and stakeholder-specific prioritization: deciding by exploitation and impact rather than by CVSS score alone
 - FIRST: CVSS and EPSS (free)
 - Nuclei and OpenVAS: scanners (free)
 
@@ -602,7 +602,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Prerequisites:** Security governance & risk
 **Tracks:** AI security & governance
 **Resources:**
-- **Best match:** AICPA SOC 2 and PCI-DSS: quick references (free)
+- **Best match:** AICPA SOC 2 and PCI-DSS: quick references (free), why: the trust services criteria and the PCI requirement families, what counts as evidence for a control, and how scope is drawn
 - GDPR and Chile *Law 21.719* (data protection): primers (free)
 - NIST OSCAL and compliance-as-code approaches (free; OSCAL superseded OpenControl)
 
@@ -674,7 +674,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Camille Fournier, *The Manager's Path* (paid)
-- Google, *Technical Writing* courses (free)
+- Google, *Technical Writing* courses (free), why: short sentences, defined terms, lists and audience-first structure, for design documents and security findings
 - CISA and sector CISO playbooks (free)
 
 **Study approach:** Senior security work is mostly influence without authority: you rarely own the systems you're responsible for securing, so you win through trust, clear risk communication, and writing that executives and engineers both act on. Practice translating a technical finding into a business risk and a recommended decision. A second or third working language is a multiplier here: Spanish for Latin American roles, German for DACH ones. The habit that matters: lead with the risk and the decision, then the technical detail for those who want it.
@@ -687,7 +687,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Resources:**
 - **Best match:** Hillel Wayne, *Learn TLA+* (free)
 - Benjamin Pierce, *Software Foundations* (free)
-- seL4: verified microkernel papers (free)
+- seL4: verified microkernel papers (free), why: what a machine-checked proof of functional correctness covers, the assumptions it rests on, and what it costs
 
 **Study approach:** A long-horizon bet: instead of testing for the absence of bugs, *prove* properties hold. Learn model checking with TLA+ to find design-level concurrency and protocol flaws before implementation, and get literacy in verification for the highest-assurance components. This overlaps directly with the Control roadmap's formal-methods and safety nodes: verification is a durable, AI-resistant skill. The habit that matters: specify the property precisely enough that a machine could check it.
 
@@ -699,7 +699,7 @@ This roadmap targets the **Application, Cloud & AI Security Engineer**: not a co
 **Resources:**
 - **Best match:** arXiv: cs.CR and cs.AI (free)
 - Anthropic and Google DeepMind: safety and security research (free)
-- AI Village / DEF CON: AI red-team writeups (free)
+- AI Village / DEF CON: AI red-team writeups (free), why: which attack techniques worked against deployed models in public exercises, and how the results were reported
 
 **Study approach:** The genuine research edge of the AI-security track: novel jailbreak classes, agentic-system exploits, interpretability turned to defense, and the security side of alignment. This field is young enough that a working engineer who reads papers and builds can contribute real findings. Stay skeptical of hype in both directions. The habit that matters: reproduce a paper's attack or defense before you believe its claims.
 

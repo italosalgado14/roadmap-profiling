@@ -76,7 +76,7 @@ def audit_md(path):
         bad_res = []
         for r in res_lines:
             r2 = strip_md_links(r)
-            ok = HAS_WHY.search(r2) or COLON_DESC.search(r2) or NOT_POINTER.search(r2.lstrip("*- ").replace("Best match:","").strip())
+            ok = HAS_WHY.search(r2) or COLON_DESC.search(r2) or NOT_POINTER.search(r2.replace("**Best match:**","").lstrip("*- ").strip())
             if VAGUE.search(r2) or (POINTER.search(r2) and not ok):
                 bad_res.append(r)
         words = len(study.split())

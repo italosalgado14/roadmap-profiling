@@ -258,7 +258,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Unlocks:** Vision-language models
 **Resources:**
 - **Best match:** Hugging Face CV Course (free): continues from the computer vision node
-- Original papers (free, arxiv):
+- Original papers (free, arXiv), why: the three ideas the course rests on, one paper each: image patches as tokens, contrastive image-text training, and promptable segmentation
   - ViT: *An Image is Worth 16x16 Words* (Dosovitskiy et al., 2020)
   - CLIP: *Learning Transferable Visual Models from Natural Language Supervision* (Radford et al., 2021)
   - SAM: *Segment Anything* (Kirillov et al., 2023)
@@ -329,7 +329,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Prerequisites:** CUDA & GPU computing, C++
 **Unlocks:** ML compilers & runtimes
 **Resources:**
-- **Best match:** Triton tutorials: triton-lang.org (free)
+- **Best match:** Triton tutorials: triton-lang.org (free), why: the vector-add, fused-softmax and matrix-multiplication tutorials: how a kernel is written as a blocked tensor program and benchmarked against a library baseline
 - CUTLASS GitHub examples (free), why: how a production matrix multiply is actually structured in tiles and pipelined stages, which no tutorial conveys
 - NVIDIA Nsight Compute docs (free), why: the roofline view and the memory-workload and occupancy sections, so you can read a profile instead of guessing
 - MIT 6.5940 TinyML and Efficient AI Computing (free lectures), why: the structured treatment of pruning, quantization and distillation, the three ways a model is made cheaper
@@ -595,7 +595,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Resources:**
 - **Best match:** Anthropic interpretability papers (free, arxiv): start with *Toy Models of Superposition*, *Scaling Monosemanticity*, *Sleeper Agents*
 - ARENA curriculum: arena.education (free). The de-facto on-ramp for alignment research engineering.
-- Apollo Research papers (free): deceptive alignment, scheming evaluations
+- Apollo Research papers (free), why: how deceptive alignment and scheming are defined operationally, and how an evaluation is built to detect them
 - METR evaluation reports (free): capability evaluation methodology
 - MATS program: matsprogram.org (stipended; competitive). Research mentorship pipeline into top labs.
 

@@ -262,7 +262,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Book: Threat Modeling, Shostack (paid), why: the standard text on the practice
-- OWASP Top 10 and Cheat Sheet Series (free)
+- OWASP Top 10 and Cheat Sheet Series (free), why: the main web risk classes and the authentication, session and cryptographic-storage sheets, as the baseline before any payment-specific control
 - OWASP Threat Dragon (free)
 
 **Study approach:** Systems that move money are attacked because the payoff is immediate and convertible. Learn to identify assets, attackers and trust boundaries, to apply STRIDE to a data-flow diagram, and to recognise the OWASP Top 10 in your own code. In this field also model the insider and the partner: a compromised API key at a merchant, a support agent who can change a payout account, and a webhook that anyone can forge.
@@ -344,7 +344,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** Payments & banking platforms
 **Resources:**
 - **Best match:** Book: The Anatomy of the Swipe, Siddiqui (paid), why: the clearest end-to-end account of a card transaction
-- EMVCo specifications and 3-D Secure overview (free)
+- EMVCo specifications and 3-D Secure overview (free), why: the chip-card cryptogram, tokenization of card numbers, and the 3-D Secure challenge and frictionless flows; the full specifications are reference
 - Stripe and Adyen docs on authorization and tokenization (free), why: the authorization, capture, refund and chargeback lifecycle, and tokenization as the mechanism that keeps card data out of your systems
 
 **Study approach:** The card rail has the most moving parts of any payment system and the most products built on top of it, and the knowledge that organises all of it is the four-party model: a cardholder's issuer, a merchant's acquirer, and the scheme between them, with processors doing the technical work for each side. Understand who bears which risk in that arrangement, because it explains the fee structure, the dispute rules and why nothing here can be redesigned unilaterally. Understand that authorization, clearing and settlement are three separate events separated by hours or days, so an approved transaction is a promise rather than a movement of money, which is why a pending authorization must be modeled distinctly from a posted one and why reconciliation exists as a discipline. Understand EMV and tokenization as answers to a single question, how to transact without the card number being the secret, and understand a network token as a card number that is useless outside one merchant. Understand 3-D Secure as a liability shift rather than a security feature, since passing authentication moves responsibility for fraud rather than preventing it. Understand chargebacks as an adversarial process with deadlines and evidence requirements, which is why the data captured at authorization determines whether a dispute can be won months later. Understand interchange and scheme fees as the economics that decide which products are viable at all.
@@ -453,7 +453,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Resources:**
 - **Best match:** OpenID Foundation, FAPI 2.0 Security Profile (free), why: the security profile open banking regimes converge on
 - Open Finance Brasil developer docs (free), why: the consent lifecycle and the certificate-based client authentication, read as a working example of how open banking authorises third-party access
-- UK Open Banking standards (free)
+- UK Open Banking standards (free), why: account-information and payment-initiation APIs, consent and strong customer authentication, and the security profile built on OAuth and OpenID Connect
 
 **Study approach:** Open banking and open finance let customers share their financial data and initiate payments through regulated APIs instead of screen-scraping. Learn OAuth 2.0 and OpenID Connect, then the FAPI 2.0 security profile (final since February 2025) that open banking regimes converge on; the consent lifecycle and its revocation; and the main regimes: PSD2 in the EU (its successors PSD3 and the Payment Services Regulation were provisionally agreed in November 2025, with formal adoption pending), the UK standards, Open Finance Brasil, and Chile's open finance system, whose start the CMF moved to July 2027 with NCG 569.
 
@@ -531,7 +531,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Resources:**
 - **Best match:** Book: Credit Risk Analytics, Baesens, Rosch & Scheule (paid), why: applied, and framed by the regulation
 - Book: Credit Scoring and Its Applications, Thomas, Crook & Edelman (paid)
-- Basel Committee, IRB approach material (free)
+- Basel Committee, IRB approach material (free), why: probability of default, loss given default and exposure at default, how they combine into risk-weighted assets, and the validation a model must pass
 
 **Study approach:** Credit models decide who gets a loan and on what terms. Learn probability of default, loss given default and exposure at default, the scorecard approach with binning and weight of evidence, reject inference (you only observe outcomes for people you approved), vintage and roll-rate analysis, and the constraints on automated lending: fair lending rules and the duty to tell an applicant why they were declined. Baesens and colleagues cover the models with the regulatory framing; the Basel IRB material explains how banks turn these numbers into capital.
 
@@ -543,8 +543,8 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** Risk, fraud & compliance
 **Resources:**
 - **Best match:** FATF Recommendations and risk-based approach guidance (free), why: the standard national rules implement
-- Wolfsberg Group guidance papers (free)
-- ACAMS CAMS study material (paid)
+- Wolfsberg Group guidance papers (free), why: the risk-based approach, correspondent-banking due diligence, and what makes transaction monitoring effective
+- ACAMS CAMS study material (paid), why: the stages of money laundering, customer due diligence tiers, sanctions screening and suspicious-activity reporting
 
 **Study approach:** Know-your-customer and anti-money-laundering systems are where engineering meets the regulator most directly. Learn customer onboarding and identity verification, sanctions and politically-exposed-person screening with fuzzy name matching, customer risk scoring, transaction monitoring with rules and models, alert triage, case management and the filing of suspicious activity reports. The FATF Recommendations define the duties; the Wolfsberg papers show how banks implement them. Supervisors judge these systems by their audit trail as much as by what they catch. In the EU a single AML rulebook, Regulation (EU) 2024/1624, applies from 10 July 2027.
 
@@ -586,7 +586,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Google SRE book (free), why: the canonical reliability practice
-- EU DORA and its technical standards on EUR-Lex (free)
+- EU DORA and its technical standards on EUR-Lex (free), why: ICT risk management, incident classification and reporting, resilience testing, and oversight of third-party providers
 - Bank of England and FCA operational resilience policy (free)
 
 **Study approach:** In finance an outage is a regulatory event as well as a technical one: customers cannot pay, settlement deadlines are missed, and supervisors expect to be told. Learn SLOs and error budgets, observability (metrics, logs and traces that follow one payment across services), incident response and post-mortems, backup and disaster recovery that has actually been tested, multi-region design, and third-party risk for the cloud and the partners you depend on. Read one resilience regime in full; the EU's DORA, applicable since 17 January 2025, is the most detailed, and the UK's operational resilience policy is the clearest on impact tolerances.
@@ -599,7 +599,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** Payments & banking platforms
 **Resources:**
 - **Best match:** Modern Treasury journal on reconciliation (free), why: practical and engineering-led
-- ISO 20022 camt.053 statement message guides (free)
+- ISO 20022 camt.053 statement message guides (free), why: the statement structure (balances, entries, transaction details, references) that matching logic keys on
 - Book: Payments Systems in the U.S., settlement chapters (paid)
 
 **Study approach:** Reconciliation is how a financial company knows its ledger is true: every internal balance is matched against an external source (bank statements, scheme settlement files, partner reports), and every difference becomes a break that someone resolves. Learn matching strategies (exact, many-to-one, tolerance and timing), suspense accounts, break ageing and exception workflows, and the difference between what you think settled and what did. The 2024 bankruptcy of the Synapse banking-as-a-service platform, where end users found their balances could not be matched to the money held at partner banks, is the case study for why this is critical rather than back-office.
@@ -624,8 +624,8 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** Payments & banking platforms
 **Resources:**
 - **Best match:** PCI Security Standards Council, PCI DSS v4.0.1 and guidance documents (free), why: the standard itself is readable
-- PCI SSC scoping and tokenization guidance (free)
-- Stripe guide to PCI compliance (free)
+- PCI SSC scoping and tokenization guidance (free), why: what brings a system into scope, how segmentation and tokenization reduce it, and what counts as cardholder data
+- Stripe guide to PCI compliance (free), why: the self-assessment questionnaire types, and how hosted fields or redirects shrink the compliance burden
 
 **Study approach:** Card data comes with its own security standard, and most fintechs design their architecture around keeping it out of their systems. Learn what the cardholder data environment is, how scoping and network segmentation work, how tokenization and hosted fields reduce scope, and what PCI DSS v4.0.1 requires (its future-dated requirements became mandatory on 31 March 2025). Read the standard itself, which is more readable than its reputation, and the Council's scoping guidance.
 
@@ -674,7 +674,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** Risk, fraud & compliance
 **Resources:**
 - **Best match:** Book: Fraud Analytics Using Descriptive, Predictive, and Social Network Techniques, Baesens, Van Vlasselaer & Verbeke (paid), why: the full lifecycle including network features
-- Stripe engineering posts on Radar (free)
+- Stripe engineering posts on Radar (free), why: feature design from network-wide signals, the precision-recall trade-off priced in money, and handling delayed chargeback labels
 - Kaggle IEEE-CIS Fraud Detection dataset (free)
 
 **Study approach:** Fraud systems score transactions in the authorization path, often within tens of milliseconds, so they are part ML and part real-time engineering. Learn feature computation over event streams (velocity, device, behaviour), how rules and models combine, label delay (a chargeback can arrive weeks later), adversarial drift as fraudsters adapt, and the business trade-off: every false positive is a good customer declined. Baesens and colleagues cover the full lifecycle; the IEEE-CIS dataset is a realistic place to practise.
@@ -712,7 +712,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** Digital assets & tokenization
 **Resources:**
 - **Best match:** Book: Mastering Bitcoin, Antonopoulos & Harding, 3rd ed., keys and wallets chapters (paid; text free on GitHub), why: keys and wallets from first principles
-- Fireblocks and Coinbase engineering posts on MPC custody (free)
+- Fireblocks and Coinbase engineering posts on MPC custody (free), why: threshold signing without ever assembling the key, key-share refresh, transaction policy engines and cold-storage ceremonies
 - NIST SP 800-57 (free)
 
 **Study approach:** Institutional custody is key management with a very expensive failure mode. Learn hot, warm and cold storage and why each exists, multisig and multi-party computation (MPC) wallets, HSM-backed signing, transaction policy engines (who can approve what, up to which amount, to which addresses), address whitelisting, recovery and inheritance, and the operational controls around all of it. Mastering Bitcoin covers keys and wallets from first principles; the engineering blogs of the large custodians describe how MPC is run in production.
@@ -765,7 +765,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Resources:**
 - **Best match:** Book: Algorithmic Trading and DMA, Barry Johnson (paid), why: the practitioner reference on execution
 - Book: Algorithmic and High-Frequency Trading, Cartea, Jaimungal & Penalva (paid)
-- Almgren & Chriss, Optimal Execution of Portfolio Transactions (free paper)
+- Almgren & Chriss, Optimal Execution of Portfolio Transactions (free paper), why: the trade-off between market impact and timing risk, and the efficient frontier of execution schedules it produces
 
 **Study approach:** Execution algorithms decide how to buy or sell a large order without moving the market against you. Learn VWAP, TWAP, participation and implementation-shortfall algorithms, smart order routing across venues, market impact models, and transaction cost analysis, which is how you find out whether an algorithm helped. Johnson is the practitioner reference; Almgren and Chriss is the paper behind the optimal-execution framing; Cartea, Jaimungal and Penalva give the mathematics.
 
@@ -860,7 +860,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** Digital assets & tokenization
 **Resources:**
 - **Best match:** FATF, Updated Guidance for a Risk-Based Approach to Virtual Assets and VASPs (free), why: the source of the travel rule
-- Chainalysis and TRM Labs public research (free)
+- Chainalysis and TRM Labs public research (free), why: address clustering heuristics, tracing through mixers and bridges, and risk-scoring a wallet's exposure
 - EU Transfer of Funds Regulation (EU) 2023/1113 on EUR-Lex (free)
 
 **Study approach:** Without compliance no regulated institution can touch digital assets. Learn blockchain analytics (address clustering, exposure to sanctioned or illicit entities), the FATF travel rule for passing originator and beneficiary information with virtual-asset transfers, MiCA's licensing duties for crypto-asset service providers, and the EU Transfer of Funds Regulation that applies the travel rule in the EU. The FATF guidance is the primary source; the public research from analytics firms shows typologies in practice.
@@ -872,7 +872,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Tracks:** Payments & banking platforms, Digital assets & tokenization (elective)
 **Resources:**
 - **Best match:** NIST FIPS 203, 204 and 205 (free), why: the standards themselves
-- BIS Innovation Hub, Project Leap phase 2: quantum-proofing payment systems (free)
+- BIS Innovation Hub, Project Leap phase 2: quantum-proofing payment systems (free), why: what changes when post-quantum signatures replace classical ones in payment messages: larger keys and signatures, performance, and migrating without halting the system
 - See also the AI Security roadmap
 
 **Study approach:** An elective, and a deadline-driven one. NIST published the first post-quantum standards in August 2024 (ML-KEM for key establishment, ML-DSA and SLH-DSA for signatures), and financial institutions now have to inventory where they use public-key cryptography and plan a long migration across payment networks, HSMs, PKI and signing. Learn crypto agility (designing so algorithms can be swapped), hybrid schemes, and the performance costs. The BIS Project Leap phase 2 report describes testing post-quantum signatures in a real central-bank payment system.
@@ -890,7 +890,7 @@ For a backend engineer moving laterally, **Payments & banking platforms** is the
 **Resources:**
 - **Best match:** Book: Designing Data-Intensive Applications, Kleppmann & Riccomini, 2nd ed. (paid)
 - Architecture decision records (free), why: in regulated systems the reasoning is part of the deliverable
-- Engineering blogs of Stripe, Monzo, Nubank and Adyen (free)
+- Engineering blogs of Stripe, Monzo, Nubank and Adyen (free), why: ledger design, idempotency, migrations without downtime and incident reviews at production scale
 
 **Study approach:** Putting it together. Decide where the ledger of record lives and who may write to it, what is synchronous and what is eventually consistent, how each external rail and partner is isolated behind an adapter, how events flow to risk, reporting and analytics, and how all of this is evidenced to an auditor and a regulator. At this level the work is judgement, and in a regulated system the reasoning is part of the deliverable: write decisions down so others can challenge them. The engineering blogs of Stripe, Monzo, Nubank and Adyen show how large fintechs have made these choices in public.
 

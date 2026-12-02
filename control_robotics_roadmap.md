@@ -140,8 +140,8 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Unlocks:** Classical control, Process modeling & instrumentation
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** MIT RES.6-007 / 6.003 *Signals and Systems*, Alan Oppenheim video lectures + full course materials, MIT OpenCourseWare (free)
-- Steve Brunton, *Fourier Analysis* playlist and *The Laplace Transform* lectures, YouTube / @Eigensteve (free)
+- **Best match:** MIT RES.6-007 / 6.003 *Signals and Systems*, Alan Oppenheim video lectures + full course materials, MIT OpenCourseWare (free), why: linear time-invariant systems and convolution, Fourier and Laplace transforms, the z-transform and sampling; the communications lectures are not the point
+- Steve Brunton, *Fourier Analysis* playlist and *The Laplace Transform* lectures, YouTube / @Eigensteve (free), why: the Fourier transform as a change of basis, and the Laplace transform as the tool that turns differential equations into algebra
 - Oppenheim, Willsky & Nawab, *Signals and Systems*, 2nd ed., Prentice Hall: the canonical reference (~$65 used; new ~$240)
 - B. P. Lathi & R. A. Green, *Linear Systems and Signals*, 3rd ed., Oxford: more accessible alternative with strong worked examples (~$100 used; new ~$169)
 
@@ -154,7 +154,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Unlocks:** Digital control, State-space control, Process control & PID tuning
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** Brian Douglas, *Control System Lectures*, YouTube (root locus, Bode, Nyquist, PID, lead/lag) (free)
+- **Best match:** Brian Douglas, *Control System Lectures*, YouTube (root locus, Bode, Nyquist, PID, lead/lag) (free), why: reading stability and margins from root locus, Bode and Nyquist plots, and shaping a loop with PID and lead/lag compensators
 - *MATLAB Tech Talks: Understanding Control Systems* + *Control Systems in Practice*, MathWorks/YouTube (free)
 - Åström & Murray, *Feedback Systems: An Introduction for Scientists and Engineers*, 2nd ed., full PDF at fbswiki.org (free)
 - Norman S. Nise, *Control Systems Engineering*, 8th ed., Wiley (~$60-80 used/international edition)
@@ -169,7 +169,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Unlocks:** PLC & industrial automation, Embedded & real-time control
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** Brian Douglas, *Discrete control* series, YouTube (free)
+- **Best match:** Brian Douglas, *Discrete control* series, YouTube (free), why: sampling and the zero-order hold, the z-transform, mapping a continuous design to discrete time, and what the sample rate does to stability
 - Franklin, Powell & Workman, *Digital Control of Dynamic Systems*, 3rd ed., free eEdition-2 PDF at scsolutions.com (Ellis-Kagle Press now redirects there)
 - Åström & Wittenmark, *Computer-Controlled Systems: Theory and Design*, 3rd ed., Dover reprint, ISBN 9780486486130 (~$40 paid)
 - MathWorks, *Control Systems in Practice* Tech Talks ('Understanding the Z-Transform', 'Understanding the Z-Plane', '4 Ways to Implement a Transfer Function in Code'), YouTube (free)
@@ -188,8 +188,8 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Steve Brunton, *Control Bootcamp*, YouTube (University of Washington); state space, controllability/observability, pole placement, observers (free)
-- Stanford EE263 (Stephen Boyd), *Introduction to Linear Dynamical Systems*; full video lectures + course reader PDF at ee263.stanford.edu / Stanford Engineering Everywhere (free)
-- MathWorks, *State Space* Tech Talk series (Brian Douglas), MATLAB YouTube channel; intuition for state variables, controllability and observability (free)
+- Stanford EE263 (Stephen Boyd), *Introduction to Linear Dynamical Systems*; full video lectures + course reader PDF at ee263.stanford.edu / Stanford Engineering Everywhere (free), why: least squares, eigenvalues and the matrix exponential, the singular value decomposition, and controllability and observability
+- MathWorks, *State Space* Tech Talk series (Brian Douglas), MATLAB YouTube channel; intuition for state variables, controllability and observability (free), why: state variables as the memory of a system, and controllability and observability as tests of what can be steered and what can be seen
 - Bernard Friedland, *Control System Design: An Introduction to State-Space Methods*, Dover 2005 reprint; pole placement, observers, separation principle, LQR/Kalman (~$35 paid; used/street copies often ~$20)
 - João P. Hespanha, *Linear Systems Theory*, 2nd ed., Princeton University Press 2018; rigorous treatment of MIMO state-space and proofs (~$105 list / ~$70-90 street, paid)
 
@@ -204,7 +204,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Resources:**
 - **Best match:** MIT OpenCourseWare *2.003J Dynamics and Control I* (Fall 2007): video lectures, problem sets and notes; covers Lagrange's equations and linearization of the equations of motion (free)
 - Kevin Lynch & Frank Park, *Modern Robotics*, Ch. 8 "Dynamics of Open Chains", full preprint PDF at modernrobotics.org (free)
-- *Modern Robotics* Chapter 8 dynamics lecture playlist, Northwestern Robotics YouTube (free)
+- *Modern Robotics* Chapter 8 dynamics lecture playlist, Northwestern Robotics YouTube (free), why: the Lagrangian and Newton-Euler formulations, and the mass-matrix, Coriolis and gravity terms of the manipulator equation
 - John R. Taylor, *Classical Mechanics* (University Science Books, now MIT Press as of July 2025): ~$160 print / ~$68 180-day digital rental (paid)
 - Roy Featherstone, *Rigid Body Dynamics Algorithms*, Springer: ~$160 list (street $210-300), for recursive Newton-Euler / articulated-body methods (paid)
 
@@ -248,7 +248,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Tracks:** Robotics & motion control
 **Resources:**
 - **Best match:** Kevin Lynch & Frank Park, *Modern Robotics: Mechanics, Planning, and Control*, free preprint PDF + lecture videos via modernrobotics.org (free)
-- *Modern Robotics* specialization (Courses 2 Kinematics & 3 Dynamics), Northwestern on Coursera (auditable, free)
+- *Modern Robotics* specialization (Courses 2 Kinematics & 3 Dynamics), Northwestern on Coursera (auditable, free), why: forward and inverse kinematics with the product of exponentials, Jacobians and singularities, then inverse and forward dynamics
 - Peter Corke: QUT *Robot Academy*, free video lessons on forward/inverse/velocity kinematics, robotacademy.net.au (free)
 - Spong, Hutchinson & Vidyasagar, *Robot Modeling and Control*, 2nd ed., Wiley (~$140, paid)
 - Siciliano, Sciavicco, Villani & Oriolo, *Robotics: Modelling, Planning and Control*, Springer, softcover (~$90, paid)
@@ -283,8 +283,8 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Resources:**
 - **Best match:** Roger Labbe, *Kalman and Bayesian Filters in Python*, interactive Jupyter book (free)
 - Steve Brunton, *The Kalman Filter [Control Bootcamp]*, YouTube (free)
-- MathWorks, *Understanding Kalman Filters* Tech Talk series (Parts 1-7; Parts 1-4 cover the linear filter), YouTube (free)
-- Cyrill Stachniss, *Kalman Filter & EKF* lectures, YouTube (free)
+- MathWorks, *Understanding Kalman Filters* Tech Talk series (Parts 1-7; Parts 1-4 cover the linear filter), YouTube (free), why: the predict-update cycle, the filter as a blend of model and measurement weighted by covariance, and how the noise matrices tune it
+- Cyrill Stachniss, *Kalman Filter & EKF* lectures, YouTube (free), why: the Bayes-filter derivation of the Kalman filter, and linearization in the extended filter
 - Dan Simon, *Optimal State Estimation: Kalman, H Infinity, and Nonlinear Approaches*, Wiley (~$80 used, ~$160 new)
 
 **Study approach:** Start from the intuition, not the proofs: watch the MATLAB Tech Talk series (Parts 1-4, the linear case) to see why a Kalman filter beats a raw measurement and how predict/update interleaves, then watch Brunton to connect it back to the state-space observer you already know (it is an optimal-gain Luenberger observer). Do the actual learning by coding in Roger Labbe's book: run and modify the notebooks so you feel how Q and R reshape the gain and how the covariance converges to its steady state; this is where filter-tuning intuition is built. Treat Dan Simon as the rigorous reference to dip into for derivations and the steady-state (algebraic Riccati) form, not a cover-to-cover read. Skip the EKF/UKF/particle-filter material for now beyond a single overview (Stachniss): nonlinear estimation is a separate later node; here, master the linear case cold, especially the meaning of the innovation, the gain, and noise tuning.
@@ -312,7 +312,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Resources:**
 - **Best match:** Paul D. Groves, *Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems*, 2nd ed., Artech House: the canonical reference; reference frames, INS mechanization, INS/GNSS coupling (~$170, paid)
 - Jay A. Farrell, *Aided Navigation: GPS with High Rate Sensors*, McGraw-Hill, design-oriented, MATLAB examples and aided-navigation case studies (~$135, paid)
-- Coursera, *State Estimation and Localization for Self-Driving Cars*, University of Toronto (Self-Driving Cars Specialization); final project builds an error-state EKF fusing GPS, IMU and LIDAR on CARLA data (free to audit)
+- Coursera, *State Estimation and Localization for Self-Driving Cars*, University of Toronto (Self-Driving Cars Specialization); final project builds an error-state EKF fusing GPS, IMU and LIDAR on CARLA data (free to audit), why: error-state filtering, IMU and GNSS measurement models, and fusing sensors that arrive at different rates
 - VectorNav, *Inertial Navigation Primer*, vectornav.com: reference frames, attitude, IMU specs/error budgets, GNSS/INS theory of operation (free)
 - Cyrill Stachniss, *Kalman/EKF and SLAM* lecture videos, YouTube (Univ. of Bonn): recursive estimation and localization fundamentals (free)
 
@@ -324,7 +324,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Prerequisites:** Nonlinear estimation (EKF/UKF)
 **Tracks:** Robotics & motion control · Aerospace, automotive & navigation
 **Resources:**
-- **Best match:** Cyrill Stachniss, *SLAM Course* (Freiburg WS2013/14), [YouTube playlist](https://www.youtube.com/playlist?list=PLgnQpQtFTOGQrZ4O5QzbIHgl3b1JHimN_): EKF-SLAM, FastSLAM, least-squares/graph SLAM (free)
+- **Best match:** Cyrill Stachniss, *SLAM Course* (Freiburg WS2013/14), [YouTube playlist](https://www.youtube.com/playlist?list=PLgnQpQtFTOGQrZ4O5QzbIHgl3b1JHimN_): EKF-SLAM, FastSLAM, least-squares/graph SLAM (free), why: the three formulations of SLAM (filter, particle and graph) and what each costs in computation and consistency
 - Thrun, Burgard & Fox, *Probabilistic Robotics*, MIT Press 2005: the canonical reference for the estimation foundations of SLAM (~$125 new, list; used copies ~$55-60) (paid)
 - Cadena, Carlone, Carrillo, Latif, Scaramuzza, Neira, Reid & Leonard, *Past, Present, and Future of SLAM*, [arXiv:1606.05830](https://arxiv.org/abs/1606.05830): field-defining survey, IEEE T-RO 2016 (free)
 - GTSAM (borglab, Georgia Tech) + Dellaert, *Factor Graphs and GTSAM: A Hands-on Introduction*, [gtsam.org/tutorials](https://gtsam.org/tutorials/intro.html): pose-graph/factor-graph optimization backend with C++/Python (free)
@@ -401,7 +401,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Unlocks:** Model predictive control, Trajectory optimization & planning, Robust control, Controls research & frontier
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** Steve Brunton, *Control Bootcamp* LQR / LQG lectures, YouTube (free)
+- **Best match:** Steve Brunton, *Control Bootcamp* LQR / LQG lectures, YouTube (free), why: the quadratic cost and Riccati equation behind LQR, the Kalman filter as its dual, and the separation principle in LQG together with its loss of guaranteed margins
 - Stanford **EE363: Linear Dynamical Systems** (Stephen Boyd): notes & lectures on LQR/LQG and the Riccati equation (free)
 - Anderson & Moore, *Optimal Control: Linear Quadratic Methods*, the LQ classic, free Dover-era PDF online (free)
 - Bryson & Ho, *Applied Optimal Control*, calculus of variations & the minimum principle (paid, ~$120)
@@ -420,7 +420,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 - Borrelli, Bemporad & Morari, *Predictive Control for Linear and Hybrid Systems*, Cambridge 2017; near-final author PDF on Bemporad's IMT Lucca page (free)
 - acados documentation: embedded SQP/QP solvers for real-time NMPC and MHE, docs.acados.org (free); pairs with OSQP, an Apache-2.0 embeddable QP solver, osqp.org (free)
 - do-mpc documentation: Python MPC/MHE toolbox built on CasADi, do-mpc.com (free)
-- MathWorks, *Understanding Model Predictive Control* Tech Talk series (Melda Ulusoy), YouTube/mathworks.com (free)
+- MathWorks, *Understanding Model Predictive Control* Tech Talk series (Melda Ulusoy), YouTube/mathworks.com (free), why: the receding horizon, prediction and control horizons, constraints as the reason to use MPC, and the cost of solving an optimization at every step
 
 **Study approach:** Treat this as the capstone of the optimal-control thread, not a fresh start: you already have LQR and QP/NLP, so MPC is "constrained, receding-horizon LQR." Begin with the MATLAB Understanding MPC Tech Talks for the intuition (prediction horizon, cost, constraints, the receding-horizon loop), then go deep with Rawlings, Mayne & Diehl for the theory that actually defines the field, terminal cost and terminal constraint set, recursive feasibility, nominal and inherent-robust stability. Use Borrelli/Bemporad/Morari for the linear/explicit-MPC and hybrid (MIQP) view. Crucially, do not stay in math: build the QP for a linear MPC by hand once (stack the prediction matrices, form P and q, the inequality constraints) so the solver is never a black box, then immediately move to tooling, do-mpc/CasADi for fast prototyping of nonlinear MPC, and acados + OSQP for code-generated, real-time-feasible controllers. Always benchmark worst-case solve time against your sample period; an MPC that misses its deadline is not a controller. Skip explicit MPC beyond a conceptual pass unless the Aerospace, automotive & navigation track or an embedded target needs it.
 
@@ -431,9 +431,9 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Unlocks:** Control systems engineering, Capstone: Control system, Safety-critical control
 **Tracks:** All specializations
 **Resources:**
-- **Best match:** *Embedded Systems - Shape The World* (UT.6.10x Microcontroller I/O + UT.6.20x Multi-Threaded Interfacing), Valvano & Yerraballi, UT Austin on edX (free to audit; TI TM4C123 / Tiva LaunchPad lab kit needed for hardware labs)
+- **Best match:** *Embedded Systems - Shape The World* (UT.6.10x Microcontroller I/O + UT.6.20x Multi-Threaded Interfacing), Valvano & Yerraballi, UT Austin on edX (free to audit; TI TM4C123 / Tiva LaunchPad lab kit needed for hardware labs), why: GPIO, timers, interrupts and ADC/DAC, then threads, semaphores and real-time scheduling
 - FreeRTOS official documentation + *Mastering the FreeRTOS Real Time Kernel* (free PDF from the FreeRTOS project), why: the scheduler and priorities, queues and semaphores, interrupt-safe API variants, and priority inversion as the failure these mechanisms exist to prevent
-- STM32 Motor Control MOOC, STMicroelectronics - 5-part series on FOC theory and firmware implementation (free)
+- STM32 Motor Control MOOC, STMicroelectronics - 5-part series on FOC theory and firmware implementation (free), why: Clarke and Park transforms, the current, speed and position loops, and space-vector modulation
 - Philip Koopman - *Better Embedded System Software* (~$20 paperback; ~$10 e-book)
 - Jane W. S. Liu, *Real-Time Systems*, Prentice Hall, why: rate-monotonic and earliest-deadline-first scheduling and their schedulability tests, which is how you prove a control loop will meet its deadline rather than hope it does (pricey new, ~$60+; often used or in libraries)
 
@@ -467,7 +467,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Resources:**
 - **Best match:** Hassan K. Khalil, *Nonlinear Systems*, 3rd ed., Prentice Hall 2002: the canonical graduate reference on Lyapunov theory, feedback linearization, passivity, and stability (~$150 paid)
 - Jean-Jacques Slotine & Weiping Li, *Applied Nonlinear Control*, Prentice Hall 1991: application-focused treatment of sliding-mode, feedback linearization, and adaptive control (~$90 paid)
-- Russ Tedrake, *Underactuated Robotics* (underactuated.csail.mit.edu, MIT 6.832/6.832x), free HTML/PDF notes plus YouTube lectures on partial feedback linearization and energy shaping (free)
+- Russ Tedrake, *Underactuated Robotics* (underactuated.csail.mit.edu, MIT 6.832/6.832x), free HTML/PDF notes plus YouTube lectures on partial feedback linearization and energy shaping (free), why: Lyapunov analysis, feedback linearization and energy shaping, on pendulum and cart-pole systems
 - Hassan K. Khalil, *Nonlinear Control*, Pearson 2014: streamlined first-course version of the reference text, gentler entry point (~$95 paid)
 - MathWorks, *What Is Sliding Mode Control?* Tech Talk (presented by Brian Douglas), YouTube: graphical intuition, derivation of the reaching law, and a Simulink example with boundary-layer chattering mitigation (free)
 
@@ -481,7 +481,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Resources:**
 - **Best match:** Sigurd Skogestad & Ian Postlethwaite, *Multivariable Feedback Control: Analysis and Design*, 2nd ed., Wiley, the canonical text on robust MIMO control (~$70 paperback paid; hardcover ~$190; free first-three-chapters + index sample at [skoge.folk.ntnu.no/book](https://skoge.folk.ntnu.no/book/))
 - Kemin Zhou & John C. Doyle, *Essentials of Robust Control*, Prentice Hall (1998), why: the rigorous treatment of H2 and H-infinity synthesis and of structured singular values, for when you need the proof rather than the recipe (~$90, mostly used market; official errata and slides free at [ece.lsu.edu/kemin/essentials.htm](https://www.ece.lsu.edu/kemin/essentials.htm))
-- MathWorks, *Robust Control* video series (Brian Douglas), 5 parts; Part 5 covers H-infinity and mu-synthesis on an active suspension (free)
+- MathWorks, *Robust Control* video series (Brian Douglas), 5 parts; Part 5 covers H-infinity and mu-synthesis on an active suspension (free), why: modelling uncertainty, gain and phase margins as robustness measures, and H-infinity and mu-synthesis as design against the worst case
 - MathWorks, *Robust Control Toolbox* documentation: `hinfsyn`, `mixsyn`, `musyn`, `ncfsyn`, uncertain models (`uss`/`ureal`) (free)
 
 **Study approach:** This is a desirable P5 capstone, not a foundation: only attempt it once state-space and LQR/LQG are solid, since robust control reframes everything as norm-bounded optimization over the sensitivity (S), complementary sensitivity (T) and control-effort (KS) transfer functions. Start with the intuition layer: watch the MathWorks/Brian Douglas Robust Control series (all 5 parts) end-to-end to internalize what uncertainty, robust stability, and robust performance actually mean and why classical gain/phase margins are inadequate for MIMO and unstructured uncertainty (Parts 2-3 reframe margin via the disk margin). Then read Skogestad & Postlethwaite as your primary spine: chapters on uncertainty representation, the S/T/KS weighting framework, the small-gain theorem, and the structured singular value (mu); use Zhou & Doyle only when you want the deeper proofs behind H-infinity synthesis and the Riccati conditions. Do not get lost in operator-theory derivations; the engineering payoff is learning to (a) model plant uncertainty as weighted perturbations, (b) encode performance specs as frequency-dependent weighting filters W_S, W_KS, W_T, and (c) call `mixsyn`/`hinfsyn` then validate with `musyn` and D-K iteration (use `musyn`, not the deprecated `dksyn`). Work every step inside the MATLAB Robust Control Toolbox with `ureal`/`uss` uncertain models so theory and tooling reinforce each other, and always close the loop by checking robust stability/performance margins (`robstab`, `robgain`) rather than trusting the nominal design.
@@ -507,9 +507,9 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Resources:**
 - **Best match:** *ROS 2 Documentation* (docs.ros.org), official tutorials: nodes, topics, services, actions, TF2, launch, lifecycle (free)
 - *ros2_control documentation* (control.ros.org): controller manager, hardware interface, ros2_controllers (free)
-- Josh Newans, *Articulated Robotics* “Making a Mobile Robot” series, YouTube + articulatedrobotics.xyz, incl. ros2_control in sim (Pt 12) and on real hardware (Pt 13) (free)
+- Josh Newans, *Articulated Robotics* “Making a Mobile Robot” series, YouTube + articulatedrobotics.xyz, incl. ros2_control in sim (Pt 12) and on real hardware (Pt 13) (free), why: the hardware-interface and controller-manager split, a differential-drive controller, and the same controller running in simulation and on hardware
 - *MoveIt 2 docs* (moveit.picknik.ai) and *Nav2 docs* (docs.nav2.org): manipulation planning and autonomous navigation (free)
-- The Construct, *ROS2 Control Framework* course on Robot Ignite Academy, plus free weekly ROS Developers Open Classes (free tier covers 3 basics courses + first unit of others; full subscription ~€39.97/mo)
+- The Construct, *ROS2 Control Framework* course on Robot Ignite Academy, plus free weekly ROS Developers Open Classes (free tier covers 3 basics courses + first unit of others; full subscription ~€39.97/mo), why: writing a hardware interface, configuring and switching controllers, and the controller lifecycle
 
 **Study approach:** Treat this as integration, not theory: the control math comes from earlier nodes, so here you learn to deploy it inside a middleware. Start with the official ROS 2 tutorials only until you are fluent with nodes, topics, services, actions, parameters, launch files and TF2: skip the deep DDS/QoS internals on a first pass. Then go straight into ros2_control: understand the controller manager, the hardware interface abstraction (command/state interfaces) and write a custom controller and a hardware interface, since this is the part most people skip and the part that matters for real-time control. Follow the Articulated Robotics series end-to-end because it wires URDF, Gazebo, ros2_control and real hardware together in one coherent project. Add MoveIt 2 (manipulation) or Nav2 (navigation) depending on your track. Always develop in simulation (Gazebo) first, then port to hardware unchanged via the hardware interface.
 
@@ -553,7 +553,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Prerequisites:** Robot kinematics & dynamics, Nonlinear control
 **Tracks:** Robotics & motion control
 **Resources:**
-- **Best match:** Lynch & Park, *Modern Robotics*, Ch. 11 (Force Control 11.5, Hybrid Motion-Force 11.6); free preprint PDF (hades.mech.northwestern.edu/images/7/7f/MR.pdf) + Northwestern lecture videos on YouTube (free)
+- **Best match:** Lynch & Park, *Modern Robotics*, Ch. 11 (Force Control 11.5, Hybrid Motion-Force 11.6); free preprint PDF (hades.mech.northwestern.edu/images/7/7f/MR.pdf) + Northwestern lecture videos on YouTube (free), why: force control, hybrid motion-force control, and impedance versus admittance as two ways to shape contact behaviour
 - Siciliano, Sciavicco, Villani & Oriolo, *Robotics: Modelling, Planning and Control*, Ch. 9 "Force Control" (impedance, admittance, hybrid force/motion), Springer; softcover ~$90 (~$90 paid)
 - N. Hogan, *Impedance Control: An Approach to Manipulation, Part I: Theory*, ASME J. Dyn. Sys. Meas. Control 107(1):1-7, 1985; foundational paper, free PDF hosted at MIT (free)
 - O. Khatib, *A Unified Approach for Motion and Force Control of Robot Manipulators: The Operational Space Formulation*, IEEE J. Robotics & Automation 3(1):43-53, 1987; free PDF at khatib.stanford.edu (free)
@@ -570,7 +570,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 - Markley & Crassidis, *Fundamentals of Spacecraft Attitude Determination and Control*, Springer Space Technology Library 33, 2014 (~$90 paid, hardcover), why: attitude representations and why quaternions are used instead of Euler angles, attitude determination from vector measurements, and the multiplicative error formulation the attitude Kalman filter rests on; companion MATLAB code free for download
 - Stevens, Lewis & Johnson, *Aircraft Control and Simulation: Dynamics, Controls Design, and Autonomous Systems*, 3rd ed., Wiley, 2015 (~$150 list / used copies from ~$75, paid)
 - PX4 [Controller Diagrams](https://docs.px4.io/main/en/flight_stack/controller_diagrams) and ArduPilot [Dev docs](https://ardupilot.org/dev/) (free), why: how a real cascaded architecture is layered from rate loop through attitude to position, plus total-energy control and the mixer that allocates commands to actuators
-- Christopher Lum (Univ. of Washington, Aeronautics & Astronautics), *Flight Mechanics* / *Flight Dynamics and Control* lecture series, YouTube (free)
+- Christopher Lum (Univ. of Washington, Aeronautics & Astronautics), *Flight Mechanics* / *Flight Dynamics and Control* lecture series, YouTube (free), why: the aircraft equations of motion, trim and linearization, the longitudinal and lateral modes, and autopilot loops
 
 **Study approach:** Treat this as two coupled problems built on your state-space and nonlinear estimation foundations. Start with the fixed-wing aircraft using Beard & McLain: derive the 6-DOF rigid-body equations, linearize about trim into decoupled longitudinal and lateral-directional models, then design the classic cascaded successive-loop-closure autopilot (inner rate/attitude loops, outer airspeed/altitude/course loops). Do not re-derive everything from scratch; lean on the free mavsim code to validate your math against a working simulator. For spacecraft, switch to Markley & Crassidis and master attitude representations (quaternions, MRPs), kinematics/dynamics, and quaternion-feedback attitude control, since gravity-free rotational dynamics behave very differently from atmospheric flight. Tie estimation back in by feeding an EKF/UKF attitude estimate into the controller. Skip exhaustive aerodynamic modeling and stress-test detail; the goal is closing stable, well-tuned loops. Finish by reading the PX4 and ArduPilot controller diagrams to see how the textbook cascade maps onto real flight stacks, including control allocation across redundant control surfaces or thrusters.
 
@@ -667,7 +667,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Resources:**
 - **Best match:** Beard & McLain, *Small Unmanned Aircraft: Theory and Practice*; the work-in-progress draft PDF and the `byu-magicc/mavsim_public` simulation repo (MATLAB + Python) are free via uavbook.byu.edu (print book ~$100) (free)
 - University of Pennsylvania, *Robotics: Aerial Robotics* (Vijay Kumar), Coursera; quadrotor dynamics, PD/nonlinear control and trajectory planning (availability is shaky as of 2026; if Coursera no longer lists it, the MATLAB drone series below covers the same ground)
-- MathWorks, *Drone Simulation and Control* and *Autonomous Navigation* (Brian Douglas) video/Tech Talk series, YouTube/MathWorks (free)
+- MathWorks, *Drone Simulation and Control* and *Autonomous Navigation* (Brian Douglas) video/Tech Talk series, YouTube/MathWorks (free), why: the cascaded attitude and position loops of a multirotor, and the split of an autonomy stack into estimation, planning and control
 - PX4 *Controller Diagrams* (docs.px4.io) and ArduPilot Developer docs (ardupilot.org/dev): real cascaded GNC architectures for fixed-wing, multicopter and VTOL (free)
 - Markley & Crassidis, *Fundamentals of Spacecraft Attitude Determination and Control*, Springer Space Technology Library 33, why: attitude representations and the multiplicative error formulation, for the spacecraft half of this node (softcover ~$90, hardcover and eBook higher, paid)
 
@@ -683,7 +683,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 - *Modern Robotics, Course 6: Capstone Project, Mobile Manipulation* (Northwestern, Coursera), odometry, reference trajectories, feedforward-plus-feedback control on the KUKA youBot (free to audit)
 - Russ Tedrake, *Underactuated Robotics* (MIT 6.832), online text + video lectures: walking, balance, trajectory optimization and MPC (free)
 - Di Carlo, Wensing, Katz, Bledt & Kim, *Dynamic Locomotion in the MIT Cheetah 3 Through Convex Model-Predictive Control*, IROS 2018 (free PDF, MIT DSpace) (free)
-- Marco Hutter et al., *Robot Dynamics* lecture notes, ETH Zurich Robotic Systems Lab, incl. the legged robotics chapter (free)
+- Marco Hutter et al., *Robot Dynamics* lecture notes, ETH Zurich Robotic Systems Lab, incl. the legged robotics chapter (free), why: floating-base dynamics, contact constraints and whole-body control
 
 **Study approach:** Split the node in two: wheeled mobility first, then dynamic legged locomotion. Start with Modern Robotics Ch. 13 to get the kinematics straight (differential-drive, car-like (nonholonomic) and omnidirectional/mecanum bases, plus wheel odometry) then implement a feedback path-tracker (a pure-pursuit or feedforward-plus-feedback controller) so the math is grounded in code. The Coursera Course 6 capstone is the most efficient way to do this end to end since it hands you a concrete youBot task and grading. For legged systems, do not try to absorb the whole RL literature; stay model-based. Use Tedrake's Underactuated Robotics for the conceptual backbone (underactuation, balance, trajectory optimization, MPC) and then read the MIT Cheetah 3 convex-MPC paper closely as the canonical worked example: single-rigid-body model, ground-reaction-force optimization over a short horizon, gait scheduling as a contact sequence. Use the ETH Robot Dynamics legged chapter to fill in floating-base dynamics and contact constraints. Skip hardware until your controller is solid in simulation. Leverage prerequisites directly: trajectory optimization feeds the MPC formulation, and navigation/sensor fusion supplies the state estimate the tracker and balance controller consume.
 
@@ -719,9 +719,9 @@ Every node carries resources, a study approach and (most importantly) a **projec
 **Prerequisites:** Model predictive control, Nonlinear control
 **Tracks:** Elective, for Robotics & motion control · Aerospace, automotive & navigation
 **Resources:**
-- **Best match:** Russ Tedrake, *Underactuated Robotics* (MIT 6.832), free online text + lecture videos, underactuated.csail.mit.edu (free). Bridges trajectory optimization, RL, and model-based control.
+- **Best match:** Russ Tedrake, *Underactuated Robotics* (MIT 6.832), free online text + lecture videos, underactuated.csail.mit.edu (free), why: trajectory optimization, policy search and reinforcement learning treated as one family with model-based control
 - Berkeley **CS285 Deep Reinforcement Learning**: Sergey Levine, lecture videos + notes, rail.eecs.berkeley.edu/deeprlcourse (free, YouTube). Covers model-based RL and imitation learning.
-- Steve Brunton (Eigensteve), *Data-Driven Control with Machine Learning* & *Data-Driven Dynamical Systems with Machine Learning*, YouTube (free). Canonical Koopman / SINDy / DMDc lectures.
+- Steve Brunton (Eigensteve), *Data-Driven Control with Machine Learning* & *Data-Driven Dynamical Systems with Machine Learning*, YouTube (free), why: dynamic mode decomposition, Koopman operators and SINDy as ways to get a model from data, and control built on those models
 - Coulson, Lygeros, Dörfler, *Data-Enabled Predictive Control: In the Shallows of the DeePC*, arXiv:1811.05890 (free). The foundational DeePC paper.
 - Brunton & Kutz, *Data-Driven Science and Engineering*, 2nd ed., Cambridge (paid, ~$65), why: the Koopman and SINDy chapters, for the idea that a nonlinear system can be lifted into coordinates where it is linear, and for sparse regression that recovers governing equations from data; code free at databookuw.com
 
@@ -736,7 +736,7 @@ Every node carries resources, a study approach and (most importantly) a **projec
 - **Best match:** arXiv **eess.SY** (Systems and Control): full-text preprints of essentially all current frontier control research (free)
 - IEEE Conference on Decision and Control (CDC) and American Control Conference (ACC) proceedings on IEEE Xplore: the field's flagship venues; abstracts free, many author preprints free (free)
 - *IEEE Transactions on Automatic Control* and *Automatica*, the two top control-theory journals; abstracts and tables of contents free (free)
-- Russ Tedrake, *Underactuated Robotics* (MIT 6.832), free online textbook plus YouTube lectures on optimal/nonlinear control, trajectory optimization and LQR, with Drake code (free)
+- Russ Tedrake, *Underactuated Robotics* (MIT 6.832), free online textbook plus YouTube lectures on optimal/nonlinear control, trajectory optimization and LQR, with Drake code (free), why: dynamic programming, trajectory optimization and Lyapunov-based verification, the tools current research builds on
 - Stephen Boyd: Stanford **EE263** *Introduction to Linear Dynamical Systems* (full lecture videos free via Stanford Engineering Everywhere) and **EE363** *Linear Dynamical Systems* (free lecture notes/slides on LQR, LQG/stochastic control, Kalman filtering and estimation) (free)
 
 **Study approach:** Treat this as a transition from coursework to research, not another course to finish. First, pick ONE narrow thread that matters for your target track (e.g. nonlinear MPC, distributionally-robust control, contraction-based design, or robust GNC) and read 8-12 recent papers in it from arXiv eess.SY plus the last two CDC/ACC and recent IEEE TAC / Automatica issues; skim broadly, then read 3-4 deeply with pen and paper, re-deriving the key lemmas. Use Tedrake's Underactuated Robotics and Boyd's EE263 videos / EE363 notes only as reference scaffolding to fill gaps in optimal/nonlinear/stochastic control as you hit them, rather than front-to-back. The single most valuable habit is reproducing results: take one paper with a clean simulation and rebuild its plots from the equations; this exposes unstated assumptions and is the fastest path to a publishable increment. Skip surveying the entire literature; depth in one sub-area beats breadth here. Maintain a running annotated bibliography and an "open questions" list, because your first contribution will almost always be a small extension, weakened assumption, or better benchmark on something you reproduced.
