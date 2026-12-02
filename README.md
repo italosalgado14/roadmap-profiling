@@ -62,8 +62,23 @@ Content and presentation are kept apart on purpose:
 - **`*_malla.js` at the root** export data only: `PHASES`, `TRACKS` and `COURSES`. No JSX, no imports, no drawing logic. Adding a topic means adding one object to `COURSES`.
 - **`preview-app/src/components/CurriculumGraph.jsx`** is the single renderer for all eight graphs. It owns the layout, the SVG dependency edges, the track filter, the legend, the detail panel, and the constants that are the same for every path (priority levels, node kinds).
 - **`preview-app/src/components/MallaPageShell.jsx`** titles each graph page with its path name and derives the counts shown under it (`8 phases of about three months each, 44 topics, 4 specializations`) from the data itself, so a page can never describe a graph that no longer exists.
-- **`preview-app/src/components/RoadmapView.jsx`** splits a roadmap `.md` into Overview / Phase / Reference tabs by reading its heading structure.
+- **`preview-app/src/components/RoadmapView.jsx`** splits a roadmap `.md` into Overview / Phase / Reference tabs by reading its heading structure. The open tab is part of the URL (`#/roadmap/phase-3`), so a phase can be linked.
+- **`preview-app/src/paths.js`** is the one registry of the eight paths: routes, page copy, and a loader for each graph and each document. Adding a path means adding one entry there, not new page files.
 - **`preview-app/src/lib/overlay.js`** handles overlay persistence (localStorage, per graph, every access guarded) and JSON export/import.
+
+**Each page is loaded on demand.** Only the wide map ships in the first
+download (about 60 kB gzipped). A graph page fetches its own data module and a
+roadmap page its own markdown plus the markdown renderer, through the loaders
+in `paths.js`. Shipped as one bundle, the eight roadmaps made every first visit
+download about 540 kB gzipped.
+
+**A graph and its document are linked by course name.** A node's detail panel
+links to that course's section in the roadmap (`#/roadmap?course=tensorrt`
+opens the right phase tab and scrolls to it), and every course heading in a
+roadmap links back to its node (`#/malla?course=tensorrt` selects it and shows
+its prerequisite chain). The address is the slug of the course name, which is
+the graph `label` and the document's `### Heading`; the validator fails when
+the two differ, so a rename on one side cannot silently break the links.
 
 ### Catalog layer and personal layer
 
@@ -91,11 +106,24 @@ overlay on top of the catalog:
 | `done` | Completed course ids |
 | `sequence` | One reader's own calendar. A phase is a quarter of a full specialization; the sequence is a personal plan that cherry-picks fewer courses across tracks. Each course's prerequisites must be in `done` or scheduled no later than the course |
 
-The wide map and the My path page both read the same overlay, so the verdict
-column and the personal plan can never disagree. Progress is stored per graph in
-`localStorage` and never leaves the browser. "Export my path" writes the overlay
-out as JSON, and importing one back replaces the local progress, so a path is
-forkable: someone else's is just a different file of the same shape.
+`my_path.js` is the site author's overlay and targets one graph, Edge AI. It is
+only the default. **Every graph carries a reader's overlay in the browser**:
+progress, the tracks picked, and a personal rating per course, set from the
+node's detail panel (picking the catalog's own rating clears the override). It
+is stored per graph in `localStorage` and never leaves the browser; what a
+reader stored wins over the file's defaults.
+
+The My path page shows the whole layer at once: the verdicts, progress and
+ratings on all eight graphs, and any sequence. Export and import come in two
+shapes, and import accepts both:
+
+- **one graph** (`version: 1`, the shape of `my_path.js`), from a graph page;
+- **the whole layer** (`version: 2`: `verdicts` plus a `graphs` map of one
+  entry per graph), from the My path page. Importing it replaces the verdicts
+  too, so a path is forkable in full: someone else's is just a different file.
+
+An import drops any course, track or option id the catalog does not have,
+rather than rendering it blank.
 
 ### Curriculum data format
 
@@ -135,8 +163,11 @@ It fails on unknown or duplicate ids, prerequisites that do not exist or sit in
 a later phase, prerequisite cycles, row collisions and gaps, unknown phases,
 tracks, priorities or kinds, spine/branch inconsistency, missing `desc`/`res`, a
 course id that means different things in two graphs, an overlay pointing at
-an option or course the catalog does not have, an option with no verdict, and
-a personal sequence that schedules a course before its prerequisites. It warns on tracks that no course uses. No dependencies beyond the standard library.
+an option or course the catalog does not have, an option with no verdict,
+a personal sequence that schedules a course before its prerequisites, and a
+course whose name in its graph differs from its heading in the roadmap document
+(or that sits outside a `## PHASE N:` section), since that name is what links
+the two. It warns on tracks that no course uses. No dependencies beyond the standard library.
 
 It also enforces the roadmap shape set in `.claude/skills/career-roadmaps/SKILL.md`,
 reading each specialization the way a learner walks it (every spine course plus
@@ -320,8 +351,8 @@ occurs here, which is bad data rather than bad types.
 ## What is not done
 
 - **Overlay sharing is by file, not by URL.** Export and import round-trip a JSON overlay. Encoding one into a link fights `HashRouter` and URL length limits, so it was not built.
-- **Verdict and priority edits need a file edit.** The browser owns progress and track selection; changing verdicts or priority overrides means editing `my_path.js` (or an exported overlay) directly.
-- **Code-splitting.** Not needed now that `highlight.js` is out of the bundle.
+- **Verdicts are edited in a file.** Ratings, progress and tracks are edited on the graphs. Verdicts and a personal sequence have no editor: change them in an exported overlay and import it back.
+- **`my_path.js` holds one graph.** The author's default overlay targets Edge AI only; the other seven graphs start from the neutral catalog until a reader changes them.
 - **A custom domain.** The workflow publishes to the default `<user>.github.io/<repo>` URL. Add a `CNAME` file to `preview-app/public/` if that changes.
 - **ESLint over the root data modules.** `npm run lint` runs inside `preview-app/` and does not reach the repo root. Now that those files are pure data with no logic, the validator above covers what matters in them.
 
@@ -358,10 +389,13 @@ occurs here, which is bad data rather than bad types.
     ├── vite.config.js              ← base path, react alias, fs.allow
     └── src/
         ├── main.jsx
-        ├── App.jsx                 ← HashRouter + nav + layout
+        ├── App.jsx                 ← HashRouter + nav + layout, lazy routes
+        ├── paths.js                ← the eight paths: routes, copy, loaders
         ├── index.css               ← theme, nav, markdown styles
         ├── lib/
-        │   └── overlay.js          ← localStorage + JSON export/import
+        │   ├── overlay.js          ← localStorage + JSON export/import
+        │   ├── myPath.js           ← my_path.js as the default overlay
+        │   └── slug.js             ← course name to link address
         ├── components/
         │   ├── CurriculumGraph.jsx ← the one graph renderer
         │   ├── MallaPageShell.jsx  ← graph page frame, counts + overlay
@@ -369,23 +403,7 @@ occurs here, which is bad data rather than bad types.
         └── pages/
             ├── OptionsPage.jsx     ← the wide map (landing)
             ├── MyPathPage.jsx      ← the personal layer
-            ├── StrategyPage.jsx
-            ├── MallaPage.jsx
-            ├── AppliedMallaPage.jsx
-            ├── AppliedRoadmapPage.jsx
-            ├── DataMallaPage.jsx
-            ├── DataRoadmapPage.jsx
-            ├── FpgaMallaPage.jsx
-            ├── FpgaRoadmapPage.jsx
-            ├── RoadmapPage.jsx
-            ├── ControlMallaPage.jsx
-            ├── ControlRoadmapPage.jsx
-            ├── SecurityMallaPage.jsx
-            ├── SecurityRoadmapPage.jsx
-            ├── QuantumMallaPage.jsx
-            ├── QuantumRoadmapPage.jsx
-            ├── FintechMallaPage.jsx
-            └── FintechRoadmapPage.jsx
+            └── StrategyPage.jsx
 ```
 
 ## Original brief

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 
 // Shared renderer for every curriculum graph on the site.
 //
@@ -176,6 +176,7 @@ function CourseNode({ course, priority, overridden, tracks, pos, isSel, isDim, i
 
   return (
     <div
+      id={`course-node-${course.id}`}
       role="button"
       tabIndex={isDim ? -1 : 0}
       aria-label={`${course.label}. ${pr.label}. ${isDone ? "Marked done" : "Not done"}.`}
@@ -241,7 +242,7 @@ function CourseNode({ course, priority, overridden, tracks, pos, isSel, isDim, i
   );
 }
 
-function DetailPanel({ course, priority, overridden, courses, cMap, phases, tracks, onClose, onSelect }) {
+function DetailPanel({ course, priority, overridden, courses, cMap, phases, tracks, onClose, onSelect, onSetPriority, roadmapHref }) {
   const pr = PRIORITY[priority];
   const phase = phases.find(p => p.id === course.phase);
   const unlocks = courses.filter(c => c.prereqs.includes(course.id));
@@ -293,7 +294,7 @@ function DetailPanel({ course, priority, overridden, courses, cMap, phases, trac
           </div>
           {overridden && (
             <div style={{ fontSize: 11, color: "var(--text-alt)", marginTop: 4 }}>
-              The catalog rates this <strong>{PRIORITY[course.priority].label}</strong>. Your overlay raises or lowers it.
+              The catalog rates this <strong>{PRIORITY[course.priority].label}</strong>. The rating shown is yours.
             </div>
           )}
         </div>
@@ -328,6 +329,36 @@ function DetailPanel({ course, priority, overridden, courses, cMap, phases, trac
               {i < unlocks.length - 1 ? ", " : ""}
             </span>
           ))}
+        </div>
+      )}
+
+      {/* The catalog rates the discipline; this is where a reader rates it for
+          themselves. Picking the catalog's own rating clears the override. */}
+      {onSetPriority && (
+        <div style={{ marginBottom: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 1ch" }}>
+          {label("Your rating")}
+          {Object.entries(PRIORITY).map(([id, p]) => {
+            const active = priority === id;
+            return (
+              <button key={id} type="button" aria-pressed={active}
+                onClick={() => onSetPriority(course.id, id)}
+                style={{
+                  font: "inherit", fontSize: 11, fontWeight: 700, cursor: "pointer",
+                  padding: "0 0.6ch", border: `2px solid ${p.color}`,
+                  color: active ? "var(--bg)" : p.color,
+                  background: active ? p.color : "transparent",
+                }}>
+                {p.label.toLowerCase()}{id === course.priority ? " (catalog)" : ""}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {roadmapHref && (
+        <div style={{ marginBottom: 6 }}>
+          {label("Roadmap")}
+          <a href={roadmapHref(course)}>Study approach, project and full resources for this course</a>
         </div>
       )}
 
@@ -368,12 +399,23 @@ function ArrowDefs({ id, color, width }) {
 export default function CurriculumGraph({
   phases, tracks, courses, srLabel,
   priorityOverrides = {},
+  onSetPriority,
+  roadmapHref,
+  initialSelected,
   done: doneProp,
   onToggleDone: onToggleDoneProp,
   activeTracks: activeTracksProp,
   onToggleTrack, onClearTracks,
 }) {
-  const [sel, setSel] = useState(null);
+  const [sel, setSel] = useState(initialSelected ?? null);
+
+  // Arriving from a roadmap document with a course already selected: the graph
+  // is wider than most screens, so bring that card into view once.
+  useEffect(() => {
+    if (!initialSelected) return;
+    document.getElementById(`course-node-${initialSelected}`)
+      ?.scrollIntoView({ block: "center", inline: "center" });
+  }, [initialSelected]);
   const [localDone, setLocalDone] = useState(() => new Set());
   const [localTracks, setLocalTracks] = useState(() => new Set());
 
@@ -397,24 +439,22 @@ export default function CurriculumGraph({
     [courses],
   );
 
-  const ancestorsOf = useCallback((id, v = new Set()) => {
-    cMap[id]?.prereqs.forEach(p => {
-      if (!v.has(p)) { v.add(p); ancestorsOf(p, v); }
-    });
-    return v;
-  }, [cMap]);
-
-  const descendantsOf = useCallback((id, v = new Set()) => {
-    courses.filter(c => c.prereqs.includes(id)).forEach(c => {
-      if (!v.has(c.id)) { v.add(c.id); descendantsOf(c.id, v); }
-    });
-    return v;
-  }, [courses]);
-
+  // The selected course plus everything it needs and everything it unlocks.
+  // One walk per direction; each adds to the same set, which starts with the
+  // selection itself so a course never revisits where the walk began.
   const chain = useMemo(() => {
-    if (!sel) return new Set();
-    return new Set([sel, ...ancestorsOf(sel), ...descendantsOf(sel)]);
-  }, [sel, ancestorsOf, descendantsOf]);
+    const seen = new Set();
+    if (!sel) return seen;
+    seen.add(sel);
+    const walk = (id, next) => {
+      next(id).forEach(n => {
+        if (!seen.has(n)) { seen.add(n); walk(n, next); }
+      });
+    };
+    walk(sel, id => cMap[id]?.prereqs ?? []);
+    walk(sel, id => courses.filter(c => c.prereqs.includes(id)).map(c => c.id));
+    return seen;
+  }, [sel, cMap, courses]);
 
   const chainEdges = useMemo(() => {
     const s = new Set();
@@ -561,7 +601,9 @@ export default function CurriculumGraph({
           {courses.map(c => {
             const inChain = sel ? chain.has(c.id) : true;
             const inTrack = relevantSet.has(c.id);
-            const isDim = (sel && !inChain) || !inTrack;
+            // The selected card stays readable even when its track is not
+            // picked: a link from the roadmap can land on any course.
+            const isDim = sel === c.id ? false : (sel && !inChain) || !inTrack;
             return (
               <CourseNode key={c.id}
                 course={c}
@@ -598,7 +640,9 @@ export default function CurriculumGraph({
           phases={phases}
           tracks={tracks}
           onClose={() => setSel(null)}
-          onSelect={setSel} />
+          onSelect={setSel}
+          onSetPriority={onSetPriority}
+          roadmapHref={roadmapHref} />
       ) : (
         <div style={{ fontSize: 12, color: "var(--text-alt)", marginTop: "0.8rem" }}>
           <span style={{ color: "var(--c-green-dim)" }}># </span>

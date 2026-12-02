@@ -1,44 +1,59 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { HashRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import OptionsPage from './pages/OptionsPage.jsx'
-import MyPathPage from './pages/MyPathPage.jsx'
-import StrategyPage from './pages/StrategyPage.jsx'
-import MallaPage from './pages/MallaPage.jsx'
-import AppliedMallaPage from './pages/AppliedMallaPage.jsx'
-import AppliedRoadmapPage from './pages/AppliedRoadmapPage.jsx'
-import FpgaMallaPage from './pages/FpgaMallaPage.jsx'
-import FpgaRoadmapPage from './pages/FpgaRoadmapPage.jsx'
-import RoadmapPage from './pages/RoadmapPage.jsx'
-import ControlMallaPage from './pages/ControlMallaPage.jsx'
-import ControlRoadmapPage from './pages/ControlRoadmapPage.jsx'
-import SecurityMallaPage from './pages/SecurityMallaPage.jsx'
-import SecurityRoadmapPage from './pages/SecurityRoadmapPage.jsx'
-import QuantumMallaPage from './pages/QuantumMallaPage.jsx'
-import QuantumRoadmapPage from './pages/QuantumRoadmapPage.jsx'
-import FintechMallaPage from './pages/FintechMallaPage.jsx'
-import FintechRoadmapPage from './pages/FintechRoadmapPage.jsx'
-import DataMallaPage from './pages/DataMallaPage.jsx'
-import DataRoadmapPage from './pages/DataRoadmapPage.jsx'
+import { PATHS } from './paths.js'
+
+// Only the wide map ships in the first download. Every other page is a lazy
+// route: a graph page pulls its own data module, a roadmap page pulls its own
+// markdown and the markdown renderer, and nothing else comes with them.
+const StrategyPage = lazy(() => import('./pages/StrategyPage.jsx'))
+
+const MyPathPage = lazy(async () => {
+  const [{ default: Page }, ...modules] = await Promise.all([
+    import('./pages/MyPathPage.jsx'),
+    ...PATHS.map(p => p.loadGraph()),
+  ])
+  const graphs = modules.map(m => m.default)
+  return { default: () => <Page graphs={graphs} /> }
+})
+
+const PAGES = PATHS.map(path => ({
+  path,
+  Graph: lazy(async () => {
+    const [{ default: Shell }, { default: graph }, { fileOverlayFor }] = await Promise.all([
+      import('./components/MallaPageShell.jsx'),
+      path.loadGraph(),
+      import('./lib/myPath.js'),
+    ])
+    return { default: () => <Shell graph={graph} path={path} overlay={fileOverlayFor(path.id)} /> }
+  }),
+  Roadmap: lazy(async () => {
+    const [{ default: View }, { default: source }] = await Promise.all([
+      import('./components/RoadmapView.jsx'),
+      path.loadRoadmap(),
+    ])
+    return {
+      default: () => (
+        <View
+          source={source}
+          title={`${path.short}: full roadmap`}
+          subtitle={path.roadmapSubtitle}
+          route={path.roadmap}
+          graphRoute={path.graph}
+        />
+      ),
+    }
+  }),
+}))
 
 // Routes with a real hierarchy: two catalog entries, eight career paths with
-// one or two views each, and one personal page. As a flat row of buttons that
+// two views each, and one personal page. As a flat row of buttons that
 // wrapped onto three lines and flattened the structure away. A sidebar shows
 // the grouping, keeps the current page visible while scrolling, collapses when
 // a graph needs the horizontal room, and has space to grow.
 const CATALOG = [
   { to: '/options', label: 'Wide map', hint: 'All career options' },
   { to: '/strategy', label: 'Career strategy', hint: 'Which path to commit to' },
-]
-
-const PATHS = [
-  { name: 'Edge AI / Physical AI', graph: '/malla', roadmap: '/roadmap' },
-  { name: 'Applied AI / LLM', graph: '/applied-malla', roadmap: '/applied-roadmap' },
-  { name: 'Data Engineering & Platforms', graph: '/data-malla', roadmap: '/data-roadmap' },
-  { name: 'FPGA & Digital Hardware', graph: '/fpga-malla', roadmap: '/fpga-roadmap' },
-  { name: 'Control & Robotics', graph: '/control-malla', roadmap: '/control-roadmap' },
-  { name: 'AI Security', graph: '/security-malla', roadmap: '/security-roadmap' },
-  { name: 'Quantum AI', graph: '/quantum-malla', roadmap: '/quantum-roadmap' },
-  { name: 'FinTech Engineering', graph: '/fintech-malla', roadmap: '/fintech-roadmap' },
 ]
 
 const PERSONAL = [
@@ -82,9 +97,7 @@ function SideNav({ onNavigate }) {
             <span className="side-path-name">{path.name}</span>
             <span className="side-path-links">
               <NavLink to={path.graph} className={activeClass} onClick={onNavigate}>Graph</NavLink>
-              {path.roadmap
-                ? <NavLink to={path.roadmap} className={activeClass} onClick={onNavigate}>Roadmap</NavLink>
-                : <span className="side-path-soon" title="No long-form roadmap for this path yet">Graph only</span>}
+              <NavLink to={path.roadmap} className={activeClass} onClick={onNavigate}>Roadmap</NavLink>
             </span>
           </li>
         ))}
@@ -146,29 +159,19 @@ function Shell() {
         )}
 
         <main key={location.pathname}>
-          <Routes>
-            <Route path="/" element={<Navigate to="/options" replace />} />
-            <Route path="/options" element={<OptionsPage />} />
-            <Route path="/my-path" element={<MyPathPage />} />
-            <Route path="/strategy" element={<StrategyPage />} />
-            <Route path="/malla" element={<MallaPage />} />
-            <Route path="/applied-malla" element={<AppliedMallaPage />} />
-            <Route path="/applied-roadmap" element={<AppliedRoadmapPage />} />
-            <Route path="/fpga-malla" element={<FpgaMallaPage />} />
-            <Route path="/fpga-roadmap" element={<FpgaRoadmapPage />} />
-            <Route path="/roadmap" element={<RoadmapPage />} />
-            <Route path="/control-malla" element={<ControlMallaPage />} />
-            <Route path="/control-roadmap" element={<ControlRoadmapPage />} />
-            <Route path="/security-malla" element={<SecurityMallaPage />} />
-            <Route path="/security-roadmap" element={<SecurityRoadmapPage />} />
-            <Route path="/quantum-malla" element={<QuantumMallaPage />} />
-            <Route path="/quantum-roadmap" element={<QuantumRoadmapPage />} />
-            <Route path="/fintech-malla" element={<FintechMallaPage />} />
-            <Route path="/fintech-roadmap" element={<FintechRoadmapPage />} />
-            <Route path="/data-malla" element={<DataMallaPage />} />
-            <Route path="/data-roadmap" element={<DataRoadmapPage />} />
-            <Route path="*" element={<Navigate to="/options" replace />} />
-          </Routes>
+          <Suspense fallback={<p className="page-loading" role="status">loading</p>}>
+            <Routes>
+              <Route path="/" element={<Navigate to="/options" replace />} />
+              <Route path="/options" element={<OptionsPage />} />
+              <Route path="/my-path" element={<MyPathPage />} />
+              <Route path="/strategy" element={<StrategyPage />} />
+              {PAGES.flatMap(page => [
+                <Route key={page.path.graph} path={page.path.graph} element={<page.Graph />} />,
+                <Route key={page.path.roadmap} path={`${page.path.roadmap}/:tab?`} element={<page.Roadmap />} />,
+              ])}
+              <Route path="*" element={<Navigate to="/options" replace />} />
+            </Routes>
+          </Suspense>
         </main>
       </div>
 

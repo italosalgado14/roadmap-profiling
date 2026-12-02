@@ -31,6 +31,20 @@ FILES = [
     "data_platform_malla.js",
 ]
 
+# Each graph and the long-form document that describes the same courses. The
+# site links a node to its section in the document, and a section back to its
+# node, by the course name, so the two must name every course identically.
+ROADMAPS = {
+    "edge_ai_malla_v3.js": "final_roadmap_reference.md",
+    "applied_ai_malla.js": "applied_ai_roadmap.md",
+    "fpga_hardware_malla.js": "fpga_hardware_roadmap.md",
+    "control_robotics_malla.js": "control_robotics_roadmap.md",
+    "ai_security_malla.js": "ai_security_roadmap.md",
+    "quantum_ai_malla.js": "quantum_ai_roadmap.md",
+    "fintech_malla.js": "fintech_roadmap.md",
+    "data_platform_malla.js": "data_platform_roadmap.md",
+}
+
 VALID_PRIORITIES = {"critical", "desirable", "frontier"}
 VALID_KINDS = {"spine", "branch", "elective"}
 
@@ -322,6 +336,57 @@ def check_shared_ids(root: pathlib.Path) -> list[str]:
     return errors
 
 
+def slug(text: str) -> str:
+    """The same slug preview-app/src/lib/slug.js derives; keep the two in step."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def check_documents(root: pathlib.Path) -> list[str]:
+    """Every course must carry the same name in its graph and in its document.
+
+    The graph links a node to `<roadmap>?course=<slug of the label>` and the
+    document links a `### Name `priority`` heading back the same way. A label
+    renamed on one side only leaves both links pointing at nothing, and nothing
+    else would notice. A course must also sit under a `## PHASE N:` heading,
+    because that is the tab the link opens.
+    """
+    errors: list[str] = []
+    heading = re.compile(r"^### (.+?)\s*`(?:critical|desirable|frontier)`\s*$")
+    for graph_name, doc_name in ROADMAPS.items():
+        doc_path = root / doc_name
+        if not doc_path.exists():
+            errors.append(f"{doc_name}: file not found (document for {graph_name})")
+            continue
+        labels = [c["label"] for c in parse_courses((root / graph_name).read_text(encoding="utf-8")) if c["label"]]
+
+        in_phase = False
+        headings: list[str] = []
+        for line in doc_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("## "):
+                in_phase = bool(re.match(r"## PHASE \d+:", line, re.I))
+                continue
+            m = heading.match(line)
+            if not m:
+                continue
+            if not in_phase:
+                errors.append(f"{doc_name}: course {m.group(1)!r} is not under a '## PHASE N:' heading")
+            headings.append(m.group(1))
+
+        for names, where in ((labels, graph_name), (headings, doc_name)):
+            seen = collections.Counter(slug(n) for n in names)
+            for s, n in sorted(seen.items()):
+                if n > 1:
+                    errors.append(f"{where}: {n} courses share the link address {s!r}")
+
+        label_slugs = {slug(n): n for n in labels}
+        heading_slugs = {slug(n): n for n in headings}
+        for s in sorted(label_slugs.keys() - heading_slugs.keys()):
+            errors.append(f"{graph_name}: course {label_slugs[s]!r} has no matching heading in {doc_name}")
+        for s in sorted(heading_slugs.keys() - label_slugs.keys()):
+            errors.append(f"{doc_name}: course {heading_slugs[s]!r} has no matching label in {graph_name}")
+    return errors
+
+
 def check_overlay(root: pathlib.Path) -> list[str]:
     """The personal overlay must only reference things the catalog actually has.
 
@@ -449,6 +514,15 @@ def main() -> int:
             print(f"       {e}")
     else:
         print("ok   ids shared between graphs agree on what they mean")
+
+    document_errors = check_documents(root)
+    if document_errors:
+        failed = True
+        print("FAIL graphs and roadmap documents")
+        for e in document_errors:
+            print(f"       {e}")
+    else:
+        print("ok   every course has the same name in its graph and its document")
 
     overlay_errors = check_overlay(root)
     if overlay_errors:
