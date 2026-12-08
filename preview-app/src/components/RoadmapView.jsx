@@ -1,8 +1,48 @@
-import { useEffect, useMemo } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { slug } from '../lib/slug.js'
+import { effectiveOverlay, saveProgress } from '../lib/overlay.js'
+
+// Progress reaches the course headings through context rather than through
+// the markdown components themselves: a new components object on every toggle
+// would remount every heading and drop keyboard focus from the checkbox.
+const ProgressContext = createContext(null)
+
+function DoneToggle({ slugId, name }) {
+  const progress = useContext(ProgressContext)
+  const id = progress?.idBySlug.get(slugId)
+  if (!id) return null
+  const isDone = progress.done.has(id)
+  return (
+    <button
+      type="button"
+      className={`course-done-toggle ${isDone ? 'is-done' : ''}`}
+      aria-pressed={isDone}
+      aria-label={`Mark ${name} as done`}
+      title="Mark as done. The curriculum graph shows the same progress."
+      onClick={() => progress.toggle(id)}
+    >{isDone ? '[x]' : '[ ]'}</button>
+  )
+}
+
+function CourseHeading({ id, name, isTarget, graphRoute, children }) {
+  const progress = useContext(ProgressContext)
+  const courseId = progress?.idBySlug.get(id)
+  const isDone = Boolean(courseId && progress.done.has(courseId))
+  const cls = [isTarget && 'course-target', isDone && 'course-done'].filter(Boolean).join(' ')
+  return (
+    <h3 id={`course-${id}`} className={cls || undefined}>
+      <DoneToggle slugId={id} name={name} />
+      <span className="course-name">{children}</span>
+      {graphRoute && (
+        <a className="course-graph-link" href={`#${graphRoute}?course=${id}`}
+          title="Show this course and its prerequisites in the curriculum graph">graph</a>
+      )}
+    </h3>
+  )
+}
 
 function splitSections(md) {
   const lines = md.split('\n')
@@ -116,15 +156,12 @@ function markdownComponents({ graphRoute, course }) {
     // graph, where the prerequisite chain is.
     h3({ node, children }) {
       if (!isCourseHeading(node)) return <h3>{children}</h3>
-      const id = slug(headingName(node))
+      const name = headingName(node)
+      const id = slug(name)
       return (
-        <h3 id={`course-${id}`} className={id === course ? 'course-target' : undefined}>
+        <CourseHeading id={id} name={name} isTarget={id === course} graphRoute={graphRoute}>
           {children}
-          {graphRoute && (
-            <a className="course-graph-link" href={`#${graphRoute}?course=${id}`}
-              title="Show this course and its prerequisites in the curriculum graph">graph</a>
-          )}
-        </h3>
+        </CourseHeading>
       )
     },
   }
@@ -134,7 +171,12 @@ function markdownComponents({ graphRoute, course }) {
 // and the back button walks tabs. A graph links to one course with
 // `<route>?course=<slug>`; the tab holding that course opens and it is
 // scrolled to.
-export default function RoadmapView({ source, title, subtitle, route, graphRoute }) {
+//
+// Progress is the graph's own: the same localStorage entry, read and written
+// through lib/overlay.js, so a course ticked here is ticked on the graph and
+// the other way round. Only `done` changes here; everything else in the entry
+// (tracks, priority overrides, an imported sequence) is written back as read.
+export default function RoadmapView({ source, title, subtitle, route, graphRoute, graph, overlay }) {
   const tabs = useMemo(() => buildTabs(splitSections(source)), [source])
   const { tab } = useParams()
   const [searchParams] = useSearchParams()
@@ -145,6 +187,41 @@ export default function RoadmapView({ source, title, subtitle, route, graphRoute
     ?? (course && tabs.find(t => t.courses.includes(course)))
     ?? tabs[0]
   const courseFound = Boolean(course && active?.courses.includes(course))
+
+  const idBySlug = useMemo(
+    () => new Map((graph?.courses ?? []).map(c => [slug(c.label), c.id])),
+    [graph],
+  )
+  const [initial] = useState(() => (graph ? effectiveOverlay(graph.id, overlay) : null))
+  const [done, setDone] = useState(() => new Set(initial?.done ?? []))
+  const [dirty, setDirty] = useState(false)
+
+  useEffect(() => {
+    if (!graph || !dirty) return
+    saveProgress(graph.id, {
+      done: [...done],
+      tracks: initial.tracks,
+      priorityOverrides: initial.priorityOverrides,
+      sequence: initial.storedSequence,
+    })
+  }, [graph, dirty, done, initial])
+
+  const toggle = useCallback((id) => {
+    setDirty(true)
+    setDone(prev => {
+      const next = new Set(prev)
+      next.has(id) ? next.delete(id) : next.add(id)
+      return next
+    })
+  }, [])
+
+  const progress = useMemo(() => (graph ? { idBySlug, done, toggle } : null), [graph, idBySlug, done, toggle])
+
+  const phaseIds = useMemo(
+    () => (active?.courses ?? []).map(s => idBySlug.get(s)).filter(Boolean),
+    [active, idBySlug],
+  )
+  const phaseDone = phaseIds.filter(id => done.has(id)).length
 
   const components = useMemo(() => markdownComponents({ graphRoute, course }), [graphRoute, course])
 
@@ -180,11 +257,20 @@ export default function RoadmapView({ source, title, subtitle, route, graphRoute
         <p className="overlay-status" role="status">No course in this roadmap matches that link.</p>
       )}
 
-      <article className="markdown roadmap-section">
-        <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-          {active?.body ?? ''}
-        </ReactMarkdown>
-      </article>
+      {graph && phaseIds.length > 0 && (
+        <p className="phase-progress" role="status">
+          <strong>{phaseDone}</strong>/{phaseIds.length} done in this phase.
+          Tick [ ] next to a course to mark it; the curriculum graph shows the same progress.
+        </p>
+      )}
+
+      <ProgressContext.Provider value={progress}>
+        <article className="markdown roadmap-section">
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+            {active?.body ?? ''}
+          </ReactMarkdown>
+        </article>
+      </ProgressContext.Provider>
     </section>
   )
 }

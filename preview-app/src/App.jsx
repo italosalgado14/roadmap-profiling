@@ -28,9 +28,11 @@ const PAGES = PATHS.map(path => ({
     return { default: () => <Shell graph={graph} path={path} overlay={fileOverlayFor(path.id)} /> }
   }),
   Roadmap: lazy(async () => {
-    const [{ default: View }, { default: source }] = await Promise.all([
+    const [{ default: View }, { default: source }, { default: graph }, { fileOverlayFor }] = await Promise.all([
       import('./components/RoadmapView.jsx'),
       path.loadRoadmap(),
+      path.loadGraph(),
+      import('./lib/myPath.js'),
     ])
     return {
       default: () => (
@@ -40,6 +42,8 @@ const PAGES = PATHS.map(path => ({
           subtitle={path.roadmapSubtitle}
           route={path.roadmap}
           graphRoute={path.graph}
+          graph={graph}
+          overlay={fileOverlayFor(path.id)}
         />
       ),
     }
