@@ -1,0 +1,161 @@
+{
+  "course": "MPC",
+  "label": "Model predictive control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Receding horizon: the repetition is the feedback",
+      "q": "To save computation, an engineer solves the MPC problem once every 20 samples and applies all 20 planned inputs in sequence before measuring the state again. What has been given up?",
+      "options": [
+        "Constraint handling, because the limits are only ever enforced on the first input of each computed plan",
+        "Optimality of the plan, because only the first input of a plan is ever optimal",
+        "Feedback during those 20 samples: disturbances and model error go uncorrected until the next solve",
+        "Nothing, as long as the horizon of each solve is at least 20 samples long"
+      ],
+      "answer": 2,
+      "why": "The plan is computed from one measured state, so executing it is open-loop control. Feedback in MPC comes from solving again from each new measurement, which is why only the first input is applied. The limits hold along the whole predicted plan and every input of the plan is optimal for the model; what fails is that the plant does not follow the model."
+    },
+    {
+      "concept": "Constraints enter the problem directly",
+      "q": "A plant with a hard actuator limit is controlled either by an LQR gain whose output is clipped at the limit, or by MPC with the limit as a constraint. What is the essential difference when the limit is reached?",
+      "options": [
+        "MPC plans its inputs knowing the limit; the clipped LQR input was computed as if no limit existed",
+        "MPC applies a larger input than the limit for a short time, which the clipped LQR cannot do",
+        "There is none: clipping an optimal input always gives the optimal input for the limited problem",
+        "The clipped LQR respects the limit exactly, while MPC respects it only on average over the horizon"
+      ],
+      "answer": 0,
+      "why": "The LQR gain is optimal for an unconstrained problem. Once its output is clipped, the applied input is not what the design assumed, and performance or stability can be lost. MPC includes the limit in the optimization, so earlier inputs are chosen in the knowledge that later ones are bounded. Neither controller can exceed a physical limit, and MPC enforces it at every step."
+    },
+    {
+      "concept": "What a finite horizon costs: stability",
+      "q": "An MPC with a short horizon, no terminal cost and no terminal constraint is applied to an unstable linear plant without disturbances. Every optimization solves correctly, yet the closed loop diverges. What is the explanation?",
+      "options": [
+        "The solver is returning local minima of the problem, which is to be expected when the plant is unstable",
+        "The cost covers only the horizon, so plans that look cheap can leave the state badly placed after it",
+        "The first input of each plan is being applied one sample late, which adds a delay",
+        "The weights Q and R are positive definite, which forces the gain to be too small"
+      ],
+      "answer": 1,
+      "why": "Each solve is optimal for a truncated cost that ignores everything after the last predicted step. Applying the first move of a sequence of such short-sighted plans gives no stability guarantee, and for short horizons the loop can diverge. A linear problem is a convex quadratic program with no local minima, and positive definite weights are the normal case, not a fault."
+    },
+    {
+      "concept": "What a finite horizon costs: recursive feasibility",
+      "q": "With a perfect model and no disturbance, an MPC problem with state constraints is feasible at one sample and infeasible at the next. What has happened?",
+      "options": [
+        "The solver ran out of iterations, which it reports as infeasibility of the problem",
+        "The soft constraints were weighted too heavily and became impossible to satisfy",
+        "The model is linear, and linear models cannot predict when a state constraint is reached",
+        "The short horizon led the state to a point from which no admissible input can keep the constraints"
+      ],
+      "answer": 3,
+      "why": "Within its horizon the controller saw no violation, so it moved the state somewhere legal now but with no legal continuation, for example too fast toward a bound to brake in time. Recursive feasibility is the property that excludes this, and a terminal set provides it. Running out of iterations is a different failure, and soft constraints cannot cause infeasibility."
+    },
+    {
+      "concept": "Terminal cost",
+      "q": "What should the terminal cost in an MPC problem represent, if it is to help stability?",
+      "options": [
+        "The cost of the first input, weighted more heavily because it is the only one applied",
+        "The cost of the constraint violations expected inside the prediction horizon",
+        "An estimate of the cost accumulated after the horizon, such as the cost-to-go of an LQR that takes over",
+        "The stage cost of the last predicted step counted a second time, so that the sum is rounded off properly"
+      ],
+      "answer": 2,
+      "why": "The finite-horizon cost omits everything beyond the last step. A terminal cost that approximates that tail, typically the Riccati cost-to-go of the unconstrained LQR, makes the truncated problem behave like the infinite-horizon one, which is the basis of the stability proofs. The other options weight things that lie inside the horizon and do nothing about the missing tail."
+    },
+    {
+      "concept": "Terminal set",
+      "q": "A terminal constraint requires the last predicted state to lie in a terminal set. Which property must that set have for it to give recursive feasibility?",
+      "options": [
+        "It contains every state that can be reached from the current state within the horizon",
+        "A known controller keeps the state inside it while satisfying all constraints",
+        "It is the full set of states allowed by the state constraints of the problem",
+        "It is the set of states at which at least one input constraint is active"
+      ],
+      "answer": 1,
+      "why": "If the plan ends in a set that a known controller, such as the LQR, never leaves and in which it meets every constraint, then the shifted plan extended by that controller's move is feasible at the next sample. The full constraint set does not have this property: a state can be legal now and unable to stay legal, which is exactly the failure being excluded."
+    },
+    {
+      "concept": "Nonlinear MPC and the real-time iteration",
+      "q": "A nonlinear MPC uses a real-time iteration scheme. What does the controller do at each sample?",
+      "options": [
+        "One improvement step on the previous solution, shifted in time, applied without waiting for convergence",
+        "Solves the nonlinear program to full convergence from a fresh initial guess before it applies any input",
+        "Uses a linear model obtained once, offline, at the nominal operating point of the plant",
+        "Looks up the input in a table of solutions computed in advance for every possible state"
+      ],
+      "answer": 0,
+      "why": "The scheme accepts an approximate solution: one linearisation and one quadratic program per sample, started from the previous solution. Since the problem changes little between samples, the iterate follows the moving optimum. Converging fully each sample usually does not fit in the period, a single offline linearisation is linear MPC, and the table describes explicit MPC."
+    },
+    {
+      "concept": "Timing: worst-case solve time against the sample period",
+      "q": "An MPC runs with a sample period of 10 ms. Over a long test its solve time averages 2 ms and the longest observed solve takes 14 ms. What is the correct verdict?",
+      "options": [
+        "Acceptable, because the average solve time uses only a fifth of the period",
+        "Acceptable, because a late solution is still optimal for the state it was computed from",
+        "Not acceptable, and the remedy is a longer horizon so that plans stay valid for longer",
+        "Not acceptable: the worst case must fit in the period, or a bounded fallback must be designed"
+      ],
+      "answer": 3,
+      "why": "The plant needs an input at every sample, so the quantity that matters is the worst-case solve time, not the average. A solution that arrives late answers a state that has already passed. A longer horizon makes each solve slower. Real remedies are a smaller problem, a faster solver, a longer period, or an iteration limit with a defined fallback input."
+    },
+    {
+      "concept": "Soft constraints keep the problem feasible",
+      "q": "A disturbance pushes a plant slightly past a hard state bound in the MPC problem. The quadratic program becomes infeasible and the solver returns no input. Which design change addresses this?",
+      "options": [
+        "Soften the input limits with slack variables, and keep the state bounds hard",
+        "Soften the state bounds with penalised slack variables, and keep the input limits hard",
+        "Remove the state bounds from the problem and clip the input after the solve",
+        "Tighten the solver tolerances so that the bound is met more exactly"
+      ],
+      "answer": 1,
+      "why": "A slack variable lets a state bound be exceeded at a high price, so a solution always exists and the controller returns to the bound as fast as it can. Input limits are physical: the actuator cannot exceed them, so they stay hard, and they are always feasible. Removing the bounds abandons the reason for using MPC, and tolerances cannot make an infeasible problem feasible."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The receding-horizon cycle",
+      "q": "Describe what an MPC controller does in one sample period, from measurement to actuation. Explain where the feedback comes from, and why the controller does not simply execute the whole input sequence it has computed.",
+      "reference": "At each sample the controller takes the measured or estimated state as the initial condition, uses a model to predict the response over a finite horizon, and solves an optimization for the input sequence that minimises a cost subject to limits on inputs and states. It applies only the first input of that sequence. At the next sample it measures again and repeats the whole procedure with the horizon shifted by one step. The feedback is that repetition: each plan starts from what the plant really did. Executing the full sequence would be open-loop control, since the plan was made from one measurement and a model that is never exact, so disturbances and model error would accumulate uncorrected.",
+      "rubric": [
+        "Lists the steps: take the current state, predict with a model over a finite horizon, optimise the input sequence under constraints",
+        "Says only the first input is applied and the problem is solved again at the next sample",
+        "Identifies re-solving from the newly measured state as the feedback",
+        "Says executing the whole plan is open loop, so disturbances and model error go uncorrected"
+      ]
+    },
+    {
+      "concept": "What a finite horizon costs and how it is repaired",
+      "q": "Explain the two ways in which planning over a finite horizon can make an MPC controller fail even with a perfect model, and the two ingredients added to the problem to prevent them.",
+      "reference": "The first failure is loss of stability: the cost counts only the horizon, so the controller may prefer inputs that are cheap now and leave the state poorly placed afterwards, and it can destabilise a plant that a simple feedback would have stabilised. The second is loss of feasibility: the controller can move the state to a point that satisfies the constraints now but from which no admissible input keeps them later. The repairs are a terminal cost, which approximates the cost beyond the horizon, usually the LQR cost-to-go, and a terminal set, a region the last predicted state must reach, inside which a known controller satisfies all constraints and stays. Together they give stability and recursive feasibility.",
+      "rubric": [
+        "Describes instability from a cost that ignores what happens after the horizon",
+        "Describes reaching a state from which no feasible input exists (loss of recursive feasibility)",
+        "Terminal cost: approximates the cost beyond the horizon, for example the LQR cost-to-go",
+        "Terminal set: a region where a known controller satisfies the constraints and remains inside"
+      ]
+    },
+    {
+      "concept": "Linear against nonlinear MPC",
+      "q": "Compare MPC built on a linear model with MPC built on a nonlinear model: the kind of optimization problem each produces, what can be guaranteed about solving it, and how the nonlinear case is made to run in real time.",
+      "reference": "With a linear model, a quadratic cost and linear constraints, the problem at each sample is a convex quadratic program. It has one global optimum, mature solvers find it reliably, and solve time can be bounded well enough to design around. With a nonlinear model the dynamics are nonlinear equality constraints and the problem is a nonlinear program: non-convex in general, solved only to a local optimum that depends on the initial guess, with no bound on the number of iterations. It is made practical by the real-time iteration: each sample performs a single improvement step, one linearisation and one quadratic program, started from the previous solution shifted in time, and applies the result. The solution is approximate but follows the optimum as the state evolves.",
+      "rubric": [
+        "Linear model gives a convex quadratic program with a global optimum and predictable solve time",
+        "Nonlinear model gives a nonlinear program with local optima, dependence on the guess and no time guarantee",
+        "Real-time iteration: one improvement step per sample instead of solving to convergence",
+        "Says the step is warm started from the previous, shifted solution and yields an approximate solution"
+      ]
+    },
+    {
+      "concept": "Deploying MPC: timing and feasibility",
+      "q": "An MPC design works in simulation, where each solve is allowed to finish. List what must be established before it runs on the real plant at a fixed sample period, covering both solve time and what happens when a disturbance makes the constraints impossible to satisfy.",
+      "reference": "On the plant an input is needed at every sample, so the worst-case solve time, measured on the target processor and not the average on a desktop, must fit inside the sample period with margin. Where it cannot be bounded, the solver gets an iteration or time limit and the controller has a defined fallback, such as the shifted previous plan or a simple backup law. A controller that misses its deadline is not controlling. Feasibility is the second issue: a disturbance can put the state outside a hard state constraint, leaving the problem with no solution. State constraints are therefore softened with slack variables carrying a large penalty, so that a solution always exists, while input limits stay hard because they are physical.",
+      "rubric": [
+        "Says worst-case solve time on the target, not the average, must fit inside the sample period",
+        "Gives a provision for an overrun: an iteration or time limit with a fallback input",
+        "Explains that a disturbance can make hard state constraints infeasible, leaving no input",
+        "Prescribes soft state constraints with penalised slacks, keeping input limits hard"
+      ]
+    }
+  ]
+}

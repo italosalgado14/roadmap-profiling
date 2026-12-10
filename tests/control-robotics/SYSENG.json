@@ -1,0 +1,161 @@
+{
+  "course": "SYSENG",
+  "label": "Control systems engineering",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The V-model pairs each level with a test",
+      "q": "A test campaign checks that the components, once connected, exchange their signals at the rates and in the formats that were defined when the system was divided up. Which level on the left side of the V does this campaign verify?",
+      "options": [
+        "The stakeholder need, since connecting the parts is the final proof of value to the customer",
+        "The architecture, where requirements were allocated to components and their interfaces",
+        "The detailed design of each component, since every signal originates inside one of them",
+        "The system requirements, since every test on the right side verifies those directly"
+      ],
+      "answer": 1,
+      "why": "Each level on the right is tested against the level opposite it. Component tests answer to detailed design, integration tests to the architecture and its interfaces, system tests to the system requirements, and acceptance to the original need. Connecting parts and checking their exchanges is integration testing. Knowing which level a failed test points at is what makes the V useful."
+    },
+    {
+      "concept": "A test is planned when the requirement is written",
+      "q": "A team writes all its requirements first and intends to work out how to test them once the software exists. According to the lesson of the V-model, what is the main risk?",
+      "options": [
+        "The tests will execute more slowly, because tests written late cannot be automated properly",
+        "The requirements will become too detailed, because early test planning is what keeps them brief",
+        "Traceability will be impossible, because links can only be recorded before any code is written",
+        "Requirements that are ambiguous or untestable are found at the end, when changing them costs most"
+      ],
+      "answer": 3,
+      "why": "Trying to write the test is the check on the requirement. If nobody can say what measurement would show it satisfied, it is not yet a requirement, and that is cheap to discover on the day it is written. Left until after implementation, the team finds that it built to a statement nobody can verify. Automation and traceability can both be added late, at a cost."
+    },
+    {
+      "concept": "A requirement must be testable",
+      "q": "Which of these statements is a requirement in the sense the V-model demands?",
+      "options": [
+        "The phase margin of the speed loop shall exceed 45 degrees at every operating point",
+        "The speed loop shall be robust against the expected changes in load and supply voltage",
+        "The controller shall respond quickly and smoothly to all changes of the speed setpoint",
+        "The speed loop shall be tuned according to recognised best practice for electric drives"
+      ],
+      "answer": 0,
+      "why": "A requirement states something a test can decide. A phase margin above a number at defined operating points can be computed and measured, and passes or fails. Robust, quickly and smoothly have no pass criterion until someone attaches numbers. Best practice prescribes a method and still gives no measurable outcome. Vague statements are intentions that must be turned into numbers first."
+    },
+    {
+      "concept": "Traceability",
+      "q": "Late in a project a position sensor is replaced by a model with more noise and a smaller range. What does traceability allow the team to do?",
+      "options": [
+        "Show that the change has no effect, since requirements that are traced have already been verified",
+        "Skip the retesting, since the recorded links show which tests had passed before the change was made",
+        "Find the requirements, design elements and tests that depend on the sensor, and redo those",
+        "Regenerate the controller code automatically from the database in which requirements are stored"
+      ],
+      "answer": 2,
+      "why": "Traceability is the recorded link from each requirement to the design element that meets it and the test that verifies it. Following the links from the sensor gives the set of things the change can affect, so its impact is assessed and the right tests are repeated. It proves nothing by itself and does not replace retesting: it tells the team what to retest."
+    },
+    {
+      "concept": "Architecture: what runs where",
+      "q": "A servo axis needs a current loop updated at 10 kHz and a position loop at 500 Hz. The fieldbus between the central controller and the drive has a cycle of 1 kHz. Which of these allocations is sound?",
+      "options": [
+        "Both loops in the central controller, so that all the tuning parameters are kept in one place",
+        "Current loop in the central controller and position loop in the drive, to share the computing load",
+        "Current loop in the drive, position loop in the central controller, linked over the bus",
+        "Both loops in the central controller, with the bus cycle hidden by interpolating between samples"
+      ],
+      "answer": 2,
+      "why": "A loop cannot be closed faster than the path it runs over. The current loop needs ten updates per bus cycle, so it must run at the device, next to the power stage and the current sensor. The position loop fits within the bus rate and can run centrally. Interpolation invents samples, it does not deliver measurements. Deciding what runs where is the architecture."
+    },
+    {
+      "concept": "Supervisory mode logic",
+      "q": "Start-up, run, fault and shutdown behaviour is implemented as flags scattered through the continuous control blocks of a design. What is the main architectural objection?",
+      "options": [
+        "The modes and their transitions exist only implicitly, so they cannot be reviewed or tested",
+        "Flags take more execution time than a state machine does, so the control period is put at risk",
+        "Continuous control blocks are not allowed to contain any logic under the rules of the V-model",
+        "Mode logic has to run faster than the continuous control, which flags inside the blocks prevent"
+      ],
+      "answer": 0,
+      "why": "Supervisory mode logic is a discrete layer that sits above the continuous loops and decides which of them act. Kept as one explicit state machine, its states and transitions can be listed, reviewed and tested, including the rare ones. Scattered flags hide combinations nobody intended. Execution time is not the issue, and mode logic normally runs slower than the loops it supervises."
+    },
+    {
+      "concept": "Interface failures",
+      "q": "An estimator and a controller each pass their own tests. Connected, the loop diverges at once. The estimator reports pitch as positive nose-up; the controller was written for positive nose-down. What kind of failure is this, and what would have prevented it?",
+      "options": [
+        "A tuning failure, which a larger gain margin in the controller design would have prevented",
+        "A requirements failure, which a stricter phase margin requirement would have prevented",
+        "An estimator failure, which a lower measurement noise setting in the filter design would have prevented",
+        "An interface failure, which a signal definition with sign, units, rate and range would have prevented"
+      ],
+      "answer": 3,
+      "why": "Both parts are correct against their own designs; what is wrong is the agreement between them. A reversed sign turns negative feedback into positive feedback, which no stability margin covers. Most integration failures are of this kind, in units, sign conventions, timing and saturation behaviour, and the remedy is to define every signal at the interface and test against that definition."
+    },
+    {
+      "concept": "Saturation behaviour at an interface",
+      "q": "A PI speed controller sends a torque command to a drive, which limits it silently. After large setpoint steps the speed overshoots badly and recovers slowly. Which interface item was missing?",
+      "options": [
+        "A higher update rate for the torque command, so that the drive would receive it in finer steps",
+        "The limited command or a saturation flag sent back, so that the integrator can stop winding up",
+        "A unit conversion on the torque command, since an overshoot of this kind reveals a scaling error",
+        "A sign convention for the torque command, since a slow recovery reveals positive feedback"
+      ],
+      "answer": 1,
+      "why": "While the drive is limiting, the controller's integrator keeps accumulating error that the actuator cannot act on, and it must unwind afterwards, which is the overshoot and slow recovery. The controller can only prevent that if the interface tells it what was actually applied. A scaling or sign error would show at all amplitudes, not only after large steps."
+    },
+    {
+      "concept": "Model-based design localises discrepancies",
+      "q": "The same test cases pass on the model and pass on the generated code running on a desktop computer, but fail when that code runs on the target processor with the plant still simulated. Where does the discrepancy lie?",
+      "options": [
+        "In something specific to the target, such as word length, compiler, arithmetic or execution time",
+        "In the control law itself, which has to be redesigned in the model before work can continue",
+        "In the code generator, which has translated the equations of the model into code incorrectly",
+        "In the plant hardware, whose real dynamics differ from those assumed in the plant model"
+      ],
+      "answer": 0,
+      "why": "Running identical tests at every stage means a new failure belongs to the step just taken. The control law passed on the model, and the generated code passed on the host, so design and code generation are cleared. The physical plant is not yet in the loop. What changed is the processor: its number representation, its compiler and its timing."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The V-model",
+      "q": "Describe the V-model and the lesson it carries about when tests are planned. Illustrate the lesson by turning the statement \"the loop shall be robust\" into something that qualifies as a requirement.",
+      "reference": "Down the left side, a need becomes system requirements, the requirements are allocated to an architecture of components and interfaces, and the architecture becomes detailed designs. Up the right side the pieces are built and tested: components against their detailed design, integration against the architecture, the system against its requirements, and the product against the need. Each test level answers to the level opposite it. The lesson is that the test is planned when the requirement is written, because a requirement that cannot be tested is not yet a requirement. The loop shall be robust gives nothing to measure. A phase margin of at least 45 degrees and a gain margin of at least 6 dB at every operating point is testable, on the model and on the hardware.",
+      "rubric": [
+        "Left side: need, system requirements, architecture, detailed design",
+        "Right side: each test level verifies the level opposite it",
+        "Says the test is planned when the requirement is written, since an untestable requirement is not one",
+        "Rewrites robustness as a measurable criterion, such as margins with numbers and stated conditions"
+      ]
+    },
+    {
+      "concept": "Traceability",
+      "q": "Explain what traceability is and how it is used when a change arrives late in a project, for example a new actuator with a lower rate limit.",
+      "reference": "Traceability is the recorded link from each requirement to the design element that satisfies it and to the test that verifies it, and back up to the need the requirement came from. When the actuator changes, the links are followed from the affected design element: upward to the requirements that depend on its rate limit, such as response time or disturbance rejection, and across to the tests that verified them. That gives a bounded list of what must be re-analysed and re-tested, and shows whether any requirement can no longer be met and must be renegotiated. Without the links the team either retests everything or guesses, and a change is feared instead of assessed.",
+      "rubric": [
+        "Defines traceability as recorded links between requirement, design element and test",
+        "Says the links identify which requirements and designs the change affects",
+        "Says the links identify which tests must be repeated",
+        "Says this lets a change be assessed with bounded effort, instead of retesting everything or guessing"
+      ]
+    },
+    {
+      "concept": "Interface failures",
+      "q": "It is said that most integration failures are interface failures. Name the four aspects of a signal interface where they typically arise, give a concrete example for two of them, and say what practice prevents them.",
+      "reference": "Components are tested against their own designs, so what remains untested until integration is what two components assume about each other. The usual places are units, sign conventions, timing and saturation behaviour. Units: one side sends degrees and the other reads radians, giving a gain error of about 57. Sign: positive means nose-up to the estimator and nose-down to the controller, giving positive feedback. Timing: a signal arrives at a lower rate, or later, than the consumer assumed, adding delay inside a loop. Saturation: an actuator limits silently and the controller's integrator winds up. Prevention is an explicit interface definition for every signal, covering unit, sign, range, rate, delay and behaviour at limits, agreed with the architecture and tested in integration.",
+      "rubric": [
+        "Names units, sign conventions, timing and saturation behaviour",
+        "Gives a correct concrete example for at least two of them",
+        "Explains that each component can pass its own tests while their assumptions about each other differ",
+        "Says each signal needs an explicit interface definition that integration tests check"
+      ]
+    },
+    {
+      "concept": "Model-based design",
+      "q": "Describe the model-based design chain from model to hardware in the loop, and explain why running the same test cases at every stage matters.",
+      "reference": "In model-based design the model of the controller, run against a model of the plant, is the executable specification. Test cases derived from the requirements are first run on that model. Code is then generated from the controller model and run on a host computer against the same plant model; then the code runs on the target processor, still against a simulated plant; then the complete controller hardware is connected to a real-time simulation of the plant, with real signals and timing, which is hardware in the loop. Because the test cases are identical throughout, a failure that first appears at one stage is caused by what that stage introduced: code generation, the target's arithmetic and timing, or the electrical interfaces. The discrepancy is localised to one step.",
+      "rubric": [
+        "Says the model is the executable specification against which tests are first run",
+        "Lists the stages: model, generated code on host, code on target processor, hardware in the loop",
+        "Says the same test cases are reused at every stage",
+        "Says a new failure is therefore attributed to the step just taken"
+      ]
+    }
+  ]
+}

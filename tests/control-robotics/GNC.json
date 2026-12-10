@@ -1,0 +1,161 @@
+{
+  "course": "GNC",
+  "label": "Guidance, navigation & control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Division of labour between the three layers",
+      "q": "A quadrotor wobbles at every waypoint. The logs show that the position estimate agrees with an external reference and that commanded attitudes are tracked closely, but the position reference turns a sharp corner at each waypoint, with the velocity reference jumping. Which layer is responsible?",
+      "options": [
+        "Navigation, since every tracking error starts as an error in the estimate of the state",
+        "Control, since the attitude loop has to be retuned until it follows sharper references",
+        "Allocation, since the rotors are evidently not sharing the demanded moment correctly",
+        "Guidance, since it is handing down a reference that the vehicle is unable to follow"
+      ],
+      "answer": 3,
+      "why": "The logs clear the other layers: the estimate is right, so navigation works, and commanded attitudes are followed, so the control loops and the allocator work. What is wrong is the reference. A corner with a velocity jump asks for unbounded acceleration, and no retuning makes that followable. Guidance owns the job of producing a reference the vehicle can fly."
+    },
+    {
+      "concept": "What navigation delivers",
+      "q": "Navigation delivers its position estimate together with a covariance. Which of these is a sound use of the covariance by the rest of the system?",
+      "options": [
+        "The controller multiplies its gains by the covariance, so that the loop gain rises when uncertainty is high",
+        "Guidance does not begin a precision landing while the position uncertainty exceeds a set limit",
+        "The allocator subtracts the covariance from the demanded force, which cancels the estimation error",
+        "Guidance discards it, since a covariance describes the raw sensors and not the estimate that is delivered"
+      ],
+      "answer": 1,
+      "why": "The covariance says how far the estimate can be trusted, and it belongs to the estimate itself. Its sound use is in decisions: whether a manoeuvre that needs accuracy may start, or how much clearance to keep. It is not an error that can be subtracted, since the actual error is unknown, and raising loop gain when the measurement is poor amplifies exactly the wrong thing."
+    },
+    {
+      "concept": "Estimator delay and phase margin",
+      "q": "A position loop has its gain crossover at 5 rad/s. The navigation filter is replaced by one that adds a pure delay of 0.1 s to the position estimate. How much phase margin does the delay remove?",
+      "options": [
+        "About 0.5 degrees",
+        "About 6 degrees",
+        "About 29 degrees",
+        "About 90 degrees"
+      ],
+      "answer": 2,
+      "why": "A pure delay `T` leaves gain unchanged and adds a phase lag of `omega * T` radians. At crossover that is 5 times 0.1, or 0.5 rad, which is about 29 degrees. A loop designed with 45 degrees of margin is left with 16. Reading 0.5 as degrees forgets the conversion from radians. This is how an estimator change destabilises a loop nobody touched."
+    },
+    {
+      "concept": "Separation of time scales",
+      "q": "A multirotor is controlled by a cascade of position, attitude and angular rate loops. How must their bandwidths be ordered, and why?",
+      "options": [
+        "Rate fastest, then attitude, then position, since each outer loop assumes the inner one has settled",
+        "Position fastest, then attitude, then rate, since the outermost loop carries the mission objective",
+        "All three equal, since matched bandwidths make the cascade behave as one well-damped loop",
+        "In any order, provided each loop shows adequate phase margin when it is tested by itself"
+      ],
+      "answer": 0,
+      "why": "Each loop commands the one inside it and is designed as if that command were met immediately. That is true enough only when the inner loop is several times faster. So the innermost loop, on angular rate, is fastest and position is slowest. Equal bandwidths make the loops interact, and margins measured loop by loop do not reveal the interaction."
+    },
+    {
+      "concept": "Proportional navigation",
+      "q": "Proportional navigation commands a lateral acceleration proportional to one measured quantity, scaled by the closing speed. Which quantity is it, and what does driving it to zero achieve?",
+      "options": [
+        "The rotation rate of the line of sight; at zero the bearing is constant, which is a collision course",
+        "The angle between the pursuer's velocity and the line of sight; at zero the pursuer points at the target",
+        "The remaining range to the target; at zero the intercept has taken place and the guidance law ends",
+        "The difference between the headings of the two vehicles; at zero the pursuer flies parallel to the target"
+      ],
+      "answer": 0,
+      "why": "Two vehicles are on a collision course when the line of sight between them does not rotate while the range closes. Proportional navigation therefore steers to null the rotation rate of the line of sight. Pointing the velocity at the target is pure pursuit, which ends in a tail chase against a moving target. Matching headings does not close the range at all."
+    },
+    {
+      "concept": "Feasibility of a reference",
+      "q": "A fixed-wing aircraft in a coordinated level turn flies a circle of radius `V^2 / (g * tan(phi))`, with bank angle `phi`. It flies at 20 m/s with a bank limit of 45 degrees. A planner supplies an arc of radius 25 m. What is the correct assessment?",
+      "options": [
+        "The arc is feasible, since the minimum turn radius at this speed is about 20 m",
+        "The arc is feasible, since a bank limit constrains the roll loop and not the path",
+        "The arc is infeasible, since the minimum turn radius at this speed is about 41 m",
+        "The arc is infeasible, since the minimum turn radius at this speed is about 400 m"
+      ],
+      "answer": 2,
+      "why": "The tangent of 45 degrees is 1, so the smallest radius is 400 divided by 9.81, about 41 m. An arc of 25 m needs more bank than is allowed and the aircraft will run wide whatever the loops do. A limit on bank is a limit on path curvature. Checking this before the reference is handed down is the feasibility duty of guidance."
+    },
+    {
+      "concept": "Differential flatness",
+      "q": "A multirotor is differentially flat, with position and yaw as flat outputs. What does that property give the guidance designer?",
+      "options": [
+        "The dynamics become linear, so a linear controller designed at hover stays valid for every manoeuvre",
+        "States and inputs follow from the position and yaw trajectory and its derivatives, so planning is done there",
+        "The vehicle stays level along any trajectory, so thrust is the only input that needs to be planned",
+        "Feedback becomes unnecessary, so the trajectory is flown open loop from the computed inputs alone"
+      ],
+      "answer": 1,
+      "why": "Flatness means every state and input can be written as a function of the flat outputs and a finite number of their derivatives. A sufficiently smooth curve in position and yaw is then a complete trajectory, and thrust and rate limits can be checked from its derivatives. The dynamics stay nonlinear, the vehicle tilts to accelerate, and feedback is still needed against disturbances."
+    },
+    {
+      "concept": "Smooth trajectories",
+      "q": "A quadrotor trajectory is assembled from segments that join with continuous position and velocity but with a jump in horizontal acceleration at each joint. What does the jump demand of the vehicle?",
+      "options": [
+        "Nothing of note, since continuity of velocity is all that a multirotor requires of its reference",
+        "An instant change of position, which the position controller will remove with integral action",
+        "A higher sample rate in the position loop, which will then resolve the jump as a short ramp",
+        "An instant change in the direction of thrust, and so of attitude, which it cannot make"
+      ],
+      "answer": 3,
+      "why": "A multirotor accelerates by pointing its thrust, so the commanded acceleration fixes the attitude. A step in acceleration is a step in attitude, which would need unbounded angular rate and torque. That is why polynomial trajectories are made continuous in higher derivatives than velocity. Position does not jump here, and sampling faster does not make an infeasible demand feasible."
+    },
+    {
+      "concept": "Convex optimization in guidance",
+      "q": "A powered-descent guidance problem, with its thrust limits, can be posed as a convex optimization. Why does that matter for flying it?",
+      "options": [
+        "A convex problem needs no constraints, so the thrust limits can be left out of the formulation",
+        "A convex problem has a closed-form solution, so no numerical solver is needed on the vehicle",
+        "A solver reaches the global optimum reliably and in predictable time, which suits on-board use",
+        "A convex problem gives one trajectory for all initial conditions, so it can be stored in advance"
+      ],
+      "answer": 2,
+      "why": "In a convex problem any local optimum is the global one, and mature solvers converge without a good initial guess in a bounded number of iterations. That makes it possible to compute a constrained trajectory on board, during the descent, from the state the vehicle is actually in. Constraints are still present, a numerical solver is still needed, and the answer depends on the initial condition."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The three layers and their interfaces",
+      "q": "Describe the roles of navigation, guidance and control in an autonomous vehicle, and state what each hands to the next across its interface.",
+      "reference": "Navigation answers where the vehicle is. It is the estimator: it fuses the sensors and delivers position, velocity and attitude, together with a covariance that says how far to trust them, and with some delay. Guidance answers where the vehicle should go next. It turns the mission into a reference the loops can follow, such as a path, a trajectory with its derivatives, or an acceleration command, and it must make that reference feasible within the vehicle's limits. Control makes the vehicle follow the reference: a cascade from position through attitude to angular rate, ending in an allocator that distributes the demanded force and moment across the actuators. The same structure serves aircraft, ground vehicles and spacecraft, with different models in each box.",
+      "rubric": [
+        "Navigation estimates position, velocity and attitude",
+        "Says the estimate comes with a covariance, or a delay, that the other layers must account for",
+        "Guidance turns the mission into a reference that the control loops can follow",
+        "Control is a cascade from position to attitude to rate, ending in allocation to the actuators"
+      ]
+    },
+    {
+      "concept": "Separation of time scales",
+      "q": "State the design rule of separation of time scales in a GNC system and describe three typical failures that are violations of it.",
+      "reference": "The layers and loops run at different rates, and each is designed assuming that the one below it is faster and has already settled: guidance assumes the position loop follows its reference, the position loop assumes the attitude loop does, and so on down to the actuators. The rule is to keep each level several times slower than the one beneath it. Violations are the usual failures. A guidance law demands a turn or an acceleration faster than the inner loop can deliver, so the vehicle lags and overshoots. A path has discontinuous curvature, which asks for an instantaneous change of bank angle or attitude. An estimator adds delay, which appears inside the outer loop as phase lag and consumes its phase margin.",
+      "rubric": [
+        "States that each layer assumes the one below is faster and already settled",
+        "Guidance demanding a manoeuvre the inner loop cannot deliver",
+        "A path or trajectory with discontinuous curvature or acceleration",
+        "Estimator delay consuming the phase margin of the outer loop"
+      ]
+    },
+    {
+      "concept": "Feasibility and differential flatness",
+      "q": "Explain why a reference must be made feasible before it is handed to the control loops, and how differential flatness makes that tractable for a multirotor.",
+      "reference": "The control loops can only do what the actuators allow. A reference that needs more thrust, bank angle or angular rate than the vehicle has cannot be followed; the loops saturate, tracking error grows, and the outcome is no longer what guidance planned. So limits must be respected when the reference is generated, not discovered afterwards. For a multirotor this is tractable because the vehicle is differentially flat: with position and yaw as outputs, every state and input can be computed from the trajectory of those outputs and its derivatives. Acceleration gives thrust and attitude, and higher derivatives give angular rates and moments. Planning is then done on smooth curves in position and yaw, typically polynomials, and limits are checked or imposed through their derivatives.",
+      "rubric": [
+        "Says a reference beyond thrust, bank or rate limits saturates the loops and is not followed",
+        "Says limits must be handled when the reference is generated, before it is handed down",
+        "Defines flatness: states and inputs are functions of the flat outputs and their derivatives",
+        "Says planning is done on smooth position and yaw trajectories, with limits checked through derivatives"
+      ]
+    },
+    {
+      "concept": "Choosing a guidance law",
+      "q": "Guidance laws range from path following to polynomial trajectories to proportional navigation. For each of these three, say what problem it solves and what it hands to the control loops.",
+      "reference": "Path following, by line of sight or a vector field, keeps a vehicle on a geometric path such as the leg between two waypoints, without fixing when it should be at each point. It hands down a desired heading or course, computed from the cross-track error. It suits fixed-wing aircraft and ground or marine vehicles whose speed is set separately. A polynomial trajectory specifies position as a smooth function of time through given waypoints, continuous in enough derivatives to be flown. It hands down position with velocity and acceleration, and suits multirotors and manipulators. Proportional navigation is for reaching a moving target: it commands lateral acceleration proportional to the rotation rate of the line of sight, which puts the vehicle on a collision course.",
+      "rubric": [
+        "Path following keeps the vehicle on a geometric path and outputs a heading or course command",
+        "Polynomial trajectories give a time-parametrized reference, smooth in its derivatives",
+        "Proportional navigation is for a moving target and commands acceleration from line-of-sight rate",
+        "Distinguishes following a path without timing from tracking a trajectory in time"
+      ]
+    }
+  ]
+}

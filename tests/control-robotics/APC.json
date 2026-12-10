@@ -1,0 +1,161 @@
+{
+  "course": "APC",
+  "label": "Advanced process control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "MPC sits above the PID loops",
+      "q": "The industrial MPC on a process unit is switched off for maintenance of its server. What happens to the unit?",
+      "options": [
+        "The unit has to be shut down, since the valves receive no signal while the MPC is off",
+        "The PID loops keep controlling at their last setpoints, and operators adjust those by hand",
+        "The PID loops drop to manual, since they only function while the MPC supervises them",
+        "The valves freeze at their last positions, since the MPC writes the valve outputs directly"
+      ],
+      "answer": 1,
+      "why": "An industrial MPC does not replace the base layer. It writes setpoints to PID loops that keep running underneath it. With the MPC off, those loops hold flows, levels, pressures and temperatures at the last setpoints and the operators take over the setpoints. This is deliberate: the unit stays operable without the advanced layer, only less close to its optimum."
+    },
+    {
+      "concept": "A bad base loop defeats the MPC",
+      "q": "An MPC on a distillation column performs poorly. One of the flows it sets is found to oscillate continually around its setpoint, and the cause is traced to a sticking control valve. What is the right action?",
+      "options": [
+        "Increase the move suppression in the MPC until the oscillation of the flow has disappeared",
+        "Identify the MPC model again, so that it captures the oscillation and learns to cancel it",
+        "Let the MPC write the valve position directly, so that the flow controller is bypassed",
+        "Repair the valve and the flow loop first, since the MPC assumes its setpoints are achieved"
+      ],
+      "answer": 3,
+      "why": "The MPC's model describes the plant with its base loops working: a setpoint written is a flow delivered. A sticking valve makes the flow loop cycle whatever the layer above does, and that behaviour is neither in the model nor removable by MPC tuning. Finding and fixing such loops is the first step of any project. Bypassing the flow controller exposes the MPC to the stiction directly."
+    },
+    {
+      "concept": "Empirical step-response model",
+      "q": "During the plant test for an MPC model, reflux flow is being stepped. In the middle of the test an operator also changes the feed rate, which is not a variable in the model. What is the consequence for the identified model?",
+      "options": [
+        "The recorded responses mix two causes, so the gains and dynamics attributed to reflux are corrupted",
+        "There is none, since identification separates unmeasured influences from the stepped variable",
+        "The model improves, since additional excitation always makes identified responses more accurate",
+        "Only the dead times are affected, since steady-state gains do not depend on the other inputs"
+      ],
+      "answer": 0,
+      "why": "The model is empirical: each manipulated variable is stepped and the movement of every controlled variable is attributed to that step. A second, unrecorded cause moving the plant at the same time is attributed to reflux as well, distorting gain and dynamics alike. Extra excitation helps only when it is a known input in the model. This is why step tests need a quiet plant."
+    },
+    {
+      "concept": "Two-stage calculation",
+      "q": "Given the current prices and limits, an industrial MPC decides that the unit should run against its maximum tray temperature. Which part of the controller makes that decision?",
+      "options": [
+        "The dynamic calculation, which selects the fastest path subject to move suppression",
+        "The base PID loops, which drive each variable to the limit configured for it",
+        "The steady-state calculation, a linear or quadratic program over the constraints",
+        "The inferential sensor, which estimates where the economic optimum is located"
+      ],
+      "answer": 2,
+      "why": "The controller works in two stages. The steady-state stage solves a linear or quadratic program with the model's gains, the current constraints and the prices, and returns where the unit should sit, typically against several limits. The dynamic stage then moves the unit there gently. PID loops hold setpoints and have no notion of economics, and an inferential only supplies an estimated measurement."
+    },
+    {
+      "concept": "Move suppression",
+      "q": "The manipulated variables of an MPC move aggressively and the unit rings, the model being somewhat inaccurate. Move suppression is increased. What is the expected effect?",
+      "options": [
+        "Larger moves, since move suppression penalises deviation of the controlled variables from target",
+        "Moves of the same size, with the steady-state targets shifted further away from the constraints",
+        "Smaller and slower moves: less ringing and more tolerance of model error, but a slower response",
+        "Smaller moves and a faster response as well, since move suppression removes the model error"
+      ],
+      "answer": 2,
+      "why": "Move suppression is a penalty on changes of the manipulated variables in the dynamic calculation. Raising it makes the controller take smaller steps, which keeps the action gentle and makes the loop less sensitive to an inaccurate model. The price is slower rejection of disturbances and slower approach to targets. It does not change where the targets are, and it cannot correct the model."
+    },
+    {
+      "concept": "The benefit is the shift towards a constraint",
+      "q": "An APC project halves the standard deviation of a product impurity. The operators leave the average impurity where it was before, well below the specification limit. What is the economic benefit?",
+      "options": [
+        "Little, since the benefit comes from moving the average closer to the limit",
+        "Full, since a steadier product is what the selling price of the product rewards",
+        "Negative, since lower variability means more wear on the manipulated valves",
+        "Full, since the steady-state calculation is economic whatever targets are set"
+      ],
+      "answer": 0,
+      "why": "Running well below an impurity limit means giving away purity that costs energy or yield. Lower variability does not earn money by itself here: it makes it safe to move the average towards the limit without violating it, and the benefit is that shift. If the target is left where it was, the room created is not used. This is the standard way an APC benefit is lost."
+    },
+    {
+      "concept": "Inferential sensors",
+      "q": "A product composition is measured in the laboratory every 8 hours. An inferential sensor estimates the same composition from temperatures, pressures and flows. How should the two be used?",
+      "options": [
+        "Control on the laboratory value alone, since an estimate must not be used for feedback",
+        "Control on the inferential alone, since the laboratory results arrive too late to be useful",
+        "Control on whichever value is higher, since that is the conservative choice for quality",
+        "Control on the inferential continuously, and use each laboratory result to correct its bias"
+      ],
+      "answer": 3,
+      "why": "A measurement every 8 hours cannot close a loop on a unit that is disturbed within minutes, so the continuous estimate is the controlled variable. But an inferential built from secondary measurements drifts as feed and equipment change, so each laboratory result is used to update its bias. Each source covers the other's weakness: one is timely, the other is accurate."
+    },
+    {
+      "concept": "Real-time optimization",
+      "q": "A real-time optimizer sits above an MPC. How does its job differ from the MPC's own steady-state calculation?",
+      "options": [
+        "It repeats the same linear program more often, in order to follow fast disturbances",
+        "It recomputes the targets from a rigorous steady-state model, far less often",
+        "It replaces the dynamic calculation, moving the valves along an optimal path",
+        "It tunes the base PID loops, so that the setpoints of the MPC are tracked better"
+      ],
+      "answer": 1,
+      "why": "The MPC's steady-state stage uses the linear gains of its empirical model with fixed prices, every execution. Real-time optimization uses a rigorous, nonlinear steady-state model of the unit to recompute the economic targets, which it passes down to the MPC. It runs at a much slower rate and needs the plant near steady state. It moves no valves and tunes no loops."
+    },
+    {
+      "concept": "Time scales of the layers",
+      "q": "An MPC executes once a minute. Upsets in supply pressure disturb one of its flows within seconds. What deals with those upsets?",
+      "options": [
+        "The flow PID loop under the MPC, which acts within seconds on its own measurement",
+        "The MPC, which predicts every upset from its step-response model before it occurs",
+        "The real-time optimizer, which recomputes the flow target when the pressure changes",
+        "Nothing, since disturbances faster than the MPC period cannot be rejected by any layer"
+      ],
+      "answer": 0,
+      "why": "The layering is also a division by time scale. Base PID loops execute every second or faster and reject fast local disturbances, so the MPC sees a flow that follows its setpoint. The MPC handles the slow, multivariable interactions and the constraints. A step-response model cannot predict an unmeasured upset, and the optimizer is slower still."
+    }
+  ],
+  "open": [
+    {
+      "concept": "MPC above the base layer",
+      "q": "Explain where an industrial MPC sits relative to the PID loops of a unit, why it is arranged that way, and what that arrangement implies for the first step of an APC project.",
+      "reference": "The MPC does not drive valves. It sits above the existing PID loops and writes their setpoints, while those loops continue to control flows, pressures, levels and temperatures at their own fast rate. The arrangement keeps the plant operable when the advanced layer is switched off or fails: the loops hold their last setpoints and operators take over. It also leaves fast, local disturbances to the base loops. The consequence is that the MPC depends on that layer. Its model assumes that a setpoint written is achieved, so a badly tuned loop, a sticking valve or a faulty transmitter underneath will defeat it. The first step of a project is therefore to assess the base loops, with control-performance monitoring, and fix them.",
+      "rubric": [
+        "Says the MPC writes setpoints to PID loops and does not replace them",
+        "Says the plant stays operable on the PID loops when the MPC is off",
+        "Says a badly tuned loop or sticking valve underneath defeats the MPC",
+        "Says the first project step is finding and fixing base-layer loops"
+      ]
+    },
+    {
+      "concept": "Model and two-stage calculation",
+      "q": "Describe how the model of an industrial MPC is obtained and the two stages in which the controller computes its moves.",
+      "reference": "The model is empirical. On the running plant each manipulated variable is stepped in turn, and the responses of all the controlled variables are recorded. The result is a matrix of step-response curves, one for each pair of manipulated and controlled variable, containing gains, dead times and dynamics. At each execution the controller first solves a steady-state problem, a linear or quadratic program that uses the model gains, the present constraints and the prices to decide where the unit should settle; the answer usually lies against several constraints. It then solves a dynamic problem that plans moves of the manipulated variables to take the unit to that target, with move suppression penalising large changes so that the action is gentle and tolerant of model error.",
+      "rubric": [
+        "Says the model comes from step tests on the running plant",
+        "Says it is a matrix of step responses from each manipulated to each controlled variable",
+        "Steady-state stage: a linear or quadratic program that picks the target from constraints and prices",
+        "Dynamic stage: moves the unit to the target, with move suppression keeping the action gentle"
+      ]
+    },
+    {
+      "concept": "Where the benefit comes from",
+      "q": "Explain how an APC application makes money on a unit that already runs stably under its PID loops. Use a product quality limit as the example.",
+      "reference": "A unit is operated with a margin to its limits because its variables fluctuate. If a product may contain at most a certain impurity and the impurity varies, the operators aim well below the limit so that the peaks stay inside it. That margin is product purity given away, paid for in energy or yield. The MPC reduces the variability. Reduced variability is not the benefit in itself. It allows the average to be moved closer to the limit with the same or a smaller risk of violating it, and the benefit is that shift of the operating point: less energy, more throughput, or more of the valuable product. The steady-state stage performs the shift by pushing the unit against its active constraints.",
+      "rubric": [
+        "Says operation keeps a margin from the limit because the variable fluctuates",
+        "Says the MPC reduces that variability",
+        "Says the average is then moved closer to the limit",
+        "Says the benefit is the shift of the operating point, not the variance reduction as such"
+      ]
+    },
+    {
+      "concept": "Inferential sensors and real-time optimization",
+      "q": "Explain the roles of inferential sensors and of real-time optimization around an MPC: what problem each solves and how each connects to the MPC.",
+      "reference": "Some variables that matter most, typically product qualities, are measured only occasionally in the laboratory, too slowly for control. An inferential sensor estimates such a variable continuously from measurements that are available all the time, such as temperatures, pressures and flows. The estimate becomes a controlled variable of the MPC, and the laboratory results are used to correct its bias as conditions drift. Real-time optimization sits above the MPC. The MPC's own steady-state stage uses a linear, empirical model, which is adequate locally. The optimizer uses a rigorous steady-state model of the unit to recompute the economically best targets as feed, prices and conditions change, at a much slower rate, and hands those targets to the MPC, which moves the unit to them.",
+      "rubric": [
+        "Inferential: a continuous estimate of a rarely measured variable from temperatures, pressures or flows",
+        "Says the inferential feeds the MPC as a controlled variable, or is corrected with laboratory results",
+        "Real-time optimization recomputes targets from a rigorous steady-state model",
+        "Says the optimizer sits above the MPC and passes it targets, at a slower rate"
+      ]
+    }
+  ]
+}

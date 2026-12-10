@@ -1,0 +1,161 @@
+{
+  "course": "KF",
+  "label": "Kalman filtering",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Prediction inflates the covariance",
+      "q": "A filter tracks position and velocity with a constant-velocity model. Its position sensor drops out for five seconds and the filter keeps running its prediction step alone. What happens to the position variance it reports?",
+      "options": [
+        "It stays frozen at its last value, since no new information has arrived",
+        "It shrinks, since each prediction step refines the estimate a little further",
+        "It grows at every step, since velocity uncertainty and process noise accumulate",
+        "It resets to its initial value, since the filter restarts without measurements"
+      ],
+      "answer": 2,
+      "why": "Prediction pushes the covariance through the model and adds `Q`. With no update to remove uncertainty, the unknown velocity error spreads into position and the process noise adds more at every step, so the variance grows. Only the update step can shrink it. A filter that kept its variance frozen would claim confidence it has not earned, and would then underweight the first measurement that returns."
+    },
+    {
+      "concept": "Small R trusts the sensor",
+      "q": "A filter is tuned with a measurement noise `R` a hundred times smaller than the sensor's real noise variance, everything else being correct. How does the estimate behave?",
+      "options": [
+        "It follows the measurements closely: fast but noisy, and more confident than it should be",
+        "It follows the model closely, so it is smooth but lags behind any real change of the state",
+        "It is unchanged, because the gain depends on the process noise `Q` and not on `R`",
+        "It becomes unstable, because a gain computed from a wrong `R` no longer converges"
+      ],
+      "answer": 0,
+      "why": "The gain weighs the predicted covariance against `R`. Declaring the sensor nearly perfect pushes the gain up, so each noisy reading is passed almost straight into the estimate, and the reported covariance shrinks to match the false claim. Smooth and lagging is the opposite error, a `Q` that is too small. The filter stays stable; it is merely wrong about its own accuracy."
+    },
+    {
+      "concept": "Small Q trusts the model",
+      "q": "A tracking filter with a very small process noise `Q` follows a target that has moved steadily for a long time and then turns sharply. What is observed?",
+      "options": [
+        "The estimate jumps to the new path at once, because a small `Q` makes the gain large",
+        "The estimate becomes noisy, because a small `Q` passes sensor noise into the state",
+        "The estimate is unaffected, because `Q` matters only while the filter is starting up",
+        "The estimate lags the turn, and the innovations stay large with a persistent sign"
+      ],
+      "answer": 3,
+      "why": "A small `Q` says the model is nearly exact, so after a long steady run the covariance and the gain are small and measurements barely move the estimate. When the target turns, the filter keeps believing its model and falls behind; innovations that stay on one side instead of scattering around zero are the signature. `Q` stands in for everything the model omits, here the manoeuvre."
+    },
+    {
+      "concept": "The gain weighs predicted covariance against R",
+      "q": "A scalar filter measures its state directly. Before the update the estimate is 10 with predicted variance 4; the measurement is 15 with noise variance `R = 1`. What is the updated estimate?",
+      "options": [
+        "12.5",
+        "14",
+        "11",
+        "15"
+      ],
+      "answer": 1,
+      "why": "The gain is `P / (P + R) = 4 / 5 = 0.8`, and the innovation is `15 - 10 = 5`, so the estimate moves to `10 + 0.8 * 5 = 14`. The prediction is four times less certain than the sensor, so the result sits four fifths of the way to the measurement. 12.5 would treat both as equally reliable, and 11 swaps the two variances."
+    },
+    {
+      "concept": "Tuning is the ratio of Q to R",
+      "q": "A time-invariant filter is running at steady state. Both `Q` and `R` are multiplied by 10 and the filter is allowed to settle again. What changes?",
+      "options": [
+        "The gain becomes ten times larger and the estimate noisier",
+        "The gain becomes ten times smaller and the estimate smoother",
+        "The gain is unchanged; the reported covariance is ten times larger",
+        "Nothing at all changes, including the covariance the filter reports"
+      ],
+      "answer": 2,
+      "why": "The gain depends on the balance between the predicted covariance and `R`. Scaling `Q` and `R` together scales the covariance by the same factor, and the factor cancels in the gain, so the estimates are identical. Only the claimed uncertainty changes. That is why the ratio does the tuning, while the absolute level matters for whether the reported covariance is honest."
+    },
+    {
+      "concept": "Steady-state gain",
+      "q": "Why can an embedded filter for a time-invariant system run with a constant gain computed offline?",
+      "options": [
+        "Because the covariance recursion does not use the measured data and converges to a fixed value",
+        "Because after convergence the innovations are zero, so the value of the gain stops mattering at all",
+        "Because the process noise decays to zero once the filter has locked on to the state",
+        "Because a time-invariant system has a fixed state, so there is nothing left to estimate"
+      ],
+      "answer": 0,
+      "why": "No measurement value appears in the covariance equations, so the whole sequence of covariances and gains can be computed in advance. For a time-invariant, observable system it converges to the solution of an algebraic Riccati equation, and the gain becomes a constant matrix. Innovations do not go to zero, since the noise never stops, and the state keeps moving."
+    },
+    {
+      "concept": "Checking consistency with innovation statistics",
+      "q": "A filter has a two-dimensional measurement. Over a long run on real data, its normalised innovation squared (NIS) averages about 14. What does that indicate?",
+      "options": [
+        "The filter is conservative: its covariance is larger than its real errors",
+        "The filter is consistent: a large NIS shows the measurements are informative",
+        "The sensor is better than modelled, and `R` can safely be reduced",
+        "The filter is overconfident: innovations are much larger than its covariance predicts"
+      ],
+      "answer": 3,
+      "why": "NIS scales each innovation by the covariance the filter predicted for it, so for a consistent filter its average equals the measurement dimension, here 2. An average of 14 means the surprises are far bigger than the filter claims possible: `Q` or `R` is too small, or the model is wrong. A conservative filter gives an average below 2."
+    },
+    {
+      "concept": "Unobservable states",
+      "q": "A filter estimates a position and a constant sensor bias, and its only measurement is position plus bias. Position follows a random walk. What should be expected of the two estimates?",
+      "options": [
+        "Both converge, provided `Q` is tuned large enough for the bias state",
+        "Only their sum is determined; the split between them is arbitrary, whatever the tuning",
+        "Both converge, but the bias takes longer because it is constant",
+        "The bias converges first, because a constant is easier to estimate than a moving state"
+      ],
+      "answer": 1,
+      "why": "The measurement contains only the sum, and the model gives no way of telling a position offset from a bias offset, so the pair is unobservable. The filter can reduce uncertainty in the sum but not in the difference, and no choice of `Q` or `R` supplies missing information. A second sensor without that bias, or a known position at some moment, would."
+    },
+    {
+      "concept": "Optimality needs linear models and Gaussian noise",
+      "q": "A system is linear and the filter uses the correct noise covariances, but the measurement noise is heavy-tailed, not Gaussian. What is the status of the Kalman filter?",
+      "options": [
+        "It remains the best possible estimator, since only the covariances enter its equations",
+        "It becomes biased, since the update assumes symmetric errors",
+        "It is still the best linear estimator, but a nonlinear one may do better",
+        "It diverges, since the Riccati equation has no solution for noise that is not Gaussian"
+      ],
+      "answer": 2,
+      "why": "With correct means and covariances the Kalman filter has the smallest error variance among all linear estimators, whatever the distribution. Gaussian noise is what makes the best overall estimator linear. With heavy tails, an estimator that downweights outliers can beat it. The filter stays unbiased and stable; it is just no longer the best there is."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The predict and update cycle",
+      "q": "Describe one full cycle of the Kalman filter in words: what prediction does to the estimate and its covariance, what the innovation is, and how the gain decides how far the estimate moves. Relate the structure to the observer from state-space control.",
+      "reference": "Prediction advances the estimate through the model and advances its covariance the same way, then adds the process noise `Q`, so uncertainty grows. The update forms the innovation, the difference between the actual measurement and the one the predicted state implies. The gain compares the predicted covariance, mapped into measurement space, with the measurement noise `R`: when the prediction is uncertain relative to the sensor the gain is large and the estimate moves most of the way; when the sensor is noisy relative to the prediction it moves little. The covariance is then reduced. This is an observer, a model corrected by the output error, with the gain computed from the two covariances instead of placed by hand.",
+      "rubric": [
+        "Says prediction propagates estimate and covariance through the model and adds `Q`, increasing uncertainty",
+        "Defines the innovation as measurement minus predicted measurement",
+        "Says the gain weighs predicted covariance against `R` and sets how far the estimate moves, and that the update reduces covariance",
+        "Identifies the structure as an observer whose gain is computed from covariances"
+      ]
+    },
+    {
+      "concept": "Tuning Q and R",
+      "q": "Explain how `Q` and `R` shape a Kalman filter's behaviour, why `Q` is called a design knob while `R` can often be measured, and what symptoms tell you each has been set too small.",
+      "reference": "`R` is the sensor's noise variance and can usually be measured from data recorded at rest. `Q` nominally describes random disturbances on the state, but in practice it stands in for everything the model leaves out: unmodelled dynamics, manoeuvres, parameter error. It is therefore chosen, not measured. Behaviour is set by their ratio. A small `R` relative to `Q` gives a high gain: a fast estimate that carries sensor noise. A small `Q` relative to `R` gives a low gain: a smooth estimate that lags real changes, with innovations that stay biased to one side. In both cases the filter's covariance is too optimistic, which shows up as innovation statistics larger than predicted.",
+      "rubric": [
+        "Says `R` reflects sensor noise and can be measured, while `Q` covers model deficiencies and is chosen",
+        "Says the ratio of `Q` to `R` sets the gain and thus the behaviour",
+        "Gives the symptom of `R` too small: a fast, noisy estimate that follows the sensor",
+        "Gives the symptom of `Q` too small: a smooth, lagging estimate with persistently biased innovations"
+      ]
+    },
+    {
+      "concept": "Consistency: NEES and NIS",
+      "q": "A filter's covariance is described as a claim that must be checked. Explain what that means, what NEES and NIS each compare, which of them can be used on field data and why, and how you would read values that are too high or too low.",
+      "reference": "The covariance is the filter's own statement of how large its errors are; it comes from the model and the tuning, not from the data, so it can be wrong while looking plausible. NEES scales the actual state error by the reported state covariance, and its average should equal the state dimension. It needs the true state, so it is available in simulation or with a reference system. NIS scales the innovation by the innovation covariance the filter predicted, and its average should equal the measurement dimension. It needs only the measurements, so it works on field data. Values well above the expected mean show an overconfident filter, with `Q` or `R` too small or a wrong model; values well below show a conservative one.",
+      "rubric": [
+        "Says the covariance is computed from model and tuning and can disagree with the real errors",
+        "Says NEES compares true state error with the state covariance and needs ground truth",
+        "Says NIS compares innovations with their predicted covariance and needs no ground truth, so it works on real data",
+        "Reads high values as overconfidence and low values as a conservative filter, against the expected dimension"
+      ]
+    },
+    {
+      "concept": "Observability in a filter",
+      "q": "A filter includes a state that the measurements cannot distinguish, for example a bias that always appears added to another state. Explain what happens to that state's estimate and covariance, why retuning does not help, and what does.",
+      "reference": "If two different values of a state produce the same measurements for all time, the state is unobservable: the data contains no information about it. Its estimate is then driven only by the model and by noise leaking through the gain, so it stays near its initial guess or wanders, and its covariance does not shrink; with process noise on it, it grows. A filter with a falsely small covariance on such a state is worse, because it looks converged. Retuning changes how much the filter trusts the data, but there is nothing in the data to trust. The remedies are structural: add a sensor or a manoeuvre that separates the states, use prior knowledge, or remove the state.",
+      "rubric": [
+        "Defines unobservable: different values of the state give identical measurements, so the data holds no information on it",
+        "Says the estimate drifts or stays at its initial value and its covariance does not decrease",
+        "Says tuning cannot help because it only reweights information that is not there",
+        "Gives a structural remedy: another sensor, excitation that separates the states, prior knowledge, or removing the state"
+      ]
+    }
+  ]
+}

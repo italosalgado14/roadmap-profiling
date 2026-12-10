@@ -1,0 +1,161 @@
+{
+  "course": "FORCE",
+  "label": "Force & impedance control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Position control in contact",
+      "q": "An arm under proportional-derivative position control behaves at the tool like a spring of 100 N/mm. Its target is set 2 mm below the surface of a steel block that is far stiffer than the servo. What steady contact force results?",
+      "options": [
+        "About 2 N, because the controller reduces its effort once the tool has stopped moving against the block",
+        "Zero, because the servo detects the obstruction and then holds the tool exactly at the surface",
+        "About 200 N, fixed by the servo stiffness multiplied by the position error",
+        "It cannot be estimated, because the force depends only on approach speed and tool mass"
+      ],
+      "answer": 2,
+      "why": "The block does not give way, so the 2 mm error stays and the servo pushes with stiffness times error, 100 N/mm times 2 mm. Nobody chose that force: it is a by-product of a position error. A position servo has no notion of an obstruction and does not relax when motion stops. Approach speed sets the impact, not the steady force."
+    },
+    {
+      "concept": "Motion or force, not both",
+      "q": "A task specification asks the tool to follow a given position trajectory along the normal of a rigid surface and, at the same time, to press on it with exactly 10 N along that normal. What is the correct assessment?",
+      "options": [
+        "Only one of the two can be imposed, since the surface determines the other",
+        "Both can be met if the force loop runs ten times faster than the position loop",
+        "Both can be met provided a six-axis force sensor is mounted at the wrist",
+        "Neither can be imposed, since a rigid surface removes all authority along its normal"
+      ],
+      "answer": 0,
+      "why": "Along one direction the robot and the environment share a single interaction. If the robot sets the force, the surface decides where the tool ends up; if it sets the position, the surface decides the reaction force. Loop rates and sensors do not change that physical fact. Authority is not lost either: force along the normal remains fully commandable."
+    },
+    {
+      "concept": "Hybrid force and motion control",
+      "q": "A robot turns a crank whose handle rotates freely in the gripper and whose shaft turns freely in its bearing. In a hybrid scheme, which assignment of the two directions in the plane of the crank matches the constraint?",
+      "options": [
+        "Motion along the radius of the crank and force along the tangent of its circle",
+        "Force along both the radius and the tangent, with the speed left to friction",
+        "Motion along both the radius and the tangent, with a stop on excess force",
+        "Force along the radius of the crank and motion along the tangent of its circle"
+      ],
+      "answer": 3,
+      "why": "The crank arm is rigid, so the radial direction is constrained by the environment and only force can be commanded there, normally a small one. The tangent is left free by the bearing, so motion is commanded there. Swapping them asks for motion where none is possible. Controlling motion in both directions is plain position control and reproduces the stiff-wall problem."
+    },
+    {
+      "concept": "Hybrid control needs the contact geometry",
+      "q": "A hybrid controller wipes a table using force control along the modelled normal and position control in the modelled plane. The real table is tilted several degrees from the model. What is the main consequence?",
+      "options": [
+        "Nothing changes, because the force loop along the normal absorbs any error in the geometry",
+        "The position-controlled directions now push into the real surface, creating unregulated forces",
+        "The controller silently turns into an impedance controller and yields evenly in all directions",
+        "The measured normal force reads zero, because the sensor axes no longer line up with the table"
+      ],
+      "answer": 1,
+      "why": "Hybrid control splits the task along directions taken from a model. When the real surface is tilted, the supposedly free directions contain a component of the real normal, and there a stiff position loop meets a stiff surface again. The force loop only regulates its own axis and cannot cancel that. This is why the scheme needs good contact geometry."
+    },
+    {
+      "concept": "Impedance control",
+      "q": "An impedance-controlled end-effector is given a stiffness of 500 N/m and ample damping. Moving towards its target, it is stopped by a rigid obstacle 2 cm short of it. Once at rest, roughly what force does it apply?",
+      "options": [
+        "A force that keeps rising until the motors saturate, as it would with integral action",
+        "About 10 N, the chosen stiffness multiplied by the 2 cm deflection",
+        "Zero, because an impedance controller abandons its target on contact",
+        "About 500 N, because the chosen stiffness acts as the force setpoint"
+      ],
+      "answer": 1,
+      "why": "Impedance control makes the end-effector behave like a chosen spring, damper and mass around the reference. At rest only the spring acts: 500 N/m times 0.02 m is 10 N. The force is bounded and chosen through the stiffness. There is no integrator winding up, the target is not abandoned, and stiffness is a ratio of force to displacement, not a force."
+    },
+    {
+      "concept": "Admittance as the dual of impedance",
+      "q": "A controller reads a wrist force sensor, passes the force through a virtual mass, spring and damper, and sends the resulting motion to the joint position loops. Which scheme is this, and why?",
+      "options": [
+        "Impedance control, because a mass, spring and damper model defines the behaviour seen at the tool",
+        "Hybrid control, because a force signal and a position loop are both present in the same controller",
+        "Impedance control, because the robot ends up yielding to the force that the sensor measures",
+        "Admittance control, because force is the measured input and motion is the command"
+      ],
+      "answer": 3,
+      "why": "The two schemes can target the same mass, spring and damper behaviour; what separates them is causality. Admittance measures force and commands motion. Impedance measures motion and commands force or torque. Hybrid control is something else: it assigns different directions to separate force and position loops, which is not happening here."
+    },
+    {
+      "concept": "The choice follows from hardware",
+      "q": "An industrial arm has high-ratio gearboxes, heavy joint friction and accepts only position commands. A force and torque sensor is fitted at the wrist. Which interaction scheme suits this hardware?",
+      "options": [
+        "Admittance, since its stiff position loops can execute a motion computed from the measured force",
+        "Impedance, since commanding joint torque precisely is what high-ratio gearboxes do most accurately",
+        "Impedance, since the heavy joint friction supplies the damping that the virtual model would need",
+        "Hybrid control without the sensor, since position error along the normal measures force well enough"
+      ],
+      "answer": 0,
+      "why": "Impedance control needs the commanded torque to reach the link, which requires backdrivable, torque-controlled joints. High-ratio gears and friction hide the torque, so that route is closed. The arm is good at following position commands, so measured force is turned into motion. Friction is not usable damping: it is unmodelled and corrupts the rendered behaviour."
+    },
+    {
+      "concept": "Admittance against a stiff environment",
+      "q": "An admittance-controlled industrial arm presses smoothly on a foam pad. With the same settings it chatters and bounces on a steel plate. What is the most likely explanation?",
+      "options": [
+        "The steel plate saturates the force sensor, so the controller receives no usable signal while in contact",
+        "Admittance control relies on backdrivable joints, and the steel plate reveals that they are missing",
+        "On steel a tiny commanded motion causes a large force change, so loop gain exceeds what delay allows",
+        "The foam pad adds mass to the virtual model, and without that mass the model is no longer well defined"
+      ],
+      "answer": 2,
+      "why": "In admittance control the environment closes the loop: commanded motion becomes force through the contact stiffness, and that force is fed back. A stiff surface multiplies the loop gain, and with sensor and servo delay the loop goes unstable. Foam keeps the gain low. Backdrivability is what impedance control needs, not admittance."
+    },
+    {
+      "concept": "Passivity and contact stability",
+      "q": "Why is passivity the usual tool for reasoning about the stability of a robot in contact?",
+      "options": [
+        "A passive controller holds the force error at zero, which removes the need for any force sensor at all",
+        "A robot that injects no net energy at the contact stays stable against any passive environment",
+        "A passive robot is one whose motors are switched off during contact, so it cannot bounce",
+        "Passivity gives the exact stiffness of the environment, which the controller then cancels"
+      ],
+      "answer": 1,
+      "why": "The environment is rarely known, but walls, parts and tools do not generate energy: they are passive. If the controlled robot, seen from the contact point, also cannot produce net energy, the coupled pair is stable whatever the stiffness. That is a guarantee without an environment model. It says nothing about force accuracy and does not mean the motors are off."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why position control fails in contact",
+      "q": "Explain why a robot that is controlled purely in position cannot be trusted to work against a rigid surface, and state the physical observation about motion and force on which interaction control is built.",
+      "reference": "A position servo is deliberately stiff, and a rigid surface is stiff too. When the commanded position lies even slightly inside the surface, the error cannot be removed, and the servo pushes with a force equal to its stiffness times that error. A millimetre becomes a large force that nobody specified, and with integral action it grows until something saturates or breaks. The underlying observation is that along any direction a robot in contact can command either the motion or the force, never both, because the environment supplies the other. Interaction control starts by accepting that and deciding, per direction, which one to command or what relation to hold between them.",
+      "rubric": [
+        "Says the contact force equals servo stiffness times position error, so small errors give large forces",
+        "Says that force is uncontrolled: it is a by-product of the error, not a commanded quantity",
+        "States that along one direction either motion or force can be commanded, not both",
+        "Gives the reason: the environment determines the other quantity"
+      ]
+    },
+    {
+      "concept": "Hybrid control against impedance control",
+      "q": "Compare hybrid force and motion control with impedance control: what each one regulates, what each needs to know about the task, and one situation in which each is the weaker choice.",
+      "reference": "Hybrid control splits the task into directions the environment constrains, where it regulates force, and directions left free, where it regulates motion. Wiping a table is force along the normal and motion in the plane. It gives an explicit force value but needs a good model of the contact geometry, and it must switch structure between free motion and contact. Impedance control does not choose. It regulates the relation between force and motion so the end-effector behaves like a chosen mass, spring and damper: it tracks in free space and yields on contact with no switching and no geometry model. Its weakness is that the contact force is not commanded directly; it results from stiffness and deflection.",
+      "rubric": [
+        "Hybrid: force controlled in constrained directions and motion in free directions",
+        "Impedance: regulates the relation between force and motion, like a chosen mass, spring and damper",
+        "Hybrid depends on a model of the contact geometry, or must switch between free motion and contact",
+        "Impedance does not set the contact force directly; force follows from stiffness and deflection"
+      ]
+    },
+    {
+      "concept": "Impedance against admittance",
+      "q": "Impedance and admittance control can aim at the same mass, spring and damper behaviour. Explain how they differ, which hardware each suits, and how each behaves against a stiff environment.",
+      "reference": "They differ in causality. Impedance control measures motion and commands force or joint torque. Admittance control measures force and commands motion to an inner position loop. Impedance therefore needs torque-controlled, backdrivable joints, where a commanded torque really reaches the link; it is at its best against stiff environments, where it can be soft while the environment is hard. Admittance suits stiff, geared, position-controlled industrial arms with a wrist force sensor, which follow motion commands accurately. Against a stiff surface it tends to instability, because a small commanded motion produces a large force change and the loop gain, combined with delay, becomes too high. Against soft environments or in free space it works well.",
+      "rubric": [
+        "Impedance measures motion and commands force; admittance measures force and commands motion",
+        "Impedance suits torque-controlled, backdrivable arms; admittance suits stiff position-controlled arms",
+        "Impedance behaves well against stiff environments",
+        "Admittance tends to instability against stiff surfaces, because contact stiffness raises the loop gain"
+      ]
+    },
+    {
+      "concept": "Contact stability",
+      "q": "A robot approaches a rigid part, touches it and starts bouncing on the surface instead of settling. Explain what makes contact stability hard, and what passivity offers as a way to reason about it.",
+      "reference": "Three things combine. The transition from free motion to contact changes the dynamics abruptly: before contact nothing resists the tool, after contact a stiff surface does, and the tool arrives with kinetic energy. Sensor and actuator delay mean the controller reacts to a force that has already changed. A stiff environment turns small motions into large forces, which raises the loop gain. Together these make the robot rebound, lose contact and strike again. Passivity gives a criterion that does not need an environment model: if the controlled robot cannot deliver net energy through the contact point, its interconnection with any passive environment is stable. Design then means keeping the rendered behaviour passive, typically with enough damping and limits on the rendered stiffness.",
+      "rubric": [
+        "Names the free-motion to contact transition as an abrupt change in the dynamics",
+        "Names delay in sensing or actuation as a cause",
+        "Names environment stiffness as raising the loop gain",
+        "Says a passive robot is stable in contact with any passive environment, so no environment model is needed"
+      ]
+    }
+  ]
+}

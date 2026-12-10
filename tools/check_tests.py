@@ -24,6 +24,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Roadmap directory under tests/ and the graph it belongs to.
 GRAPHS = {
     "edge-ai": "edge_ai_malla_v3.js",
+    "control-robotics": "control_robotics_malla.js",
 }
 
 MCQ_COUNT = (8, 10)

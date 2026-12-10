@@ -1,0 +1,161 @@
+{
+  "course": "PROCCTRL",
+  "label": "Process control & PID tuning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Ratio of dead time to time constant",
+      "q": "Step tests give two first-order-plus-dead-time models. Loop A: time constant 100 s, dead time 5 s. Loop B: time constant 10 s, dead time 20 s. Which loop is harder to control well with PI feedback, and why?",
+      "options": [
+        "Loop A, because its long time constant makes every correction slow to take effect",
+        "Loop B, because its dead time is long compared with its time constant",
+        "Loop A, because its dead time is the shorter one and gives the controller less warning",
+        "They are equally hard, because difficulty is set by the process gain alone"
+      ],
+      "answer": 1,
+      "why": "Difficulty is stated by dead time relative to time constant: 0.05 for loop A, 2 for loop B. A long time constant with little dead time is easy, since the controller sees the effect of its action almost at once and can use a high gain. In loop B the controller waits two time constants before seeing anything, so it must act cautiously."
+    },
+    {
+      "concept": "Feedback cannot act before the dead time",
+      "q": "A loop has a dead time of 30 s. A load disturbance first shows in the measurement at time zero. With the best possible feedback tuning, when is the earliest that the controller's correction can begin to appear in the measurement?",
+      "options": [
+        "Almost at once, if the controller gain is made high enough",
+        "After a time that derivative action can shorten below 30 s",
+        "After 30 s plus the full time constant of the process",
+        "After 30 s, whatever the tuning"
+      ],
+      "answer": 3,
+      "why": "The controller can react the instant the error appears, but its action travels through the same dead time before it reaches the measurement. For those 30 s the disturbance runs uncorrected, and no gain or derivative term changes that, since it is a property of the process. Only acting before the disturbance arrives, with feedforward, or shortening the dead time itself improves on it."
+    },
+    {
+      "concept": "Model-based tuning: the closed-loop time constant",
+      "q": "For a first-order-plus-dead-time model, the SIMC rule sets the PI gain as `Kc = tau / (K * (tau_c + theta))`. A process has `K = 2`, `tau = 10 s`, `theta = 2 s`. The chosen closed-loop time constant `tau_c` is moved from 2 s to 8 s. What happens to `Kc`?",
+      "options": [
+        "It falls from 1.25 to 0.5, giving a slower and more robust loop",
+        "It rises from 0.5 to 1.25, giving a faster and less robust loop",
+        "It falls from 2.5 to 0.625, giving a slower and more robust loop",
+        "It stays at 1.25, since `tau_c` only enters the integral time"
+      ],
+      "answer": 0,
+      "why": "With `tau_c = 2`: `10 / (2 * 4) = 1.25`. With `tau_c = 8`: `10 / (2 * 10) = 0.5`. A longer closed-loop time constant asks for a slower response, so the gain falls and the loop tolerates more model error. The figures 2.5 and 0.625 come from leaving the dead time out of the denominator."
+    },
+    {
+      "concept": "Controller gain is tied to process gain",
+      "q": "A well-tuned flow loop has its control valve replaced by a larger one that passes twice the flow for the same signal. The tuning is left untouched. What is the expected effect?",
+      "options": [
+        "None, because the integral action adapts to the new valve within a few minutes",
+        "A slower loop, because a larger valve takes longer to move through its stroke",
+        "A more aggressive, possibly oscillatory loop, because the loop gain has doubled",
+        "A steady offset from setpoint, because the gain no longer matches the valve"
+      ],
+      "answer": 2,
+      "why": "The tuning rules make controller gain inversely proportional to process gain, so their product, the loop gain, has the designed value. Doubling the process gain while keeping the controller doubles the loop gain and eats the stability margin. Halving the controller gain restores the design. Integral action removes offset; it does not adapt the gain, and no offset results here."
+    },
+    {
+      "concept": "Derivative action",
+      "q": "An engineer adds derivative action to a fast flow loop whose measurement is noisy, hoping to speed it up. What is the likely result?",
+      "options": [
+        "A much faster loop, since derivative action anticipates the flow",
+        "A constantly jittering valve, since the derivative amplifies the measurement noise",
+        "A steady offset, since derivative action works against the integral term",
+        "No change at all, since derivative action has no effect on fast loops"
+      ],
+      "answer": 1,
+      "why": "Differentiation multiplies high-frequency content, and measurement noise is high-frequency, so the controller output chatters and wears the valve while the flow gains nothing. Derivative action pays off on slow loops with clean signals, such as temperature, where there is lag to anticipate and little noise. That is why it is commonly left off. It does not create offset."
+    },
+    {
+      "concept": "Integral windup",
+      "q": "During a start-up the controller output sits at 100 percent for several minutes while the temperature climbs toward its setpoint. The temperature then overshoots by a large amount, and the controller output stays at 100 percent well after the setpoint has been crossed. What is the cause and the correct cure?",
+      "options": [
+        "The controller gain is too high; reduce the gain until the overshoot disappears",
+        "The dead time is too long; increase the derivative time to anticipate the setpoint",
+        "The valve is sticking in the open position; repair or replace the valve",
+        "The integral term kept growing while the valve was saturated; add anti-windup"
+      ],
+      "answer": 3,
+      "why": "While the valve is at its limit the error persists and the integral term keeps accumulating far beyond what the valve can deliver. After the setpoint is crossed, the error must stay negative long enough to unwind that excess before the output leaves saturation, hence the late reaction and the overshoot. Anti-windup stops the accumulation during saturation. Retuning weakens the loop without removing the mechanism."
+    },
+    {
+      "concept": "Cascade control",
+      "q": "A temperature controller positions a steam valve directly. The steam supply pressure fluctuates, and each fluctuation upsets the temperature before the controller can respond. Which change addresses this directly?",
+      "options": [
+        "Let the temperature controller set the setpoint of a fast steam flow controller",
+        "Raise the gain of the temperature controller so that it reacts harder to each upset",
+        "Add derivative action to the temperature controller so that it reacts sooner to each upset",
+        "Hold the steam flow in a fixed ratio to the product temperature measurement"
+      ],
+      "answer": 0,
+      "why": "The disturbance enters at the steam flow, which responds in seconds, while the temperature responds in minutes. A fast inner flow loop detects and cancels the pressure change before it affects the temperature; the outer loop just asks for the flow it needs. Pushing the slow temperature loop harder cannot beat its own lag and dead time. Ratio control relates two flows, not a flow and a temperature."
+    },
+    {
+      "concept": "Feedforward needs feedback trim",
+      "q": "Outlet temperature of a heater is held by feedforward alone: fuel is set from the measured feed flow through a model. It rejects feed flow changes well, yet the temperature drifts away from target over days. Why is that expected?",
+      "options": [
+        "Feedforward acts too slowly to hold a target over periods as long as days",
+        "Feedforward amplifies measurement noise, which accumulates into a drift",
+        "Feedforward never looks at the outlet, so model error goes uncorrected",
+        "Feedforward saturates the fuel valve, which prevents further correction"
+      ],
+      "answer": 2,
+      "why": "Feedforward computes its action from the measured disturbance and a model, without observing the result. Anything outside that, such as a change in fuel quality, feed temperature, fouling or simple error in the model gain, shifts the outlet and nothing notices. This is why feedforward is combined with a feedback controller that trims the remaining error. Its speed is its strength, not its weakness."
+    },
+    {
+      "concept": "Faults that tuning cannot fix: valve stiction",
+      "q": "A flow loop under PI control cycles steadily. Retuning changes the period and amplitude but never stops the cycle. The controller output looks like a triangle wave and the flow like a square wave. What is the diagnosis?",
+      "options": [
+        "The controller gain is still too high for this loop",
+        "The integral time is still too short for this loop",
+        "The dead time of the loop exceeds its time constant",
+        "The valve is sticking and moves only in jumps"
+      ],
+      "answer": 3,
+      "why": "A sticking valve stays put while the integral term ramps the output, then breaks free and jumps too far; the error reverses and the cycle repeats. The ramping output and the stepping flow are that signature. A linear loop that is too tightly tuned oscillates in rounded, sinusoidal shapes and stops when detuned. The remedy is mechanical: service the valve or its positioner."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Tuning from a model",
+      "q": "A step test on a loop yields a gain, a time constant and a dead time. Explain how IMC, lambda or SIMC tuning turns these into PI settings, what the one number left to the engineer is and what it trades, and what the ratio of dead time to time constant tells you beforehand.",
+      "reference": "The three model numbers describe how much, how fast and how late the process responds. The rules give the controller gain as inversely proportional to the process gain and to the sum of the chosen closed-loop time constant and the dead time, and proportional to the time constant; the integral time is set near the process time constant, shortened for slow processes in SIMC. The one free choice is the closed-loop time constant: small gives fast response and disturbance rejection but little tolerance of model error, large gives a slow, robust loop. A common starting point is to set it equal to the dead time. A high ratio of dead time to time constant says in advance that the loop is hard and must be tuned cautiously.",
+      "rubric": [
+        "Says controller gain is inversely proportional to process gain and falls as closed-loop time constant plus dead time grows",
+        "Says the integral time is derived from the process time constant",
+        "Identifies the closed-loop time constant as the single choice, trading speed against robustness",
+        "Says a large dead time relative to the time constant marks a difficult loop where performance is limited"
+      ]
+    },
+    {
+      "concept": "Integral windup",
+      "q": "Explain integral windup: the mechanism, the situations in which it occurs, how it shows on a trend, and why the cure is anti-windup and not different tuning.",
+      "reference": "Windup occurs whenever the controller output cannot have its effect: a valve at its limit, a controller in a cascade whose inner loop is saturated or in manual, or an output overridden by a selector. The error persists, and the integral term keeps accumulating to a value far beyond the actuator range. When the process finally approaches setpoint, the error has to reverse and stay reversed until the excess is integrated away, so the output stays at its limit too long. The trend shows a saturated output that leaves the limit late, followed by a large overshoot. Anti-windup stops or bounds the integration while the output is limited, for example by clamping or back-calculation. Retuning slows the loop everywhere and leaves the mechanism in place.",
+      "rubric": [
+        "Says the integral term keeps accumulating while the actuator is saturated or the output has no effect",
+        "Says the excess must be unwound by reversed error, which delays the output leaving its limit and causes overshoot",
+        "Describes the trend signature or names typical situations such as start-up or a saturated valve",
+        "Says anti-windup limits integration during saturation, and retuning does not remove the cause"
+      ]
+    },
+    {
+      "concept": "Cascade, feedforward and ratio",
+      "q": "Describe cascade, feedforward and ratio control. For each, say what problem it solves, what it needs in order to work, and give one example.",
+      "reference": "Cascade uses two controllers: an outer one sets the setpoint of a fast inner loop wrapped around a disturbance source, so the inner loop cancels the disturbance before the outer variable feels it. It needs an inner measurement and an inner loop several times faster than the outer. Example: a temperature controller setting a steam flow setpoint. Feedforward measures a disturbance and acts on it through a model before the output deviates. It needs the measurement and a reasonable model, and is paired with feedback to trim what the model misses. Example: fuel adjusted from feed flow. Ratio control holds one flow in proportion to another, the wild flow, for blending or combustion. Example: air held in ratio to fuel.",
+      "rubric": [
+        "Describes cascade as an outer controller setting the setpoint of a faster inner loop around the disturbance, with the speed requirement",
+        "Describes feedforward as acting on a measured disturbance through a model, needing feedback trim",
+        "Describes ratio control as holding a proportion between two flows",
+        "Gives a valid example for at least two of the three"
+      ]
+    },
+    {
+      "concept": "Problems that tuning cannot fix",
+      "q": "Three kinds of loop trouble are mechanical or structural, not a matter of tuning: a sticking valve, a nonlinear valve characteristic, and loops that fight each other. For each, describe how you would recognise it and what the remedy is.",
+      "reference": "A sticking valve produces a steady cycle that survives any tuning: the output ramps while the valve holds, then the valve jumps, giving a triangular output and a squarish measurement. Putting the controller in manual stops it. The remedy is valve maintenance or a better positioner. A nonlinear installed characteristic changes the process gain with valve opening, so the loop is sluggish in one operating range and oscillatory in another with the same tuning. The remedy is a suitable valve trim, a characteriser, or gain scheduling. Interacting loops each disturb the other: both oscillate together, and placing one in manual calms the other. Remedies are to change the pairing of variables, detune the less important loop, or add decoupling.",
+      "rubric": [
+        "Recognises stiction by a persistent cycle independent of tuning or by its triangle and square signature, with a mechanical remedy",
+        "Recognises a nonlinear valve by behaviour that changes with operating point, with characterisation or scheduling as remedy",
+        "Recognises interaction by loops oscillating together and one calming when the other is in manual",
+        "Gives a structural remedy for interaction: re-pairing, detuning one loop, or decoupling"
+      ]
+    }
+  ]
+}

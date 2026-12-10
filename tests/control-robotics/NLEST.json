@@ -1,0 +1,161 @@
+{
+  "course": "NLEST",
+  "label": "Nonlinear estimation (EKF/UKF)",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A nonlinear function of a Gaussian is not Gaussian",
+      "q": "A radar reports range accurately and bearing with a large Gaussian error. The measurement is converted to Cartesian position. What does the true distribution of that position look like?",
+      "options": [
+        "A Gaussian ellipse, since each of the two polar errors is Gaussian",
+        "A curved, banana-like shape along an arc, which no single ellipse matches",
+        "A Gaussian ellipse, but only if the range is short compared with its error",
+        "A uniform disc around the converted point, since the errors mix"
+      ],
+      "answer": 1,
+      "why": "The conversion from polar to Cartesian is nonlinear. A wide spread in bearing at a nearly fixed range sweeps out an arc, so the density bends, and its mean lies closer to the radar than the converted point. Only a linear map sends a Gaussian to a Gaussian, which is why the plain Kalman filter is exact there and approximate here."
+    },
+    {
+      "concept": "The EKF linearizes about the current estimate",
+      "q": "In an extended Kalman filter, where is the measurement Jacobian evaluated, and why does that matter?",
+      "options": [
+        "At the true state, so the linearization is exact and only noise affects the update",
+        "At the initial state, so the Jacobian can be computed once and reused in every update",
+        "At the previous measurement, so the Jacobian depends on the data and not on the estimate",
+        "At the current estimate, so a poor estimate gives a wrong linearization of the model"
+      ],
+      "answer": 3,
+      "why": "The true state is unknown, so the filter can only linearize at its own estimate. If the estimate is far off, the tangent is taken at the wrong point, and both the gain and the covariance are computed for a model that does not describe the real situation. The quality of the linearization therefore depends on the quality of the estimate, which is the root of the filter's fragility."
+    },
+    {
+      "concept": "How an EKF diverges",
+      "q": "Which sequence correctly describes the usual way an extended Kalman filter diverges?",
+      "options": [
+        "The covariance comes out too small, the gain falls, measurements are ignored, and the error grows unnoticed",
+        "The covariance comes out too large, the gain rises, measurements are overweighted, and the estimate becomes steadily smoother",
+        "The Jacobian becomes exact, the covariance stops changing, and the filter loses the ability to adapt",
+        "The process noise accumulates, the covariance grows without bound, and the filter reports that it is lost"
+      ],
+      "answer": 0,
+      "why": "Linearization ignores curvature, so the computed covariance understates the real uncertainty. A small covariance means a small gain, so the filter gives little weight to the measurements that could correct it. The error then grows while the reported covariance stays tight. A filter that reported a growing covariance would be honest and recoverable; the danger is the confident one."
+    },
+    {
+      "concept": "What the unscented filter propagates",
+      "q": "What does an unscented Kalman filter push through the nonlinear model?",
+      "options": [
+        "Many random samples, whose weights are updated from the likelihood of each measurement",
+        "The mean alone, with the covariance propagated through a Jacobian and a second-derivative term",
+        "A small set of points chosen from the mean and covariance, sent through the true function",
+        "Several Gaussians in parallel, each with its own extended filter and a mixing weight"
+      ],
+      "answer": 2,
+      "why": "The unscented transform picks sigma points, typically two per state dimension plus the mean, placed to match the current mean and covariance. Each goes through the real nonlinear function and a Gaussian is refitted to the results, so no Jacobian is needed and curvature is captured better. Random weighted samples describe a particle filter, and parallel Gaussians a Gaussian-sum filter."
+    },
+    {
+      "concept": "The unscented filter is still Gaussian",
+      "q": "A robot in a symmetric building could be in either of two rooms that look identical to its sensors. An unscented filter is used for localisation. What is the fundamental limitation?",
+      "options": [
+        "Its sigma points cannot be propagated through a map-based measurement model",
+        "It needs Jacobians of the map, which do not exist for a building",
+        "It represents the two rooms correctly but at a high computational cost",
+        "It keeps one Gaussian, so it cannot hold two separate hypotheses at once"
+      ],
+      "answer": 3,
+      "why": "The unscented filter improves how a Gaussian is pushed through a nonlinearity, but its belief is still one mean and one covariance. Two distinct possible locations are a multimodal belief; a single Gaussian either commits to one room or spreads over both with its mean where the robot is not. Representing both needs samples or a mixture. Sigma points go through any function, and no Jacobian is required."
+    },
+    {
+      "concept": "Particle filters and state dimension",
+      "q": "A team proposes a particle filter for a 15-state inertial navigation problem that is unimodal and well initialised. Why is that a poor choice?",
+      "options": [
+        "Particle filters cannot represent a unimodal belief accurately",
+        "The particle count needed grows very fast with state dimension, with no multimodality to justify it",
+        "Particle filters require linear motion models, and the equations of inertial navigation are strongly nonlinear",
+        "Particle filters cannot use measurements that arrive at different rates"
+      ],
+      "answer": 1,
+      "why": "Particles must cover the region of state space where the belief has mass, and the volume to cover grows roughly exponentially with dimension, so 15 states need an impractical number of samples. The strength of the method, representing arbitrary and multimodal beliefs, buys nothing when the belief is one compact blob that a Gaussian filter describes at a tiny fraction of the cost."
+    },
+    {
+      "concept": "Resampling",
+      "q": "A particle filter is run with weight updates but no resampling step. What happens after a number of measurement updates?",
+      "options": [
+        "Nearly all the weight ends up on one or a few particles, and the rest contribute nothing",
+        "The weights converge to equal values, and the filter stops reacting to measurements",
+        "The particles converge to a single point, and the filter reports zero covariance",
+        "The filter becomes equivalent to an unscented filter with many sigma points"
+      ],
+      "answer": 0,
+      "why": "Each update multiplies every weight by a likelihood, and the products spread apart quickly, so a few particles carry almost all the weight while the others waste computation in regions of negligible probability. This is weight degeneracy. Resampling duplicates heavy particles and drops light ones. The particles themselves do not move together without resampling; collapse to copies is the opposite hazard, from resampling too much."
+    },
+    {
+      "concept": "Choosing a filter",
+      "q": "A robot is switched on somewhere inside a building for which it has a map, with no idea of its starting pose. The state is planar position and heading. Which estimator suits the first phase of localisation?",
+      "options": [
+        "An extended filter started at the centre of the map with a very large covariance",
+        "An unscented filter, because sigma points cover the whole map without Jacobians",
+        "A particle filter, with samples spread over the map and concentrated as evidence arrives",
+        "A linear Kalman filter with a large process noise, so that it keeps listening to the sensors"
+      ],
+      "answer": 2,
+      "why": "An unknown starting pose gives a belief spread over the whole map that becomes several separate clusters as ambiguous observations arrive. That is multimodal and only three-dimensional, the case a particle filter handles well. Any single-Gaussian filter, however wide, linearizes about one point and cannot represent several candidate places, so it tends to lock on to a wrong one."
+    },
+    {
+      "concept": "Diagnosing a confident but wrong filter",
+      "q": "In field tests an extended filter reports a position standard deviation of 5 cm, and no reference system is available. Which check would reveal that it is in fact metres off?",
+      "options": [
+        "Confirming that the covariance matrix stays symmetric and positive definite",
+        "Confirming that the trace of the covariance decreases over time",
+        "Confirming that the estimated trajectory is smooth and free of jumps",
+        "Comparing the size of the innovations with the covariance the filter predicts for them"
+      ],
+      "answer": 3,
+      "why": "A filter that is wrong keeps being surprised: its innovations are far larger than its predicted innovation covariance allows, and often biased. That consistency test needs only the measurements. A valid, shrinking covariance and a smooth trajectory are exactly what a diverged filter also produces, since it has stopped listening to the data, so those checks confirm nothing."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The extended Kalman filter and its failure",
+      "q": "Explain how the extended Kalman filter adapts the Kalman filter to a nonlinear model, under what conditions the approximation is poor, and the mechanism by which the filter then diverges. Name one measure that reduces the risk.",
+      "reference": "The extended filter propagates the estimate through the nonlinear model and, for the covariance and gain, replaces the model by its Jacobian evaluated at the current estimate; the rest is the ordinary Kalman filter. The approximation is a tangent line, so it is poor when the model curves strongly over the region the uncertainty covers, or when the estimate is far from the truth so the tangent is taken at the wrong point. The neglected curvature makes the computed covariance too small. A small covariance gives a small gain, measurements are underweighted, the error grows, and the filter remains confident. Remedies include better initialisation, inflating `Q` or the covariance, iterating the update, or moving to an unscented filter.",
+      "rubric": [
+        "Says the filter linearizes the model with a Jacobian at the current estimate and otherwise proceeds as a Kalman filter",
+        "Names the conditions: strong curvature relative to the uncertainty, or a poor estimate",
+        "Gives the mechanism: covariance too small, low gain, measurements ignored, error grows while confidence stays",
+        "Names a valid mitigation: better initialisation, covariance or `Q` inflation, iterated update, or an unscented filter"
+      ]
+    },
+    {
+      "concept": "Choosing among the three filters",
+      "q": "For each of these problems, say whether you would use an extended, unscented or particle filter and why: (a) a well-initialised vehicle model with mild nonlinearity and a tight processor budget; (b) tracking with range and bearing measurements where the bearing uncertainty is large; (c) localising a robot in a known map from an unknown starting pose.",
+      "reference": "(a) The extended filter: with mild nonlinearity and a good starting estimate the tangent approximation is accurate, and it is the cheapest and best understood option. (b) The unscented filter: a wide bearing spread makes the polar-to-Cartesian map strongly curved over the uncertainty, where linearization misplaces the mean and understates the covariance; sigma points pushed through the true function capture that at similar cost and without Jacobians. (c) The particle filter: an unknown start gives a belief over the whole map that becomes multimodal, which no single Gaussian represents, and the state is only three-dimensional so the sample count is affordable. The choice turns on the strength of the nonlinearity, the shape of the belief and the state dimension.",
+      "rubric": [
+        "Chooses the extended filter for (a) because mild nonlinearity and good initialisation make linearization adequate at low cost",
+        "Chooses the unscented filter for (b) because strong curvature over the uncertainty defeats linearization",
+        "Chooses the particle filter for (c) because the belief is multimodal and the dimension is low",
+        "States the general criteria: degree of nonlinearity, unimodal against multimodal belief, and state dimension"
+      ]
+    },
+    {
+      "concept": "Particle filters and resampling",
+      "q": "Explain how a particle filter represents a belief, why resampling is necessary, what goes wrong when it is done too rarely and when it is done too aggressively, and why the method does not scale to large state vectors.",
+      "reference": "A particle filter represents the belief by a set of sampled states with weights. Each particle is moved through the motion model with sampled noise, and its weight is multiplied by the likelihood of the measurement given that particle. Without resampling the weights degenerate: a few particles carry almost all the weight and the rest are wasted. Resampling draws a new set in proportion to weight, concentrating particles where the belief is. Done too aggressively, or with too little process noise, it leaves many copies of a few particles, losing diversity, so the filter cannot recover if the truth lies elsewhere. A common rule resamples only when the effective sample size falls. The particle count needed grows rapidly with dimension.",
+      "rubric": [
+        "Describes the belief as weighted samples moved by the motion model and reweighted by measurement likelihood",
+        "Says without resampling the weight concentrates on a few particles (degeneracy)",
+        "Says excessive resampling causes loss of diversity (impoverishment), so the filter cannot recover",
+        "Says the number of particles required grows very quickly with state dimension"
+      ]
+    },
+    {
+      "concept": "Consistency testing",
+      "q": "A nonlinear filter can report a small covariance while its estimate is badly wrong. Explain why the covariance alone cannot be trusted, how the innovations expose the problem, and what you would do once the test fails.",
+      "reference": "The covariance is computed from the linearized or approximated model and the tuning, not from the actual errors, so approximation error and unmodelled effects are invisible to it. Once it is too small the filter weights measurements lightly and never corrects itself. The innovations are the evidence: each should be zero-mean and of the size the predicted innovation covariance states. Normalising the squared innovation by that covariance gives a statistic whose average should equal the measurement dimension; persistent values far above it, or innovations with a steady sign, show an inconsistent filter. The response is to find the cause: a modelling or frame error, a bad initial estimate, `Q` too small for the linearization error, or a filter too weak for the nonlinearity.",
+      "rubric": [
+        "Says the covariance comes from the approximate model and tuning, so it does not see approximation or model errors",
+        "Says innovations should be zero-mean and match their predicted covariance, and describes the normalised test",
+        "Says persistently large or biased innovations indicate overconfidence or divergence",
+        "Proposes a response: check the model, initialisation, inflate `Q`, or change to a filter that handles the nonlinearity"
+      ]
+    }
+  ]
+}

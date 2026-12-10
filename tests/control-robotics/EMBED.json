@@ -1,0 +1,161 @@
+{
+  "course": "EMBED",
+  "label": "Embedded & real-time control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Determinism: the sample period is enforced by hardware",
+      "q": "A control loop is written as an endless loop: read the sensor, compute, write the output, then call a 1 ms software delay. The computation takes between 0.1 and 0.4 ms depending on the branch taken. What is wrong with this as a 1 kHz loop?",
+      "options": [
+        "Nothing, provided the computation never takes longer than the 1 ms delay",
+        "The delay call is too coarse, and a delay of 0.75 ms would give exactly 1 kHz",
+        "The loop is too fast for the sensor, which needs more than 1 ms to settle",
+        "The period is the delay plus the computation time, so it is longer than 1 ms and varies"
+      ],
+      "answer": 3,
+      "why": "The period here is 1.1 to 1.4 ms and changes with the code path, so the loop neither runs at the designed rate nor at a constant one. A hardware timer that triggers the sampling fixes the period whatever the computation takes. A shorter delay only corrects the average for one code path, and the variation remains."
+    },
+    {
+      "concept": "Jitter acts as noise and as lost phase margin",
+      "q": "A discrete controller was designed for a 1 ms sample period and has comfortable margins in simulation. On the processor, the time between a sample and the output update varies from cycle to cycle. How does this variation act on the loop?",
+      "options": [
+        "As a varying delay that removes phase margin, and as noise added to the loop signals",
+        "As a constant gain error, which the integral term removes after a short transient",
+        "As a lower sampling rate, which changes the steady-state value but not the stability",
+        "It has no effect, because a discrete controller only depends on the order of the samples"
+      ],
+      "answer": 0,
+      "why": "The design assumes exact instants. A late output is a delay, and delay costs phase in proportion to frequency; because it changes every cycle it also behaves as a disturbance injected into the loop. It is not a gain error and integral action cannot remove it. The discrete equations are only valid if the samples are equally spaced in real time."
+    },
+    {
+      "concept": "Jitter is measured, never assumed",
+      "q": "Which method shows the real timing variation of a control interrupt on the target hardware?",
+      "options": [
+        "Print a timestamp over the serial port in every cycle and compare the values on a PC",
+        "Toggle an output pin at the start of the interrupt and observe the edges on an oscilloscope",
+        "Read the configured timer period back from the timer register and confirm its value",
+        "Count the cycles executed in ten seconds and divide to obtain the average period"
+      ],
+      "answer": 1,
+      "why": "A pin toggle costs almost nothing and the oscilloscope shows every edge, so the spread of the period is seen directly. Printing takes long and variable time and changes the timing being measured. The timer register shows what was requested, not what happened, and an average over ten seconds hides the cycle-to-cycle variation completely."
+    },
+    {
+      "concept": "Worst-case execution time and what is excluded from the loop",
+      "q": "A code review rejects a call that allocates memory from the heap inside the control interrupt, although the board has plenty of free memory. What is the main reason?",
+      "options": [
+        "Heap memory is slower to read than stack memory, which lowers the average loop rate",
+        "The allocator disables the hardware timer while it runs, which stops the sampling",
+        "The time an allocation takes has no fixed bound, so the worst-case execution time is unknown",
+        "The compiler cannot optimise code that uses the heap, so the loop needs more flash"
+      ],
+      "answer": 2,
+      "why": "The loop must finish inside the period every time, so each operation in it needs a known upper bound on its duration. A general heap allocator searches free lists whose state depends on history, may fragment and may fail, so no such bound exists. The objection is not about average speed or memory size, and allocators do not stop timers."
+    },
+    {
+      "concept": "Rate-monotonic priorities",
+      "q": "Three periodic tasks share one processor under fixed-priority preemptive scheduling: a current loop every 0.1 ms, a position loop every 1 ms and telemetry every 100 ms. A developer gives telemetry the highest priority because the customer cares most about it. What does scheduling theory say?",
+      "options": [
+        "Priorities should follow the rate: the shortest period gets the highest priority",
+        "Priorities should follow importance, so the developer's assignment is the correct one",
+        "Priorities should follow execution time: the longest computation gets the highest priority",
+        "Priorities do not matter as long as the total processor utilization is below one"
+      ],
+      "answer": 0,
+      "why": "Rate-monotonic assignment, highest priority to the shortest period, is optimal among fixed-priority assignments for periodic tasks whose deadlines equal their periods. Importance is not urgency: with telemetry on top, one telemetry run blocks the current loop for many of its periods. Utilization below one is necessary, but with the wrong priorities deadlines are still missed."
+    },
+    {
+      "concept": "The utilization check is sufficient, not necessary",
+      "q": "Three independent periodic tasks with rate-monotonic priorities have a total utilization of 0.85. The utilization bound for three tasks is about 0.78. What follows?",
+      "options": [
+        "At least one deadline will certainly be missed, because the bound is exceeded",
+        "All deadlines are met, because the total utilization is still below one",
+        "The priorities must be reversed, because the bound applies to the longest period first",
+        "The check is inconclusive, and an exact response-time analysis is needed to decide"
+      ],
+      "answer": 3,
+      "why": "Staying under the bound guarantees that all deadlines are met; exceeding it guarantees nothing in either direction. Many task sets above the bound are schedulable, for example when the periods are multiples of each other, and others are not. Utilization below one is enough only under dynamic priorities such as earliest deadline first, not under fixed priorities."
+    },
+    {
+      "concept": "Priority inversion",
+      "q": "A high-priority control task and a low-priority logging task share a buffer protected by a plain mutex. A medium-priority communication task uses neither. Occasionally the control task misses its deadline by many milliseconds, although the logger holds the mutex only for microseconds. What is happening?",
+      "options": [
+        "The control task is starving the logger, which then corrupts the shared buffer it is writing to",
+        "The communication task holds a second copy of the mutex and releases it later than it should",
+        "The logger holds the mutex, the communication task preempts the logger, and the control task waits for both",
+        "The mutex is too slow for this use, and replacing it with a busy-wait loop removes the problem"
+      ],
+      "answer": 2,
+      "why": "This is priority inversion. The control task is blocked by the logger, which is legitimate and short, but the logger cannot run to release the mutex while the medium task occupies the processor, so the wait lasts as long as that task wishes. Priority inheritance, which raises the logger to the waiter's priority while it holds the mutex, bounds the wait."
+    },
+    {
+      "concept": "The data path between interrupts and tasks",
+      "q": "An interrupt writes a position and its timestamp into two global variables, and a task reads both. Occasionally the task sees a new position with the old timestamp. Declaring both variables `volatile` did not help. Why?",
+      "options": [
+        "`volatile` only works for variables of 8 bits, and these variables are wider",
+        "`volatile` forces real reads and writes, but does not stop the interrupt arriving between the two reads",
+        "`volatile` makes the interrupt slower, so it now overlaps the task more often than before",
+        "`volatile` protects writes only, and the fault here is in the reads done by the task"
+      ],
+      "answer": 1,
+      "why": "The pair must be read as one unit, and `volatile` gives no atomicity: it only prevents the compiler from caching the value. The interrupt can fire after the first read and before the second. The fix is to pass the pair through a queue, or to copy both inside a brief critical section, so that the task never sees a half-updated record."
+    },
+    {
+      "concept": "Fixed-point arithmetic: overflow",
+      "q": "A PI controller runs in 16-bit signed integers with ordinary wrapping arithmetic. During a long, large error the output climbs to its positive maximum and then jumps at once to a large negative value. What is the cause?",
+      "options": [
+        "Quantization: the error was rounded to zero, so the integrator lost its value",
+        "Jitter: the sample period changed, so the integral gain was applied with the wrong sign",
+        "Windup: the integrator saturated at its limit, which reverses the output sign",
+        "Overflow: the integrator sum passed the largest representable value and wrapped around"
+      ],
+      "answer": 3,
+      "why": "In wrapping two's-complement arithmetic, adding to the largest positive value gives a large negative one, so the actuator command reverses at full scale. The design must give the sum enough bits or use saturating addition, and clamp the integrator. A saturated integrator holds its limit and does not flip sign, and quantization produces small errors, not full-scale jumps."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Deadlines and worst-case execution time",
+      "q": "Explain why the quantity that matters for a control loop is worst-case execution time and not average execution time. Name three kinds of operation that are kept out of the loop for this reason, and say what they have in common.",
+      "reference": "A discrete controller is designed on the assumption that each output is produced at a fixed instant after its sample. If the computation overruns the period even occasionally, an output is late or skipped, which the plant experiences as a sudden extra delay. So the computation must finish inside the period every time, and what must be bounded is its longest possible duration. An average says nothing about that. Excluded from the loop are heap allocation, blocking calls such as waiting for input or output, and waiting on a lock held by another task. What they share is a duration that is unbounded or depends on the rest of the system, so no worst case can be stated.",
+      "rubric": [
+        "Says the loop must finish within the period every time, because one late output breaks the timing the design assumed",
+        "Says the average hides rare long runs, so only an upper bound on duration answers the question",
+        "Names three of: heap allocation, blocking calls or I/O, waiting on a lock, unbounded loops",
+        "States the common property: execution time that is unbounded or depends on other parts of the system"
+      ]
+    },
+    {
+      "concept": "Scheduling and priority inversion",
+      "q": "Several periodic tasks share one processor. Explain how priorities are assigned and checked under rate-monotonic scheduling, then describe priority inversion: how it arises, why the delay it causes is not bounded by the low-priority task's own work, and the usual remedy.",
+      "reference": "Under rate-monotonic scheduling each task gets a fixed priority by its period, shortest period highest. A quick check sums the utilization of the tasks, execution time over period for each; if the total is under a bound that depends on the number of tasks, all deadlines are met, and above it an exact analysis is needed. Priority inversion arises when a low-priority task holds a lock that a high-priority task needs. The high task must wait, which alone would be short, but any medium-priority task can preempt the low one while it holds the lock, so the high task waits for work unrelated to it, for an unbounded time. The remedy is priority inheritance or a priority ceiling, which raises the holder's priority while it holds the lock.",
+      "rubric": [
+        "Says shorter period means higher priority, with a utilization check against a bound",
+        "Describes a low-priority task holding a resource that a high-priority task needs",
+        "Explains that medium-priority tasks preempt the holder, so the wait is unbounded",
+        "Names priority inheritance or priority ceiling as the remedy and what it does"
+      ]
+    },
+    {
+      "concept": "Fixed-point arithmetic in a controller",
+      "q": "A PI controller must run in scaled integers on a processor without fast floating point. Describe three arithmetic hazards that must be designed for and how each is handled.",
+      "reference": "First, overflow: products and running sums can exceed the word length, and ordinary integer arithmetic wraps, turning a large positive value into a negative one. Scaling is chosen so that the largest possible signals fit, intermediate products use a wider type, and additions saturate. Second, quantization: scaling discards low-order bits, so a small error multiplied by a small integral gain can round to zero, leaving a steady-state error or a small limit cycle. The integrator is given more fractional bits than the signals. Third, integrator saturation: when the actuator is at its limit the integral keeps accumulating, so it is clamped or stopped by anti-windup logic, which also keeps it away from overflow. The scaling of each variable is written down and tested at the extremes.",
+      "rubric": [
+        "Overflow: values can exceed the word length and wrap, handled by scaling, wider intermediates or saturating arithmetic",
+        "Quantization: small terms round to zero, causing residual error or limit cycles, handled by extra resolution in the integrator",
+        "Integrator saturation: the integral is clamped or anti-windup is applied when the output limits",
+        "Gives for each hazard a concrete effect on the loop, not only its name"
+      ]
+    },
+    {
+      "concept": "The watchdog",
+      "q": "What is a watchdog timer for in an embedded controller? Explain where in the software it should be serviced and where it should not, and what must be true of the system after the watchdog fires.",
+      "reference": "A watchdog is an independent hardware timer that resets the processor unless the software restarts it at regular intervals. It handles the case where everything else failed: the control code has hung or is stuck in a loop. It must be serviced from a place that is reached only when the control loop is really running and healthy, for example at the end of a completed control cycle after its checks have passed. It must not be serviced from a separate timer interrupt or an idle loop, because those keep running while the control task is dead, and the watchdog would then never fire. After a reset the outputs must come up in a safe state, with actuators disabled, before any control resumes.",
+      "rubric": [
+        "Describes an independent timer that resets the processor if not serviced in time, covering hung or stuck software",
+        "Says it is serviced from the control path, only when a cycle has really completed correctly",
+        "Says servicing it from an unrelated timer interrupt or idle loop defeats it, with the reason",
+        "Says the reset must leave actuators and outputs in a safe state"
+      ]
+    }
+  ]
+}

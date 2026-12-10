@@ -1,0 +1,161 @@
+{
+  "course": "SYSID",
+  "label": "System identification",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Excitation: data reveals only what the input stirred",
+      "q": "A plant has a slow dominant mode and a lightly damped resonance fifty times faster. A model fitted to one step test reproduces the slow response well and gets the resonance badly wrong. What is the most direct explanation?",
+      "options": [
+        "Least squares always fits slow modes first, and would reach the fast mode if given more iterations",
+        "The resonance is nonlinear, and a linear model structure cannot represent a nonlinear mode at all",
+        "A step has little energy at high frequency, so the data says little about the resonance",
+        "The step was too large, and the resonance was driven into saturation by the size of the input"
+      ],
+      "answer": 2,
+      "why": "The energy of a step falls off quickly with frequency, so the fast mode is barely stirred and its contribution is buried in noise. No estimator can recover what the data does not contain. Least squares for a linear-in-parameters model is not iterative, and nothing in the scenario points to nonlinearity or saturation."
+    },
+    {
+      "concept": "Excitation signals",
+      "q": "An engineer excites a plant with a single sinusoid at one frequency for a long time and tries to fit a sixth-order model. Why is the result unreliable, however long the record is?",
+      "options": [
+        "One sinusoid fixes the response at one frequency only, which cannot determine many parameters",
+        "A sinusoid has zero mean, and a zero-mean input cannot identify any dynamics apart from the static gain",
+        "A long record of a periodic input makes the least-squares problem too large to be solved accurately",
+        "A sinusoid is a deterministic input, and identification needs an input that is random to be valid at all"
+      ],
+      "answer": 0,
+      "why": "A single frequency tells you two numbers about the plant: gain and phase there. Many different sixth-order models agree at that one point, so the fit is not unique. A pseudo-random binary sequence or a chirp spreads energy over the whole band of interest. Deterministic and zero-mean inputs are both fine when they are rich enough."
+    },
+    {
+      "concept": "ARX is linear least squares",
+      "q": "Why can an ARX model be estimated in one step by linear least squares, with no iterative search?",
+      "options": [
+        "Because ARX assumes the data contains no noise, so the equations can be solved exactly",
+        "Because ARX models are restricted to first order, which always has a closed-form solution",
+        "Because the plant is assumed linear, and any linear plant gives a linear estimation problem",
+        "Because its one-step prediction is a linear function of the unknown parameters"
+      ],
+      "answer": 3,
+      "why": "The ARX predictor is a weighted sum of past measured outputs and inputs, and the weights are the parameters, so the prediction error is linear in them and least squares has a closed-form solution. ARX does include a noise term and can have any order. Linearity of the plant is not enough: ARMAX and Box-Jenkins describe linear plants and still need an iterative search."
+    },
+    {
+      "concept": "Noise model: ARX against Box-Jenkins",
+      "q": "Data comes from a plant whose disturbance is slow drift added at the output, unrelated to the plant dynamics. A low-order ARX fit gives a distorted plant model, while a Box-Jenkins fit of the same plant order does not. What is the structural reason?",
+      "options": [
+        "ARX can only describe plants without dead time, while Box-Jenkins includes a delay term",
+        "ARX forces the noise through the plant's own poles, so the plant estimate bends to explain it",
+        "ARX minimises the simulation error, while Box-Jenkins minimises the one-step prediction error",
+        "Box-Jenkins uses a longer data record internally, which averages the drift away before fitting"
+      ],
+      "answer": 1,
+      "why": "ARX writes the disturbance as white noise filtered by `1/A`, the plant's own denominator. If the real disturbance has different dynamics, the estimator compromises the plant poles to whiten the residuals. Box-Jenkins gives the noise its own transfer function. Both structures can include a delay, both minimise the one-step prediction error, and both use the same data."
+    },
+    {
+      "concept": "Prediction-error principle",
+      "q": "On fast-sampled data a model scores 99 percent fit in one-step-ahead prediction and 40 percent when simulated from the input alone. Which reading is sound?",
+      "options": [
+        "The simulation figure should be discarded, because simulation is not what the estimator minimised",
+        "The model is excellent, because the one-step figure is the criterion the parameters were chosen by",
+        "One-step prediction leans on the last measured outputs, so it can score high with poor dynamics",
+        "The two figures always differ by about this much, so the gap carries no information about the model"
+      ],
+      "answer": 2,
+      "why": "A one-step predictor is handed the most recent measured outputs, and on fast-sampled data simply repeating the last output already predicts well. Simulation uses only the input, so it exposes errors in the plant dynamics. Being the fitting criterion does not make one-step fit the right test of usefulness, and a gap this wide is a warning, not a constant."
+    },
+    {
+      "concept": "Validation: more parameters fit the fitting data better",
+      "q": "Models of order 2, 4, 8 and 16 give fits on the estimation data of 82, 88, 91 and 93 percent, and on a separate validation record of 80, 85, 83 and 76 percent. Which order should be kept, and why?",
+      "options": [
+        "Order 4, because it does best on data it was not fitted to; beyond it the extra parameters fit noise",
+        "Order 16, because it has the highest fit and extra parameters can only add information",
+        "Order 2, because the lowest order is always the safest choice when two data sets disagree",
+        "Order 8, because it is the best compromise between the two columns when they are averaged"
+      ],
+      "answer": 0,
+      "why": "Fit on the estimation data rises with every added parameter whether or not the parameter describes the plant, so that column cannot choose the order. The validation column peaks at order 4 and then falls, which is the signature of fitting the noise of one record. Lowest order is not automatically best, and averaging the columns mixes a biased number into the decision."
+    },
+    {
+      "concept": "Residual analysis",
+      "q": "After fitting, the residuals show a clear correlation with past values of the input. What does this say about the model?",
+      "options": [
+        "The noise model is too simple, while the model from input to output is adequate",
+        "The model has too many parameters and has started to fit the noise in the estimation record",
+        "The input was not exciting enough, so the residuals follow it by construction",
+        "Some effect of the input on the output is unexplained: the plant model is deficient"
+      ],
+      "answer": 3,
+      "why": "Residuals should hold nothing the input could have predicted. Correlation with past inputs means some input-to-output dynamics are missing: order too low, wrong delay, or a nonlinearity. A poor noise model shows up differently, as residuals correlated with themselves but not with the input. Overfitting does not produce this signature on the fitting data."
+    },
+    {
+      "concept": "Closed-loop data",
+      "q": "A plant `G` runs under feedback `u = -C y` with a constant setpoint, so only the disturbance moves the signals. An engineer estimates the frequency response from `u` to `y` directly from this record. What does the estimate approach?",
+      "options": [
+        "The plant `G`, because `u` and `y` are still the true input and output of the plant",
+        "The negative inverse of the controller, `-1/C`, which says nothing about the plant",
+        "The closed-loop transfer function from setpoint to output, `G C / (1 + G C)`",
+        "Zero at every frequency, because a constant setpoint makes the data uninformative"
+      ],
+      "answer": 1,
+      "why": "With no external excitation, every movement in `u` is the controller reacting to `y`, so the only relation the data shows between them is `y = -u / C`. The input is fully correlated with the disturbance, the extreme form of the closed-loop bias. The estimate is not zero, and the setpoint path was never excited, so the closed-loop response is not seen either."
+    },
+    {
+      "concept": "Model structure: grey-box",
+      "q": "The equations of a motor drive are known from physics, but its inertia and friction coefficient are not, and those two numbers are needed for a mechanical design decision. Which approach fits the purpose best?",
+      "options": [
+        "A grey-box model: keep the physical structure and fit only the unknown parameters",
+        "A high-order ARX model, since more parameters capture the physics more completely",
+        "A subspace state-space model, whose states are the physical variables of the drive",
+        "A nonparametric frequency response, from which the two numbers can be read directly"
+      ],
+      "answer": 0,
+      "why": "A grey-box fit estimates the physical parameters themselves and uses what is already known, so few parameters are asked of the data. Black-box ARX coefficients have no direct physical meaning. Subspace methods return a state-space model in an arbitrary basis, not in physical coordinates. A frequency response is a curve, and extracting parameters from it is another fitting step."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Experiment design and excitation",
+      "q": "You must identify a plant whose useful dynamics are believed to lie between 0.1 and 10 rad/s. Explain why a single step test is a poor experiment for this, what kind of input you would use instead and why, and what limits how hard you can excite the plant.",
+      "reference": "Data can only reveal dynamics the input excited. A step concentrates its energy at low frequency, so it shows the gain and the dominant slow behaviour but leaves the fast end of the band close to the noise. A pseudo-random binary sequence or a chirp spreads energy over a chosen band; its switching rate or sweep range is set to cover 0.1 to 10 rad/s, and the record must be long enough to contain several periods of the slowest dynamics. Amplitude is a compromise: large enough to rise above noise, small enough to stay inside actuator limits and the region where the plant behaves linearly.",
+      "rubric": [
+        "Says a step has little energy at high frequency, so fast dynamics are poorly determined",
+        "Proposes a PRBS, chirp or similar signal because it spreads energy over the band of interest",
+        "Ties the signal design to the band: fast enough for 10 rad/s and long enough for 0.1 rad/s",
+        "Says amplitude is bounded by noise below and by saturation or nonlinearity above"
+      ]
+    },
+    {
+      "concept": "Validation",
+      "q": "A colleague reports a 97 percent fit and asks to use the model for controller design. The fit was computed on the data used for estimation. Explain why that number does not establish the model, and describe the checks you would require before trusting it.",
+      "reference": "Fit on the estimation data improves with every added parameter, because extra parameters can fit the noise of that particular record, so the figure cannot distinguish a good model from an overfitted one. The model must be tested on a separate record it was not fitted to, preferably in simulation and not only one-step prediction. Its residuals should be white, meaning no remaining predictable structure, and uncorrelated with past inputs, meaning nothing the input explains was left out. Comparing several orders on validation data shows where added parameters stop helping and begin to hurt.",
+      "rubric": [
+        "Says fit on estimation data always improves with more parameters, so it cannot detect overfitting",
+        "Requires a test on separate data not used for fitting",
+        "Requires residuals that are white and uncorrelated with the input, and says what a failure of each means",
+        "Mentions comparing model orders on validation data, or simulation as a harder test than one-step prediction"
+      ]
+    },
+    {
+      "concept": "Closed-loop identification",
+      "q": "A plant cannot be taken out of feedback for an experiment. Explain why fitting a model to its normal closed-loop operating data can give a biased result, and what you would change in the experiment or the method to get a usable model.",
+      "reference": "Under feedback the input is computed from the output, and the output contains the disturbance, so the input is correlated with the noise. Methods that assume the input is independent of the noise then attribute part of the disturbance to the plant, and in the limit of no external excitation the data describes the inverse of the controller. The remedy is an external signal the disturbance does not influence: add a PRBS or steps to the setpoint or to the controller output, large enough to dominate. A prediction-error method with an adequate noise model can then be applied directly, or the plant can be recovered from the excitation-to-output relations.",
+      "rubric": [
+        "Says feedback makes the input depend on the output and therefore on the disturbance",
+        "Says this correlation between input and noise is what biases a naive fit",
+        "Proposes external excitation injected at the setpoint or at the controller output",
+        "Mentions a suitable method: a prediction-error fit with a proper noise model, or using the external signal as the reference"
+      ]
+    },
+    {
+      "concept": "Model structures and the prediction-error principle",
+      "q": "State the prediction-error principle, then compare ARX with Box-Jenkins (or ARMAX): what each assumes about the disturbance, what each costs to estimate, and when ARX gives a misleading plant model.",
+      "reference": "The prediction-error principle chooses the parameters that minimise the error between each measured output and its prediction one step ahead from past data. In ARX that prediction is linear in the parameters, so estimation is ordinary least squares: fast, unique and robust, which is why it is the workhorse. Its price is an assumption that the disturbance passes through the plant's own poles. ARMAX and Box-Jenkins give the noise separate dynamics, fully independent in Box-Jenkins, but the predictor becomes nonlinear in the parameters and needs an iterative search that can stop in a local minimum. ARX misleads when the real disturbance is coloured differently from the plant: the plant estimate is biased, or needs an inflated order.",
+      "rubric": [
+        "States the principle: choose parameters minimising the one-step-ahead prediction error",
+        "Says ARX is linear least squares because the predictor is linear in the parameters",
+        "Says ARX ties the noise dynamics to the plant poles while ARMAX or Box-Jenkins model the noise separately, at the cost of iterative estimation",
+        "Says ARX is biased, or needs a higher order, when the disturbance does not match that assumption"
+      ]
+    }
+  ]
+}

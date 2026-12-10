@@ -1,0 +1,161 @@
+{
+  "course": "STSP",
+  "label": "State-space control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "State as the minimal memory of a system",
+      "q": "A mass on a spring is driven by a known force. Why is the mass's position alone not a state for this system?",
+      "options": [
+        "Position cannot be measured accurately enough to serve as a state",
+        "A state must always contain exactly as many variables as there are inputs",
+        "The same position with a different velocity gives a different future",
+        "Position is an output, and outputs are never allowed to be states"
+      ],
+      "answer": 2,
+      "why": "The state is the smallest set of variables that, with the future input, determines the future. For a second-order system that takes position and velocity: knowing where the mass is does not say which way it is moving. The definition has nothing to do with measurement quality or the number of inputs, and an output may perfectly well be a state."
+    },
+    {
+      "concept": "The eigenvalues of A are the poles",
+      "q": "For `x' = A x` with `A = [[0, 1], [-6, -5]]`, what are the poles, and what does the free response look like?",
+      "options": [
+        "0 and -5: one constant mode and one decaying mode",
+        "-2 and -3: two decaying exponentials, no oscillation",
+        "+2 and +3: two growing exponentials, no oscillation",
+        "-1 and -6: two decaying exponentials, one of them slow"
+      ],
+      "answer": 1,
+      "why": "The poles are the eigenvalues of `A`, the roots of `lambda^2 + 5 lambda + 6 = 0`, which are -2 and -3. Both are real and negative, so the response is a sum of two decaying exponentials. Reading the diagonal gives 0 and -5, which is right only for triangular matrices; the sign error gives +2 and +3. This is the companion form of `s^2 + 5 s + 6`."
+    },
+    {
+      "concept": "What a transfer function hides",
+      "q": "A system's transfer function from input to output is `1/(s + 1)`, yet its `A` matrix has eigenvalues -1 and +2. How can both be true?",
+      "options": [
+        "The eigenvalue +2 is a numerical artefact of the chosen state coordinates",
+        "The eigenvalue +2 is a zero of the system, not one of its poles",
+        "The transfer function was computed with non-zero initial conditions",
+        "The mode at +2 is uncontrollable or unobservable, so it cancels out"
+      ],
+      "answer": 3,
+      "why": "A transfer function describes only the part of the system that the input can excite and the output can see. A mode that fails either test cancels from it, yet the state still contains it, and here it grows as `e^(2t)` once disturbed. Eigenvalues do not depend on the choice of coordinates, and a transfer function assumes zero initial conditions by definition. This is what state space exposes."
+    },
+    {
+      "concept": "Controllability",
+      "q": "`A = [[1, 0], [0, -2]]` and `B = [[0], [1]]`. What follows for control design?",
+      "options": [
+        "The unstable mode is uncontrollable; this input cannot stabilise it",
+        "The pair is controllable, since `B` is non-zero and `A` is diagonal with distinct entries",
+        "The unstable mode can be stabilised by state feedback with a high enough gain",
+        "The unstable mode is harmless, since it is decoupled from the stable one"
+      ],
+      "answer": 0,
+      "why": "The controllability matrix `[B, A B]` has columns `[0, 1]` and `[0, -2]`, rank 1. The input never reaches the first state, whose eigenvalue is +1, so `A - B K` keeps that eigenvalue for every `K`. Gain cannot help; only an actuator that enters the first equation can. Decoupling is exactly the problem: the mode grows on its own."
+    },
+    {
+      "concept": "Observability",
+      "q": "`A = [[-1, 0], [0, 0.5]]` and `C = [1, 0]`. What does the measurement tell you about the second state?",
+      "options": [
+        "Its value, after a delay set by the first state's time constant",
+        "Nothing; it can grow without any trace in the output",
+        "Its rate of change, though not its absolute value",
+        "Its value, provided an observer with fast enough poles is used"
+      ],
+      "answer": 1,
+      "why": "The output is the first state only, and the second state does not influence the first, so the observability matrix `[C; C A]` has rank 1. The second mode, with eigenvalue +0.5, grows unseen. An observer can only use information that reaches the measurements, so no choice of observer gain recovers an unobservable state; a sensor that sees it is needed."
+    },
+    {
+      "concept": "Where the poles ought to go",
+      "q": "For a controllable plant, state feedback is used to place the closed-loop poles ten times faster than the open-loop ones. On the linear model this works perfectly. What is the cost on the real system?",
+      "options": [
+        "None, since controllability guarantees any pole locations can be reached",
+        "A steady-state error that grows in proportion to the pole speed",
+        "Large gains: more actuator effort, saturation, and amplified noise",
+        "A loss of observability, since fast poles hide the slow states"
+      ],
+      "answer": 2,
+      "why": "Moving poles far requires large feedback gains, so a given state error commands a large input, which saturates the actuator, amplifies measurement noise and excites dynamics the model left out. Controllability says the placement is possible, not that it is affordable. That trade between speed and effort is what pole placement leaves open and optimal control settles. Observability does not depend on the feedback gain."
+    },
+    {
+      "concept": "The observer",
+      "q": "An observer is a copy of the plant model driven by the same input, plus a correction proportional to the difference between the measured and the predicted output. Why is the correction needed?",
+      "options": [
+        "Without it the estimation error evolves with the plant's own dynamics",
+        "Without it the copy would require the derivative of the measurement",
+        "Without it the estimate would be exact, leaving no margin for noise",
+        "Without it the observer poles would equal the controller poles"
+      ],
+      "answer": 0,
+      "why": "With an exact model the estimation error obeys `e' = A e`: an initial error decays only as fast as the plant, and not at all if the plant is unstable or has an integrator, while model errors and disturbances are never corrected. The term `L (y - C x_hat)` changes this to `e' = (A - L C) e`, whose speed the designer chooses. No derivative is involved in either case."
+    },
+    {
+      "concept": "The separation principle",
+      "q": "State feedback is designed to give poles at -2 and -3, and an observer is designed with poles at -10 and -12. The controller uses the estimated state, and the model is exact. Where are the poles of the complete closed loop?",
+      "options": [
+        "At -2 and -3 only, since the observer is not part of the loop",
+        "At -12 and -15, since controller and observer poles add",
+        "At four new locations that depend on both gains together",
+        "At -2, -3, -10 and -12, the two sets unchanged"
+      ],
+      "answer": 3,
+      "why": "The separation principle: written in terms of the state and the estimation error, the closed-loop matrix is block triangular, so its eigenvalues are those of `A - B K` together with those of `A - L C`. Each design keeps its poles, which is why the two can be done independently. The observer is in the loop and does contribute its poles; they are simply not moved by the feedback gain."
+    },
+    {
+      "concept": "Observability is fixed by the sensors",
+      "q": "Analysis shows that a lightly damped bending mode of a structure is controllable but unobservable with the present hardware. Which change can fix that?",
+      "options": [
+        "A more powerful actuator at the same location",
+        "A sensor added or moved to where the mode shows",
+        "An observer with poles placed much further left",
+        "A higher state-feedback gain on the measured states"
+      ],
+      "answer": 1,
+      "why": "Observability depends on `A` and `C`: which states leave a trace in the measurements. Only changing what is measured changes it, for example a sensor away from the mode's node. Actuators affect controllability, which is already satisfied. Observer and feedback gains are computed after the structure is fixed and cannot create information the sensors do not carry."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Controllability and observability",
+      "q": "Define controllability and observability in plain terms. For each, say what follows when an unstable mode lacks the property, and what kind of change repairs it.",
+      "reference": "Controllability asks whether the inputs can move every mode of the system: whether any state can be driven anywhere in finite time. Observability asks whether every mode leaves a trace in the measurements: whether the state can be deduced from the outputs and inputs over time. If an unstable mode is uncontrollable, feedback cannot change its eigenvalue and no controller can stabilise the plant; the remedy is a different or additional actuator. If an unstable mode is unobservable, it can grow while the sensors show nothing, and no observer can estimate it; the remedy is a different or additional sensor. Both are tested by computing a rank, and neither can be fixed by tuning gains.",
+      "rubric": [
+        "Defines controllability as the inputs being able to influence every mode or state",
+        "Defines observability as every mode or state showing in the measurements",
+        "Says an uncontrollable unstable mode cannot be stabilised, and needs an actuator change",
+        "Says an unobservable mode can grow unseen and cannot be estimated, and needs a sensor change"
+      ]
+    },
+    {
+      "concept": "The observer",
+      "q": "Explain what an observer is and how it reconstructs states that are not measured. How is its speed chosen, and what limits making it very fast?",
+      "reference": "An observer runs a copy of the plant model in the controller, driven by the same input, and compares the output the copy predicts with the output actually measured. The difference, multiplied by a gain `L`, is fed back into the copy. The estimation error then obeys `e' = (A - L C) e`, so if the system is observable `L` can place the error's eigenvalues and the estimate converges at a chosen rate even when the plant is unstable. The observer is usually made somewhat faster than the state-feedback poles so that the controller acts on a settled estimate. Very fast poles need a large `L`, which passes measurement noise straight into the estimate and trusts the measurement over the model; the Kalman filter settles that trade.",
+      "rubric": [
+        "Describes a model copy driven by the plant input and corrected by the output prediction error",
+        "Says the error dynamics are governed by `A - L C` and can be placed when observable",
+        "Says the observer is made faster than the controller poles",
+        "Says a large gain amplifies measurement noise, which limits the speed"
+      ]
+    },
+    {
+      "concept": "The separation principle",
+      "q": "State the separation principle, explain why it holds, and say what it does and does not promise for a controller built from state feedback and an observer.",
+      "reference": "The principle says that the state-feedback gain and the observer gain can be designed independently, and when the feedback acts on the estimate instead of the true state, the closed-loop eigenvalues are those of `A - B K` together with those of `A - L C`. It holds because the estimation error evolves by itself: the input is applied to both the plant and the model copy, so it cancels in the error equation, and the error then acts on the plant only as a decaying disturbance. It promises stability and the chosen poles when the model is accurate. It does not promise good transients while the estimate converges, nor robustness: the combination can have poor margins against model error even when each part looks sound.",
+      "rubric": [
+        "Says feedback gain and observer gain can be designed independently and combined",
+        "Says the closed-loop eigenvalues are the union of those of `A - B K` and `A - L C`",
+        "Explains that the estimation error dynamics do not depend on the control input",
+        "Notes a limit: it assumes an accurate model, or does not guarantee robustness or transients"
+      ]
+    },
+    {
+      "concept": "Where the poles ought to go",
+      "q": "When a plant is controllable, state feedback can place the closed-loop poles anywhere. Explain why a designer should not simply place them very fast, and what the later optimal-control and Kalman-filter courses add.",
+      "reference": "Fast poles require large gains. A given deviation then commands a large input, the actuator saturates and the linear analysis stops applying. Large gains also amplify sensor noise into the actuator and push the bandwidth into frequencies where the model is wrong: unmodelled flexibility, delay and sampling. The same holds for the observer, where fast poles mean trusting noisy measurements. Pole placement gives no way to weigh these costs, and with several inputs it does not even determine the gain uniquely. Optimal control replaces the choice of poles with a stated trade between state error and control effort, and the Kalman filter chooses the observer gain from the process and measurement noise levels.",
+      "rubric": [
+        "Says fast poles need large gains and therefore large actuator effort or saturation",
+        "Says large gains amplify noise or excite dynamics the model omits",
+        "Says pole placement itself gives no criterion for the trade between speed and effort",
+        "Says optimal control weighs error against effort, and the Kalman filter sets the observer gain from noise"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "course": "DIGITAL",
+  "label": "Digital control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The zero-order hold acts like a half-sample delay",
+      "q": "A continuous design has 45 degrees of phase margin at a crossover of 10 rad/s. It is implemented with a zero-order hold at a sample period of 0.1 s. Counting the hold alone, roughly what phase margin remains?",
+      "options": [
+        "About 44 degrees",
+        "About 30 degrees",
+        "None; the loop is unstable",
+        "About 16 degrees"
+      ],
+      "answer": 3,
+      "why": "A zero-order hold acts like a delay of half a sample period, 0.05 s. At 10 rad/s that is a lag of 0.5 rad, about 29 degrees, leaving roughly 16. Reading 0.5 rad as half a degree gives 44, and charging a full sample of delay gives 57 degrees and an unstable loop. Sampling ten times faster would have cost under 3 degrees."
+    },
+    {
+      "concept": "Choosing the sample rate",
+      "q": "An engineer proposes sampling at 10 Hz for a loop with a 5 Hz closed-loop bandwidth, citing the sampling theorem. What is wrong with the argument?",
+      "options": [
+        "Nothing; twice the bandwidth is the correct minimum for a control loop",
+        "The theorem concerns signal recovery; loop delay calls for 20 to 30 times",
+        "The theorem applies only to periodic signals, which loop signals are not",
+        "The theorem requires exactly four times the bandwidth once a hold is used"
+      ],
+      "answer": 1,
+      "why": "The sampling theorem says what rate preserves a band-limited signal. A control loop has a second problem: the hold's half-sample delay is phase lag inside the loop. At two samples per cycle of bandwidth that lag is ruinous, while at twenty to thirty it costs only a few degrees. The theorem is not restricted to periodic signals and contains no factor of four."
+    },
+    {
+      "concept": "The anti-alias filter's phase lag",
+      "q": "To suppress sensor noise, a designer adds a second-order analog anti-alias filter with its corner just above the loop's crossover frequency. The loop becomes oscillatory. Why?",
+      "options": [
+        "The filter's phase lag at crossover used up the phase margin",
+        "The filter aliases the noise down into the loop's bandwidth",
+        "The filter raises the loop gain below its corner and shifts crossover",
+        "The filter removes the signal content the controller needs to act on"
+      ],
+      "answer": 0,
+      "why": "An analog filter sits inside the loop, so its phase lag counts against the margin: a second-order filter with its corner near crossover contributes tens of degrees there. The corner has to be a compromise, low enough to attenuate content above half the sample rate and high enough above crossover for its lag to be affordable. A low-pass filter does not alias and has unit gain in its passband."
+    },
+    {
+      "concept": "Aliasing inside a control loop",
+      "q": "A 90 Hz structural vibration reaches a sensor that is sampled at 100 Hz with no analog filter. The loop's bandwidth is 15 Hz. What does the controller do?",
+      "options": [
+        "Ignores it, since 90 Hz is far above the loop's bandwidth",
+        "Sees it at 45 Hz and attenuates it with its own roll-off",
+        "Sees it at 10 Hz and drives the actuator against it",
+        "Sees it at 90 Hz and saturates trying to follow it"
+      ],
+      "answer": 2,
+      "why": "Sampled at 100 Hz, a 90 Hz signal produces exactly the samples of a 10 Hz one, and 10 Hz is inside the loop's bandwidth. The controller cannot tell it from real motion and commands the actuator to fight something that is not happening at that frequency. No digital filter can undo this; the vibration must be attenuated before the sampler."
+    },
+    {
+      "concept": "A controller is a difference equation",
+      "q": "A controller is implemented as `u[k] = u[k-1] + 0.1 e[k]`. What kind of controller is this?",
+      "options": [
+        "A low-pass filter with a pole at `z = 0.1`",
+        "An integrator, with a pole at `z = 1`",
+        "A proportional gain of 0.1 delayed by one sample",
+        "A differentiator, since it uses the previous sample"
+      ],
+      "answer": 1,
+      "why": "Each step adds a multiple of the current error to the previous output, so the output is a running sum of the error: discrete integration. In the z-domain the transfer function is `0.1/(1 - z^-1)`, with its pole at `z = 1`, the discrete counterpart of a pole at `s = 0`. A differentiator would subtract the previous error, and a low-pass would multiply `u[k-1]` by less than 1."
+    },
+    {
+      "concept": "The unit circle is the stability boundary",
+      "q": "A sampled closed loop has poles at `z = 0.9 +/- 0.5j`. Is it stable?",
+      "options": [
+        "Yes; the real part of each pole is less than 1",
+        "Yes; the imaginary part of each pole is less than 1",
+        "It is marginally stable; the poles are close to the unit circle",
+        "No; the magnitude of each pole is about 1.03"
+      ],
+      "answer": 3,
+      "why": "In the z-plane the stability boundary is the unit circle, so what counts is the magnitude: `sqrt(0.81 + 0.25)` is about 1.03, just outside. Each sample multiplies the mode's amplitude by 1.03, a slowly growing oscillation. Checking the real or imaginary part separately is the usual slip. Marginal stability means exactly on the circle, not near it."
+    },
+    {
+      "concept": "Discrete equivalents distort the frequency response",
+      "q": "A continuous notch filter centred at 80 Hz is converted with the Tustin (bilinear) transformation at a 200 Hz sample rate, without prewarping. Where is the notch of the digital filter?",
+      "options": [
+        "Noticeably below 80 Hz",
+        "Exactly at 80 Hz",
+        "Noticeably above 80 Hz",
+        "At 100 Hz, half the sample rate"
+      ],
+      "answer": 0,
+      "why": "Tustin squeezes the whole continuous frequency axis into the band below half the sample rate, so features land lower than designed, and the error grows as the frequency approaches that limit; here the notch ends up near 57 Hz. Prewarping the design frequency corrects it at one chosen point. The method preserves stability, but not the placement of sharp features."
+    },
+    {
+      "concept": "Computation delay",
+      "q": "A control task reads the sensor at the start of each period and writes the resulting command at the start of the next period, where a zero-order hold keeps it. Approximately what total delay does this add to the loop, in sample periods?",
+      "options": [
+        "0.5",
+        "1",
+        "1.5",
+        "2"
+      ],
+      "answer": 2,
+      "why": "The command is one full period old when it is written, and the hold then adds its own average delay of half a period, so the loop sees about one and a half periods. At a given sample rate this triples the phase lag of the hold alone, which is why the computation delay must be in the design model, or the output written as soon as it is computed."
+    },
+    {
+      "concept": "Integrator windup",
+      "q": "After a large setpoint change a PI loop's actuator sits at its limit for several seconds. When the output reaches the setpoint the actuator stays at the limit, and the output overshoots badly before slowly recovering. What is the cause?",
+      "options": [
+        "The integrator kept accumulating while the actuator was saturated",
+        "The proportional gain is too high for a setpoint change of this size",
+        "The sample rate is too low to follow the large transient accurately",
+        "The quantization of the actuator command produced a limit cycle"
+      ],
+      "answer": 0,
+      "why": "While the actuator is saturated the loop is effectively open, but the integrator goes on summing the error to a value far beyond anything useful. The error must then stay negative long enough to unwind it, which is the overshoot. This is integrator windup, and anti-windup stops or bleeds the integrator during saturation. A gain that is too high shows on small steps too, and a limit cycle is a small sustained oscillation."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The zero-order hold and the sample rate",
+      "q": "Explain why implementing a continuous controller design in a computer removes phase margin, and justify the rule that the sample rate should be twenty to thirty times the closed-loop bandwidth.",
+      "reference": "The computer updates its output once per period and holds it constant in between. The staircase it produces is, on average, the intended signal delayed by half a sample period, so the zero-order hold acts like a delay `T/2`. A delay costs phase lag proportional to frequency, `w T/2` rad, with no change in gain, and that comes straight off the phase margin at crossover. In degrees the loss is about 180 times the ratio of crossover frequency to sample rate: 45 degrees at four samples per cycle, 9 at twenty, 6 at thirty. Twenty to thirty keeps the loss to a few degrees, leaving room for the computation delay and the anti-alias filter, without the cost of sampling faster than is useful.",
+      "rubric": [
+        "Says the output is held constant between samples, which acts like a delay of half a sample period",
+        "Says a delay adds phase lag growing with frequency and so reduces phase margin at crossover",
+        "Shows that at 20 to 30 times the bandwidth the loss is only a few degrees",
+        "Notes that slow sampling makes a comfortable continuous design oscillate, or that other delays add to the hold's"
+      ]
+    },
+    {
+      "concept": "Aliasing and the anti-alias filter",
+      "q": "Explain why an analog anti-alias filter is part of a digital control design and not an optional extra, and describe the compromise involved in choosing its corner frequency.",
+      "reference": "Sampling folds any content above half the sample rate down to low frequencies, where its samples are identical to those of real low-frequency motion. The controller acts on it, driving the actuator against something that is not there, and no digital filter can remove it afterwards. The content must be attenuated before the sampler, which only an analog filter can do. But that filter is inside the loop and its phase lag counts against the margin. A low corner attenuates well and costs much phase at crossover; a high corner is cheap in phase and lets more through. The usual answer is a corner well above crossover and below half the sample rate, with its lag in the design model.",
+      "rubric": [
+        "Says content above half the sample rate folds to low frequency and is indistinguishable from real motion",
+        "Says it cannot be removed after sampling, so the filter must be analog and ahead of the sampler",
+        "Says the filter's phase lag is inside the loop and reduces phase margin",
+        "Describes the corner as a compromise between attenuation and phase, or raises the sample rate"
+      ]
+    },
+    {
+      "concept": "Discrete equivalents and direct design in z",
+      "q": "A continuous controller can be carried into discrete time by Tustin, zero-order-hold or matched pole-zero equivalents, or the controller can be designed directly in z. Compare these, saying what each equivalent preserves or distorts and when direct design is the better route.",
+      "reference": "Tustin replaces `s` by a bilinear function of `z`. It maps the stable half-plane into the unit circle, so stability is preserved, but it compresses the frequency axis, shifting corners and notches downward unless prewarped at a chosen frequency. The zero-order-hold equivalent reproduces the continuous system's response at the sample instants when its input is held constant; it is the exact model of a plant behind a hold, and as a controller approximation it distorts the frequency response. Matched pole-zero maps each pole and zero through `z = e^(sT)` and matches the gain at one frequency, usually DC. All agree when sampling is fast. None accounts for the hold delay in the loop, so at slow sample rates it is better to discretize the plant exactly and design in z.",
+      "rubric": [
+        "Tustin: preserves stability but warps the frequency axis",
+        "Zero-order hold: matches the response at sample instants for held inputs, and is the exact plant model",
+        "Matched pole-zero: maps poles and zeros by `z = e^(sT)` with the gain matched at one frequency",
+        "Says direct design in z is preferable when the sample rate is low relative to the bandwidth"
+      ]
+    },
+    {
+      "concept": "Implementation: delay, quantization, windup",
+      "q": "A digital loop that simulation called fine misbehaves on the hardware. Explain three implementation effects that can cause this: computation delay, quantization in fixed-point arithmetic, and integrator windup. Give a remedy for each.",
+      "reference": "Computation delay: the command computed from a sample is applied later, often a full period later, adding lag that an idealised simulation omitted; include the delay in the design model, or output as early as possible. Quantization: the converter and fixed-point arithmetic have finite resolution, so small errors are invisible, increments to an integrator can round to zero, and rounded coefficients move poles that lie close to `z = 1`; the loop hunts in a small limit cycle or holds an offset. Scale signals, use wider words, or choose a better-conditioned filter structure. Windup: when the actuator saturates, the integrator keeps accumulating, and the surplus must be unwound, giving large overshoot; clamp the integrator or use back-calculation while saturated.",
+      "rubric": [
+        "Says computation delay adds loop lag that must be modelled or minimised",
+        "Says finite resolution causes limit cycles, lost small increments or shifted poles, with a remedy",
+        "Says the integrator accumulates during saturation and causes overshoot, with clamping or back-calculation as remedy"
+      ]
+    }
+  ]
+}

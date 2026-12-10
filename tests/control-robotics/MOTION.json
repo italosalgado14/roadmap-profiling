@@ -1,0 +1,161 @@
+{
+  "course": "MOTION",
+  "label": "Motion & manipulator control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Independent joint control and high gear ratios",
+      "q": "Industrial arms with high-ratio gearboxes have long been controlled by one PID loop per joint, ignoring the coupling between joints. Why does that work on such arms?",
+      "options": [
+        "The gearbox removes gravity from the load, so the joints no longer interact with each other",
+        "Seen from the motor, the gearbox strongly reduces coupling torques and inertia changes",
+        "The integral term of a PID identifies the manipulator equation online and cancels it",
+        "The manipulator equation becomes linear whenever each joint has a separate motor"
+      ],
+      "answer": 1,
+      "why": "A torque on the link side reaches the motor divided by the gear ratio, and link inertia divided by its square. With a ratio of 100, the configuration-dependent part of the dynamics is a small disturbance on a nearly constant motor inertia, which a fixed-gain loop handles. Gravity is reduced, not removed, and nothing in a PID identifies or linearises the arm."
+    },
+    {
+      "concept": "Where independent joint control degrades",
+      "q": "The same per-joint PID scheme is used on a direct-drive arm moving fast. Each joint shows tracking errors that depend on what the other joints are doing. What is the explanation?",
+      "options": [
+        "The encoders of a direct-drive arm have too little resolution for a PID loop to work at speed",
+        "The PID gains interact through the shared power supply of the motor drives",
+        "The motors saturate, since direct-drive motors have less torque than geared ones",
+        "Without gear reduction the coupling torques reach each motor in full and grow with speed"
+      ],
+      "answer": 3,
+      "why": "Independent joint control treats inertial coupling, Coriolis and centrifugal torques as disturbances. These grow with acceleration and with the square of velocity, and without a gearbox nothing attenuates them, so at speed they are too large for a fixed-gain loop to reject. The remedy is to use the model, by feedforward or computed torque, not better encoders."
+    },
+    {
+      "concept": "PD control needs the gravity term",
+      "q": "One joint holds a link horizontally with pure PD control and no integral or gravity term. Gravity exerts 10 N m on the joint and the proportional gain is 200 N m per radian. What is the result at rest?",
+      "options": [
+        "A steady position error of 0.05 rad, at which the proportional torque balances gravity",
+        "No position error, because the derivative term supplies the torque that holds the link",
+        "A steady position error of 20 rad, the gain divided by the gravity torque",
+        "A sustained oscillation, because PD control cannot be stable under a constant load"
+      ],
+      "answer": 0,
+      "why": "At rest the derivative term is zero, so the only torque is the gain times the error, and equilibrium requires `Kp * e = 10`, giving 0.05 rad. The link droops until the error is large enough to carry the load. Adding the gravity term g(q) to the command supplies that torque directly, and the error at rest becomes zero."
+    },
+    {
+      "concept": "PD with gravity compensation is provably stable",
+      "q": "For holding an arm at a constant target position, the law `tau = Kp * e - Kd * q_dot + g(q)` is globally asymptotically stable for any positive definite gains. Which parts of the manipulator model does the controller need to know?",
+      "options": [
+        "The mass matrix, the Coriolis matrix and the gravity vector",
+        "The mass matrix only, to scale the gains for each configuration",
+        "Only the gravity vector, evaluated at the measured position",
+        "None, since the proof holds for any PD controller"
+      ],
+      "answer": 2,
+      "why": "The proof uses a Lyapunov function made of the kinetic energy and the potential energy of the proportional term, and relies on structural properties of the manipulator equation that hold for every arm, so M and C need not be known numerically. Only the gravity term must be supplied, because without it the equilibrium is not at the target."
+    },
+    {
+      "concept": "Computed torque: what the closed loop becomes",
+      "q": "Computed-torque control is applied with an exact model, with outer-loop gains `Kp = 100` and `Kd = 20` on every joint. What are the tracking error dynamics of each joint?",
+      "options": [
+        "They depend on the arm's configuration, because the mass matrix changes with it",
+        "A first-order decay with a time constant of 5 seconds, coupled between the joints",
+        "An undamped oscillation at 10 rad/s, because the nonlinear terms were cancelled",
+        "A critically damped second-order response at 10 rad/s, the same for all joints and configurations"
+      ],
+      "answer": 3,
+      "why": "With exact cancellation each joint obeys `e_ddot + Kd * e_dot + Kp * e = 0`, here `s^2 + 20 s + 100`, a double pole at 10 rad/s: natural frequency 10 and damping ratio 1. The mass matrix in the law removes the dependence on configuration and the coupling, which is the purpose of the method. Damping is supplied by Kd."
+    },
+    {
+      "concept": "Computed torque depends on model accuracy",
+      "q": "An arm under computed-torque control picks up a payload that the model does not include. What happens to the tracking?",
+      "options": [
+        "Nothing changes, because the outer loop acts on an exactly linear system",
+        "The cancellation is inexact, and the mismatch acts as a disturbance causing tracking error",
+        "The loop becomes unstable at once, because any model error at all breaks the linearization",
+        "The error dynamics stay linear and decoupled, and only become uniformly slower"
+      ],
+      "answer": 1,
+      "why": "The law cancels the model's dynamics, not the arm's. The difference, here extra inertia and gravity load, remains as a configuration-dependent disturbance on the double integrators, and the outer PD loop holds it to a bounded error without removing it. Stability is usually retained for moderate errors. Robust and adaptive versions of the law exist to absorb exactly this mismatch."
+    },
+    {
+      "concept": "Operational space: the Jacobian transpose",
+      "q": "An operational-space controller computes a desired force F at the end-effector. The joint torques that realise it are obtained with the transpose of the Jacobian J. Why the transpose?",
+      "options": [
+        "Because equal power in both descriptions, with `x_dot = J q_dot`, gives `tau = J^T F`",
+        "Because the transpose of J equals its inverse for any arm away from singularities",
+        "Because the transpose maps end-effector velocity to joint velocity without inversion",
+        "Because the transpose is only an approximation of the inverse, used to save computation"
+      ],
+      "answer": 0,
+      "why": "The power delivered at the joints, `tau^T q_dot`, must equal the power at the end-effector, `F^T x_dot`. Substituting `x_dot = J q_dot` gives `tau = J^T F`, an exact relation that needs no inverse and holds at singularities and for redundant arms. The Jacobian is not orthogonal in general, and the map from task velocity to joint velocity is a different problem."
+    },
+    {
+      "concept": "Redundancy and the null space",
+      "q": "A seven-joint arm performs a six-dimensional end-effector task. The controller adds a joint torque, projected into the null space of the task, that moves the elbow away from an obstacle. What characterises that added torque?",
+      "options": [
+        "It changes the end-effector force by a small amount that the task controller then removes",
+        "It is applied only while the end-effector is at rest, so the two motions never overlap",
+        "It moves the spare degree of freedom without producing acceleration of the end-effector",
+        "It reduces the task to five dimensions for as long as the elbow is moving"
+      ],
+      "answer": 2,
+      "why": "With more joints than task dimensions, some joint motions leave the end-effector where it is. A torque projected into the corresponding null space acts only on those motions, so a secondary goal such as posture or obstacle clearance is pursued at the same time as the task and without disturbing it. The task keeps its six dimensions and no correction is required."
+    },
+    {
+      "concept": "Structural properties used by the stability arguments",
+      "q": "Adaptive versions of computed-torque control estimate payload and link parameters online. Which structural property of the manipulator equation makes that possible?",
+      "options": [
+        "The mass matrix is diagonal, so each parameter belongs to one joint only",
+        "The Coriolis terms vanish at low speed, so they can be left out of the estimator",
+        "The gravity vector is a linear function of the joint angles",
+        "The dynamics are linear in the inertial parameters: `tau = Y(q, q_dot, q_ddot) * theta`"
+      ],
+      "answer": 3,
+      "why": "Although the equation is nonlinear in the joint variables, masses, centre-of-mass moments and inertias enter it linearly, so the torque is a known regressor matrix times a parameter vector. That is the form parameter estimation and Lyapunov-based adaptation laws require. The mass matrix is not diagonal for a coupled arm, and gravity depends on sines and cosines of the angles."
+    }
+  ],
+  "open": [
+    {
+      "concept": "How much of the manipulator equation a controller uses",
+      "q": "Compare independent joint control with computed-torque control: how much of the manipulator equation each uses, the conditions under which each performs well, and how each fails.",
+      "reference": "Independent joint control uses none of the model. Each joint has its own PID loop and treats everything coming from the other joints as a disturbance. With high gear ratios those effects are strongly reduced at the motor and the motion is slow, so it works. It degrades on fast or direct-drive arms, where the coupling is large and the tracking error depends on the motion of the other joints. Computed-torque control uses the whole model: the nonlinear terms are cancelled and the mass matrix decouples the joints, so each behaves as a double integrator under a simple outer loop. It gives the best tracking, but an error in the model, for instance in payload or friction, returns as tracking error.",
+      "rubric": [
+        "Independent joint control: a PID per joint, no model, coupling treated as a disturbance",
+        "Works with high gear ratios and slow motion; degrades with fast or direct-drive arms",
+        "Computed torque: cancels the nonlinear terms and decouples with the mass matrix, leaving double integrators",
+        "Its weakness: depends on model accuracy, so model error appears as tracking error"
+      ]
+    },
+    {
+      "concept": "PD control with gravity compensation",
+      "q": "Explain what happens when a robot arm holds a position under PD control alone, why adding gravity compensation fixes it, and outline the argument that the resulting controller is stable.",
+      "reference": "At rest under PD control alone, the derivative term is zero and the only torque is the proportional gain times the error. Gravity must be balanced by something, so the arm settles where that torque equals the gravity torque: a steady error. Adding the model's gravity term g(q) to the command supplies the holding torque directly, so the equilibrium is at the target with zero error. The stability argument is a Lyapunov one. The function is the kinetic energy plus the spring-like energy of the proportional term. Its derivative, using the skew-symmetry property that links the derivative of the mass matrix to the Coriolis matrix, reduces to minus the power dissipated by the derivative term. LaSalle's principle then gives convergence to the target. Only g(q) must be known.",
+      "rubric": [
+        "Says PD alone leaves a steady error at which the proportional torque balances gravity",
+        "Says adding g(q) supplies the holding torque, making the target the equilibrium",
+        "Outlines a Lyapunov function of kinetic energy plus the proportional term's potential energy, decreasing through the derivative term",
+        "Mentions a structural property or LaSalle, or that only the gravity term of the model is needed"
+      ]
+    },
+    {
+      "concept": "Computed-torque control",
+      "q": "Write the computed-torque (inverse dynamics) control law in words or symbols, state what the closed-loop error dynamics become with an exact model, and explain what happens when the model is wrong and how that is addressed.",
+      "reference": "The law is `tau = M(q) * (q_ddot_des + Kd * e_dot + Kp * e) + C(q, q_dot) * q_dot + g(q)`, with e the tracking error. The Coriolis and gravity terms cancel those of the arm, and the mass matrix removes the coupling between joints. With an exact model each joint obeys `e_ddot + Kd * e_dot + Kp * e = 0`: linear, decoupled and set by the gains alone. With a wrong model, an unmodelled payload or friction, the cancellation is incomplete and the residual acts as a state-dependent disturbance on those double integrators, producing tracking error. Robust versions add a term that dominates the bounded mismatch; adaptive versions estimate the parameters online, using the fact that the dynamics are linear in them.",
+      "rubric": [
+        "Gives the law: mass matrix times desired acceleration plus PD on the error, plus the Coriolis and gravity terms",
+        "States the result: linear, decoupled second-order error dynamics set by the gains",
+        "Says model error leaves a residual disturbance that appears as tracking error",
+        "Names robust or adaptive versions as the remedy and what they do"
+      ]
+    },
+    {
+      "concept": "Operational-space control",
+      "q": "Explain the idea of operational-space control: where the controller is written, how its output reaches the motors, what is done with spare joints, and why this formulation leads naturally to force control.",
+      "reference": "In operational-space control the task is described where it happens, at the end-effector. The end-effector has dynamics of its own, and the controller is written in Cartesian coordinates: it computes the force that should act on the end-effector to follow the desired motion. That force is mapped to joint torques by the transpose of the Jacobian, which needs no inverse kinematics. If the arm has more joints than the task needs, torques projected into the null space of the task move the spare joints, for posture or obstacle avoidance, without disturbing the end-effector. Because the controller's own variable is an end-effector force, commanding or regulating contact forces is a direct extension, which makes it the bridge to force control and whole-body control.",
+      "rubric": [
+        "Says the controller is written in Cartesian, end-effector coordinates, using the end-effector's own dynamics",
+        "Says the commanded end-effector force is mapped to joint torques by the Jacobian transpose",
+        "Says spare joints are used through the null space, without affecting the task",
+        "Explains the link to force control: the control variable is already an end-effector force"
+      ]
+    }
+  ]
+}

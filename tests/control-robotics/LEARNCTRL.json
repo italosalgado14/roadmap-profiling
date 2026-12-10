@@ -1,0 +1,161 @@
+{
+  "course": "LEARNCTRL",
+  "label": "Learning & data-driven control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Choosing where learning enters",
+      "q": "The rigid-body model of a quadrotor is accurate at low speed. At high speed, unmodelled aerodynamic drag causes tracking errors under its MPC. Which is the most suitable place for learning to enter?",
+      "options": [
+        "A reinforcement-learned policy that replaces both the model and the MPC",
+        "An imitation policy trained on flight logs of the present controller",
+        "A black-box model of the full dynamics, discarding the rigid-body equations",
+        "A learned correction to the physical model, used by the existing MPC"
+      ],
+      "answer": 3,
+      "why": "The physics is right except for one missing effect, so data should supply only that: a learned correction added to the physical model. The MPC keeps its structure and its constraints. Replacing a good model with a black box needs far more data and extrapolates worse. A policy copied from the present controller copies its errors, and reinforcement learning abandons guarantees for no reason here."
+    },
+    {
+      "concept": "Koopman and dynamic mode decomposition",
+      "q": "A model of a nonlinear system is identified with a Koopman or dynamic mode decomposition method. What kind of model results?",
+      "options": [
+        "The Jacobian linearization about a single operating point, estimated from data",
+        "A model that evolves linearly in lifted coordinates, which are functions of the state",
+        "A short equation in the original state, built from a few selected nonlinear terms",
+        "A neural policy that maps the measured state directly to a control input"
+      ],
+      "answer": 1,
+      "why": "These methods look for coordinates, functions of the state, in which the nonlinear system advances by a linear map, so that linear prediction and linear control tools apply over a wider region than a local linearization. It is not a Jacobian at one point. A short equation of selected terms describes SINDy, and nothing here is a policy: the result is a model."
+    },
+    {
+      "concept": "SINDy",
+      "q": "SINDy is applied to clean, richly excited data from a mechanism with dry friction. Its library of candidate terms contains only polynomials of the state. No value of the sparsity threshold gives a model that fits. What is the most likely cause?",
+      "options": [
+        "The data are too clean, and the regression in SINDy requires measurement noise to regularize it",
+        "The system is not linear, and SINDy is only able to return models that are linear in the state",
+        "The library lacks the term the dynamics need, and SINDy can only select among its candidates",
+        "The threshold is still wrong, and some value of it will always recover the true dynamics"
+      ],
+      "answer": 2,
+      "why": "SINDy searches for a short list of terms from a library chosen by the user that reproduces the data. Dry friction depends on the sign of velocity, which no polynomial represents, so the right equation is not available to be found. The method returns nonlinear models readily, and noise is a difficulty for it, not a requirement. The library is the modelling assumption."
+    },
+    {
+      "concept": "A learned model inside an ordinary controller",
+      "q": "A dynamics model learned from data is handed to an MPC, instead of training a control policy end to end. What is the main thing this choice preserves?",
+      "options": [
+        "Constraints remain explicit in the optimization, instead of being left to what a policy absorbed",
+        "The model no longer has to be accurate, since an MPC corrects any model error through feedback",
+        "No computation is needed online, since the solution of the MPC is fixed once the model is learned",
+        "Stability is guaranteed, since an MPC is stabilizing by construction with whatever model it is given"
+      ],
+      "answer": 0,
+      "why": "With learning confined to the model, the controller is still an ordinary MPC: input and state limits are written into the optimization and enforced at each step, and the cost is visible and adjustable. A policy trained end to end respects limits only as far as training taught it. The model must still be accurate, the optimization still runs online, and stability is not automatic."
+    },
+    {
+      "concept": "DeePC needs informative data",
+      "q": "A DeePC controller is built from input and output data that were recorded while the input was held almost constant. What goes wrong?",
+      "options": [
+        "The data do not span the behaviours of the system, so predictions for other inputs are undetermined",
+        "Nothing, since for a linear system any recorded trajectory of sufficient length is informative enough",
+        "The controller turns too aggressive, since data recorded at constant input overstate the plant gain",
+        "The method falls back on a state-space model, which it identifies from the same recorded data"
+      ],
+      "answer": 0,
+      "why": "DeePC predicts by combining recorded trajectories, so it can only produce futures that the recordings span. The input must have been exciting enough for the data to contain every response the system can show. A constant input reveals one steady state and nothing about dynamics. Length does not compensate for lack of excitation, and no model is identified at any point."
+    },
+    {
+      "concept": "Imitation learning compounds errors",
+      "q": "A policy trained by imitation matches the expert closely on held-out demonstration data. Run in closed loop, it drifts and fails within seconds. What is the most likely explanation?",
+      "options": [
+        "The held-out set was too small, so the reported accuracy was only a statistical accident",
+        "The policy network is too small, so it is unable to represent the control law of the expert",
+        "Small errors carry it to states absent from the demonstrations, where its errors grow further",
+        "The expert was suboptimal, so copying it accurately reproduces the failures of the expert"
+      ],
+      "answer": 2,
+      "why": "Held-out demonstration data come from states the expert visited. In closed loop the policy's own small errors move it away from those states, into situations it has no data for, where it errs more and moves further away. The errors compound. Good accuracy on the expert's distribution says little about behaviour off it, which is why the test result and the closed-loop result disagree."
+    },
+    {
+      "concept": "What reinforcement learning trades",
+      "q": "Which of these problems is the strongest case for reinforcement learning over model-based design?",
+      "options": [
+        "A temperature loop with a well-identified first-order model and a single input limit",
+        "A legged robot crossing rough terrain, with a fast simulator available for training",
+        "A satellite pointing loop that must show a proven stability margin before launch",
+        "A batch reactor on which every experimental trial consumes a full batch of product"
+      ],
+      "answer": 1,
+      "why": "Reinforcement learning optimizes a policy by trial. It earns its place where contact and impacts defeat model-based design and where trials are cheap, as in simulation. It gives up guarantees and sample efficiency. A simple, well-modelled loop gains nothing from it, a system needing a proven margin cannot accept it alone, and a plant where each trial is costly cannot afford its appetite for data."
+    },
+    {
+      "concept": "Safety filter around a learned policy",
+      "q": "A reinforcement-learned policy runs behind a safety filter that overrides its command when a constraint is about to be violated. On what does the guarantee of constraint satisfaction rest?",
+      "options": [
+        "On the policy having been trained until convergence, with the filter acting as a backup",
+        "On the reward having included a penalty for violations, which the filter then amplifies",
+        "On the filter retraining the policy online each time that it is forced to intervene",
+        "On the filter's model and safe set being valid, and not on the quality of the policy"
+      ],
+      "answer": 3,
+      "why": "The point of the structure is that the promise does not pass through the learned part. Whatever the policy outputs, the filter lets through only inputs that keep the state in a set it can prove safe with its own model. The guarantee is as good as that model and set. Training length and reward penalties influence how often the filter acts, not whether safety holds."
+    },
+    {
+      "concept": "Caution where data are thin",
+      "q": "A neural-network dynamics model trained on driving data up to 5 m/s is used by an MPC at 9 m/s, and the car leaves the track. Which remedy addresses the cause structurally?",
+      "options": [
+        "A longer prediction horizon, so that the MPC sees the consequences of its model further ahead",
+        "A larger network, so that the model extrapolates correctly to speeds beyond its training data",
+        "A model with an uncertainty estimate, and a controller cautious where uncertainty is high",
+        "A higher control rate, so that the errors of the model have less time in which to accumulate"
+      ],
+      "answer": 2,
+      "why": "The model was used outside its data and nothing told the controller. A learned model that reports its own uncertainty, high where data are thin, lets the controller tighten constraints or slow down there. A larger network still has no data at 9 m/s and extrapolates just as arbitrarily. A longer horizon trusts the wrong model for longer, and a faster rate does not correct it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The three places learning enters",
+      "q": "Learning can enter a control system at three places. Describe each, and say what kind of problem calls for it.",
+      "reference": "The first is the model. Where physics leaves something out, such as friction or a payload, data supply it, as a full identified model or as a learned correction to a physical one. An ordinary controller, usually MPC, then uses the model and keeps the constraints explicit. This suits problems where the structure is understood and only part of the dynamics is unknown. The second is the controller itself, with no model in between: DeePC predicts directly from recorded input-output data, and imitation learning copies demonstrations. This suits cases where good data or an expert exist and modelling is costly. The third is reinforcement learning, which optimizes a policy by trial. It suits problems that defeat model-based design, such as contact-rich locomotion, at the cost of guarantees and sample efficiency.",
+      "rubric": [
+        "Model: learned from data, or a learned correction to physics, then used by an ordinary controller such as MPC",
+        "Controller directly from data: DeePC or imitation learning, with no model in between",
+        "Reinforcement learning: a policy optimized by trial, for problems that defeat model-based design",
+        "Says reinforcement learning gives up guarantees or sample efficiency, or gives a criterion for choosing among the three"
+      ]
+    },
+    {
+      "concept": "Learned models",
+      "q": "Compare Koopman or dynamic mode decomposition methods with SINDy as ways of learning a model: what each looks for, what it returns, and why the result is normally given to an MPC.",
+      "reference": "Koopman and dynamic mode decomposition methods look for coordinates, functions of the state, in which the nonlinear system evolves linearly. They return a linear model in those lifted coordinates, so linear prediction and control tools apply, at the price of a higher dimension and coordinates that may have no physical meaning. SINDy starts from a library of candidate terms and searches for a short list of them that reproduces the data. It returns an explicit, interpretable equation in the original variables, but only if the right terms were in the library. In both cases the output is a model, not a controller. Handing it to an MPC keeps the cost and the constraints explicit, so limits are enforced by the optimization and not by the learned part.",
+      "rubric": [
+        "Koopman or DMD: seeks coordinates in which the nonlinear system behaves linearly, giving a linear model",
+        "SINDy: searches for a short list of terms from a library and returns an interpretable equation",
+        "Names a limitation of either, such as dependence on the chosen coordinates or library",
+        "Says the model goes to an MPC so that constraints stay explicit"
+      ]
+    },
+    {
+      "concept": "Controllers built directly from data",
+      "q": "DeePC and imitation learning both produce a controller without an explicit model. Explain how each works, what DeePC is equivalent to and under which conditions, and how imitation learning typically fails.",
+      "reference": "DeePC uses recorded input-output trajectories of the plant in place of a model. At each step it finds a combination of recorded trajectories that is consistent with the most recent measurements and optimizes the predicted future over it, with constraints, like an MPC. For a linear system with noise-free data and a sufficiently exciting input, the recordings span every possible trajectory, and DeePC is equivalent to MPC with the exact model. With noise or nonlinearity it needs regularization. Imitation learning fits a policy to demonstrations of an expert. It fails by compounding errors: a small mistake takes the system to a state the demonstrations never visited, where the policy has nothing to go on, errs more and drifts further from what it saw.",
+      "rubric": [
+        "DeePC predicts from recorded input-output trajectories instead of a model",
+        "Says DeePC is equivalent to MPC for a noise-free linear system",
+        "Imitation learning fits a policy to demonstrations of an expert",
+        "Imitation fails by compounding errors once the state leaves what the demonstrations covered"
+      ]
+    },
+    {
+      "concept": "Guarantees with a learned component",
+      "q": "Part of a control loop has been learned from data. What question does a control engineer ask that is often skipped, and what are the three structural ways of answering it?",
+      "reference": "The question is what can be promised about stability and constraint satisfaction when part of the loop was learned, given that a learned component has no guarantee outside its data and may be wrong without signalling it. The answers are structural: they do not try to prove the learned part correct but arrange the loop so that the promise does not depend on it. One is to wrap the learned component in a robust controller that treats its error as bounded uncertainty. A second is a safety filter that monitors the commanded input and overrides it whenever it would leave a set known to be safe. A third is an uncertainty estimate attached to the learned model, which makes the controller cautious, with tighter constraints, where data are thin.",
+      "rubric": [
+        "States the question: what can be guaranteed about stability and constraints with a learned part in the loop",
+        "A robust controller wrapped around the learned component, treating its error as bounded",
+        "A safety filter that overrides the learned command when safety requires",
+        "An uncertainty estimate that makes the controller cautious where data are thin"
+      ]
+    }
+  ]
+}

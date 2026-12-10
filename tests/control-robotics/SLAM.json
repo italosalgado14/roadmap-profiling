@@ -1,0 +1,161 @@
+{
+  "course": "SLAM",
+  "label": "SLAM",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Correlation between landmarks and pose",
+      "q": "A robot whose own position is uncertain by about a metre observes two new landmarks with an accurate sensor. What can be said about the map immediately afterwards?",
+      "options": [
+        "Each landmark is known as accurately as the sensor allows, since the accurate sensor did the measuring",
+        "The two landmarks have independent errors, since they were measured separately",
+        "Neither landmark carries usable information until the robot's position is known",
+        "Each is uncertain by about a metre, but their position relative to each other is known well"
+      ],
+      "answer": 3,
+      "why": "Both landmarks were placed using the same uncertain pose, so they inherit the same error: if the robot was half a metre to the left, both are. Their absolute errors are large and strongly correlated, and the relative geometry is as good as the sensor. That shared error is the correlation the estimator must carry, and it is what lets a later correction of the pose correct the landmarks too."
+    },
+    {
+      "concept": "Ignoring correlations causes overconfidence",
+      "q": "To save memory, an implementation keeps a separate covariance for the robot and for each landmark and discards all cross terms. What is the consequence?",
+      "options": [
+        "The map is slightly less accurate, but its reported uncertainty remains honest",
+        "The estimator counts shared error as independent information and becomes overconfident",
+        "The estimator becomes more cautious, since discarding terms always inflates uncertainty",
+        "Nothing changes, because the cross terms are only used to draw the map"
+      ],
+      "answer": 1,
+      "why": "Without the cross terms, re-observing a landmark looks like fresh, independent evidence about the pose, although both carry the same old error. The covariance shrinks faster than the real error, the filter grows confident in a wrong estimate, starts rejecting or misusing good measurements, and diverges. Dropping correlations does not make an estimator conservative; it removes exactly the caution the problem requires."
+    },
+    {
+      "concept": "EKF-SLAM scales quadratically",
+      "q": "An EKF-SLAM system holds 500 landmarks in its state. The map grows to 1,000 landmarks. Roughly what happens to the memory needed for the covariance matrix?",
+      "options": [
+        "It grows about four times",
+        "It grows about two times",
+        "It stays about the same",
+        "It grows about eight times"
+      ],
+      "answer": 0,
+      "why": "The filter keeps one covariance over the robot and every landmark, including every landmark-to-landmark correlation, so its size goes with the square of the state length. Doubling the landmarks roughly quadruples the matrix, and each measurement update touches all of it. That growth, not accuracy, is what confines EKF-SLAM to small maps."
+    },
+    {
+      "concept": "FastSLAM: landmarks are independent given the path",
+      "q": "FastSLAM gives each particle its own set of small, separate landmark filters. What fact makes that factorisation legitimate?",
+      "options": [
+        "Landmarks are far apart, so their errors are physically unrelated",
+        "Particles do not use covariances, so correlations need not be stored",
+        "If the robot's whole path is known, the landmark estimates are independent of one another",
+        "The sensor observes one landmark at a time, so measurements cannot interact"
+      ],
+      "answer": 2,
+      "why": "Landmark errors are tied together only through the uncertain trajectory from which they were observed. Each particle is one hypothesis of the entire path; conditioned on it, each landmark depends only on its own measurements and can have its own small filter. The correlations have not vanished: they are represented by the spread of the particles over different paths."
+    },
+    {
+      "concept": "Graph SLAM: what a loop closure adds",
+      "q": "In a pose graph, the robot recognises a place it visited ten minutes ago. What does this add to the problem, and what does the optimisation then do?",
+      "options": [
+        "A new landmark variable; the optimisation then estimates its position from the last few poses only",
+        "A reset of the current pose to the old one; earlier poses are left as they were",
+        "A reduction of the process noise; the trajectory after the closure is smoothed",
+        "A constraint between the current pose and the old one; the error is spread over the whole loop"
+      ],
+      "answer": 3,
+      "why": "Every measurement is a constraint between variables. A loop closure links two poses far apart in time, and it contradicts the drifted chain of odometry between them. Least squares resolves the contradiction by adjusting all the poses around the loop, each a little, according to their uncertainties. Resetting only the current pose would leave the map built along the loop bent."
+    },
+    {
+      "concept": "Graph SLAM can relinearize",
+      "q": "Why does a graph-based back-end cope with nonlinearity better than EKF-SLAM on the same measurements?",
+      "options": [
+        "It keeps past poses as variables, so measurements can be linearized again",
+        "It uses a more accurate sensor model than a filter is able to use",
+        "It avoids linearization entirely by solving the nonlinear problem in closed form",
+        "It represents the belief with samples, so no Gaussian assumption is involved"
+      ],
+      "answer": 0,
+      "why": "The EKF linearizes each measurement once, at the estimate available at that moment, folds the result into its covariance and can never revisit it. The graph retains the measurements and the poses they refer to, so each iteration of the solver recomputes all Jacobians at the current best trajectory. It still linearizes and still assumes Gaussian noise; it simply is not bound to old linearization points."
+    },
+    {
+      "concept": "Sparsity",
+      "q": "A pose graph with tens of thousands of variables can be optimised quickly. What property of the problem makes that possible?",
+      "options": [
+        "Most variables are known exactly and can be removed before solving",
+        "Each measurement involves only a few variables, so the system matrix is almost entirely zeros",
+        "The measurements are linear in the poses, so one iteration is always enough",
+        "Only the most recent pose is optimised, and the older ones are held fixed"
+      ],
+      "answer": 1,
+      "why": "An odometry constraint connects two consecutive poses, and an observation connects one pose and one landmark. The matrix of the least-squares problem therefore has nonzero blocks only where variables share a measurement, and sparse solvers exploit this. The problem is nonlinear and needs iterations, and all poses are free variables; the structure, not a simplification, keeps it cheap."
+    },
+    {
+      "concept": "False loop closures and data association",
+      "q": "Two corridors in a building look alike, and the system declares a loop closure between them. The optimised map comes out folded, with the two corridors merged. Which statement is sound?",
+      "options": [
+        "The optimiser failed to converge, and more iterations would unfold the map",
+        "The odometry noise was set too low, and raising it would unfold the map",
+        "The optimiser did what it was asked; the fault is the wrong association",
+        "The map is correct, and the two corridors should be treated as the same place"
+      ],
+      "answer": 2,
+      "why": "A constraint states that two poses coincide, and least squares satisfies it as well as it can, bending the trajectory to do so. A converged solution of a wrong problem is still wrong. The defence is in data association: verify candidate closures geometrically, demand consistency among several, or use robust cost functions that limit the pull of an outlier."
+    },
+    {
+      "concept": "Drift without loop closure",
+      "q": "A robot running SLAM drives a long, one-way route through new territory and never revisits a place or sees an absolute reference. How does its position error behave?",
+      "options": [
+        "It stays bounded, because the landmarks in the map anchor the robot",
+        "It shrinks over time, because every new landmark adds information",
+        "It is zero in the map frame, because the map is built from the same data",
+        "It keeps growing, since nothing ties the pose back to the start"
+      ],
+      "answer": 3,
+      "why": "New landmarks are positioned from the robot's already drifted pose, so they cannot correct it; at best they link nearby poses and slow the accumulation. Without a revisit or an absolute fix, nothing ties the current pose back to the start, and error keeps accumulating. A map can be locally consistent and still be displaced and bent globally. Loop closure is the event that removes that drift."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why correlation defines the problem",
+      "q": "Explain why the errors of landmarks and of the robot pose are correlated in SLAM, why those correlations are useful and not a nuisance, and what happens to an estimator that ignores them.",
+      "reference": "A landmark's position is computed from the robot's pose and a measurement, so any error in the pose is copied into the landmark. Landmarks seen from the same or nearby poses share that error, and all of them are tied to the trajectory. The correlations are valuable: they encode that relative geometry is well known even when absolute position is not, and they are the channel through which a correction propagates. When the robot re-observes an old landmark or closes a loop, its pose improves, and every correlated landmark improves with it. An estimator that drops the correlations treats shared error as independent evidence each time, its covariance shrinks too far, it becomes overconfident and it diverges.",
+      "rubric": [
+        "Says landmark estimates inherit the error of the pose they were observed from",
+        "Says this ties landmarks to each other and to the trajectory, with relative geometry better known than absolute",
+        "Says correlations let a correction to the pose propagate to landmarks and earlier estimates",
+        "Says ignoring them double-counts information and makes the estimator overconfident, leading to failure"
+      ]
+    },
+    {
+      "concept": "Three formulations",
+      "q": "Compare EKF-SLAM, FastSLAM and graph SLAM by how each represents the correlation between trajectory and map, and give the main limitation or cost of each. Say why graph SLAM is what modern systems use.",
+      "reference": "EKF-SLAM holds the current pose and all landmarks in one state with a full covariance, so correlations are explicit. It is correct in principle, but the matrix grows quadratically with the number of landmarks and each measurement is linearized once, permanently. FastSLAM samples trajectories with particles; given a path the landmarks are independent, so each particle carries small separate landmark filters. Correlation lives in the particle set, which degrades when too few particles remain to cover the plausible paths. Graph SLAM keeps every pose as a variable and every measurement as a constraint and solves a nonlinear least-squares problem. It can relinearize all measurements at each iteration, and since each constraint touches few variables the problem is sparse and scales to large maps.",
+      "rubric": [
+        "Says EKF-SLAM carries one joint covariance, with quadratic growth and one-time linearization as its limits",
+        "Says FastSLAM uses particles over the path with independent landmark filters per particle, limited by particle depletion",
+        "Says graph SLAM keeps poses as variables and measurements as constraints, solved by nonlinear least squares",
+        "Gives relinearization and sparsity as the reasons graph SLAM is preferred"
+      ]
+    },
+    {
+      "concept": "Loop closure",
+      "q": "Explain what a loop closure is, what it does to the estimate, why a false one is so damaging, and how a system protects itself.",
+      "reference": "As a robot travels, small errors in each motion estimate accumulate, so its pose drifts from the truth. A loop closure is the recognition that the current place was visited before. It supplies a constraint between the current pose and a much earlier one, and the optimisation distributes the accumulated discrepancy around the whole loop, correcting the trajectory and the map built along it. A false closure asserts that two different places are the same. The optimiser treats it as a valid measurement and bends the map to satisfy it, and the damage is global. Protection lies in data association: geometric verification of candidate matches, requiring several mutually consistent closures, and robust cost functions or switchable constraints that discount outliers.",
+      "rubric": [
+        "Defines loop closure as recognising a previously visited place, giving a constraint between distant poses",
+        "Says it removes accumulated drift by correcting the whole loop, not only the current pose",
+        "Says a false closure is honoured by the optimiser and distorts the whole map",
+        "Names a protection: geometric verification, consistency among closures, or robust costs"
+      ]
+    },
+    {
+      "concept": "Front-end and back-end",
+      "q": "SLAM systems are split into a front-end and a back-end. Describe what each is responsible for and what each assumes about the other. A map comes out distorted: explain how you would decide which half is at fault.",
+      "reference": "The front-end turns raw sensor data into constraints: it extracts features or aligns scans, estimates relative motion between poses, associates observations with existing landmarks and proposes loop closures. The back-end takes those constraints as given and finds the trajectory and map that best satisfy them, typically by sparse nonlinear least squares. The back-end assumes the constraints are correct up to their stated noise; the front-end assumes the back-end will reconcile them. To find the fault, inspect the constraints. If individual relative transforms or closures are wrong or carry unrealistic covariances, the front-end is at fault and no optimiser can repair it. If the constraints are sound but residuals remain large, the back-end has converged poorly or started from a bad initial guess.",
+      "rubric": [
+        "Says the front-end produces constraints from sensor data, including data association and loop-closure detection",
+        "Says the back-end optimises poses and map given those constraints",
+        "Says the back-end trusts the constraints, so wrong associations cannot be fixed by optimisation",
+        "Proposes checking individual constraints or residuals to locate the fault"
+      ]
+    }
+  ]
+}

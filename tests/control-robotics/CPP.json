@@ -1,0 +1,161 @@
+{
+  "course": "CPP",
+  "label": "C++",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "RAII",
+      "q": "A function creates a local object whose constructor opens a CAN interface and whose destructor closes it. Halfway through, a called function throws an exception that is caught further up the call stack. What happens to the interface?",
+      "options": [
+        "It is closed, because destructors of local objects run as the stack unwinds",
+        "It stays open until the program exits, since the function never finished",
+        "It is closed only if this function has its own `catch` block that does so",
+        "It is closed later, when the runtime notices that nothing refers to it"
+      ],
+      "answer": 0,
+      "why": "RAII ties a resource to an object's lifetime, and the language guarantees that a local object's destructor runs when its scope is left by any route, including an exception. No `catch` block is needed in the function. There is no collector that notices unreferenced objects; the release is deterministic, at the scope's end."
+    },
+    {
+      "concept": "A leak is a design error",
+      "q": "A function allocates a buffer with `new`, has three return paths, and calls `delete` on two of them. Seen through RAII, what is the fault?",
+      "options": [
+        "A missing `delete`; the idiom is to audit every return path by hand",
+        "The use of the heap; RAII requires all buffers to live on the stack",
+        "Ownership is in a raw pointer; an owning object frees on every path",
+        "The lack of a collector; such buffers need reference counting to be freed"
+      ],
+      "answer": 2,
+      "why": "The leak follows from the design: release depends on a programmer remembering it on each path. An owning object such as `std::unique_ptr` or a container releases in its destructor, so no path can miss it. Adding the third `delete` repairs today's code and fails on the next edit. RAII objects can own heap memory, and single ownership needs no reference counting."
+    },
+    {
+      "concept": "Copying against referring",
+      "q": "A function `update(std::vector<double> gains)` is called every cycle with a 10,000-element vector that the caller keeps using afterwards. What does each call cost?",
+      "options": [
+        "Nothing notable; the vector is passed as a pointer to its buffer",
+        "A heap allocation and a copy of all 10,000 elements",
+        "A move of the buffer, which leaves the caller's vector empty",
+        "A copy of the first element only, the rest being shared until written"
+      ],
+      "answer": 1,
+      "why": "A by-value parameter is a new object, and since the caller passes a named vector it keeps, the parameter is copy-constructed: new storage plus an element-by-element copy, every cycle. C++ never passes a container by hidden pointer, moves only from temporaries or on explicit request, and standard containers are not copy-on-write. A `const` reference avoids the cost."
+    },
+    {
+      "concept": "Move semantics",
+      "q": "`a` is a `std::vector<double>` holding a million elements. After `auto b = std::move(a);`, which description is right?",
+      "options": [
+        "`a` and `b` share one buffer until either of them is modified",
+        "The elements were copied into `b`, and `a` was then destroyed",
+        "`a` is destroyed, and even assigning to it afterwards is undefined behaviour",
+        "`b` took over the buffer; `a` is still a valid object without the elements"
+      ],
+      "answer": 3,
+      "why": "Moving transfers ownership of the heap buffer by copying a few pointers; no element is touched, which is why it is cheap. The source remains a live object, in practice empty, that can be assigned to or destroyed, but its old contents must not be relied on. Nothing is shared afterwards, and `a` is not destroyed until its scope ends."
+    },
+    {
+      "concept": "Timing determinism",
+      "q": "A 1 kHz control loop's iteration takes 0.2 ms on average, but once every few minutes one iteration takes 3 ms. How should this be judged?",
+      "options": [
+        "Acceptable, since average processor use is only 20%",
+        "Acceptable, provided later iterations run faster to catch up",
+        "A fault, since the loop must meet its period every time",
+        "A fault only if it occurs in more than 1% of iterations"
+      ],
+      "answer": 2,
+      "why": "A control loop's requirement is on the worst case: each iteration must finish inside its 1 ms period, because the design assumed a fixed sample time and a late output is a disturbance injected into the plant. Averages and percentages describe throughput, which is the measure for ordinary software. Catching up later does not return the missed samples."
+    },
+    {
+      "concept": "Container growth in the loop",
+      "q": "A control loop appends one sample per iteration to a `std::vector` with `push_back`. Timing traces show a rare, much longer iteration, and the long ones get further apart as the run goes on. What is the cause?",
+      "options": [
+        "When capacity runs out, the vector allocates a bigger buffer and moves all elements",
+        "Each `push_back` takes a lock on the heap, and that lock is occasionally contended by another thread",
+        "The vector's memory is periodically compacted by the runtime to reduce fragmentation",
+        "Each `push_back` copies the whole vector, and the copy cost grows with its size"
+      ],
+      "answer": 0,
+      "why": "A vector grows geometrically: most appends write into spare capacity, but when it is exhausted the vector allocates a larger block and relocates everything, a cost proportional to its size. Geometric growth explains why the spikes get rarer and larger. C++ has no compacting runtime, and an append does not copy the vector each time. The cure is to preallocate a fixed-capacity buffer before the loop starts."
+    },
+    {
+      "concept": "Locks in the real-time path",
+      "q": "The control thread takes a mutex to read setpoints, and a low-priority logging thread locks the same mutex. Why is this a real-time hazard even though both critical sections are a few lines long?",
+      "options": [
+        "Locking a mutex always enters the kernel, which takes milliseconds",
+        "A mutex cannot be locked from a thread with real-time priority",
+        "The mutex disables interrupts, so the loop's timer tick is lost",
+        "The logger may be descheduled while holding it, for an unbounded time"
+      ],
+      "answer": 3,
+      "why": "The control thread waits for as long as the other thread holds the lock, and a low-priority holder can be preempted or blocked mid-section, so the wait has no bound. That is priority inversion. An uncontended lock is fast and usually stays in user space; mutexes work at any priority and do not touch interrupts. Real-time code hands data over with lock-free structures or priority-inheriting locks."
+    },
+    {
+      "concept": "No heap allocation in the loop",
+      "q": "A heap allocation usually takes well under a microsecond. Why is it still forbidden inside a real-time control loop?",
+      "options": [
+        "Heap memory is slower to access than stack memory once allocated",
+        "Its worst-case duration has no bound the loop can rely on",
+        "Allocated blocks cannot be freed again until the loop has ended",
+        "The heap fragments, so allocation fails after a fixed number of calls"
+      ],
+      "answer": 1,
+      "why": "A general-purpose allocator may search free lists, take an internal lock held by another thread, or ask the operating system for more memory and trigger a page fault. Any of these can take far longer than the typical case, and the loop cannot predict when. Access speed is the same as for other memory, blocks can be freed at any time, and fragmentation is a long-run risk, not a fixed limit."
+    },
+    {
+      "concept": "Undefined behaviour",
+      "q": "A filter writes one element past the end of its array. The program crashes minutes later inside an unrelated function, and adding a print statement makes the crash disappear. What explains this?",
+      "options": [
+        "A race condition; the print statement changed the timing between two threads",
+        "A deferred check; the runtime detected the bad write and reported it later",
+        "Undefined behaviour; the write corrupted other data, and layout decides the symptom",
+        "A compiler defect; a correct program cannot change behaviour when a print is added"
+      ],
+      "answer": 2,
+      "why": "An out-of-bounds write is undefined behaviour: the language promises nothing, and in practice the write lands on whatever sits next to the array. The damage surfaces only when that other data is used, far from the cause, and any change to layout or optimization, such as an added print, moves the victim. C++ has no runtime bounds check, and nothing in the stem points to threads."
+    }
+  ],
+  "open": [
+    {
+      "concept": "RAII",
+      "q": "Explain RAII and why it lets C++ manage resources without a garbage collector. Why is a leak in such code a design error and not an accident?",
+      "reference": "RAII binds a resource to an object: the constructor acquires it, the destructor releases it, and the language runs the destructor at a known point, when the object goes out of scope or its owner is destroyed, on every path including an exception. Memory, files, locks and device handles are all handled the same way, and release is deterministic, which a collector cannot offer. If every resource has an owning object, a leak is impossible by construction. A leak therefore means some resource was held by a raw pointer or handle with a manual release, which is a decision about ownership that was made wrongly.",
+      "rubric": [
+        "Says the constructor acquires and the destructor releases the resource",
+        "Says destructors run deterministically at scope exit on every path, including exceptions",
+        "Says a leak means a resource had no owning object, which is a design decision",
+        "Notes it covers resources other than memory, or that release timing is predictable"
+      ]
+    },
+    {
+      "concept": "Copying, moving and referring",
+      "q": "A function receives a large matrix object and returns a large result. Explain the difference between copying, moving and referring to an object in that setting, with the cost of each and the state a moved-from object is left in.",
+      "reference": "Passing by value from a named object copies it: new storage is allocated and every element duplicated, and the two objects are then independent. Passing by reference creates no object; the function works on the caller's, at the cost of an address, and must not keep the reference beyond the object's life. A `const` reference is the usual choice for a large input that is only read. Moving transfers the internal buffer to a new owner by copying a few pointers; the source stays a valid object but no longer holds the data and should only be reassigned or destroyed. Returning a local object by value is moved or elided, so it is cheap.",
+      "rubric": [
+        "Says a copy allocates and duplicates the contents, giving two independent objects",
+        "Says a reference creates no new object and refers to the caller's",
+        "Says a move transfers the buffer cheaply and leaves the source valid but emptied",
+        "Makes a sound choice for the input or the return, with the reason"
+      ]
+    },
+    {
+      "concept": "Real-time constraints on control code",
+      "q": "State the constraint that separates control-loop code from ordinary code, name four operations it rules out and why, and describe how real-time code is organised to live within it.",
+      "reference": "Each iteration must finish inside its period every time, so what matters is the worst case, not the average. Any operation whose duration is unbounded or unpredictable is excluded from the loop: heap allocation, since the allocator may search, lock or call the operating system; growing a container, which allocates and relocates; throwing an exception, whose unwinding cost is large and hard to bound; and taking a lock another thread may hold, which waits on that thread. Real-time code therefore allocates everything at start-up, uses fixed-capacity buffers, reports errors through return values or status flags, and passes data to non-real-time threads through lock-free queues.",
+      "rubric": [
+        "States the every-iteration deadline, with worst case and not average as the measure",
+        "Names allocation and container growth, with unbounded duration as the reason",
+        "Names exceptions and contended locks, with the reason",
+        "Describes preallocation and at least one of: fixed-size buffers, error codes, lock-free hand-off"
+      ]
+    },
+    {
+      "concept": "Undefined behaviour",
+      "q": "Explain what undefined behaviour is and why it makes a fault appear far from its cause. Give two examples relevant to control code and one practice that finds them.",
+      "reference": "Undefined behaviour is an operation for which the language sets no requirement: reading or writing outside an array, using an object after its lifetime, reading an uninitialized variable, signed integer overflow, a data race. Nothing checks for it at run time. The program does whatever the generated code happens to do, and the compiler optimizes on the assumption that it never occurs. A stray write damages unrelated data that fails only when used later, and the symptom changes with optimization level, memory layout or an added print, so it may pass in a debug build and fail on the target. Sanitizers, compiler warnings and static analysis find such faults at their source.",
+      "rubric": [
+        "Says the language places no requirement on the result and nothing checks it at run time",
+        "Explains the distance: corrupted data or compiler assumptions surface later and vary with build or layout",
+        "Gives two valid examples, such as out-of-bounds access, use after lifetime, uninitialized read",
+        "Names a practice such as sanitizers, warnings or static analysis"
+      ]
+    }
+  ]
+}

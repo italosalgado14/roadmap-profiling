@@ -1,0 +1,161 @@
+{
+  "course": "TRAJOPT",
+  "label": "Trajectory optimization & planning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Transcription",
+      "q": "A trajectory optimization problem asks for the state and input as functions of time. What does transcription do to it?",
+      "options": [
+        "It linearises the dynamics about the start state, so that the problem becomes a quadratic program",
+        "It replaces the functions with a finite set of numbers on a time grid, giving a nonlinear program",
+        "It removes the constraints by adding them to the cost with large penalty weights",
+        "It converts the dynamics to the frequency domain, where the optimum has a closed form"
+      ],
+      "answer": 1,
+      "why": "The unknowns of the original problem are functions, which no solver can hold. Transcription represents them by finitely many values, inputs and possibly states at grid points, with the dynamics imposed through simulation or constraints, so that a nonlinear programming solver applies. The dynamics stay nonlinear, the constraints stay constraints, and nothing is moved to the frequency domain."
+    },
+    {
+      "concept": "Shooting is badly conditioned",
+      "q": "Single shooting is used to plan a long manoeuvre for an unstable system. The solver makes poor progress: tiny changes in the first inputs change the final state enormously, while late inputs hardly matter. What is the cause?",
+      "options": [
+        "The problem has too many decision variables for the solver to factorise",
+        "The integrator step is too small, so rounding errors accumulate along the whole simulated trajectory",
+        "The inputs have been given bounds, which shooting methods cannot represent",
+        "Every later state depends on the early inputs through the whole simulation, which amplifies them"
+      ],
+      "answer": 3,
+      "why": "In single shooting the states are not variables; they result from simulating forward from the inputs. The sensitivity of the final state to an early input is the product of the sensitivities of all steps between, which grows fast for unstable or long problems, so the gradients are badly scaled. Shooting has few variables, and input bounds are simple for it."
+    },
+    {
+      "concept": "Collocation: dynamics as constraints",
+      "q": "A direct collocation solver is stopped halfway through its iterations and the current trajectory is plotted. What should be expected of it?",
+      "options": [
+        "It may violate the dynamics between knot points, since those constraints are met only at convergence",
+        "It obeys the dynamics exactly, since every iterate is produced by simulating the model forward in time",
+        "It obeys the dynamics exactly but may violate the bounds on the inputs",
+        "It is identical to the initial guess, since the states are only updated in the last iteration"
+      ],
+      "answer": 0,
+      "why": "In collocation the states at the knot points are decision variables, and the dynamics are equality constraints linking neighbours. The solver is free to violate them on the way and drives the violations to zero as it converges. Trajectories that obey the dynamics at every iteration are the mark of shooting, where the states come from a simulation."
+    },
+    {
+      "concept": "Collocation: larger but sparse",
+      "q": "For the same problem, direct collocation has many times more decision variables than single shooting, yet it is usually solved more reliably. Which property makes the larger problem tractable?",
+      "options": [
+        "Its cost becomes convex once the states are added as decision variables",
+        "It needs no derivatives, because the constraints are checked only at knot points",
+        "Each dynamics constraint involves only neighbouring knot points, so the matrices are sparse",
+        "It has fewer constraints than shooting, because the dynamics are no longer simulated"
+      ],
+      "answer": 2,
+      "why": "A constraint between two neighbouring knots depends on the variables at those knots and on nothing else, so the constraint Jacobian is banded and sparse linear algebra handles it at a cost that grows about linearly with the grid. The same locality keeps sensitivities small, which is the better conditioning. The problem remains non-convex and derivatives are still required."
+    },
+    {
+      "concept": "Collocation accepts a guess for the state path",
+      "q": "A geometric planner has produced a rough path through the state space, but no inputs that would produce it are known. Which method can use that path directly as its initial guess?",
+      "options": [
+        "Single shooting, because its only unknowns are the inputs along the trajectory",
+        "Any of them equally, because the initial guess does not affect a nonlinear program",
+        "Neither, because an initial guess must already satisfy the dynamics",
+        "Direct collocation, because the states at the knot points are decision variables"
+      ],
+      "answer": 3,
+      "why": "A guess is a starting value for the decision variables. Collocation has state variables, so a state path, even one that violates the dynamics, is a legal start. Single shooting has only inputs, so the path cannot be supplied without first finding inputs that reproduce it. A nonlinear program depends strongly on its guess."
+    },
+    {
+      "concept": "Multiple shooting",
+      "q": "What does multiple shooting do, compared with single shooting?",
+      "options": [
+        "It runs single shooting from several random input guesses and keeps the best result",
+        "It splits the horizon into segments with their own start states, joined by continuity constraints",
+        "It simulates the dynamics backward from the goal as well as forward from the start",
+        "It makes the state at every integration step a decision variable and performs no simulation whatsoever"
+      ],
+      "answer": 1,
+      "why": "Each segment is simulated from a start state that is itself a decision variable, and equality constraints require the end of one segment to match the start of the next. Sensitivities then accumulate only over one segment, which restores conditioning while keeping an accurate integrator. Making every state a variable with no simulation describes direct transcription or collocation."
+    },
+    {
+      "concept": "Iterative LQR and DDP return a feedback law",
+      "q": "Iterative LQR and direct collocation are both run to convergence on the same problem. What does iterative LQR deliver that collocation does not deliver directly?",
+      "options": [
+        "A trajectory that is guaranteed to be the global optimum of the problem",
+        "A trajectory that satisfies state inequality constraints without further work",
+        "Time-varying feedback gains along the trajectory, from its backward Riccati pass",
+        "A trajectory that needs no initial guess, because the method starts from the goal"
+      ],
+      "answer": 2,
+      "why": "Each backward pass solves a linear quadratic problem around the current trajectory, which yields a gain at every time step along with the input correction. Those gains form a local tracking controller at no extra cost. The method is as local as any other, needs an initial input sequence, and in its basic form handles state constraints poorly."
+    },
+    {
+      "concept": "All of these are local methods",
+      "q": "A trajectory optimizer converges to a path that passes an obstacle on the left. Passing on the right would be clearly cheaper. The solver reports success. What is the sound reading?",
+      "options": [
+        "It found the local optimum nearest its initial guess; a different guess is needed to reach the other",
+        "It has a bug, because a solver that reports convergence returns the cheapest feasible trajectory there is",
+        "Its tolerances are too loose, and tightening them would move the path to the right",
+        "It needs more knot points, because a finer grid makes the problem convex"
+      ],
+      "answer": 0,
+      "why": "These solvers refine the guess they are given and stop at a nearby point that meets the conditions for a local optimum. Passing left and passing right are separate local optima, and no small improvement leads from one to the other. Tighter tolerances and finer grids polish the same solution. Choosing the side is a matter of initialisation."
+    },
+    {
+      "concept": "Sampling-based planners for obstacle-dominated problems",
+      "q": "In a cluttered environment a trajectory optimizer started from a straight-line guess keeps ending in infeasible points, stuck against obstacles. What is the established way forward?",
+      "options": [
+        "Remove the obstacle constraints, optimise, and then check the result for collisions",
+        "Switch from collocation to single shooting, which is unaffected by obstacles",
+        "Use a sampling-based planner to find a feasible path, then smooth it by optimization",
+        "Raise the iteration limit, since local methods always become feasible given time"
+      ],
+      "answer": 2,
+      "why": "When obstacles make the problem strongly non-convex, local refinement of a poor guess fails. A sampling-based planner such as RRT or PRM searches the configuration space and returns a feasible, if rough, path. That path is a good initial guess, and the optimizer then makes it smooth and cheap. More iterations do not move a local method out of an infeasible basin."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Shooting against collocation",
+      "q": "Compare single shooting and direct collocation as ways to transcribe a trajectory optimization problem. Cover what the decision variables are, how the dynamics are enforced, how well conditioned the resulting problem is and what kind of initial guess each accepts.",
+      "reference": "In single shooting the decision variables are the inputs only. The states are obtained by simulating the dynamics forward, so every iterate obeys the dynamics, and the problem is small and dense. Its weakness is conditioning: a small change in an early input alters the whole remaining trajectory, so sensitivities grow with horizon length and with instability. In direct collocation the states at a grid of knot points are decision variables too, and the dynamics are equality constraints between neighbouring knots, satisfied only at convergence. The problem is much larger but sparse, since each constraint touches only its neighbours, and far better behaved. It can also be started from a guess of the state path, which shooting cannot use.",
+      "rubric": [
+        "Shooting: only the inputs are unknown and the states come from forward simulation",
+        "Collocation: states at knot points are also unknown, with the dynamics as equality constraints between neighbours",
+        "Shooting is badly conditioned because early inputs affect everything after; collocation is larger but sparse and better behaved",
+        "Collocation accepts an initial guess for the state path; shooting takes only an input guess"
+      ]
+    },
+    {
+      "concept": "A planned trajectory is open loop",
+      "q": "An optimizer has produced state and input histories for a manoeuvre. Explain why replaying the input history on the real system is not enough, what must be added, and which two kinds of controller are typically used for it.",
+      "reference": "The planned inputs are correct only for the model, from the exact initial state, with no disturbances. On the real system the model is inexact and disturbances act, so replaying the inputs is open-loop control: errors are not corrected and grow, fast if the motion is unstable. The plan becomes usable only with a tracking controller that measures the deviation from the planned state and corrects the input. The usual choice is time-varying LQR, obtained by linearising the dynamics along the trajectory and solving a Riccati recursion, which gives a gain at each time; iterative LQR supplies such gains as a by-product. The alternative is MPC, which re-solves a shorter problem around the plan at each sample and also respects constraints.",
+      "rubric": [
+        "Says the plan is valid only for the model and nominal conditions, so replaying it is open loop",
+        "Says deviations from model error and disturbances are uncorrected and can grow",
+        "Requires a tracking controller that feeds back the deviation from the planned state",
+        "Names time-varying LQR along the trajectory and MPC as the typical choices"
+      ]
+    },
+    {
+      "concept": "Local methods and when to plan by sampling",
+      "q": "Explain what it means that trajectory optimization methods are local, what that implies for practical work, and when and how a sampling-based planner is brought in.",
+      "reference": "The transcribed problem is a non-convex nonlinear program, and the solvers used improve the point they start from until the conditions for a local optimum hold. The result is the local optimum nearest the guess, not the best trajectory, and a poor guess can end in an infeasible point. Most practical effort therefore goes into the initial guess, into scaling variables to comparable magnitudes, and into writing constraints in a smooth, well-behaved form. When obstacles dominate, the feasible space splits into separate routes and local refinement cannot move between them. A sampling-based planner such as PRM or RRT then searches the configuration space directly and returns a feasible but rough path, which is given to the optimizer as the guess to smooth.",
+      "rubric": [
+        "Says the solver refines its guess and returns a nearby local optimum, with no claim of global optimality",
+        "Names initialisation, scaling and constraint formulation as where the practical effort goes",
+        "Says obstacle-dominated problems are too non-convex for local refinement of a poor guess",
+        "Describes a sampling-based planner supplying a feasible path that optimization then smooths"
+      ]
+    },
+    {
+      "concept": "Iterative LQR and differential dynamic programming",
+      "q": "Describe how iterative LQR (or DDP) computes a trajectory: what one iteration consists of, what it returns besides the trajectory, and which of the transcription families it resembles in the way it treats the states.",
+      "reference": "The method starts from an input sequence and simulates it forward to obtain a nominal trajectory. It then approximates the problem around that trajectory, with linearised dynamics and a quadratic cost, and solves this local linear quadratic problem by a backward Riccati pass from the final time, which gives at each step a correction to the input and a feedback gain. A new forward simulation applies the corrected inputs with the gains, usually with a line search on the step size, and the two passes repeat until the trajectory stops improving. The result is the trajectory together with a time-varying local feedback law. Because states come from forward simulation and are not independent unknowns, it is a shooting-type method and cannot start from a state-path guess.",
+      "rubric": [
+        "Forward pass: simulate the current inputs to obtain the nominal trajectory",
+        "Backward pass: Riccati recursion on a linear quadratic approximation around that trajectory",
+        "Returns time-varying feedback gains as well as the trajectory",
+        "Says states are produced by simulation, as in shooting, so it is a local method started from an input guess"
+      ]
+    }
+  ]
+}

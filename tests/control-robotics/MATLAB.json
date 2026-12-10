@@ -1,0 +1,161 @@
+{
+  "course": "MATLAB",
+  "label": "MATLAB & Simulink",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Interconnection is algebra on model objects",
+      "q": "With plant `G` and controller `C` as transfer-function objects, `T = feedback(C*G, 1)` is computed with the default negative feedback. Which system is `T`?",
+      "options": [
+        "`C G/(1 - C G)`, the loop closed around the series connection",
+        "`1/(1 + C G)`, from the reference to the tracking error",
+        "`C G/(1 + C G)`, from the reference to the plant output",
+        "`C G + 1`, the series connection in parallel with a unit gain"
+      ],
+      "answer": 2,
+      "why": "`C*G` is the series connection, and `feedback(L, 1)` closes a negative unity loop around it, giving `L/(1 + L)`: reference to output. The minus sign in the denominator is positive feedback. `1/(1 + L)` is the sensitivity, which would be `feedback(1, C*G)`. Interconnection is algebra on objects, and reading it correctly is what makes a script trustworthy."
+    },
+    {
+      "concept": "Interconnection is algebra on model objects",
+      "q": "An engineer computes `L = C*G`, calls `step(L)` and reports the settling time of the controlled system from the plot. What is wrong?",
+      "options": [
+        "`L` is the open-loop series connection; the loop was never closed",
+        "`step` applies an impulse by default, so the plot is not a step response",
+        "`C*G` puts the blocks in the wrong order; it should be `G*C`",
+        "`step` needs a state-space model, so the transfer function was misread"
+      ],
+      "answer": 0,
+      "why": "Multiplying two model objects only connects them in series. The response of the controlled system is that of `feedback(L, 1)`, which can differ completely: an open-loop integrator ramps forever while its closed loop settles. `step` does apply a unit step and accepts either model type, and for single-input single-output blocks the order of a product does not matter."
+    },
+    {
+      "concept": "Analysis is a function call on the right object",
+      "q": "To read the gain and phase margins of a unity-feedback loop with controller `C` and plant `G`, on which system should `margin` be called?",
+      "options": [
+        "On the closed loop `feedback(C*G, 1)`, since stability is a closed-loop property",
+        "On the open loop `C*G`, since margins are read from the loop transfer function",
+        "On the plant `G` alone, since margins are a property of the plant being controlled",
+        "On the sensitivity `feedback(1, C*G)`, since it peaks when the loop nears instability"
+      ],
+      "answer": 1,
+      "why": "Gain and phase margin measure how far the open-loop frequency response `C G` is from the point where the closed loop would go unstable, so the function must be given the loop transfer function. Given the closed loop, it returns numbers for a different question. The plant alone ignores the controller, which is the thing being judged."
+    },
+    {
+      "concept": "Fixed-step solvers and generated code",
+      "q": "A Simulink model of a controller and a continuous plant was validated with a variable-step solver. Code for the controller will be generated to run at 1 kHz. What must be checked before trusting the generated code?",
+      "options": [
+        "That the variable-step solver's tolerance is tight enough for the plant",
+        "That the plant has also been converted to fixed-step discrete blocks",
+        "That the model has no blocks with continuous states anywhere in it",
+        "That the controller behaves the same when run at a fixed 1 ms step"
+      ],
+      "answer": 3,
+      "why": "Generated code executes at a fixed rate; it cannot shrink its step when something changes quickly. The controller must therefore be simulated at the fixed step it will really have, and compared with the earlier result. The plant stays continuous and can keep a variable-step solver, since it is physics, not code. Solver tolerance concerns the accuracy of the plant simulation, a separate matter."
+    },
+    {
+      "concept": "Stiff plants and solver choice",
+      "q": "A plant model has an electrical time constant of 1 microsecond and a mechanical one of 1 second. With a non-stiff explicit variable-step solver, a 10-second run crawls. Why?",
+      "options": [
+        "The solver must store every past step to interpolate the slow dynamics",
+        "Stability ties the step to the fast time constant, even once that mode settles",
+        "The tolerance is too loose, so the solver keeps rejecting and repeating steps",
+        "Variable-step solvers cannot handle two time constants and fall back to fixed step"
+      ],
+      "answer": 1,
+      "why": "This is a stiff system. An explicit method is numerically stable only for steps comparable to the fastest time constant, so it takes millions of steps although the response of interest is slow. An implicit, stiff solver has no such limit and steps by accuracy alone. Loosening or tightening the tolerance does not remove the stability bound."
+    },
+    {
+      "concept": "A model is only as trustworthy as its solver settings",
+      "q": "A stable first-order plant with a 1 ms time constant is simulated on its own with an explicit fixed-step solver at a 10 ms step. The simulated output grows without bound. What is the correct reading?",
+      "options": [
+        "The plant is unstable, and the simulation has revealed it",
+        "The input signal is exciting a resonance in the plant",
+        "The step is too large for the solver, so the result is numerical",
+        "The model contains an algebraic loop that diverges"
+      ],
+      "answer": 2,
+      "why": "An explicit method is stable only when the step is no more than a few times the fastest time constant; ten times is far outside, and the computed solution diverges although the equations do not. The test is to reduce the step: a numerical artefact vanishes, a real instability does not. A first-order lag has no resonance, and an algebraic loop is reported by the tool, not shown as growth."
+    },
+    {
+      "concept": "Sample times",
+      "q": "A discrete PI controller's coefficients were computed for a 1 ms sample time. Its subsystem is then set to execute every 10 ms with the coefficients unchanged, and the model runs without complaint. What happens?",
+      "options": [
+        "Its dynamics change, since the coefficients assumed the 1 ms period",
+        "Simulink rescales the coefficients to suit the new sample time",
+        "Nothing changes, since a difference equation does not involve time",
+        "Only its output is delayed by 9 ms; the dynamics are otherwise the same"
+      ],
+      "answer": 0,
+      "why": "A difference equation's coefficients encode the sample period: the integrator adds a fixed amount per step, so stepping ten times less often makes the integral action ten times slower, and the loop also gains hold delay. The diagram looks identical. The tool executes the blocks at the rate it is told and neither rescales coefficients nor objects to them."
+    },
+    {
+      "concept": "Algebraic loops",
+      "q": "Simulink reports an algebraic loop in a feedback path made only of gain and sum blocks. What does that mean?",
+      "options": [
+        "The feedback is positive, so the signal would grow without bound",
+        "The blocks in the loop run at different sample times",
+        "The loop is unstable for the solver step that was chosen",
+        "A signal depends on its own value at the same instant"
+      ],
+      "answer": 3,
+      "why": "Every block in the loop has direct feedthrough, so computing the input requires the output at the same time step: an equation to solve, not a sequence to execute. The solver must iterate at each step, which is slow, may fail, and cannot generally be turned into code. It says nothing about stability or sign. Usually the real system has a delay or a state there that the diagram left out."
+    },
+    {
+      "concept": "Stateflow for the modes around a loop",
+      "q": "A drive controller must stay disabled until its sensors are valid, then run normally, and latch into a fault mode on over-current until reset. A first version expresses this with switch, comparison and memory blocks spread around the loop, and it has mode bugs. Which change addresses the root of the problem?",
+      "options": [
+        "Add anti-windup to the PI block, since mode bugs come from the integrator",
+        "Model the modes as an explicit state machine that supervises the loop",
+        "Switch to a fixed-step solver, so the switch blocks change at known times",
+        "Replace the memory blocks with unit delays, so the flags update cleanly"
+      ],
+      "answer": 1,
+      "why": "Enabled, disabled and faulted are states with guarded transitions between them, and a state machine such as a Stateflow chart states them directly: one active mode, explicit conditions, nothing reachable by accident. Scattered switches and flags encode the same logic implicitly, so illegal combinations go unseen. Solver choice, delay blocks and anti-windup each treat a symptom."
+    }
+  ],
+  "open": [
+    {
+      "concept": "MATLAB as a matrix language of model objects",
+      "q": "Explain the idea that in MATLAB a plant is an object, interconnection is algebra and analysis is a function call, by outlining a short script that checks a PI controller on a first-order plant. Why is the script better than tuning by clicking?",
+      "reference": "The plant is created as a transfer-function or state-space object, and so is the PI controller. Multiplying them gives the open loop, and `feedback` of that with 1 gives the closed loop: the block diagram written as algebra. Analysis is then a call on the right object: `margin` or `bode` on the open loop for stability margins, `step` on the closed loop for the time response. The whole design is a few lines that anyone can rerun, read and review, and rerunning it after the plant model changes takes seconds. A sequence of clicks leaves only its final numbers, with no record of how they were reached.",
+      "rubric": [
+        "Creates plant and controller as model objects",
+        "Forms the open loop by multiplication and the closed loop with `feedback`",
+        "Calls margin or Bode on the open loop and step on the closed loop",
+        "Says a script can be rerun and reviewed, which a sequence of clicks cannot"
+      ]
+    },
+    {
+      "concept": "Solver settings",
+      "q": "Explain why a Simulink model is only as trustworthy as its solver settings. Cover variable-step and fixed-step solvers, stiffness, and how you would tell a solver artefact from real plant behaviour.",
+      "reference": "A block diagram is a set of differential equations that a numerical solver integrates approximately. A variable-step solver adapts its step to an error tolerance and suits a continuous plant. A fixed-step solver uses one step throughout, which is what generated code on a target does, so the controller must be validated that way. A stiff plant, with very fast and very slow dynamics, makes an explicit solver either crawl or, at a fixed step that is too large, go numerically unstable; an implicit stiff solver is the remedy. To separate artefact from physics, reduce the step or tolerance, or change solver: real behaviour stays, an artefact moves or disappears.",
+      "rubric": [
+        "Says variable-step adapts to a tolerance and suits continuous plants",
+        "Says fixed-step is what generated code runs, so the controller must be checked at that step",
+        "Says a stiff plant under an explicit solver is slow or wrong, and names a stiff or implicit solver",
+        "Says changing step, tolerance or solver separates artefact from real behaviour"
+      ]
+    },
+    {
+      "concept": "Sample times and algebraic loops",
+      "q": "Sample times and algebraic loops are two places where a diagram that looks right behaves differently from the equations. Explain each, with what goes wrong and how it is put right.",
+      "reference": "Every discrete block executes at a sample time, which may be set explicitly or inherited, and the picture does not show it. A controller whose coefficients were derived for one period but which runs at another has different dynamics, and signals crossing between rates pick up holds and delays the equations did not have. The cure is to set sample times explicitly, display them, and derive coefficients from the same value. An algebraic loop is a feedback path with direct feedthrough all the way round, so a signal depends on itself at the same instant. The solver must iterate, which is slow, can fail, and blocks code generation. The cure is to model the delay or dynamics that really exist in that path.",
+      "rubric": [
+        "Says discrete blocks run at explicit or inherited sample times that the diagram does not show",
+        "Says a wrong or mismatched sample time changes controller dynamics or adds delay",
+        "Defines an algebraic loop as a signal depending on itself at the same instant, with no state in the path",
+        "Gives a remedy for each: explicit sample times; a delay or dynamics in the loop"
+      ]
+    },
+    {
+      "concept": "Stateflow for the modes around a loop",
+      "q": "Explain why the modes around a control loop are part of the controller, why block diagrams express them badly, and what a state machine offers instead. Illustrate with a controller that can be disabled, enabled or faulted.",
+      "reference": "A real controller does not only compute a control law. It waits disabled until sensors and actuators are ready, runs when enabled, and on a fault such as over-current or sensor loss moves to a safe mode and stays there until reset. A block diagram describes signal flow that is always active; expressing modes with switches, comparisons and stored flags spreads the logic across the model, and combinations nobody intended become reachable. A state machine names each mode, allows exactly one to be active, and lists each transition with its condition and its actions, for example resetting the integrator on enable so the output does not jump. That logic can then be read, reviewed and tested by itself.",
+      "rubric": [
+        "Says enable, disable and fault handling are required behaviour of a real controller",
+        "Says switches and flags scatter the mode logic and allow unintended combinations",
+        "Says a state machine makes states, transitions and their conditions explicit, one mode active at a time",
+        "Gives a concrete transition or entry action, such as latching a fault or resetting the integrator"
+      ]
+    }
+  ]
+}

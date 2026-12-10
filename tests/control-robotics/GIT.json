@@ -1,0 +1,160 @@
+{
+  "course": "GIT",
+  "label": "Git & version control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A branch is a movable label",
+      "q": "Branches `main` and `tune-pid` point at the same commit, and `tune-pid` is checked out. You make one commit. Where do the two branches point now?",
+      "options": [
+        "Both at the new commit, since they shared a commit beforehand",
+        "`tune-pid` at the new commit, `main` at the old one",
+        "`main` at the new commit, `tune-pid` at the old one",
+        "Both at the old commit, until the new one is merged"
+      ],
+      "answer": 1,
+      "why": "A branch is a label on one commit, and committing moves only the label that is checked out. The new commit records the old one as its parent, so `main` is now one commit behind and nothing was copied. Labels are independent even when they point at the same commit; a merge is needed only to bring `main` forward."
+    },
+    {
+      "concept": "The index is a deliberate staging area",
+      "q": "You edit `gains.yaml` and `plot.py`, run `git add gains.yaml`, then edit `gains.yaml` again and run `git commit`. What does the commit contain?",
+      "options": [
+        "Both files as they are on disk at the moment of the commit",
+        "`gains.yaml` as it is on disk now, and not `plot.py`",
+        "`gains.yaml` as it was when staged, and not `plot.py`",
+        "Nothing new, since the staged copy is out of date and is dropped"
+      ],
+      "answer": 2,
+      "why": "`git add` copies the file's content at that moment into the index, and a commit is a snapshot of the index, not of the working directory. The later edit stays unstaged and `plot.py` was never staged. This is what lets a commit hold a deliberate subset of your changes, and also why a commit can differ from what you just tested."
+    },
+    {
+      "concept": "Merge and rebase are two outcomes",
+      "q": "Your branch and `main` have both gained commits. You could merge `main` into your branch or rebase your branch onto `main`, resolving any conflicts the same way. What is the real difference in outcome?",
+      "options": [
+        "The final file contents differ, since rebase applies the changes in another order",
+        "Merge can stop on conflicts, whereas rebase always applies cleanly",
+        "Merge needs the remote to cooperate, whereas rebase is a purely local step",
+        "Merge adds a two-parent commit; rebase replaces your commits with new ones"
+      ],
+      "answer": 3,
+      "why": "The two are different shapes of history for the same content. Merge leaves every existing commit untouched and records the join; rebase re-creates your commits on the new base, with new hashes, giving a straight line. Both run locally and both can stop on conflicts. Which to choose depends on whether the commits are already shared and on the history the team wants to read."
+    },
+    {
+      "concept": "Tags pin a release to an exact state",
+      "q": "A test report states that a controller was validated on `the release branch`. Why is that a weaker statement than naming a tag?",
+      "options": [
+        "A branch moves with each new commit, while a tag stays on one commit",
+        "A branch exists only locally, while a tag is always stored on the server",
+        "A branch records no author, while a tag records who validated it",
+        "A branch can be deleted, while a tag is permanent and cannot be removed"
+      ],
+      "answer": 0,
+      "why": "A branch name means whatever commit it points at today, so the report stops identifying the validated state as soon as someone commits. A tag is a fixed name for one commit, which is what ties a result to exact content. Both can be pushed, and both can be deleted; permanence is a team convention, not a property of the tag."
+    },
+    {
+      "concept": "Pinning a controller to its validating results",
+      "q": "A controller was validated in simulation and the commit was tagged `v1.2`. Six months later, a checkout of `v1.2` does not reproduce the validated response. Which explanation fits how tags work?",
+      "options": [
+        "The tag followed its branch forward, so it now names a later commit",
+        "The tag stored only the commit message, and the files came from the branch",
+        "An input to the result, such as plant parameters, was never committed",
+        "The tag expired and was reassigned by garbage collection to a nearby commit"
+      ],
+      "answer": 2,
+      "why": "A tag pins exactly one commit, and so exactly the files in it. If the plant model, calibration data, scenario or solver settings lived outside the repository, the tag pinned the controller but not the experiment. Tags do not move with branches, do not expire, and name the whole snapshot. Pinning a controller to its results means committing everything that produced them."
+    },
+    {
+      "concept": "Binary models cannot be merged",
+      "q": "Two engineers edit different subsystems of the same binary Simulink model file (`.slx`) on separate branches. With Git's built-in merge and no model-specific tool, what happens when the branches are merged?",
+      "options": [
+        "Git combines both edits, since the subsystems are different regions of the file",
+        "Git keeps the newer version without comment and discards the older one",
+        "Git stores both versions side by side in the file with conflict markers",
+        "Git reports a conflict, and one side's file must be chosen whole"
+      ],
+      "answer": 3,
+      "why": "Git merges text line by line. A binary model has no lines it can interpret, so any two-sided change is a conflict that it cannot resolve or mark up, and the only choices are one whole file or the other; the losing edit must be redone by hand. Git never silently discards a side. This is why such files are locked or owned by one person."
+    },
+    {
+      "concept": "What large-file storage does and does not solve",
+      "q": "A team moves its model and calibration files to large-file storage. Which problem is still there afterwards?",
+      "options": [
+        "Every clone downloads every historical version of each large file",
+        "Two people's edits to the same model cannot be merged",
+        "The repository's history grows by the full file size at each change",
+        "A tag can no longer pin the exact version of a model"
+      ],
+      "answer": 1,
+      "why": "Large-file storage replaces each big file in history with a small pointer and keeps the content in a separate store, fetched on demand, so clones and history stay small and a tag still pins an exact version through its pointer. The files are as binary as before: there is still no diff and no merge. That is why locking or ownership conventions are needed as well."
+    },
+    {
+      "concept": "Review a model change by running it",
+      "q": "A pull request changes one binary model file, and the review page shows only `Binary files differ`. What makes a meaningful review of this change?",
+      "options": [
+        "Running the old and new models and comparing their responses",
+        "Reading the commit message and trusting the author's description",
+        "Asking for smaller commits until the diff becomes readable",
+        "Comparing the two files' sizes and checksums for unexpected change"
+      ],
+      "answer": 0,
+      "why": "A patch nobody can read cannot be reviewed by reading. What can be checked is behaviour: simulate before and after on agreed scenarios and compare the responses against what the author says was intended. Smaller commits of a binary file are just as opaque, checksums only confirm that something changed, and a description is a claim, not evidence."
+    },
+    {
+      "concept": "Continuous integration against a reference response",
+      "q": "Continuous integration simulates the closed loop on every push and compares the step response with a stored reference within a tolerance. A deliberate retune changes the response and the check fails. What is the right handling?",
+      "options": [
+        "Widen the tolerance until the new response passes, and leave the reference alone",
+        "Exclude model files from the check, since their changes cannot be diffed anyway",
+        "Inspect the new response, then update the reference in the same review",
+        "Rerun the pipeline, since simulations vary, until the comparison happens to pass"
+      ],
+      "answer": 2,
+      "why": "The reference is the record of intended behaviour, so an intended change means the record changes, visibly and with a reviewer looking at the new response. Widening the tolerance weakens the check for every future regression, and excluding models removes it where it matters most. A deterministic simulation gives the same result on a rerun, so rerunning proves nothing."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Binary artifacts in Git",
+      "q": "Explain why Simulink models, bus definitions and calibration data break the usual Git workflow, and describe the conventions control teams adopt in response.",
+      "reference": "Git's diff and merge work on lines of text. A binary model gives no meaningful diff, so a reviewer cannot see what changed, and two people's edits to the same file cannot be combined: one version wins and the other is redone. Large binaries also bloat history, since each version is stored whole. Teams respond in three ways. Large-file storage keeps the content outside the history, leaving small pointers. Locking, or strict ownership of each model file, ensures only one person edits a file at a time. Review is done by running the model and comparing responses, ideally automatically, since reading a patch is impossible.",
+      "rubric": [
+        "Says binary files have no meaningful diff and concurrent edits cannot be merged",
+        "Names large-file storage and what it solves (repository size)",
+        "Names locking or file ownership as the answer to unmergeable edits",
+        "Says review must be done by running the model, not by reading a patch"
+      ]
+    },
+    {
+      "concept": "Tags pin a release to an exact state",
+      "q": "Explain what a tag is in Git's data model, how it differs from a branch, and what it takes for a tag to pin a controller to the simulation results that validated it.",
+      "reference": "A tag is a name fixed to one commit, and a commit is an immutable snapshot of every tracked file, so a tag names an exact state for good. A branch is also a name for a commit, but it moves each time a commit is added, so it cannot identify what was validated last month. For a tag to tie a controller to its validating results, the commit must hold everything that produced them: controller source or model, parameters and calibration data, the plant model, the scenarios, solver settings, and ideally the reference results or a way to regenerate them. Anything left outside the repository is not pinned.",
+      "rubric": [
+        "Says a tag is a fixed name for one commit, which is an immutable snapshot",
+        "Says a branch moves with new commits and so cannot identify a validated state",
+        "Says the tagged commit must include plant model, parameters and scenarios, not only controller code"
+      ]
+    },
+    {
+      "concept": "Continuous integration against a reference response",
+      "q": "Design a continuous-integration check that catches a regression in a Simulink model nobody can diff. Say what it runs, what it compares, what must be true of the simulation, and how the stored reference is allowed to change.",
+      "reference": "On every push the pipeline runs the closed-loop simulation on a fixed set of scenarios, such as a step, a disturbance and a limit case, and compares each response with a reference stored in the repository. The comparison uses a tolerance, or metrics such as overshoot, settling time and steady-state error, since exact equality is too brittle. The simulation must be deterministic: fixed solver and step, fixed seeds, pinned tool versions, or a failure means nothing. The reference changes only on purpose, in the same commit as the model change, with a reviewer looking at the old and new responses. The check then catches an unintended change even though the model file is unreadable.",
+      "rubric": [
+        "Runs the simulation automatically on every push over defined scenarios",
+        "Compares against a stored reference response with a tolerance or response metrics",
+        "Requires the simulation to be deterministic",
+        "Says the reference is updated deliberately and under review, not to silence a failure"
+      ]
+    },
+    {
+      "concept": "The data model: commit, branch, index",
+      "q": "Using Git's data model, describe what changes in the repository at each step when you edit a file, run `git add`, and run `git commit` on a branch. Then explain why creating a branch is cheap and why a commit can never be edited.",
+      "reference": "Editing changes only the working directory. `git add` copies the file's current content into the index, the staging area that holds the proposed next snapshot; later edits are not included unless added again. `git commit` writes a commit: a snapshot of the index plus a pointer to the parent commit, and then moves the current branch label to it. A branch is only that label, a name pointing at one commit, so creating one writes a pointer and copies nothing. A commit's identity is a hash of its content and its parents, so changing anything produces a different commit; the original is left as it was, merely unreferenced.",
+      "rubric": [
+        "Says `git add` copies content into the index, which is the next commit's content",
+        "Says a commit is a snapshot plus parent pointers, and the branch label moves to it",
+        "Says a branch is a pointer to a commit, so creating one copies nothing",
+        "Says a commit's hash covers content and parents, so an edit makes a new commit"
+      ]
+    }
+  ]
+}

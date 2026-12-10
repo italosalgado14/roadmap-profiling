@@ -1,0 +1,161 @@
+{
+  "course": "ROS2CTRL",
+  "label": "ROS2 & ros2_control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Actions for long goals",
+      "q": "A node must ask a manipulator to move to a pose. The motion takes about 20 seconds, the caller wants to see progress, and it must be able to abort halfway. Which communication pattern fits?",
+      "options": [
+        "A service, because the caller needs a reply that tells it the motion has finished",
+        "A topic, because progress is a stream and the goal can be published once",
+        "A parameter, because the target pose is a setting of the motion node",
+        "An action, because it carries a goal, feedback during execution, a result and cancellation"
+      ],
+      "answer": 3,
+      "why": "An action is built for exactly this: a goal that takes time, periodic feedback while it runs, a final result and the option to cancel. A service is meant for a quick request and reply, has no progress reports and cannot be cancelled. A topic gives the stream but no link between a goal and its outcome."
+    },
+    {
+      "concept": "Topics for streams, services for quick request and reply",
+      "q": "A developer sends wheel velocity commands at 100 Hz by calling a service on the motor driver node each cycle and waiting for the reply. Why is this the wrong pattern?",
+      "options": [
+        "Services suit occasional quick requests; a command stream belongs on a topic, where the sender does not wait",
+        "Services cannot carry floating-point numbers, so the commanded velocities would be truncated to whole numbers",
+        "Services are slower than actions, which are the pattern intended for periodic commands",
+        "Services can only be called once per node, so the second cycle would fail"
+      ],
+      "answer": 0,
+      "why": "A stream is many messages of the same kind, where each new one supersedes the last and no reply is needed; that is what a topic is for. A service ties the sender's cycle to the receiver's response and adds a round trip to every command. Actions are for long goals, not periodic setpoints, and services have no limit on type or on call count."
+    },
+    {
+      "concept": "Quality-of-service compatibility",
+      "q": "A sensor driver publishes on a topic with best-effort reliability. A controller node subscribes to it requesting reliable delivery. Both nodes run, the topic appears in the topic list, nothing crashes, and the controller's callback never fires. What is the cause?",
+      "options": [
+        "The controller node is not active, since subscriptions only work after lifecycle activation",
+        "The quality-of-service settings are incompatible, so the two endpoints are never matched",
+        "The message type is too large for best-effort delivery, so every message is dropped",
+        "The tf2 tree lacks the sensor frame, so the middleware withholds the messages"
+      ],
+      "answer": 1,
+      "why": "A subscriber that demands reliable delivery cannot be served by a publisher that offers only best effort, so the middleware does not connect them, and neither node fails. The reverse pairing, reliable publisher and best-effort subscriber, does work. The fault is found by comparing the settings of both endpoints. The transform tree has no say in message delivery."
+    },
+    {
+      "concept": "The tf2 transform tree",
+      "q": "Two nodes each contain their own hard-coded copy of the transform from the camera to the robot base. The camera is remounted and only one copy is corrected, so the nodes now disagree about where objects are. What is the design remedy?",
+      "options": [
+        "Have both nodes express every quantity in the camera frame, so no transform is required",
+        "Send the transform inside every image message, so each consumer has a private copy",
+        "Publish the transform once into the tf2 tree and have every node look it up there",
+        "Add a service on one node that the other calls at start-up to copy the numbers"
+      ],
+      "answer": 2,
+      "why": "The transform tree is the single shared record of how frames relate, with time stamps. Data carry the name of the frame they are expressed in, and any node asks the tree for the transform between two frames at the time it needs. One publisher of the camera mounting then serves everyone. Private copies, however they are delivered, are what caused the disagreement."
+    },
+    {
+      "concept": "Why ros2_control exists: message passing is not real time",
+      "q": "A joint position loop is built from two ordinary nodes: one publishes joint states, the other subscribes, computes a PID and publishes effort commands at 1 kHz. The commands arrive with variable delay. What does ros2_control do differently?",
+      "options": [
+        "It raises the publishing rate, so that each late message is soon replaced by a newer one",
+        "It marks the topics as reliable, so that no command can be lost on the way",
+        "It moves the controller into the planner node, so that only one topic is needed",
+        "It runs hardware reading, controller update and command writing in one loop, with no messages between them"
+      ],
+      "answer": 3,
+      "why": "Topics pass through serialisation, the middleware and executor scheduling, none of which has bounded timing, so a feedback loop closed over them inherits jitter. The controller manager calls read, update and write as plain function calls in one thread at a fixed rate; messages are used only at the edges, for references and published states. Higher rates or reliable delivery do not bound the delay."
+    },
+    {
+      "concept": "The controller manager loop",
+      "q": "Which sequence describes one cycle of the controller manager's loop?",
+      "options": [
+        "Update the controllers, write the commands to the hardware, then read the hardware state",
+        "Read the hardware state, update the controllers, then write the commands to the hardware",
+        "Write the commands to the hardware, read the hardware state, then update the controllers",
+        "Read the hardware state, write the commands to the hardware, then update the controllers"
+      ],
+      "answer": 1,
+      "why": "A controller computes a command from the current state, so the state must be read first, the controllers run on it, and their commands go out in the same cycle. Any other order makes the controllers act on stale measurements or sends commands computed a cycle earlier, which adds a full sample of delay to the loop."
+    },
+    {
+      "concept": "State and command interfaces hide the hardware",
+      "q": "A velocity controller has been tuned on a simulated robot through ros2_control. The robot is now to run on its real motor drivers. With a properly structured setup, what has to change?",
+      "options": [
+        "The hardware component behind the interfaces; the controller and its configuration stay as they are",
+        "The controller source code, which must call the motor driver's own library functions",
+        "The controller configuration, which must now name the communication bus and the address of every device",
+        "The topics that the controller uses to receive joint states from the hardware"
+      ],
+      "answer": 0,
+      "why": "A controller asks for named interfaces, such as a joint's velocity command and position state, and never learns what stands behind them. Simulator and real drivers are two hardware components offering the same interfaces, so swapping the component in the robot description is the whole change. Bus details belong to the hardware component, and joint states reach a controller through interfaces, not topics."
+    },
+    {
+      "concept": "Only one controller may claim a command interface",
+      "q": "A trajectory controller is active and holds the position command interface of joint 1. A second controller that needs the same command interface is asked to activate. What happens?",
+      "options": [
+        "Both run, and the hardware receives the sum of their two commands",
+        "Both run, and the command written last in each cycle is the one applied",
+        "The activation is refused until the first controller releases the interface",
+        "The first controller is destroyed and must be loaded again from its configuration"
+      ],
+      "answer": 2,
+      "why": "A command interface can be claimed by one controller at a time, which prevents two controllers from fighting over an actuator. The usual procedure is a switch that deactivates one and activates the other together. Commands are never summed or raced. State interfaces are different: they are read-only and any number of controllers may use them."
+    },
+    {
+      "concept": "The controller lifecycle",
+      "q": "A controller has been loaded and configured without error, and the controller list shows it as inactive. The robot does not respond to references sent to it. What is the explanation?",
+      "options": [
+        "The hardware has a fault, which the controller manager reports by marking controllers inactive",
+        "The reference topic has incompatible quality-of-service settings, which shows as inactive",
+        "The controller is running normally but its gains were set to zero during configuration",
+        "The controller has not been activated, so its periodic update is not being called at all"
+      ],
+      "answer": 3,
+      "why": "Loading creates the controller, configuring reads its parameters, and only activation claims its interfaces and puts it into the periodic update. An inactive controller is present but does nothing, which is the intended way to keep a controller ready for a later switch. The inactive state is a lifecycle state, not a fault indicator, and it says nothing about topics."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Topics, services and actions",
+      "q": "For a mobile robot with an arm, give one sound use of a topic, one of a service and one of an action. For each, explain which property of the pattern makes it the right choice, and what would go wrong with one of the other two.",
+      "reference": "A topic suits a continuous stream in which each message supersedes the previous one and no reply is needed: laser scans, joint states or velocity commands. A service would force the sender to wait for a reply on every message. A service suits a quick request with a reply: resetting odometry, or asking for a configuration value. It finishes almost at once and the caller needs the answer; a topic gives no confirmation that the request was handled. An action suits a long goal such as driving to a pose or executing an arm trajectory: it reports progress during execution, returns a result and can be cancelled. A service used for that would leave the caller waiting with no feedback and no way to abort.",
+      "rubric": [
+        "Topic for a stream such as sensor data or commands, because each message supersedes the last and no reply is needed",
+        "Service for a quick request with a reply, such as a reset or a query",
+        "Action for a long goal, because it gives feedback, a result and cancellation",
+        "For at least one case, says what goes wrong with the other pattern"
+      ]
+    },
+    {
+      "concept": "Keeping the control loop deterministic",
+      "q": "Explain why a feedback loop should not be closed through ROS 2 topics between ordinary nodes, and how ros2_control is organised to avoid the problem. Say where messages are still used.",
+      "reference": "A message between nodes is serialised, handed to the middleware, delivered and then waits for the receiving executor to schedule its callback. None of these steps has a bounded duration, so a loop closed over topics has variable delay, and delay and jitter cost phase margin; the faster the loop, the worse. ros2_control puts the loop in one place. Its controller manager runs a single periodic loop, ideally in a real-time thread: read the hardware state, call the update of every active controller, write the commands. These are direct function calls on shared interfaces, with no messages between them. Messages remain at the edges, where timing is not critical: references and trajectories coming in from planners or operators, and joint states and diagnostics published for the rest of the system.",
+      "rubric": [
+        "Says message delivery and callback scheduling have no bounded timing, so a loop over topics has delay and jitter",
+        "Describes the controller manager's single loop: read, update, write",
+        "Says controllers and hardware exchange data in-process through interfaces, not through messages",
+        "Says messages stay at the edges: incoming references and outgoing state publication"
+      ]
+    },
+    {
+      "concept": "Hardware abstraction and interface claiming",
+      "q": "Explain what state interfaces and command interfaces are in ros2_control, how they allow the same controller to run in simulation and on the physical robot, and why only one controller may claim a given command interface while many may read a state interface.",
+      "reference": "A hardware component exposes, for each joint or device, state interfaces that controllers read, such as position, velocity and effort, and command interfaces that controllers write, such as a position, velocity or effort command. A controller declares by name which interfaces it needs and works only with those. A simulator plugin and a real motor driver are two hardware components exporting the same interfaces, so replacing one with the other in the robot description leaves the controller and its configuration unchanged. A command interface drives an actuator, and two controllers writing to it would fight, so the controller manager grants it to one controller at a time and refuses a second claim. Reading has no such conflict, so state interfaces are shared.",
+      "rubric": [
+        "Defines state interfaces as values read from hardware and command interfaces as values written to it",
+        "Says a controller requests interfaces by name and does not know what implements them",
+        "Explains that simulator and real hardware are interchangeable components with the same interfaces, so the controller moves unchanged",
+        "Explains exclusive claiming of command interfaces by the conflict of two writers, while reading is shared"
+      ]
+    },
+    {
+      "concept": "Lifecycle, switching and the layers above",
+      "q": "Describe the stages a controller passes through before it drives a joint, and how one controller is exchanged for another on a running robot. Then say where planners such as MoveIt 2 and Nav2 sit relative to the controllers and what they send.",
+      "reference": "A controller is first loaded into the controller manager, then configured, which reads its parameters and determines the interfaces it needs, and finally activated, which claims those interfaces and places it in the periodic update. An inactive controller exists but is not run and holds no command interfaces. To exchange controllers on a running robot, a switch request deactivates the old controller and activates the new one in the same operation, so the command interface never has two owners. Planners sit above this layer and do not close fast loops themselves. MoveIt 2 computes joint trajectories and sends them, as action goals, to a trajectory controller; Nav2 computes velocity commands for the base and sends them to a drive controller. The controllers track those references at the loop rate.",
+      "rubric": [
+        "Names the stages: load, configure, activate, with an inactive controller not being updated",
+        "Says activation is when the command interfaces are claimed",
+        "Describes switching as deactivating one controller and activating another together, so the interface has one owner",
+        "Places MoveIt 2 and Nav2 above the controllers, sending trajectories or velocity commands as references"
+      ]
+    }
+  ]
+}

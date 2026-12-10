@@ -1,0 +1,161 @@
+{
+  "course": "PLC",
+  "label": "PLC & industrial automation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Outputs change only at the end of the scan",
+      "q": "A PLC copies its output image to the physical outputs once, at the end of each scan. In the program, rung 5 switches a coil on and rung 40 switches the same coil off, and both rungs are active in every scan. What does the physical output do?",
+      "options": [
+        "It pulses on for part of every scan, between rung 5 and rung 40",
+        "It stays on, because the first rung to write a coil takes priority",
+        "It stays off, because only the last value written in the scan reaches the output",
+        "It flickers unpredictably, because two rungs compete for the same output"
+      ],
+      "answer": 2,
+      "why": "During the scan the rungs only change a value in memory. Rung 5 sets it, rung 40 clears it, and when the scan ends the memory holds off, which is what is written to the terminal. The intermediate on state never leaves the controller. The behaviour is fully deterministic, which is why writing one coil in two places is a classic silent bug."
+    },
+    {
+      "concept": "An input pulse shorter than the scan can be missed",
+      "q": "A sensor produces a 2 ms pulse each time a part passes. It is wired to a standard input of a PLC with a 10 ms scan, read once at the start of each scan with no pulse capture or input filtering. What will a part counter in the program do?",
+      "options": [
+        "Miss most parts, counting one only when its pulse coincides with the input read",
+        "Count every part, because the input module latches a pulse until the program reads it",
+        "Count every part, but with a delay of one scan between the pulse and the count",
+        "Count each part several times, because the pulse is seen in several rungs of one scan"
+      ],
+      "answer": 0,
+      "why": "The program sees the input only as it was at the instant of the read. A 2 ms pulse inside a 10 ms cycle is present at that instant about one time in five; otherwise it starts and ends between reads and leaves no trace. A standard input does not latch. Short signals need a high-speed counter, an interrupt input or a pulse-stretching module."
+    },
+    {
+      "concept": "Worst-case reaction time",
+      "q": "A PLC has a fixed 10 ms scan: read inputs, execute, write outputs. Ignoring input filters and output switching time, what is the worst-case delay between an input changing and the output that depends on it changing?",
+      "options": [
+        "About 5 ms",
+        "About 10 ms",
+        "About 40 ms",
+        "About 20 ms"
+      ],
+      "answer": 3,
+      "why": "The worst case is an input that changes just after the inputs were read. It waits almost a full scan to be read at all, and then the program runs and the outputs are written at the end of that second scan: nearly two scan times. One scan is the best case, when the change lands just before a read. Design for the worst case, not the average."
+    },
+    {
+      "concept": "Choosing an IEC 61131-3 language",
+      "q": "A cleaning cycle consists of twelve phases in a fixed order, each ending when a condition is met, with a few alternative branches. Which IEC 61131-3 language expresses this structure most directly?",
+      "options": [
+        "Ladder diagram, because every phase can be written as a rung with a latch",
+        "Sequential function chart, because it is built from steps and transitions",
+        "Structured text, because a sequence is a loop over an array of phase numbers",
+        "Function block diagram, because each phase is a block wired to the next one"
+      ],
+      "answer": 1,
+      "why": "A sequential function chart is a drawing of the sequence itself: steps that are active or not, transitions with their conditions, and branches. The current phase is visible at a glance. The same logic can be forced into ladder latches or a case statement, but then the sequence is hidden in the code and harder to follow and to fault-find. Function block diagram suits continuous signal flow."
+    },
+    {
+      "concept": "Function blocks carry their own memory",
+      "q": "A function block containing an on-delay timer is declared as one instance, and that single instance is called twice per scan, once for pump A and once for pump B. What is the result?",
+      "options": [
+        "Each call gets a fresh copy of the block, so both pumps are timed correctly",
+        "The second call is skipped, because an instance may run only once per scan",
+        "Both calls share one set of internal data, so the two pumps corrupt each other's timing",
+        "The program fails to compile, because an instance cannot be called from two places"
+      ],
+      "answer": 2,
+      "why": "A function block's memory belongs to the instance, not to the call. With one instance there is one timer and one set of stored states, and each call continues from whatever the other left behind. Each pump needs its own instance. This is the difference between a function block and a plain function, and it is what makes blocks reusable units."
+    },
+    {
+      "concept": "Edge detection",
+      "q": "To count boxes on a conveyor, a program contains `IF sensor THEN count := count + 1; END_IF`, executed every 5 ms scan. Each box covers the sensor for about half a second. What happens, and what is the fix?",
+      "options": [
+        "The count rises by about a hundred per box; count on the rising edge",
+        "The count rises by one per box, but late; shorten the scan time",
+        "The count misses some boxes; add a timer that holds the sensor signal",
+        "The count rises by two per box; count on the falling edge of the sensor signal"
+      ],
+      "answer": 0,
+      "why": "The statement is evaluated in every scan while the sensor is on: half a second at 5 ms per scan is about a hundred increments. The program should react to the change from off to on, which is true for exactly one scan, using a rising-edge detection block or by comparing with the value stored in the previous scan. A level and an event are different things."
+    },
+    {
+      "concept": "Interlocks hold whatever the sequence is doing",
+      "q": "A machine must stop its motor whenever a guard door is open. The programmer checks the door inside step 3 of the sequence, the only step in which the sequence runs the motor. Why is this design wrong?",
+      "options": [
+        "The check should be placed in step 1, so that the door is verified before the sequence begins",
+        "The check should be written in structured text, which is evaluated faster than a sequence step",
+        "The check is redundant, because a guard door is always hard-wired as well",
+        "The check is skipped whenever the motor runs outside that step, as in manual mode"
+      ],
+      "answer": 3,
+      "why": "An interlock must hold in every mode and in every state of the sequence, including states nobody planned. Tied to one step, it disappears in manual operation, during a jog, or when the sequence is in an unexpected step. It belongs outside the sequence, conditioning the motor output directly and evaluated every scan. A check at the start is a one-time permissive, not an interlock."
+    },
+    {
+      "concept": "Defined safe state",
+      "q": "A PLC controls a heating valve and a cooling valve on a reactor. What should the design guarantee about these outputs if the controller faults or is stopped?",
+      "options": [
+        "Each holds its last value, so that the process continues undisturbed until someone intervenes",
+        "Each goes to a state chosen in advance as safe, normally the de-energised one",
+        "Each is switched on, so that the operator can see clearly that the controller has stopped",
+        "Each returns to the value it had in the first step of the sequence, so that the cycle can restart"
+      ],
+      "answer": 1,
+      "why": "On a fault nothing is supervising the process, so holding the last value can mean heating a reactor indefinitely. The safe state is decided per actuator from the hazard, here heating closed and cooling open, and the hardware is chosen to reach it without power or signal: fail-closed and fail-open valves. Safety must not depend on the program still running."
+    },
+    {
+      "concept": "Modbus registers against the OPC UA model",
+      "q": "A SCADA system reads a tank temperature from a PLC over Modbus TCP and displays a meaningless number, although communication works. Which property of Modbus makes this kind of error easy, and what does OPC UA do differently?",
+      "options": [
+        "Modbus exposes numbered registers with no type or meaning attached; OPC UA exposes typed, named data",
+        "Modbus compresses values in transit and the client must decompress them; OPC UA sends values as plain text",
+        "Modbus only carries boolean values, so numbers must be rebuilt bit by bit; OPC UA carries numbers natively",
+        "Modbus delivers registers in random order and the client must sort them; OPC UA numbers its data in sequence"
+      ],
+      "answer": 0,
+      "why": "A Modbus register is sixteen bits at an address and nothing more. Whether two registers form a float, in which word order, with what scaling and unit, is documented outside the protocol, and a mismatch still yields a number, just a wrong one. OPC UA publishes a browsable model in which each variable has a name and a data type. Modbus does carry 16-bit words, uncompressed and in order."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The scan cycle",
+      "q": "Describe the scan cycle of a PLC and explain three consequences it has for how a program behaves and how it must be written.",
+      "reference": "A PLC repeats a fixed cycle: read all inputs into an input image, execute the whole program once against that image, write the output image to the physical outputs. Consequences follow directly. The logic sees a frozen snapshot: an input that changes during execution is not seen until the next scan, and every rung in one scan sees the same value. Outputs change only at the end of the scan, so if a coil is written twice only the last value takes effect. An input pulse shorter than the scan may fall between two reads and be missed, so short signals need special inputs. Reaction time is bounded but not zero: up to about two scans from input change to output change.",
+      "rubric": [
+        "Describes the cycle: read all inputs, execute the whole program once, write all outputs, repeat",
+        "Says the program works on a snapshot, so input changes are seen only in the next scan",
+        "Says outputs are updated only at the end of the scan, with a consequence such as last write wins",
+        "Says pulses shorter than the scan can be missed, or gives the worst-case reaction time of about two scans"
+      ]
+    },
+    {
+      "concept": "The IEC 61131-3 languages",
+      "q": "Name the four IEC 61131-3 languages discussed in the course and the kind of task each suits. Explain why ladder diagram remains the norm for interlocks although structured text can express the same logic.",
+      "reference": "Ladder diagram draws logic as contacts and coils between power rails, like relay wiring, and suits discrete logic and interlocks. Structured text is a textual, Pascal-like language suited to calculation, loops and data handling. Function block diagram wires blocks together by signals and suits continuous control such as PID loops and analog processing. Sequential function chart describes a sequence as steps and transitions, for start-up, batch and shutdown procedures. Ladder persists for interlocks because the people who must find a fault on a stopped machine are often electricians: in ladder they can watch live which contact is open in the rung that blocks an output, without reading code. Maintainability by the plant's own staff outweighs compactness.",
+      "rubric": [
+        "Matches ladder diagram to discrete logic and interlocks, and structured text to calculation and data handling",
+        "Matches function block diagram to continuous control and sequential function chart to step sequences",
+        "Says ladder mirrors relay wiring and can be read live by electricians or maintenance staff",
+        "Says the reason is fault-finding and maintainability, not capability or speed"
+      ]
+    },
+    {
+      "concept": "Code written around failure",
+      "q": "PLC code differs from ordinary software in being written around failure. Using a pump or a conveyor as the example, explain what an interlock is, what a permissive is and how each must be evaluated, and what must happen to the outputs on a fault or a stop.",
+      "reference": "An interlock is a condition under which equipment must not run, such as a guard open, a low suction level or a tripped overload. It must hold whatever the sequence or mode is, so it is written outside the sequence, acting directly on the output and evaluated every scan. A permissive is a condition required for operation, for example a discharge valve confirmed open before a pump runs. Checking it once at start is not enough: if it is lost while running, the logic must react, so it is evaluated continuously. On a controller fault, an emergency stop or loss of power, each output must go to a state defined in advance as safe, usually de-energised, with actuators chosen so that this state is the safe one.",
+      "rubric": [
+        "Defines an interlock as a condition that forces equipment off or prevents it running, with a valid example",
+        "Says the interlock is independent of the sequence and of the operating mode and is evaluated every scan",
+        "Says a permissive is checked continuously, not only at the moment of starting",
+        "Says outputs go to a predefined safe state on fault or stop, with hardware chosen to fail safe"
+      ]
+    },
+    {
+      "concept": "Function blocks, timers and edges",
+      "q": "A plant has thirty identical motors, each needing start and stop commands, a start-up delay and a count of starts. Explain how function blocks, timers, counters and edge detection are used to build this once and reuse it, and name two mistakes that the scan cycle makes easy.",
+      "reference": "The motor logic is written once as a function block with inputs such as start, stop and feedback, and outputs such as run and fault. A function block has its own memory, so thirty instances are declared, one per motor, each keeping its own state. Inside, an on-delay timer provides the start-up delay; timers are themselves function blocks that must be called every scan and need one instance each. A counter records starts, and it must be driven by a rising edge of the run command, true for one scan only. Typical mistakes: counting on a level, which adds one every scan; sharing one instance or one timer between two motors; and writing the same output from two places, where the last write wins.",
+      "rubric": [
+        "Says the logic is written once as a function block and instantiated per motor, each instance with its own memory",
+        "Says timers and counters are function blocks needing their own instances and regular calls",
+        "Says the start counter must use edge detection, an event true for one scan, not a level",
+        "Names two scan-related mistakes: counting on a level, shared instances, or the same output written in two places"
+      ]
+    }
+  ]
+}

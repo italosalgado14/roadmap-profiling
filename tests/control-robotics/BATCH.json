@@ -1,0 +1,161 @@
+{
+  "course": "BATCH",
+  "label": "Batch & distributed automation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A recipe is data, not code",
+      "q": "A validated plant built to ISA-88 must make a new product. It uses the reactor's existing charge, heat, agitate and transfer capabilities, in a different order and with different setpoints. What has to change?",
+      "options": [
+        "The phase logic in the controller, which is rewritten for the product and then validated again",
+        "The physical model, because each product needs its own units and equipment modules defined",
+        "A recipe, held as data and approved as a document; the controller code stays as validated",
+        "The phase state machine, which gains additional states for the extra steps of the new product"
+      ],
+      "answer": 2,
+      "why": "ISA-88 separates what the equipment can do, programmed once as phases, from what a product needs, expressed as a recipe that orders those phases and sets their parameters. A new product is therefore new data, reviewed and approved as a document. Controller code, the plant model and the state machine are untouched, which is the whole economic point in a validated plant."
+    },
+    {
+      "concept": "Physical model",
+      "q": "In the ISA-88 physical model, how is a single on/off valve together with its actuator and limit switches, operated as one device, classified?",
+      "options": [
+        "As a control module, the lowest level, which operates one device and its feedback",
+        "As an equipment module, a group of devices that carries out a minor processing activity",
+        "As a unit, the vessel-level grouping in which a batch or part of a batch is processed",
+        "As a phase, the element of the procedural model that directs one processing action"
+      ],
+      "answer": 0,
+      "why": "The physical model nests: a unit contains equipment modules, which contain control modules. One valve with its actuator and feedback is a control module. Several of them combined to do something such as dosing form an equipment module, and the reactor as a whole is the unit. A phase is not equipment at all: it belongs to the procedural side."
+    },
+    {
+      "concept": "Phases share one state machine",
+      "q": "Every phase in an ISA-88 system, whatever it does, has the same states and accepts the same commands. What is gained by that uniformity?",
+      "options": [
+        "Every phase takes the same time to execute, which makes the batch duration predictable",
+        "All phases can share one block of sequence code, since their internal logic becomes identical",
+        "The controller scan time falls, since fewer distinct states need to be evaluated per cycle",
+        "A recipe or an operator can command any phase the same way without knowing its internals"
+      ],
+      "answer": 3,
+      "why": "The states and commands are a common interface. The software that executes recipes can start, hold, restart, stop or abort a charge phase and a heat phase identically and read their status identically, so recipes are composed without regard to how each phase is implemented. The internal logic of each phase still differs, and uniformity has no bearing on duration or scan time."
+    },
+    {
+      "concept": "Hold, stop and abort",
+      "q": "A heating phase is running when the downstream vessel becomes unavailable for ten minutes. The operator wants the phase to pause safely and later continue from where it was. Which commands achieve that?",
+      "options": [
+        "Abort, then start: the phase passes through aborted and afterwards resumes at the step where it stopped",
+        "Hold, then restart: the phase passes through holding to held, and later through restarting to running",
+        "Stop, then start: the phase waits in the stopped state and afterwards continues from the same step",
+        "Reset, then start: the phase returns to idle, which preserves its progress, and then runs on from there"
+      ],
+      "answer": 1,
+      "why": "Hold is the resumable pause: the phase goes to held and a restart brings it back to running. Stop and abort are endings, normal and emergency respectively. From stopped or aborted the phase must be reset to idle, and a new start begins it again from the beginning. Idle does not retain progress."
+    },
+    {
+      "concept": "Transient and resting states",
+      "q": "The phase state machine contains both a holding state and a held state. What is the difference between them?",
+      "options": [
+        "Holding is requested by an operator and held by a recipe; the equipment behaves the same way in both",
+        "Holding is the transient state whose logic brings the equipment to a safe pause; held is the rest after it",
+        "Holding means the phase continues at a reduced rate; held means the phase has ended and needs a reset",
+        "Holding and held name the same state; both are kept only so that older recipes continue to run"
+      ],
+      "answer": 1,
+      "why": "Pausing is not instantaneous. A heat phase told to hold must close the steam valve and perhaps keep the agitator on; that logic runs in holding, and when it completes the phase rests in held. The same pattern gives restarting before running. Forgetting that the transient states contain logic is the usual mistake when a first phase is written."
+    },
+    {
+      "concept": "Separating equipment from product",
+      "q": "An engineer writes one phase named `MAKE_PRODUCT_A` that contains the full sequence and all temperatures for product A. Judged by ISA-88, what is wrong with it?",
+      "options": [
+        "A phase may not contain a sequence at all, since all sequencing belongs to the control modules",
+        "It will execute too slowly, since a phase that long cannot complete within the controller scan time",
+        "It cannot implement the standard states, since only short phases can be held or aborted safely",
+        "It puts product knowledge into equipment logic, so every new product means new controller code"
+      ],
+      "answer": 3,
+      "why": "A phase should be a product-neutral capability of the equipment, such as heat to a given temperature, with the temperature as a parameter. Product knowledge, the order of steps and their values, belongs in the recipe. Hard-coding it removes the separation: product B then needs new code and new validation. Phases do contain sequences, and their length has no relation to scan time."
+    },
+    {
+      "concept": "Event-driven execution",
+      "q": "In an IEC 61499 application, block B has a data input wired to a data output of block A, but no event connection leads to B. The value at A's output changes. What happens in B?",
+      "options": [
+        "Nothing: a block executes only when an event arrives, and reads its data inputs at that moment",
+        "B executes at once, because any change on a data input is what triggers a function block",
+        "B executes at the next scan, because all blocks are evaluated cyclically in a fixed order",
+        "B executes continuously, because a data connection keeps the receiving block permanently active"
+      ],
+      "answer": 0,
+      "why": "In IEC 61499 execution is caused by events, and data connections only say where values come from when an event fires. Without an event reaching B, its algorithm never runs, however the data change. Evaluating every block each scan is the IEC 61131-3 model. Expecting a data change to trigger a block is the standard error of someone coming from cyclic programming."
+    },
+    {
+      "concept": "Mapping an application onto devices",
+      "q": "An IEC 61499 application is running across two controllers. One function block must be moved from the first controller to the second. What has to change?",
+      "options": [
+        "The application is split by hand into two new programs, with messaging code written for each",
+        "Nothing, since blocks are not bound to devices and each event is broadcast to all controllers",
+        "The mapping only: the block network is unchanged, and communication is generated from the mapping",
+        "The event connections of the moved block, which are converted to data connections between devices"
+      ],
+      "answer": 2,
+      "why": "The application is designed as one network of blocks, independent of hardware, and is mapped onto devices afterwards. Connections that cross a device boundary become communication, generated from the mapping. Moving a block is a mapping change. Splitting programs and writing messaging by hand is the IEC 61131-3 experience that this standard set out to remove."
+    },
+    {
+      "concept": "Which standard answers which question",
+      "q": "A conveyor system has thirty small controllers, and its logic spans all of them. The team wants to design that logic as one application and decide afterwards which controller runs which part. Which standard addresses this?",
+      "options": [
+        "ISA-88, whose procedural model distributes one recipe across the units and equipment modules of a plant",
+        "IEC 61499, whose event-driven block networks are designed first and mapped onto devices afterwards",
+        "IEC 61131-3, whose cyclic scan keeps one program synchronized across many controllers automatically",
+        "ISA-88, whose phase state machine guarantees that all the controllers pass through the same states"
+      ],
+      "answer": 1,
+      "why": "The two standards answer different questions. ISA-88 organises batch production by separating equipment capability from product recipe; it says nothing about spreading one application over controllers. IEC 61499 is about exactly that distribution. IEC 61131-3 defines a cyclically scanned program for a controller and offers no automatic distribution, though it remains what most plant code is written in."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Separating equipment from product",
+      "q": "Explain the central idea of ISA-88, the separation of what the equipment can do from what a product needs, and what a plant gains from it when a product is added or changed.",
+      "reference": "The capabilities of the equipment are programmed once, as phases such as charge, heat, agitate and transfer. Each phase is product-neutral: it knows how to carry out its action on its equipment and takes its values as parameters. What a particular product needs is expressed separately, as a recipe: which phases run, in what order, grouped into operations and unit procedures, with which parameters. The recipe is data, not controller code. So a new product, or a change to an existing one, is a new or edited recipe that is reviewed and approved as a document, while the validated phase logic stays untouched. Without the separation every product change is a software change with the testing and validation that implies.",
+      "rubric": [
+        "Equipment capability is programmed once as product-neutral phases with parameters",
+        "A recipe is the composition of phases together with their parameters",
+        "A recipe is held as data and approved as a document, not written as controller code",
+        "A product change therefore leaves validated controller code untouched"
+      ]
+    },
+    {
+      "concept": "Physical and procedural models",
+      "q": "Describe the ISA-88 physical model and procedural model, level by level, and state where the two meet.",
+      "reference": "The physical model describes the plant. A unit, such as a reactor, is the grouping in which a batch or part of it is processed. A unit contains equipment modules, groups of devices that perform a minor processing activity such as dosing, and these contain control modules, single devices such as a valve or a pump with its feedback. The procedural model describes what is done. A procedure makes a batch; it consists of unit procedures, each running on one unit; a unit procedure consists of operations; and an operation consists of phases, the smallest processing actions. The two meet at the phase: it is the procedural element that is implemented in the controller against specific equipment, and so it is where a recipe reaches the plant.",
+      "rubric": [
+        "Physical model: units contain equipment modules, which contain control modules",
+        "Procedural model: procedure, unit procedure, operation, phase, in that order",
+        "Says a phase is the smallest procedural element and is implemented on equipment",
+        "Says the two models meet at the phase, where the recipe drives equipment logic"
+      ]
+    },
+    {
+      "concept": "Phase state machine",
+      "q": "Explain why every ISA-88 phase is written as a state machine with the same states and commands, and walk through what happens when a running phase is held and then restarted, and when it is aborted.",
+      "reference": "A common set of states and commands gives every phase the same interface, so the software that executes recipes, and the operator, can command and monitor any phase without knowing what it does inside. From idle, a start command takes the phase to running. A hold command takes it to holding, a transient state whose logic brings the equipment to a safe paused condition; when that finishes the phase is held. A restart command takes it through restarting, which re-establishes the conditions for running, and back to running where it continues. An abort is the emergency ending: the phase goes quickly to aborted, without an orderly shutdown, and cannot be resumed. It must be reset to idle, and the batch needs a decision.",
+      "rubric": [
+        "Common states and commands let recipes and operators handle every phase the same way",
+        "Hold: running to holding to held, with holding containing the logic that reaches a safe pause",
+        "Restart: held to restarting to running, continuing the phase",
+        "Abort ends the phase in aborted and it cannot resume; it must be reset"
+      ]
+    },
+    {
+      "concept": "IEC 61131-3 against IEC 61499",
+      "q": "Compare IEC 61131-3 and IEC 61499 in how code executes and how an application is deployed on hardware, and state how much weight IEC 61499 deserves in practice.",
+      "reference": "An IEC 61131-3 program belongs to one controller and is scanned cyclically: inputs are read, the logic is evaluated in order, outputs are written, and the cycle repeats whether or not anything changed. Spreading logic over several controllers means separate programs and communication set up by hand. In IEC 61499 a function block executes when an event arrives at it, reading its associated data inputs at that moment, and emits events in turn. The application is a network of blocks linked by event and data connections, designed independently of hardware and then mapped onto devices, with the communication between devices generated from the mapping. Most code on the job is still IEC 61131-3, so IEC 61499 is working knowledge of a distributed model, not a replacement.",
+      "rubric": [
+        "IEC 61131-3: a program on one controller, executed in a cyclic scan",
+        "IEC 61499: a block executes when an event arrives; data is read at the event",
+        "IEC 61499 application is a network of blocks mapped onto devices afterwards, with communication generated",
+        "Says most existing code is IEC 61131-3, so IEC 61499 complements it and does not replace it"
+      ]
+    }
+  ]
+}

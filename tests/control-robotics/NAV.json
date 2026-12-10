@@ -1,0 +1,161 @@
+{
+  "course": "NAV",
+  "label": "Navigation & sensor fusion",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Accelerometers measure specific force in the body frame",
+      "q": "An ideal three-axis accelerometer rests level on a table with its z axis pointing up. What does the z axis read?",
+      "options": [
+        "Zero, because the device is not accelerating",
+        "About `-9.8 m/s^2`, because gravity pulls the device downward",
+        "About `+9.8 m/s^2`, because it senses the table pushing it upward",
+        "A value that depends on which way the device faces in heading"
+      ],
+      "answer": 2,
+      "why": "An accelerometer measures specific force, the acceleration caused by everything except gravity. At rest that is the support force from the table, directed upward, so the upward axis reads plus one g. In free fall it would read zero. This is why mechanization must add gravity back after rotating the measurement, and why gravity has to be known in the navigation frame."
+    },
+    {
+      "concept": "Frames: a rotation applied the wrong way round",
+      "q": "A strapdown solution uses a north-east-down navigation frame and forward-right-down body axes. It is correct while the vehicle is level and pointing north, and the position error grows quickly as soon as the vehicle turns east. What is the most likely bug?",
+      "options": [
+        "The accelerometer bias is large, and turning the vehicle makes it observable",
+        "A rotation is applied the wrong way round, which the identity attitude hides",
+        "The gyro scale factor is wrong, and it only matters during a turn",
+        "The gravity model is wrong, and the error depends on the heading of the vehicle"
+      ],
+      "answer": 1,
+      "why": "Level and pointing north, the two frames coincide, the rotation is the identity, and the identity equals its own transpose, so a body-to-navigation rotation used as navigation-to-body does no harm. Any other attitude sends the specific force into the wrong direction. A solution that is right at one attitude and wrong at others points at a frame error before a sensor error."
+    },
+    {
+      "concept": "Attitude is not three angles integrated separately",
+      "q": "Attitude code adds each gyro axis rate, times the time step, to roll, pitch and yaw respectively. It works near level flight. What is wrong in general?",
+      "options": [
+        "Body rates are not the rates of roll, pitch and yaw once the vehicle is tilted",
+        "Nothing is wrong in principle; the errors seen come only from the gyro noise being integrated",
+        "The method is exact, but it needs a much smaller time step than a quaternion update to be stable",
+        "Gyros measure angular acceleration, so the rates must be integrated twice to obtain the angles"
+      ],
+      "answer": 0,
+      "why": "The gyros measure rotation rate about the body axes. Roll, pitch and yaw are successive rotations about different axes, and their rates equal the body rates only at zero roll and pitch. Away from level a transformation that depends on the attitude is needed, and it blows up at 90 degrees of pitch. Carrying a quaternion or rotation matrix avoids both problems."
+    },
+    {
+      "concept": "Strapdown mechanization: attitude errors leak gravity",
+      "q": "A stationary inertial system has a tilt error of 1 milliradian in its attitude estimate. Roughly what false horizontal acceleration appears after gravity is added back?",
+      "options": [
+        "About `0.001 m/s^2`",
+        "About `0.1 m/s^2`",
+        "About `1 m/s^2`",
+        "About `0.01 m/s^2`"
+      ],
+      "answer": 3,
+      "why": "The measured specific force of magnitude g is rotated into the navigation frame with the wrong attitude, so a fraction equal to the tilt angle lands in the horizontal: `9.8 * 0.001`, about `0.01 m/s^2`. The gravity that is added back is purely vertical and does not cancel it. This coupling is why attitude accuracy dominates inertial position accuracy."
+    },
+    {
+      "concept": "Accelerometer bias grows as time squared",
+      "q": "An inertial system with perfect attitude has a constant accelerometer bias of `0.01 m/s^2` on one horizontal axis. With no aiding, what position error has it built up after 100 s?",
+      "options": [
+        "About 1 m",
+        "About 50 m",
+        "About 5 m",
+        "About 100 m"
+      ],
+      "answer": 1,
+      "why": "A constant acceleration error integrates once into a velocity error of `b t` and again into a position error of `0.5 * b * t^2 = 0.5 * 0.01 * 100^2 = 50 m`. The value 1 m is the velocity error in m/s, read as metres, and 100 m forgets the half. Doubling the time quadruples the error."
+    },
+    {
+      "concept": "Gyro bias grows as time cubed",
+      "q": "Over the first minutes of unaided operation, why does a constant gyro bias produce a position error that grows faster than the one from a constant accelerometer bias?",
+      "options": [
+        "The bias becomes a growing tilt, which misdirects gravity into an acceleration error that also grows",
+        "The gyro bias is larger in magnitude than the accelerometer bias in any practical sensor",
+        "The gyro is sampled at a higher rate than the accelerometer, so its bias is added in more often each second",
+        "The gyro bias is amplified by the rotation of the Earth, which the accelerometer bias is not"
+      ],
+      "answer": 0,
+      "why": "The bias integrates into a tilt that grows linearly. The tilt leaks a proportional share of gravity into the horizontal, so the acceleration error itself grows linearly, and two more integrations give a position error proportional to time cubed. An accelerometer bias is a constant acceleration error, hence time squared. The chain passes through gravity. Sample rate has no bearing, since a bias is a rate and not an amount added per sample."
+    },
+    {
+      "concept": "The error-state Kalman filter",
+      "q": "In the standard error-state arrangement for inertial and GNSS fusion, what does the Kalman filter estimate?",
+      "options": [
+        "The full position, velocity and attitude, replacing the inertial integration entirely by a model",
+        "Only the GNSS errors, so that corrected GNSS fixes can be output at high rate",
+        "The small errors of the inertial solution, sensor biases included, which are fed back",
+        "The gravity vector, which is then subtracted from the accelerometer output"
+      ],
+      "answer": 2,
+      "why": "The inertial mechanization runs at high rate and carries the full nonlinear state. The filter models how its errors in position, velocity, attitude and sensor biases evolve, estimates them when GNSS arrives, and feeds them back. The errors are small, so their dynamics are close to linear and attitude error needs only three numbers, which is why this form behaves better than filtering the full state."
+    },
+    {
+      "concept": "Bias estimation pays off in an outage",
+      "q": "After ten minutes of inertial and GNSS fusion with some manoeuvring, GNSS is lost for 30 s. Why does the position drift much less than the same inertial unit would drift in 30 s from a cold start?",
+      "options": [
+        "The filter keeps extrapolating the last GNSS velocity, which the inertial sensors do not affect",
+        "The inertial sensors become physically more stable after ten minutes of warming up",
+        "The filter widens its covariance in an outage, which reduces the drift of the estimate",
+        "The filter has estimated the sensor biases and the attitude error, and those corrections stay applied"
+      ],
+      "answer": 3,
+      "why": "During fusion, the growing mismatch between the inertial solution and GNSS reveals the accelerometer and gyro biases and the tilt, and the filter removes them. When GNSS disappears the mechanization continues with calibrated sensors and a well-aligned attitude, so the terms that drive the squared and cubed growth are small. The covariance does widen in an outage, but that reports the drift; it does not reduce it."
+    },
+    {
+      "concept": "Loose against tight coupling",
+      "q": "In an urban canyon a receiver tracks only three satellites and cannot compute a position fix. What happens in a loosely coupled and in a tightly coupled system?",
+      "options": [
+        "Both lose their GNSS updates, since three satellites carry no usable information",
+        "Both continue normally, since the inertial unit supplies the missing satellite",
+        "The tight one gets no update, while the loose one uses the receiver's last valid fix",
+        "The loose one gets no update, while the tight one still uses the three pseudoranges"
+      ],
+      "answer": 3,
+      "why": "Loose coupling fuses the receiver's computed position and velocity, and a receiver needs four satellites for that, so the filter receives nothing. Tight coupling fuses each raw pseudorange as its own measurement; three of them still constrain the error in three directions and slow the drift. Reusing a stale fix as if it were current would inject a wrong measurement."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Strapdown mechanization",
+      "q": "Describe the steps of strapdown inertial mechanization in order, from raw gyro and accelerometer outputs to position, and explain why attitude must be handled first and why gravity appears in the computation.",
+      "reference": "The gyros measure the body's angular rate; integrating it updates the attitude, carried as a quaternion or rotation matrix. The accelerometers measure specific force in body axes, which is acceleration without the effect of gravity. The attitude is used to rotate that specific force into the navigation frame. Gravity, known in that frame, is then added to obtain the true acceleration, which is integrated once for velocity and again for position. Attitude comes first because the accelerometer output means nothing for navigation until its direction is known, and because gravity is large: a small attitude error sends part of it into the horizontal channels as a false acceleration.",
+      "rubric": [
+        "Says gyro rates are integrated to maintain attitude, as a quaternion or rotation matrix",
+        "Says accelerometers measure specific force in the body frame, which is rotated to the navigation frame using the attitude",
+        "Says gravity is added back before integrating twice for velocity and position",
+        "Explains that attitude error misdirects gravity into a false acceleration, so attitude must be right first"
+      ]
+    },
+    {
+      "concept": "Why inertial navigation drifts and what GNSS adds",
+      "q": "Explain why an unaided inertial system drifts without bound, giving the growth law of position error for an accelerometer bias and for a gyro bias with the reasoning behind each. Then explain why GNSS is the natural complement.",
+      "reference": "Inertial navigation integrates its sensors, so any constant error accumulates and nothing in the system observes position to pull it back. An accelerometer bias is a constant acceleration error, and two integrations make the position error grow with time squared. A gyro bias integrates into an attitude error growing linearly; that tilt misdirects gravity into an acceleration error that also grows linearly, and two further integrations give growth with time cubed. GNSS has the opposite character: its error is bounded and does not grow, but it is noisy, arrives at a low rate and can drop out. Inertial data is smooth, fast and always available but drifts. Fusing them keeps the short-term quality of one and the long-term bound of the other.",
+      "rubric": [
+        "Says errors accumulate because the solution is obtained by integration with no absolute reference",
+        "Gives time squared for accelerometer bias, from double integration",
+        "Gives time cubed for gyro bias, through attitude error misdirecting gravity",
+        "Contrasts GNSS (bounded, low rate, noisy, can be absent) with inertial (smooth, high rate, drifting) as complementary"
+      ]
+    },
+    {
+      "concept": "The error-state Kalman filter",
+      "q": "Describe how an error-state Kalman filter combines an inertial solution with GNSS: what runs at high rate, what the filter's state is, what happens when a GNSS measurement arrives, and why this arrangement is preferred to a filter on the full navigation state.",
+      "reference": "The strapdown mechanization runs at the inertial rate and produces the full position, velocity and attitude. The filter's state is the error of that solution: position, velocity and attitude errors plus accelerometer and gyro biases. Between GNSS epochs the filter only propagates the covariance of these errors. When GNSS arrives, the difference between the GNSS and inertial positions and velocities is the measurement; the filter estimates the errors, they are applied to the inertial solution and the biases, and the error state is reset to zero. It is preferred because the errors are small, so their dynamics are nearly linear, and a small attitude error is a three-component vector, which avoids filtering a quaternion directly.",
+      "rubric": [
+        "Says the inertial mechanization runs at high rate and carries the full state",
+        "Says the filter state is the error in position, velocity and attitude plus the sensor biases",
+        "Says a GNSS measurement updates the error estimate, which is fed back to correct the solution and biases",
+        "Gives a reason for the form: small errors behave nearly linearly, or attitude error has a minimal three-component form"
+      ]
+    },
+    {
+      "concept": "Loose against tight coupling",
+      "q": "Compare loosely and tightly coupled integration of GNSS with an inertial system: what each feeds to the filter, what each costs, and in which environment the difference decides the result.",
+      "reference": "Loose coupling takes the receiver's own position and velocity solution as the measurement. It is simple, treats the receiver as a black box and works with any receiver, but it needs the receiver to have a fix, which requires at least four satellites, and the errors of that fix are correlated in ways the filter usually ignores. Tight coupling takes the raw pseudoranges, and often range rates, one per satellite. The filter must then model satellite positions and the receiver clock, which adds states and complexity, but every satellite contributes, so the filter is still updated with one, two or three in view. The difference matters in urban canyons, under foliage and in other partial outages.",
+      "rubric": [
+        "Says loose coupling fuses the receiver's position and velocity solution",
+        "Says tight coupling fuses raw pseudoranges per satellite and must model the receiver clock or satellite geometry",
+        "Says loose coupling gives no update with fewer than four satellites while tight coupling still does",
+        "Names the trade: simplicity against robustness, decisive where sky view is partly blocked"
+      ]
+    }
+  ]
+}

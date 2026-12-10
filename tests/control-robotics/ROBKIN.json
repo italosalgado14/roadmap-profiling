@@ -1,0 +1,161 @@
+{
+  "course": "ROBKIN",
+  "label": "Robot kinematics & dynamics",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Forward kinematics as a product of transforms",
+      "q": "A planar arm has two links of length 1. Joint angle `q1` is measured from the x axis and `q2` from the direction of link 1, both counterclockwise. With `q1 = 90 deg` and `q2 = -90 deg`, where is the end-effector?",
+      "options": [
+        "At `(0, 2)`",
+        "At `(1, 1)`",
+        "At `(1, -1)`",
+        "At `(2, 0)`"
+      ],
+      "answer": 1,
+      "why": "Link 1 points along y and ends at `(0, 1)`. The second joint angle is relative, so link 2 points at `90 - 90 = 0 deg`, along x, and ends at `(1, 1)`. `(0, 2)` forgets the second rotation, and `(2, 0)` forgets the first. Each transform acts in the frame the previous one produced, which is what the product of transforms encodes."
+    },
+    {
+      "concept": "Notation is bookkeeping",
+      "q": "Two engineers model the same arm, one with Denavit-Hartenberg parameters and one with the product of exponentials. They agree on the base frame and the tool frame. Their intermediate link frames differ. What follows for the computed end-effector pose?",
+      "options": [
+        "It differs slightly, because Denavit-Hartenberg parameters approximate the geometry",
+        "It differs by a fixed rotation, which must be calibrated out on the real robot",
+        "It agrees only at the zero configuration and drifts apart as the joints move",
+        "It is identical at every configuration, since both describe the same chain"
+      ],
+      "answer": 3,
+      "why": "Both notations are exact parameterisations of the same sequence of rigid-body transforms. They choose different intermediate frames and different parameters, but the map from joint angles to the pose of the tool in the base frame is a property of the arm, not of the notation. Neither is an approximation, so there is nothing to drift or calibrate between them."
+    },
+    {
+      "concept": "Singularity: lost direction of motion",
+      "q": "A two-link planar arm is fully stretched (`q2 = 0`). Which instantaneous end-effector motion has it lost?",
+      "options": [
+        "Motion along the line of the arm, toward or away from the base",
+        "Motion perpendicular to the arm, along the circle around the base",
+        "All motion, since both joints are at the limit of the workspace",
+        "No motion; the Jacobian of a planar arm cannot lose rank"
+      ],
+      "answer": 0,
+      "why": "With the arm straight, rotating either joint moves the tip perpendicular to the arm, so the two columns of the Jacobian are parallel and its rank falls to one. No combination of joint speeds produces velocity along the arm. Tangential motion remains available, which is why the arm is not stuck, only unable to move in one direction."
+    },
+    {
+      "concept": "Singularity: unbounded joint speed",
+      "q": "A controller commands a constant Cartesian velocity `v` and computes joint speeds as `q_dot = inverse(J) v`. The straight-line path passes close to a singularity. What happens there?",
+      "options": [
+        "The end-effector speeds up, because the Jacobian amplifies joint motion near a singularity",
+        "The joint speeds fall to zero, because the inverse of the Jacobian shrinks toward zero",
+        "The demanded joint speeds become very large, exceeding what the motors can deliver",
+        "Nothing unusual, because a singularity only matters if the path passes through it exactly"
+      ],
+      "answer": 2,
+      "why": "Near a singularity the Jacobian is close to losing rank, so its inverse has very large entries: a modest Cartesian velocity in the nearly lost direction needs huge joint speeds. The effect grows continuously as the singularity is approached, so passing close is already a problem. Practical controllers use a damped inverse or avoid the region."
+    },
+    {
+      "concept": "Jacobian duality: forces and torques",
+      "q": "A two-link planar arm is stretched straight and pushes on a wall with a force directed along the arm. Ignore gravity and friction; the arm is static. What joint torques are needed to hold that force?",
+      "options": [
+        "Very large torques, since near a singularity the joints lose their leverage",
+        "Torques equal to the force times each link length, as in any other posture",
+        "Zero at the elbow only, since the shoulder must still react the full force",
+        "Zero at both joints, because the links carry the load through the joint axes"
+      ],
+      "answer": 3,
+      "why": "Joint torques follow `tau = transpose(J) F`. The force lies on a line through both joint axes, so it has no moment about either, and the structure carries it. This is the dual of the lost velocity direction: where the arm cannot move, it can resist force without torque. Large torques are needed in the opposite case, a force perpendicular to a long outstretched arm."
+    },
+    {
+      "concept": "Inverse kinematics: number of solutions",
+      "q": "A two-link planar arm with link lengths `l1` and `l2` must place its tip at a point whose distance from the base lies strictly between `|l1 - l2|` and `l1 + l2`. Only position matters. How many joint solutions exist?",
+      "options": [
+        "Exactly one, since forward kinematics is a function",
+        "Exactly two, the elbow on either side of the line to the target",
+        "Infinitely many, since the arm is redundant",
+        "None in closed form, so the count is unknown"
+      ],
+      "answer": 1,
+      "why": "Inside the workspace the two links and the line to the target form a triangle that can be mirrored: elbow up and elbow down. Forward kinematics is a function, but its inverse is not. Two joints for two position coordinates leave no redundancy, so the set is not continuous. Exactly on the outer boundary the two solutions merge into one, at the singularity."
+    },
+    {
+      "concept": "Recursive Newton-Euler algorithm",
+      "q": "What does the recursive Newton-Euler algorithm compute, and why is it used for arms with many joints?",
+      "options": [
+        "Joint torques for given joint positions, velocities and accelerations, at a cost linear in the number of joints",
+        "Joint accelerations for given torques, by inverting the mass matrix at a cost that stays constant for every added joint",
+        "Joint angles for a given end-effector pose, by iterating on the Jacobian from an initial guess",
+        "The mass matrix in symbolic form, so that the equations can be written out once by hand"
+      ],
+      "answer": 0,
+      "why": "The algorithm solves inverse dynamics. One pass outward from the base propagates velocities and accelerations link by link; one pass inward accumulates forces and torques. Each link is visited twice, so the cost is linear in the number of joints, without forming the equations symbolically. Inverting the mass matrix belongs to forward dynamics, and the Jacobian iteration is inverse kinematics."
+    },
+    {
+      "concept": "Positive definite mass matrix",
+      "q": "The mass matrix `M(q)` computed by a simulation of a serial arm has a negative eigenvalue at some configuration. What is the correct reading?",
+      "options": [
+        "The arm is at a kinematic singularity there, where the mass matrix loses definiteness",
+        "It is normal in configurations where Coriolis forces dominate the inertial ones",
+        "The model is wrong, because kinetic energy would be negative for some joint velocity",
+        "It is normal in configurations where gravity acts against the motion of the joints"
+      ],
+      "answer": 2,
+      "why": "Kinetic energy is `0.5 * transpose(q_dot) M q_dot` and must be positive for every nonzero joint velocity of an arm with real masses, so `M` is positive definite at every configuration. A negative eigenvalue means a bug or bad inertial parameters. Kinematic singularities concern the Jacobian and do not make `M` indefinite; gravity and Coriolis terms are separate from `M`."
+    },
+    {
+      "concept": "Rotations are a group, not a vector space",
+      "q": "A controller computes orientation error by subtracting the current roll, pitch and yaw from the desired ones and treating the result as a vector. It works for small errors near level and misbehaves elsewhere. What is the root cause?",
+      "options": [
+        "Roll, pitch and yaw are stored in different units by convention, so they cannot be subtracted without conversion",
+        "Three angles are coordinates on a group, and their difference is not the rotation between the two",
+        "Subtraction of angles is exact, so the fault must lie in the gains applied to the error",
+        "Roll, pitch and yaw cannot represent orientations in which the tool points downward"
+      ],
+      "answer": 1,
+      "why": "Rotations compose by multiplication and do not commute; they are not added like vectors. The difference of two angle triples approximates the true relative rotation only when both are small, and it fails badly near the representation's singularity and at angle wrap-around. The sound error is the relative rotation, from rotation matrices or quaternions, reduced to an axis and angle."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The Jacobian and singularities",
+      "q": "Explain the two roles of the manipulator Jacobian, and what happens to each of them when the arm is at or near a singularity. Include what a naive velocity controller does there.",
+      "reference": "The Jacobian maps joint velocities to end-effector velocity, and its transpose maps end-effector forces to joint torques. At a singularity it loses rank. In the velocity role, there is a direction in which the end-effector cannot move whatever the joints do. A controller that inverts the Jacobian to follow a Cartesian velocity then demands joint speeds that grow without bound as the singularity is approached, so the problem appears nearby and not only at the exact point. In the force role, a force along the lost direction needs no joint torque, because the structure carries it. Practical controllers use a damped inverse, limit speeds or plan paths that avoid such regions.",
+      "rubric": [
+        "States both roles: joint velocity to end-effector velocity, and end-effector force to joint torque through the transpose",
+        "Says a singularity is a loss of rank that removes a direction of end-effector motion",
+        "Says inverting the Jacobian near a singularity demands very large joint speeds, already in the neighbourhood",
+        "Gives the dual force statement, or a practical remedy such as a damped inverse or avoidance"
+      ]
+    },
+    {
+      "concept": "Inverse kinematics",
+      "q": "Forward kinematics is a straightforward computation; inverse kinematics is not. Explain why, covering how many solutions there can be, when a closed form exists, and how the general case is solved and how it can fail.",
+      "reference": "Forward kinematics evaluates a product of transforms and always returns one pose. The inverse asks for joint angles that reach a pose, which is a set of nonlinear equations: it may have several solutions (elbow up or down, wrist flipped), infinitely many for a redundant arm, or none when the pose is outside the workspace. Closed-form solutions exist only for special geometries, such as a six-joint arm whose last three axes meet at a point. Otherwise the problem is solved iteratively: the Jacobian relates a pose error to a joint correction, and the step is repeated. The iteration converges to the solution near its starting guess, can stall near singularities, and cannot succeed for an unreachable target.",
+      "rubric": [
+        "Says the inverse problem can have several solutions, infinitely many, or none",
+        "Says closed forms exist only for special geometries",
+        "Describes the iterative method: use the Jacobian to turn pose error into a joint correction and repeat",
+        "Names a failure mode: dependence on the initial guess, trouble near singularities, or unreachable targets"
+      ]
+    },
+    {
+      "concept": "Structural properties of the manipulator equation",
+      "q": "The manipulator equation has two properties that later stability proofs depend on: the mass matrix is positive definite, and `M_dot - 2 C` is skew-symmetric for the usual choice of the Coriolis matrix `C`. Explain what each property means physically and why a control designer needs it.",
+      "reference": "Positive definiteness of `M(q)` says the kinetic energy, `0.5 * transpose(q_dot) M q_dot`, is positive for any nonzero joint velocity. It makes `M` invertible, so accelerations are always defined by the torques, and it makes kinetic energy a valid term in an energy or Lyapunov function. Skew-symmetry of `M_dot - 2 C` means `transpose(q_dot) (M_dot - 2 C) q_dot = 0`: the Coriolis and centrifugal forces move energy between joints but do no net work. When the derivative of an energy-like function is taken along the motion, the terms with `M_dot` and `C` therefore cancel, leaving only the power of the applied torques, which is what lets the designer show that energy decreases.",
+      "rubric": [
+        "Links positive definiteness to kinetic energy being positive for any nonzero joint velocity",
+        "Says it guarantees `M` is invertible, or that kinetic energy can serve in a Lyapunov function",
+        "Says skew-symmetry means the Coriolis and centrifugal terms do no net work",
+        "Says the property makes those terms cancel in the derivative of an energy function used in a stability proof"
+      ]
+    },
+    {
+      "concept": "Handling rotations",
+      "q": "Explain why an orientation described by three angles must not be treated as a vector, give two concrete errors that result from doing so, and say what should be done instead.",
+      "reference": "Rotations form a group: they combine by composition, the order matters, and the set is curved, not flat. Three angles are only a coordinate chart on it. Concrete errors: adding or subtracting angle triples to combine orientations or to form an error gives a wrong result unless the angles are small; interpolating or averaging the angles produces a path that is not the direct rotation and can swing wildly; every three-angle set has a singular configuration where two axes align and a degree of freedom is lost; and angles wrap, so two nearly equal orientations can have very different numbers. The remedy is to carry orientation as a rotation matrix or unit quaternion, compose by multiplication, and compute error as the relative rotation.",
+      "rubric": [
+        "Says rotations compose by multiplication, do not commute, and are not elements of a vector space",
+        "Gives two valid concrete errors, such as subtracting angles for error, averaging or interpolating angles, the representation singularity, or wrap-around",
+        "Recommends rotation matrices or quaternions with composition by multiplication",
+        "Says orientation error should be the relative rotation, not a difference of angles"
+      ]
+    }
+  ]
+}

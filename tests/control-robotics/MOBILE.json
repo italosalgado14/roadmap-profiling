@@ -1,0 +1,161 @@
+{
+  "course": "MOBILE",
+  "label": "Mobile & legged robots",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Nonholonomic constraint",
+      "q": "A differential-drive robot is subject to a nonholonomic constraint because its wheels cannot slide sideways. What exactly does that constraint restrict?",
+      "options": [
+        "The directions in which it can move at each instant, but not the set of poses it can reach",
+        "The poses it can reach, so that some combinations of position and heading are excluded",
+        "The speeds of its two wheels, which have to remain equal whenever the robot is moving",
+        "The accuracy of its odometry, which is the reason the pose estimate drifts without bound"
+      ],
+      "answer": 0,
+      "why": "The constraint is on velocity: at any instant the robot cannot move along its wheel axis. It cannot be integrated into a restriction on position, so every pose is still reachable, by manoeuvring. Parallel parking is the familiar case: the sideways position is reached through a sequence of allowed motions. The constraint has nothing to do with equal wheel speeds or with measurement accuracy."
+    },
+    {
+      "concept": "No smooth time-invariant point stabilisation",
+      "q": "An engineer designs a smooth feedback law, a fixed function of pose error, to park a differential-drive robot at a given pose. From some starting poses, such as one displaced purely sideways, it never converges, whatever the gains. What is the correct conclusion?",
+      "options": [
+        "The gains are still too low; with enough gain a law of this kind converges from every pose",
+        "The robot cannot reach poses that are displaced sideways, so the target is outside its reach",
+        "No law of this kind can work; a time-varying or discontinuous law, or a tracking task, is needed",
+        "An integral term is missing; adding one to a law of this kind removes the remaining error"
+      ],
+      "answer": 2,
+      "why": "For a nonholonomic robot it is a proven result that no smooth, time-invariant state feedback stabilises a point. The failure is structural and no tuning or added integrator repairs it. The pose is reachable, so reachability is not the obstacle. This is why control of such robots is posed as following a path or a moving reference, or uses time-varying or switching laws for parking."
+    },
+    {
+      "concept": "Differential-drive kinematics",
+      "q": "The wheels of a differential-drive robot are 0.5 m apart. The right wheel moves over the ground at 0.6 m/s and the left wheel at 0.4 m/s. What are the forward speed and the turn rate of the robot?",
+      "options": [
+        "0.5 m/s forward, turning at 0.2 rad/s",
+        "0.5 m/s forward, turning at 0.4 rad/s",
+        "1.0 m/s forward, turning at 0.4 rad/s",
+        "0.5 m/s forward, turning at 0.1 rad/s"
+      ],
+      "answer": 1,
+      "why": "The forward speed is the average of the wheel speeds, 0.5 m/s. The turn rate is their difference divided by the distance between the wheels: 0.2 divided by 0.5 is 0.4 rad/s. Adding the speeds gives 1.0, dividing by twice the track gives 0.2, and multiplying by the track gives 0.1; each is a common slip."
+    },
+    {
+      "concept": "Odometry drift",
+      "q": "A team replaces the wheel encoders of a robot with ones of ten times the resolution. On a long run, what happens to the pose estimated from odometry alone?",
+      "options": [
+        "Its error becomes bounded, since encoder quantization was the only thing that accumulated",
+        "Its error is unchanged, since odometry error never comes from the encoders themselves",
+        "Its heading error vanishes while position error remains, since wheels measure heading directly",
+        "Its error grows more slowly but still without bound, since nothing measures pose absolutely"
+      ],
+      "answer": 3,
+      "why": "Odometry integrates increments of wheel motion. Every error in an increment, from quantization, wheel radius, slip or uneven floor, is carried forward for ever, and a small heading error turns into position error that grows with distance. Better encoders reduce one source, not the accumulation. Only a measurement of pose relative to the world bounds the error, which is why odometry is fused with other sensors."
+    },
+    {
+      "concept": "Friction cone",
+      "q": "For one stance foot of a legged robot, a planner requests a vertical force of 100 N and a horizontal force of 80 N. The friction coefficient between foot and ground is 0.5. What happens?",
+      "options": [
+        "The request is met, since the horizontal force asked for is smaller than the vertical force",
+        "The request is met, since friction limits apply to rolling wheels and not to point feet",
+        "The foot lifts off, since a horizontal force above 50 N reduces the normal force to zero",
+        "The foot slips, since the horizontal force cannot exceed 50 N at that normal force"
+      ],
+      "answer": 3,
+      "why": "The ground can supply a tangential force of at most the friction coefficient times the normal force: 0.5 times 100 N is 50 N. A request of 80 N lies outside the friction cone, so the foot slides and the planned body motion is not produced. Being below the vertical force is not the test. This is why the cone is a constraint in the force optimization."
+    },
+    {
+      "concept": "Motion only through contact forces",
+      "q": "During the flight phase of a running gait no foot touches the ground. Neglecting air drag, what can the controller influence during that phase?",
+      "options": [
+        "The path of the centre of mass, by swinging the legs forward so as to extend the jump",
+        "The configuration of legs and body for touchdown, but not the path of the centre of mass",
+        "Nothing whatsoever, since without ground contact the joint torques have no effect at all",
+        "The total angular momentum, by speeding up the rotation of the legs about the hip joints"
+      ],
+      "answer": 1,
+      "why": "The body is moved only by external forces, and in flight the only one is gravity. The centre of mass follows a ballistic path and total angular momentum is fixed, whatever the joints do. Joint torques are internal: they still rearrange the limbs, which is how the legs are placed for the next landing. The useful control authority exists only while a foot is on the ground."
+    },
+    {
+      "concept": "Gait as a contact schedule",
+      "q": "A force-planning controller for a quadruped first fixes the gait, the schedule of which feet are on the ground, and only then optimizes the ground forces. Why are the contacts not left to the optimizer as well?",
+      "options": [
+        "Contacts cannot be influenced by a controller, since the terrain alone decides when each foot touches",
+        "With contacts fixed, the friction cone constraints disappear and need not be imposed on the forces",
+        "With contacts fixed, the force problem is a convex program; choosing contacts makes it combinatorial",
+        "The schedule is used for display only, and the optimizer derives the contacts again at every step"
+      ],
+      "answer": 2,
+      "why": "Once it is known which feet are down over the horizon, the forces enter the centre of mass dynamics almost linearly and the problem is a convex quadratic program that solves in milliseconds. Deciding which feet touch adds discrete choices, and the problem becomes combinatorial. The friction cone still applies to every stance foot, and the controller certainly decides when to lift and place feet."
+    },
+    {
+      "concept": "From forces to joint torques",
+      "q": "The force optimization returns the force that a stance foot should exert on the ground. How is that force turned into torques at the joints of the leg?",
+      "options": [
+        "By multiplying the force by the transpose of the leg Jacobian",
+        "By multiplying the force by the inverse of the Jacobian of the leg",
+        "By solving inverse kinematics for a foot position that yields the force",
+        "By dividing the force equally among the joints along the leg"
+      ],
+      "answer": 0,
+      "why": "The Jacobian maps joint velocities to foot velocity. By conservation of power the same matrix, transposed, maps a force at the foot to the joint torques that produce it. The inverse Jacobian maps velocities the other way and is the frequent confusion. Inverse kinematics deals with positions, not forces, and how a force loads each joint depends on the leg's geometry."
+    },
+    {
+      "concept": "Stability as a repeating cycle",
+      "q": "What does it mean to say that a trotting robot is stable?",
+      "options": [
+        "Its centre of mass remains above the polygon formed by the supporting feet at every instant",
+        "Its joint velocities and body velocity all converge to zero after a disturbance has acted",
+        "Its ground reaction forces stay constant over time once the gait has become established",
+        "After a push, its state at successive footfalls returns towards the same repeating pattern"
+      ],
+      "answer": 3,
+      "why": "A running or trotting robot is never at an equilibrium: it falls and catches itself continually. Its stability is that of a periodic motion. Sampled once per stride, the state should come back to the same values after a disturbance. Keeping the centre of mass over the support polygon is static stability, which a trot violates constantly, and velocities do not go to zero."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Nonholonomic constraint",
+      "q": "Explain what the nonholonomic constraint of a wheeled robot is, how parallel parking illustrates it, and what it implies for the way the control problem is posed.",
+      "reference": "A rolling wheel cannot slide sideways, so a differential-drive or car-like robot cannot move along its wheel axis at any instant. The constraint is on velocity, not on position: it leaves every pose reachable, but only through a sequence of allowed motions. Parallel parking shows both sides: the car cannot translate sideways into the space, yet it gets there by moving back and forth while turning. For control, the consequence is that no smooth, time-invariant feedback law can stabilise such a robot to a fixed pose. So the problem is posed differently: the robot follows a path or tracks a moving reference trajectory, for which ordinary smooth feedback works, and parking uses time-varying or switching laws or a planned manoeuvre.",
+      "rubric": [
+        "States the constraint: no sideways motion of the wheels, a restriction on velocity",
+        "Says any pose is still reachable, which parallel parking shows by manoeuvring",
+        "Says no smooth time-invariant feedback law stabilises the robot to a point",
+        "Says control is therefore posed as path following or trajectory tracking"
+      ]
+    },
+    {
+      "concept": "Odometry",
+      "q": "Explain how odometry produces a pose estimate, why its error grows without bound, and what follows for the design of a mobile robot's localisation.",
+      "reference": "Odometry measures how far each wheel has turned over a short interval, converts that into a small displacement and rotation of the robot, and adds it to the previous pose. It is integration of increments. Each increment carries errors, from encoder resolution, uncertain wheel radius and track width, slip and uneven ground. Because the estimate is a running sum, these errors are never removed and accumulate; a heading error is especially costly, since it turns all later forward motion into a growing position error. Nothing in odometry observes the pose relative to the world, so the error has no bound. Odometry is therefore used as the short-term motion input and fused with sensors that observe the world, which bound the error.",
+      "rubric": [
+        "Says odometry integrates increments of wheel motion into a pose",
+        "Names sources of error such as slip, wheel geometry or encoder resolution",
+        "Says errors accumulate without bound because nothing measures pose relative to the world",
+        "Says odometry must be fused with sensors that observe the world"
+      ]
+    },
+    {
+      "concept": "Why a legged robot is underactuated",
+      "q": "A legged robot may have a motor at every joint and is still called underactuated. Explain why, describing the three limits on ground forces, and say what stability means for such a robot.",
+      "reference": "The motors move the joints, but the body, its centre of mass and orientation, is not attached to anything and has no actuator of its own. It can be accelerated only by forces from the ground, and those are limited in three ways. They are unilateral: the ground can push on a foot but cannot pull it. They must lie inside the friction cone, so the tangential part cannot exceed the friction coefficient times the normal part, or the foot slips. And they exist only while a foot is in contact; in flight there are none. So the body cannot be commanded freely. Stability is accordingly not rest at a fixed point but a repeating cycle to which the motion returns after a disturbance.",
+      "rubric": [
+        "Says the body is moved only by ground reaction forces, not directly by the joint motors",
+        "Says the ground can push but not pull",
+        "Says forces must stay inside the friction cone and exist only during contact",
+        "Says stability means returning to a repeating cycle, not to a fixed point"
+      ]
+    },
+    {
+      "concept": "Planning contact forces",
+      "q": "Describe the chain by which a modern legged controller turns a desired body motion into joint torques, and explain why the central optimization can be solved fast enough to run in the loop.",
+      "reference": "The robot is first reduced to a simple model: its centre of mass and the orientation of its body, acted on by forces at the feet. A gait is chosen as a schedule of which feet are on the ground. Given that schedule, the controller solves at each step, over a short horizon, for the ground reaction forces that make the reduced model follow the desired body motion, subject to the forces pushing and not pulling, lying inside a friction cone and being zero for feet in the air. With the contact schedule fixed and mild approximations, such as small body rotations and a linearized cone, this is a convex quadratic program. The forces are then mapped to joint torques through the transposes of the leg Jacobians.",
+      "rubric": [
+        "Reduces the robot to centre of mass and body orientation driven by foot forces",
+        "Chooses a gait as a schedule of which feet are in contact",
+        "Solves for ground reaction forces over a short horizon, subject to friction and no-pull constraints",
+        "Says fixed contacts and mild approximations make it a convex quadratic program, with torques from the leg Jacobians"
+      ]
+    }
+  ]
+}

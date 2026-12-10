@@ -1,0 +1,161 @@
+{
+  "course": "AVCTRL",
+  "label": "Autonomous vehicle control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Kinematic bicycle model",
+      "q": "A steering controller designed on the kinematic bicycle model tracks well in a car park. In a quick lane change at motorway speed the car overshoots and weaves. Which assumption of the model has failed?",
+      "options": [
+        "That the left and right wheels of an axle can be merged into one, which holds only when the car is at rest",
+        "That the path is given together with a speed profile, which stops being true at motorway speed",
+        "That the steering angle is small, which is violated more at high speed than in a car park",
+        "That the wheels roll without sideways slip, so the car moves exactly where they point"
+      ],
+      "answer": 3,
+      "why": "The kinematic form assumes pure rolling, which is a fair description at low speed and low lateral acceleration. At speed the tyres must slip sideways to produce lateral force, so the car no longer follows the wheel directions and its response has dynamics the model lacks. Merging the wheels is common to both forms, and steering angles are smaller at speed, not larger."
+    },
+    {
+      "concept": "Kinematic bicycle model",
+      "q": "In the kinematic bicycle model the heading rate is `v * tan(delta) / L`, with speed `v`, steering angle `delta` and wheelbase `L`. The same steering angle is held at twice the speed. What changes?",
+      "options": [
+        "The radius of the path halves and the heading rate doubles",
+        "The radius of the path is unchanged and the heading rate doubles",
+        "The radius of the path doubles and the heading rate is unchanged",
+        "The radius of the path is unchanged and so is the heading rate"
+      ],
+      "answer": 1,
+      "why": "The radius is speed divided by heading rate, `L / tan(delta)`, which depends on geometry alone: with no slip, the steering angle fixes the circle. Travelling that circle twice as fast turns the heading twice as fast. This is why the kinematic model makes heading rate a simple function of speed and steering, and also why it cannot show any speed-dependent handling."
+    },
+    {
+      "concept": "Slip angle and cornering stiffness",
+      "q": "In the dynamic bicycle model a front tyre runs at a slip angle of 2 degrees in ordinary cornering. What does that statement mean?",
+      "options": [
+        "The tyre has lost grip and is sliding across the road, so its lateral force has collapsed",
+        "The steering wheel has been turned so that the front wheels are steered 2 degrees from straight",
+        "The tyre travels 2 degrees away from where it points, which is how it makes lateral force",
+        "The whole car body is yawed 2 degrees relative to the tangent of the planned path at that point"
+      ],
+      "answer": 2,
+      "why": "Slip angle is the angle between the direction a wheel points and the direction it actually travels. A rolling tyre produces lateral force only through that small angle, roughly in proportion to it with the cornering stiffness as the factor. It is normal operation, not sliding. It is neither the steering angle nor the heading error to the path."
+    },
+    {
+      "concept": "Response changes with speed",
+      "q": "A lateral controller with fixed gains is designed on the dynamic bicycle model at 30 km/h. At 120 km/h, with the tyres still in their linear range, the closed loop is poorly damped. Why?",
+      "options": [
+        "The yaw and lateral dynamics of the model depend on speed, and their damping falls as speed rises",
+        "The cornering stiffness of the tyres falls in proportion to speed, so the tyres give less force",
+        "The no-slip assumption becomes valid again at high speed, which removes the damping of the tyres",
+        "The path curvature of a motorway is too small for cross-track error to be measured reliably"
+      ],
+      "answer": 0,
+      "why": "Slip angles are lateral velocities divided by forward speed, so speed appears throughout the dynamic model. As it rises, the tyre forces that resist yaw and sideslip motion become weaker relative to the motion, and the same steering input gives a different, less damped response. Cornering stiffness is a tyre property that does not scale with speed. Gains are therefore scheduled with speed."
+    },
+    {
+      "concept": "Error coordinates",
+      "q": "A car sits exactly on the centre line of a straight path but points 10 degrees to the left of it. Its lateral controller steers in proportion to cross-track error only. What does the controller do at that instant?",
+      "options": [
+        "Nothing, since the error it uses is zero; it reacts only after the car has drifted off the path",
+        "It steers right at once, since a proportional term responds to the rate of change of its error",
+        "It steers left, since an error of zero is read as the car being to the right of the path",
+        "It applies full steering lock, since a heading error makes the cross-track error undefined"
+      ],
+      "answer": 0,
+      "why": "Cross-track error says where the car is, not where it is going. With zero offset the controller commands nothing and lets the car leave the path before it acts, which gives a weaving response. That is why lateral control is written in two error coordinates, cross-track error and heading error relative to the path. A proportional term does not see the rate of its error."
+    },
+    {
+      "concept": "Pure pursuit lookahead",
+      "q": "A pure pursuit controller runs at constant speed. Its lookahead distance is raised from 3 m to 15 m. What is the expected change?",
+      "options": [
+        "Steering becomes more abrupt and the car follows tight curves more exactly",
+        "Steering is unchanged, because lookahead only affects the speed command",
+        "Steering becomes smoother and the car cuts across the inside of curves",
+        "Steering becomes smoother and the car runs wide on the outside of curves"
+      ],
+      "answer": 2,
+      "why": "Pure pursuit steers along an arc to a point ahead on the path. A distant point changes direction slowly, so steering is smooth, but the arc to it is a chord across the bend, so the car cuts the corner. A near point tracks tightly and makes the steering twitchy. Lookahead is exactly this trade between smoothness and corner cutting."
+    },
+    {
+      "concept": "Stanley law",
+      "q": "The Stanley law adds to the heading error a term `atan(k * e / v)`, where `e` is the cross-track error at the front axle and `v` the speed. What is the effect of dividing by speed?",
+      "options": [
+        "The correction grows with speed, so the car regains the path within the same distance",
+        "The correction shrinks as speed rises, so the error decay rate does not grow with speed",
+        "The division only converts the error from metres into radians and does not affect behaviour",
+        "The division makes the law account for tyre slip, so it stays valid at the limit of grip"
+      ],
+      "answer": 1,
+      "why": "The rate at which cross-track error closes is speed times the sine of the steering correction. With the correction scaled by one over speed, the product is about `k * e` at any speed, so the error decays at a rate set by the gain. Without it the same error would give a far more violent return at high speed. The law remains geometric and knows nothing of tyres."
+    },
+    {
+      "concept": "MPC against geometric laws",
+      "q": "At speed, a tight S-bend requires steering to change faster than the steering actuator can move. A pure pursuit controller runs wide. What does MPC on the bicycle model, with the rate limit as a constraint, do differently?",
+      "options": [
+        "It commands the same steering angles, and then raises the actuator rate limit to match them",
+        "It ignores the bend until the cross-track error appears, and then reacts with a higher gain",
+        "It removes the need for a vehicle model, since the constraints alone determine the steering",
+        "It starts steering earlier, since it previews the curvature and knows the rate limit"
+      ],
+      "answer": 3,
+      "why": "Geometric laws compute a steering angle from the present geometry and are blind to actuator limits, so a demand beyond the rate limit is simply not met. MPC predicts over a horizon containing the coming curvature and plans a steering sequence that satisfies angle and rate limits, which means beginning the turn sooner. It cannot change the hardware limit, and it depends on the model."
+    },
+    {
+      "concept": "Longitudinal control with feedforward",
+      "q": "A car under PI speed control meets a steady 6 percent uphill grade. What does adding a feedforward term for grade, computed from the known slope, change?",
+      "options": [
+        "The integral term becomes unnecessary and can be removed, since hills were its only purpose",
+        "The feedback loop gains bandwidth and phase margin, since feedforward adds gain inside the loop",
+        "The extra drive force is applied as the grade arrives, without waiting for a speed error to build",
+        "The steady speed error on the hill becomes zero, which a PI controller alone could never achieve there"
+      ],
+      "answer": 2,
+      "why": "Feedback acts only after an error exists: with PI alone the car slows until the integrator has accumulated the extra force. Feedforward supplies the known part of the load at once, leaving feedback the small remainder. It does not change loop gain or stability margins, since it is outside the loop. The integrator already removes steady error and is still needed for what the feedforward gets wrong."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Kinematic against dynamic bicycle model",
+      "q": "Explain the difference between the kinematic and the dynamic bicycle model: the assumption each makes, when each is valid, and what the dynamic form implies for controller design.",
+      "reference": "Both collapse the four wheels into one front and one rear wheel. The kinematic form assumes the wheels roll without slipping sideways, so the car moves where its wheels point and heading rate is a simple function of speed, steering angle and wheelbase. That holds at low speed and low lateral acceleration, as in parking. At higher speed a tyre produces lateral force only by slipping sideways, so the dynamic form adds front and rear slip angles, with lateral force roughly proportional to slip angle through the cornering stiffness, and lateral velocity and yaw rate as states. Speed then appears in the dynamics, so the response to steering changes with speed, and gains designed at one speed are not right at another.",
+      "rubric": [
+        "Kinematic form assumes rolling without sideways slip and is valid at low speed",
+        "Dynamic form adds slip angles, with lateral force proportional to slip angle through cornering stiffness",
+        "Says tyres generate lateral force only by slipping, which is why the kinematic form fails at speed",
+        "Says the steering response changes with speed, so the design must account for speed"
+      ]
+    },
+    {
+      "concept": "Pure pursuit against Stanley",
+      "q": "Compare the pure pursuit and Stanley steering laws: what each computes its steering from, the main tuning trade-off of each, and the limitation they share.",
+      "reference": "Pure pursuit picks a point on the path a lookahead distance ahead and steers along the circular arc that reaches it. The lookahead is its tuning parameter: short gives tight tracking with oscillatory steering, long gives smooth steering that cuts corners. The Stanley law works at the front axle. It steers by the heading error relative to the path plus a term that grows with the cross-track error and is divided by speed, so that the correction is gentler at high speed; its gain trades speed of convergence against oscillation. Both are geometric: cheap, with no optimization, but based on kinematics, with no knowledge of tyre dynamics and blind to steering angle and rate limits.",
+      "rubric": [
+        "Pure pursuit steers along an arc towards a point a lookahead distance ahead on the path",
+        "Lookahead trades smoothness against corner cutting, or tight tracking against oscillation",
+        "Stanley combines heading error with cross-track error at the front axle, scaled by speed",
+        "Both are geometric laws that ignore actuator limits, or vehicle dynamics"
+      ]
+    },
+    {
+      "concept": "MPC for lateral control",
+      "q": "State what model predictive control on the bicycle model offers that the geometric steering laws cannot, what it costs, and when a geometric law remains the reasonable choice.",
+      "reference": "MPC predicts the vehicle's motion over a horizon with the bicycle model and chooses the steering sequence that minimizes tracking error and effort. Two things follow. It previews the curvature ahead, so it can begin a turn before any error appears. And it treats steering angle, steering rate and acceleration limits as constraints, so the plan it follows is one the actuators can deliver. The price is that an optimization must be solved inside every control period, with a guaranteed completion time, and that the result is only as good as the model. A geometric law is reasonable at low speed and modest curvature, where limits are not active and the kinematic picture holds, or as a simple fallback.",
+      "rubric": [
+        "Says MPC previews upcoming path curvature over a prediction horizon",
+        "Says MPC respects steering angle, steering rate or acceleration limits as constraints",
+        "Says the cost is solving an optimization within each control period",
+        "Says geometric laws suffice at low speed or when limits are not active"
+      ]
+    },
+    {
+      "concept": "Longitudinal control",
+      "q": "Describe a sound structure for the speed loop of an autonomous car: the feedback law, what is fed forward and why, and why throttle and brake are treated as one actuator.",
+      "reference": "The speed loop is simpler than steering: the car is close to a mass acted on by drive force, drag and gravity along the slope. Feedback is usually PI on speed error, the integral removing steady error from what is not modelled. Feedforward supplies what is known in advance: the force for the commanded acceleration from the speed profile, and the forces to balance aerodynamic drag, rolling resistance and grade. That lets the car follow the profile without first building an error. Throttle and brake are treated as one actuator: the controller outputs a single signed force or acceleration demand, and a lower layer maps positive values to throttle and negative to brake. Two separate loops would fight, applying both at once or chattering between them.",
+      "rubric": [
+        "Feedback is PI on speed error, with the integral removing steady error",
+        "Feedforward of commanded acceleration so the profile is followed without waiting for error",
+        "Feedforward of drag or grade as known loads",
+        "One signed demand split into throttle and brake, so the two never act against each other"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "ESTADV",
+  "label": "Smoothing & tracking",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Filter against smoother",
+      "q": "A filter and a smoother process the same record of 1,000 measurements with the same linear Gaussian model. How do their estimates of the state at step 500 compare?",
+      "options": [
+        "They are identical, since both use the same model and the same measurements",
+        "The filter's is better, since the smoother dilutes it with unrelated later data",
+        "The smoother's is at least as certain, since it also uses the measurements after step 500",
+        "The smoother's is better at step 1,000 only, and identical at every earlier step"
+      ],
+      "answer": 2,
+      "why": "The filtered estimate at step 500 uses measurements up to step 500 and is never revised. The smoother also uses the later ones, which carry information about that state through the dynamics, so its covariance cannot be larger. The two coincide only at the final step, where there is no later data. That is the reverse of the last option."
+    },
+    {
+      "concept": "Late and out-of-order measurements",
+      "q": "A camera pose measurement reaches the estimator 200 ms after the instant it describes; inertial updates have been applied in the meantime. Why does a smoother handle this more naturally than a filter that holds only the current state?",
+      "options": [
+        "The smoother still holds the state at the measurement's own time and can attach it there",
+        "The smoother runs at a lower rate, so a measurement 200 ms old is not late for it",
+        "The smoother ignores timestamps and treats every measurement as describing the present",
+        "The smoother delays all other sensors by 200 ms so that the measurements arrive in order"
+      ],
+      "answer": 0,
+      "why": "The measurement relates to a past state. A filter that kept only the present has discarded that state and can only approximate, or apply the measurement at the wrong time. A smoother keeps past states as variables in a window, so the late measurement becomes one more factor on the right variable and the following states are re-estimated. Treating old data as current would inject an error."
+    },
+    {
+      "concept": "Relinearization",
+      "q": "Early in a run, a range measurement was linearized while the estimate was poor. The estimate has since improved. Which estimator can repair the effect of that early linearization?",
+      "options": [
+        "An extended Kalman filter, by increasing its process noise from now on",
+        "An extended Kalman filter, by re-running its latest update step",
+        "Neither kind of estimator, since a linearization cannot be undone once applied",
+        "A smoother that still holds that state and measurement, by relinearizing it"
+      ],
+      "answer": 3,
+      "why": "The filter folded the linearized measurement into its covariance and discarded the measurement and the old state; nothing remains to recompute. A smoother keeps the measurement as a factor on a state variable, and each solver iteration evaluates its Jacobian again at the current estimate. Raising process noise makes a filter forget, which is not the same as correcting an old mistake."
+    },
+    {
+      "concept": "Factor graphs as sparse least squares",
+      "q": "With Gaussian noise models, what does solving a factor graph of states, motion factors and measurement factors compute?",
+      "options": [
+        "The average of many sampled trajectories, weighted by how well each fits the data",
+        "The most probable trajectory, found by minimising a weighted sum of squared errors",
+        "The exact probability distribution of the trajectory, for any nonlinearity in the model",
+        "The estimate of the latest state only, with earlier states treated as fixed inputs"
+      ],
+      "answer": 1,
+      "why": "Each factor is a probability term; with Gaussian noise its negative logarithm is a squared error scaled by the inverse covariance. Maximising the product of factors is therefore minimising a sum of weighted squares over all states, a nonlinear least-squares problem that is sparse since each factor touches few variables. It yields the most probable trajectory, not the full distribution, and no sampling is involved."
+    },
+    {
+      "concept": "Incremental solvers",
+      "q": "An incremental smoother such as iSAM2 has processed a long trajectory. Which new factor forces it to recompute the largest part of its solution?",
+      "options": [
+        "An odometry factor between the two most recent poses",
+        "A prior on a newly added sensor bias variable",
+        "A loop closure between the current pose and one from early in the run",
+        "A measurement of a landmark that was first seen a moment ago"
+      ],
+      "answer": 2,
+      "why": "The solver updates only the variables a new factor affects. Odometry, a new landmark or a new bias touch the recent end of the trajectory, so little changes. A loop closure ties the present to a distant past pose, and the correction must travel through every state in between, so a large part of the solution is redone. Incremental does not mean constant cost."
+    },
+    {
+      "concept": "Fixed-lag smoothing and marginalization",
+      "q": "A fixed-lag smoother marginalizes states as they leave its window. What is the hazard that needs care?",
+      "options": [
+        "The marginalized information becomes a prior with a frozen linearization point",
+        "The marginalized states are deleted with their information, so the window forgets everything older",
+        "The marginalization makes the window larger each time, so cost grows without bound",
+        "The marginalization converts the remaining factors to linear ones, so the smoother becomes a Kalman filter"
+      ],
+      "answer": 0,
+      "why": "Marginalization summarises the removed states and their factors as a prior on the states that remain, computed with Jacobians at the current estimate. Those linearization points are then frozen. If the estimate was still poor, or if later relinearization of the remaining factors uses different points, the prior becomes inconsistent with them and the smoother grows overconfident. The information is kept, not deleted, and the window stays bounded."
+    },
+    {
+      "concept": "Gating",
+      "q": "A tracker accepts a measurement as a candidate for a track only if it falls inside a gate. Why is the gate defined from the track's innovation covariance and not as a fixed distance?",
+      "options": [
+        "A fixed distance cannot be computed when measurements have more than one dimension",
+        "The innovation covariance is always smaller than any fixed distance, so fewer candidates pass the gate",
+        "A gate built from the covariance guarantees that exactly one measurement falls inside it",
+        "The plausible distance of a true measurement from the prediction depends on the track's uncertainty"
+      ],
+      "answer": 3,
+      "why": "A track that has just been started, or has coasted without updates, has a wide and often elongated prediction uncertainty, while a well-established one is tight. A statistical distance that scales the innovation by its covariance admits measurements in proportion to that uncertainty. A fixed radius is too small for the first and too generous for the second. A gate may contain none or several."
+    },
+    {
+      "concept": "Nearest neighbour association",
+      "q": "Two tracked targets pass close to each other. The tracker uses nearest-neighbour association. What is the characteristic failure?",
+      "options": [
+        "Both tracks are deleted, because a gate may contain only one measurement",
+        "A track is committed to the wrong measurement, so tracks swap identity or one is lost",
+        "Both tracks average the two measurements, so they merge and stay merged",
+        "The tracker postpones the update until the targets separate, so both tracks lag behind"
+      ],
+      "answer": 1,
+      "why": "Nearest neighbour makes a hard choice at every scan and never revisits it. When two targets are closer together than the measurement noise, the closest measurement is often the other target's, and the wrong update drags the track toward the wrong object. Averaging over measurements describes probabilistic data association, and postponing the decision describes multiple hypothesis tracking."
+    },
+    {
+      "concept": "JPDA against MHT",
+      "q": "Which description fits multiple hypothesis tracking, as opposed to joint probabilistic data association?",
+      "options": [
+        "It updates each track with a weighted mix of the gated measurements and keeps a single estimate per track",
+        "It assigns each track the single closest measurement and discards the others at once",
+        "It keeps several alternative assignment histories alive and lets later scans decide among them",
+        "It discards measurements whose statistical distance from every track is too large"
+      ],
+      "answer": 2,
+      "why": "Multiple hypothesis tracking defers the association decision: it carries competing hypotheses forward and prunes them as later data makes some implausible, at a cost that must be controlled. Joint probabilistic data association decides within the scan by averaging over feasible assignments, the first option. The second option is nearest neighbour and the fourth is gating, which all of these methods use first."
+    }
+  ],
+  "open": [
+    {
+      "concept": "When smoothing is needed",
+      "q": "A recursive filter estimates the present from the past and then discards the past. Describe the three situations in which that is a real limitation and explain how keeping past states as variables resolves each.",
+      "reference": "First, a measurement that arrives late or out of order describes a state the filter no longer has; a smoother still holds that state and attaches the measurement to it, and later states are re-estimated accordingly. Second, a nonlinear measurement linearized when the estimate was poor is baked into a filter's covariance for good; a smoother retains the measurement and relinearizes it about the improved estimate at each iteration. Third, a constraint that relates the present to the distant past, such as a loop closure, should correct the earlier states too; a filter can only adjust the present, whereas a smoother updates the whole trajectory. In all three, the past must still exist as variables to be corrected.",
+      "rubric": [
+        "Names late or out-of-order measurements and says the smoother still has the state they refer to",
+        "Names poor early linearization and says a smoother can relinearize because it keeps the measurements",
+        "Names constraints such as loop closures that should correct earlier states",
+        "States the common principle: past states remain variables that new information can revise"
+      ]
+    },
+    {
+      "concept": "Factor graphs, sparsity and the cost of smoothing",
+      "q": "Explain what a factor graph represents, why solving it stays affordable as the trajectory grows, and the two standard ways of bounding the cost over a long run, with the weakness of the one that discards states.",
+      "reference": "A factor graph has variables for the states, and a factor for each measurement, motion constraint or prior, connected to the variables it involves. With Gaussian noise the most probable trajectory minimises a sum of weighted squared errors, a nonlinear least-squares problem. It is affordable because each factor touches few variables, so the linear systems are sparse. Over a long run, an incremental solver such as iSAM2 reuses the previous solution and recomputes only the part a new factor affects. A fixed-lag smoother keeps a window of recent states and marginalizes older ones into a prior. Its weakness is that the prior is linearized at the estimate held at that time and is frozen, which can make the smoother inconsistent.",
+      "rubric": [
+        "Describes variables as states and factors as measurements or motion constraints linking a few variables",
+        "Says the solution is the most probable trajectory, a nonlinear least-squares problem, kept cheap by sparsity",
+        "Describes incremental solving as updating only the affected part of the solution",
+        "Describes fixed-lag marginalization and says it freezes linearization points, risking inconsistency"
+      ]
+    },
+    {
+      "concept": "Data association",
+      "q": "In multi-target tracking the hard question is which measurement belongs to which track. Describe gating, nearest neighbour, joint probabilistic data association and multiple hypothesis tracking, and say how each behaves when two targets cross.",
+      "reference": "Gating is the first step for all: a measurement is a candidate for a track only if its statistical distance from the predicted measurement is plausible. Nearest neighbour then gives each track its closest gated measurement, a hard and final decision; when targets cross it often picks the wrong one and tracks swap or are lost. Joint probabilistic data association computes the probability of each feasible assignment and updates each track with the weighted combination; it survives a crossing without a hard error, though close tracks tend to be drawn together. Multiple hypothesis tracking keeps alternative assignments alive across scans and lets later data resolve the crossing; it is the most capable and most expensive, and needs pruning.",
+      "rubric": [
+        "Says gating removes implausible pairings using a statistical distance from the prediction",
+        "Says nearest neighbour commits to the closest measurement and fails at a crossing by swapping or losing tracks",
+        "Says joint probabilistic data association weights the feasible assignments instead of choosing one",
+        "Says multiple hypothesis tracking defers the decision by keeping alternatives, at a cost that requires pruning"
+      ]
+    },
+    {
+      "concept": "Track initiation and deletion",
+      "q": "A sensor returns true detections mixed with false alarms, and targets appear and disappear. Explain why a tracker needs explicit rules for starting and ending tracks, describe a reasonable rule for each, and state the trade-off in choosing how strict they are.",
+      "reference": "Association only handles existing tracks. A measurement that matches no track may be a new target or clutter, and a track that receives no measurement may have lost its target or merely missed a detection. Starting a confirmed track from every unmatched measurement would fill the picture with false tracks, so a tentative track is created and confirmed only after it has gathered enough consistent detections, for instance M hits in N scans. A track is deleted after a run of consecutive misses, or when its covariance has grown beyond usefulness. Strict confirmation suppresses false tracks but delays detection of real targets; lenient deletion keeps tracks through brief occlusions but lets dead tracks linger and capture clutter.",
+      "rubric": [
+        "Says an unmatched measurement may be a new target or clutter, so tracks cannot be confirmed from one detection",
+        "Gives an initiation rule such as tentative tracks confirmed by M detections in N scans",
+        "Gives a deletion rule such as a number of consecutive misses or excessive covariance",
+        "States the trade-off: false tracks against late detection, or lingering tracks against losing targets in brief gaps"
+      ]
+    }
+  ]
+}

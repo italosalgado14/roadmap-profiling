@@ -1,0 +1,161 @@
+{
+  "course": "OPT",
+  "label": "Optimization for control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Convexity: every local minimum is global",
+      "q": "A solver stops at a point of a convex problem and certifies it as a local minimum. What can be concluded about that point?",
+      "options": [
+        "It is a local minimum only, and other starting points must be tried before trusting it",
+        "It is a global minimum only if the cost is strictly convex, otherwise a lower value may exist elsewhere",
+        "It is a global minimum: no feasible point has a lower cost, whatever the starting point was",
+        "It is a global minimum only if no inequality constraint is active at that point"
+      ],
+      "answer": 2,
+      "why": "In a convex problem a local minimum is a global one, which is the whole reason convexity is the dividing line. Strict convexity adds uniqueness of the minimiser, not globality: without it there may be several minimisers, all with the same cost. Active constraints change nothing, and restarting from other points is a habit that belongs to non-convex problems."
+    },
+    {
+      "concept": "Formulation: what keeps a control problem a quadratic program",
+      "q": "A predictive controller uses a linear model, a quadratic cost with positive semidefinite weights and box limits on the input, so each solve is a convex quadratic program. Which single change takes the problem out of that class?",
+      "options": [
+        "Replacing the linear prediction model with the nonlinear model of the plant",
+        "Adding upper and lower limits on how fast the input may change between samples",
+        "Doubling the length of the prediction horizon while keeping the same model",
+        "Adding upper and lower bounds on a linear combination of the predicted states"
+      ],
+      "answer": 0,
+      "why": "The dynamics enter as equality constraints. With a nonlinear model those equalities are nonlinear, the feasible set is no longer convex and the problem becomes a nonlinear program. Rate limits and bounds on linear combinations of states are linear inequalities, and a longer horizon only makes the quadratic program larger. None of those three changes the problem class."
+    },
+    {
+      "concept": "Nonlinear programs depend on the initial guess",
+      "q": "The same nonlinear program is solved twice with the same solver and tolerances but different initial guesses. Both runs report success, with different solutions and different costs. What is the sound reading?",
+      "options": [
+        "The solver has a bug, because a correctly implemented solver returns one solution per problem",
+        "The tolerances are too loose, and tightening them would make the two runs agree on one solution",
+        "The problem is infeasible, and each run has stopped at a different point of least violation",
+        "The problem is non-convex with several local minima, and each run found the one near its guess"
+      ],
+      "answer": 3,
+      "why": "A local solver only certifies that the conditions for a local optimum hold where it stopped. In a non-convex problem several such points exist with different costs, and the initial guess decides which one is reached; neither is known to be global. Tighter tolerances refine each point without moving it to the other, and a reported success excludes infeasibility."
+    },
+    {
+      "concept": "Multipliers: which constraints are active and what they cost",
+      "q": "At the optimum of a convex quadratic program the multiplier of the input upper limit is zero and the multiplier of a state limit is large. What does this tell the designer?",
+      "options": [
+        "The input limit is being violated, and the state limit is the only constraint that is satisfied",
+        "The state limit is active and loosening it would lower the cost; loosening the input limit would not",
+        "The state limit cannot be met, because a large multiplier is how a solver reports infeasibility",
+        "The input limit is active and costly, while the state limit has no effect on the solution found"
+      ],
+      "answer": 1,
+      "why": "A multiplier is the sensitivity of the optimal cost to its constraint: how much the cost would fall per unit of relaxation. Zero means the constraint is not shaping the solution; large means it is active and expensive. At an optimum every constraint is satisfied, so nothing is violated, and infeasibility is reported as a failure, not as a multiplier value."
+    },
+    {
+      "concept": "KKT conditions: complementary slackness",
+      "q": "A solver returns a point where an inequality constraint is satisfied with room to spare, yet reports a clearly nonzero multiplier for that same constraint. What does this say about the point?",
+      "options": [
+        "It is optimal, and the multiplier shows how much room is left before the constraint becomes active",
+        "It is optimal, because multipliers of inactive constraints may take any non-negative value",
+        "It does not satisfy the KKT conditions, so it is not a converged optimum",
+        "It is infeasible, since a nonzero multiplier means the constraint has been crossed"
+      ],
+      "answer": 2,
+      "why": "Complementary slackness requires, for each inequality, that either the constraint is active or its multiplier is zero. A slack constraint with a nonzero multiplier breaks that condition, so the point is not a KKT point: the solver stopped early or the output is misread. A multiplier measures cost sensitivity, not distance to the constraint, and the constraint here is satisfied."
+    },
+    {
+      "concept": "KKT conditions as the stopping test",
+      "q": "A solver does not know the true optimum in advance. On what basis does it declare that the current point is optimal and stop?",
+      "options": [
+        "The cost changed by less than a tolerance between the last two iterations",
+        "The residuals of the KKT conditions have fallen below the set tolerances",
+        "The step taken in the last iteration was shorter than a set tolerance",
+        "The number of iterations reached the count predicted from the problem size"
+      ],
+      "answer": 1,
+      "why": "The KKT conditions (stationarity, primal and dual feasibility, complementarity) can be evaluated at any point without knowing the answer, so their residuals are the test of optimality. A small change in cost or a short step only shows that progress is slow, which also happens far from the optimum on a badly conditioned problem. An iteration count certifies nothing."
+    },
+    {
+      "concept": "Active-set methods and warm starting",
+      "q": "A linear MPC solves a quadratic program every millisecond. From one sample to the next the problem data change slightly and the same limits stay active almost every time. Which solver family gains most from the previous solution?",
+      "options": [
+        "Interior-point, because it restarts from the previous point on the boundary without loss",
+        "A general nonlinear programming solver, because it accepts any initial guess",
+        "Interior-point, because its iteration count does not depend on the starting point at all",
+        "Active-set, because starting from the previous set of active constraints leaves little to do"
+      ],
+      "answer": 3,
+      "why": "An active-set method works by guessing which constraints are active and correcting the guess. When the previous guess is nearly right, a few cheap iterations finish the job. Interior-point methods travel through the interior, and a previous solution lying on the boundary is a poor start for them, so they are hard to warm start. A nonlinear solver wastes the structure of the problem."
+    },
+    {
+      "concept": "First-order splitting methods such as ADMM",
+      "q": "A team picks an ADMM-type solver for a quadratic program on a small microcontroller. Which expectation about its behaviour is correct?",
+      "options": [
+        "Cheap, simple iterations, but many of them, and a solution of moderate accuracy",
+        "A few iterations, each needing a fresh factorisation of a large linear system",
+        "The exact solution after a finite number of changes to the set of active limits",
+        "Fast convergence to high accuracy whatever the scaling of the problem data"
+      ],
+      "answer": 0,
+      "why": "First-order splitting methods use simple operations per iteration, often with one factorisation done in advance, which makes them small and easy to embed. The price is slow convergence to tight tolerances and strong sensitivity to conditioning. Few expensive iterations describes interior-point methods, and finite termination at an exact solution describes active-set methods."
+    },
+    {
+      "concept": "Conditioning and scaling",
+      "q": "A quadratic program has one decision variable with typical values near 0.000001 and another near 1,000,000. The solver converges slowly or reports numerical failure. What is the appropriate first remedy?",
+      "options": [
+        "Tighten the solver tolerances so that the small variable is resolved accurately",
+        "Switch to a nonlinear programming solver, which does not depend on conditioning",
+        "Rescale the variables and constraints so that their typical values are of order one",
+        "Lengthen the horizon so that the solver has more variables to work with"
+      ],
+      "answer": 2,
+      "why": "Widely different magnitudes make the matrices the solver factorises or iterates on badly conditioned, so rounding errors dominate and first-order methods crawl. Choosing units so that variables, costs and constraints are of order one fixes the cause. Tighter tolerances ask for more from the same ill-conditioned arithmetic, and no solver family is immune to conditioning."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Convexity as the dividing line",
+      "q": "Explain why convexity, and not linearity or problem size, decides whether an optimization problem can be trusted inside a controller. Give the standard example of a control problem that is convex, and say what turns it into a problem without guarantees.",
+      "reference": "In a convex problem every local minimum is the global one, so a solver cannot stop at a wrong answer, and mature solvers reach the optimum in predictable time. That predictability is what a controller needs, since it must solve the problem at every sample. The standard example is linear MPC: a linear model, a quadratic cost with positive semidefinite weights and linear limits give a convex quadratic program, even with thousands of variables. Replacing the model with a nonlinear one makes the equality constraints nonlinear and the problem a nonlinear program: the solver finds a local optimum that depends on the initial guess, with no bound on time and no guarantee of success.",
+      "rubric": [
+        "Says that in a convex problem a local minimum is global, so the solver's answer is the answer",
+        "Connects convexity to reliable, predictable solve time, which a controller needs at every sample",
+        "Gives linear model plus quadratic cost plus linear limits as a convex quadratic program",
+        "Says a nonlinear model gives a nonlinear program whose result depends on the initial guess, with no guarantee"
+      ]
+    },
+    {
+      "concept": "KKT conditions and multipliers",
+      "q": "State in words what the KKT conditions require at a constrained optimum, and explain what the multiplier of an inequality constraint tells an engineer. Name one other place in control or in solvers where the same conditions appear.",
+      "reference": "At a constrained optimum four things hold. Stationarity: the gradient of the cost is balanced by a weighted sum of the constraint gradients, the weights being the multipliers. Primal feasibility: the constraints are satisfied. Dual feasibility: multipliers of inequalities are non-negative. Complementary slackness: an inequality is either active or has a zero multiplier. A multiplier is therefore zero for a constraint that does not shape the solution, and for an active one it gives the rate at which the optimal cost would improve if the constraint were relaxed, so it shows which limit is expensive. The same conditions, applied to the linear quadratic problem, give the Riccati equation of LQR, and their residuals are the stopping test of solvers.",
+      "rubric": [
+        "Describes stationarity as the cost gradient balanced by constraint gradients weighted by multipliers",
+        "States feasibility and complementary slackness: an inequality is active or its multiplier is zero",
+        "Says a multiplier shows whether a constraint is active and how much the cost would gain from relaxing it",
+        "Names the Riccati equation in LQR or the stopping test of a solver as the same conditions"
+      ]
+    },
+    {
+      "concept": "Solver families and timing",
+      "q": "Compare interior-point, active-set and first-order splitting methods (such as ADMM) as solvers for a quadratic program that a controller must solve at every sample. For each, say what an iteration costs and in which situation it is the natural choice.",
+      "reference": "Interior-point methods take a small and nearly constant number of iterations, each solving a large linear system, so each is expensive; they are accurate and predictable for large problems but hard to warm start, because the previous solution lies on the boundary they avoid. Active-set methods iterate on a guess of which constraints are active; started from the previous solution they finish in very few steps when the active set changes little between samples, which suits fast MPC, though the worst case can be long. First-order splitting methods use very cheap iterations with simple arithmetic, are easy to embed on small processors and warm start well, but need many iterations, reach only moderate accuracy and are sensitive to scaling.",
+      "rubric": [
+        "Interior-point: few expensive iterations, accurate, hard to warm start",
+        "Active-set: fast when the active constraints change little between solves, so warm starting pays off",
+        "First-order or ADMM: cheap iterations and easy to embed, at lower accuracy or with many iterations",
+        "Relates the choice to timing in the loop, not to which method is best in general"
+      ]
+    },
+    {
+      "concept": "Conditioning and scaling",
+      "q": "A quadratic program for a controller is correct on paper and convex, yet the solver needs thousands of iterations or stops with a numerical error. Its states are a position in metres near 0.001 and a pressure in pascals near 5,000,000. Diagnose the problem and say what to do.",
+      "reference": "The problem is badly conditioned. With variables that differ by nine or ten orders of magnitude, the cost and constraint matrices have entries and curvatures of wildly different sizes, so the linear systems the solver factorises lose precision to rounding, and first-order methods make progress only along the best scaled directions. Convexity guarantees that an optimum exists and is global, not that it can be computed in finite precision. The remedy is scaling: choose units or apply a change of variables so that states, inputs, costs and constraint rows are all of order one, for example millimetres and megapascals, and then check that the weights still express the intended trade-off. Tolerances are judged only after scaling.",
+      "rubric": [
+        "Identifies poor conditioning caused by magnitudes that differ by many orders",
+        "Explains the mechanism: rounding in the linear algebra, or slow progress of iterative methods",
+        "Says convexity does not protect against this, so no solver family is exempt",
+        "Prescribes rescaling variables and constraints to order one, by units or change of variables"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "SAFECTRL",
+  "label": "Safety-critical control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An integrity level belongs to a safety function",
+      "q": "A brochure offers a \"SIL 3 pressure transmitter\". A team concludes that fitting it makes their high-pressure trip a SIL 3 function. What is wrong with the conclusion?",
+      "options": [
+        "Nothing is wrong: the integrity level of a function is that of its best-rated component",
+        "Transmitters cannot carry any rating: only logic solvers are assessed under the standards",
+        "The integrity level belongs to the whole function: sensor, logic and final element together",
+        "The level describes how severe the hazard is, so it has no relation to any item of hardware"
+      ],
+      "answer": 2,
+      "why": "An integrity level states how reliably a safety function must work, and a function is a chain from sensing through logic to the valve or contactor that acts. The chain is no better than its weakest part, and the final element is often that part. A device can be suitable for use in a function of a given level; it cannot confer the level."
+    },
+    {
+      "concept": "The integrity level comes from the risk analysis",
+      "q": "A team sets the required integrity level of a new safety function by looking up the level to which its preferred safety PLC is certified. Why is that backwards?",
+      "options": [
+        "The level comes out of the hazard and risk analysis, and then dictates architecture and rigour",
+        "The level comes out of the size of the software, and the PLC is then chosen to hold that software",
+        "The level comes from the certification body, which assigns one after it has audited the plant",
+        "The level comes from the project budget, and the hazard analysis is then scoped to match it"
+      ],
+      "answer": 0,
+      "why": "The standards all start from a hazard and risk analysis: what can go wrong, how severe it is and how likely. The gap between that risk and what is tolerable sets the integrity level each safety function needs. Only then does the level drive the design: redundancy, diagnostic coverage, development rigour and the choice of equipment. Choosing equipment first and reading off a level inverts the argument."
+    },
+    {
+      "concept": "Separation of the safety instrumented system",
+      "q": "To save cost, a high-pressure trip is implemented inside the basic process control system and uses the same pressure transmitter as the pressure control loop. What is the main flaw?",
+      "options": [
+        "The trip will act too slowly, because control systems always scan more slowly than safety systems",
+        "The control loop will be destabilised, because the trip logic adds delay to the pressure signal",
+        "The operators will be confused, because trips and control loops may not share one display",
+        "One failure, such as the transmitter reading low, can both cause the hazard and disable the trip"
+      ],
+      "answer": 3,
+      "why": "If the shared transmitter reads low, the control loop raises the pressure and the trip, watching the same false value, never acts. A fault in the shared controller does the same. The safety instrumented system is kept physically separate, with its own sensor, logic and final element, so that no single failure can defeat both the control and the protection."
+    },
+    {
+      "concept": "Layer-of-protection analysis",
+      "q": "An initiating event is expected once in 10 years. The tolerable frequency of its consequence is once in 10,000 years. One independent protection layer is already credited with reducing the risk by a factor of 10. What risk reduction must the safety function supply?",
+      "options": [
+        "A factor of 10",
+        "A factor of 100",
+        "A factor of 1,000",
+        "A factor of 10,000"
+      ],
+      "answer": 1,
+      "why": "The gap between 0.1 per year and 0.0001 per year is a factor of 1,000. The existing independent layer covers a factor of 10, leaving 100 for the safety function, and that remaining factor is what determines its integrity level. Ignoring the existing layer gives 1,000. The analysis only works if the layers credited are truly independent of each other."
+    },
+    {
+      "concept": "Residuals",
+      "q": "A residual is formed as the difference between a measured output and a model's prediction of it. On a plant known to be healthy, it shows small, fluctuating, nonzero values. What is the right reading?",
+      "options": [
+        "A small fault is present, since a residual is exactly zero whenever the plant is healthy",
+        "This is expected from noise and model mismatch, and the detection threshold must sit above it",
+        "The model is unusable, since residual-based diagnosis requires a model without any error",
+        "The sensors need recalibrating, since a residual measures sensor bias and nothing else"
+      ],
+      "answer": 1,
+      "why": "No model is exact and no measurement is noise-free, so a healthy residual is small but not zero. Detection is a decision that the residual has left its normal range, which requires a threshold. Too low a threshold gives false alarms and too high a threshold gives late or missed detection. A residual reflects any discrepancy with the model, not only sensor bias."
+    },
+    {
+      "concept": "Fault isolation",
+      "q": "A single residual becomes nonzero, in the same way, when either the flow sensor or the control valve fails. What is still missing before the system can respond correctly?",
+      "options": [
+        "Detection: a lower threshold, so that the residual responds sooner to each of the two faults",
+        "Tolerance: a second controller, which takes over each time the residual becomes nonzero",
+        "Filtering: a longer averaging window, so that the residual can tell the two faults apart",
+        "Isolation: several residuals built so that each fault produces a different pattern among them"
+      ],
+      "answer": 3,
+      "why": "Detection says that something is wrong; isolation says what. The correct response to a sensor fault, switching to another measurement, differs from the response to a valve fault, so the two must be told apart. That is done by designing a set of residuals with different sensitivities, each fault leaving its own signature. Thresholds and filtering change when one residual fires, not what it can distinguish."
+    },
+    {
+      "concept": "Fault tolerance by reconfiguration",
+      "q": "A fault-tolerant controller has isolated a failed actuator and is about to reconfigure. What must be true for the reconfiguration to succeed?",
+      "options": [
+        "The remaining actuators can still produce the forces or moments that the task requires",
+        "The failed actuator recovers by itself within a few sample periods of having been isolated",
+        "The residual returns to zero as soon as the reconfiguration has been commanded",
+        "The nominal controller was designed with at least 60 degrees of phase margin"
+      ],
+      "answer": 0,
+      "why": "Reconfiguration redistributes the task onto what still works, so the healthy sensors and actuators must be sufficient for it, perhaps at reduced performance. That redundancy has to be designed into the system beforehand; no algorithm creates authority that the hardware lacks. The failed actuator is not expected to recover, and stability margins of the nominal design do not replace a missing actuator."
+    },
+    {
+      "concept": "Control barrier function condition",
+      "q": "A safe set is defined by `h(x) >= 0`. The control barrier function condition requires an input that keeps `h_dot >= -alpha * h`, with `alpha` positive. What does the condition allow while the state is inside the safe set?",
+      "options": [
+        "No motion towards the boundary at all, since the value of `h` is never allowed to decrease",
+        "Any motion, including a brief crossing of the boundary, provided the state returns afterwards",
+        "Motion towards the boundary, at a rate that must shrink as the boundary comes closer",
+        "Motion along level sets of `h` only, since the value of `h` has to be held constant"
+      ],
+      "answer": 2,
+      "why": "The bound on how fast `h` may fall is proportional to `h` itself. Far inside the set the bound is loose and the system is almost unrestricted; near the boundary it tightens, and on the boundary `h` cannot decrease, so the state never leaves. Requiring `h` never to decrease would also be safe but needlessly restrictive. Crossing the boundary is exactly what is excluded."
+    },
+    {
+      "concept": "Safety filter as a quadratic program",
+      "q": "A safety filter solves a small quadratic program at every step: find the input closest to the nominal controller's command that satisfies the barrier condition. At some instant the nominal command already satisfies the condition. What does the filter output?",
+      "options": [
+        "The nominal command reduced by a fixed safety factor, as a standing precaution",
+        "The nominal command unchanged, since the filter intervenes only when it must",
+        "The command that moves the state farthest from the boundary of the safe set",
+        "A zero command, since the filter replaces the nominal controller while it runs"
+      ],
+      "answer": 1,
+      "why": "The program minimizes the distance to the nominal command subject to the barrier constraint. If the nominal command is feasible, the distance zero is attainable and the nominal command is the solution. The filter changes the input only when the constraint would otherwise be violated, and then by as little as possible. It is not a second controller with its own objective."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Functional safety process",
+      "q": "Describe the functional safety process that the standards share, from hazard to design, and explain what an integrity level is and what it determines.",
+      "reference": "IEC 61508 is the parent standard, with ISO 26262 adapting it for road vehicles, IEC 61511 for the process industries, and DO-178C governing airborne software. All begin with a hazard and risk analysis: what can go wrong, how severe the outcome would be and how likely it is. Where the risk is not tolerable, safety functions are defined to reduce it, and each is assigned an integrity level, SIL or ASIL in automotive, stating how reliably that function must work. The level belongs to the whole function, not to a component. It then dictates the design: the architecture and degree of redundancy, the diagnostic coverage required to find hidden failures, and the rigour of the development and verification process.",
+      "rubric": [
+        "Starts from a hazard and risk analysis considering severity and likelihood",
+        "Defines an integrity level as how reliably a safety function must work",
+        "Says the level is assigned to each safety function as a result of the risk analysis",
+        "Says the level dictates architecture, redundancy, diagnostic coverage or development rigour"
+      ]
+    },
+    {
+      "concept": "Safety instrumented system and protection layers",
+      "q": "Explain why a process plant keeps its safety instrumented system separate from the basic control system, and how a layer-of-protection analysis arrives at the integrity level of a safety function.",
+      "reference": "The basic control system runs the plant and its failures are among the causes of hazards. If the protection shared a sensor, a controller or a valve with it, one failure could both create the dangerous condition and disable the protection. So the safety instrumented system has its own sensors, logic solver and final elements, physically separate. Layer-of-protection analysis takes a hazardous scenario, starts from the frequency of its initiating event, and credits each independent protection layer, such as an alarm with operator response or a relief valve, with a risk reduction factor. The result is compared with the tolerable frequency. The gap that remains is the risk reduction the safety function must provide, and that fixes its integrity level.",
+      "rubric": [
+        "Says a shared component lets one failure cause the hazard and defeat the protection",
+        "Says the safety system therefore has its own sensor, logic and final element",
+        "Layer-of-protection analysis starts from the initiating event frequency and credits independent layers",
+        "The remaining gap to the tolerable frequency sets the integrity level of the function"
+      ]
+    },
+    {
+      "concept": "Fault detection, isolation and tolerance",
+      "q": "Describe the three steps of model-based fault diagnosis and fault-tolerant control, using a system with redundant sensors or actuators of your choice as the example.",
+      "reference": "Detection compares measurements with what a model predicts. The difference, a residual, stays small in healthy operation, limited by noise and model error, and a fault is declared when it exceeds a threshold, which trades false alarms against missed detections. Isolation identifies which component failed: a set of residuals is designed so that each responds to some faults and not to others, giving each fault a distinct pattern. Tolerance is surviving it: the controller is reconfigured onto the remaining sensors and actuators. On an aircraft, for example, a pitch-rate gyro that disagrees with the rate predicted from the other sensors is detected, the pattern across residuals isolates that gyro and not the elevator, and the estimator then drops it and continues on the remaining sensors.",
+      "rubric": [
+        "Detection: residual between measurement and model prediction, compared with a threshold",
+        "Isolation: residuals designed to respond differently to different faults",
+        "Tolerance: reconfiguration onto the remaining sensors or actuators",
+        "Says reconfiguration depends on redundancy, or gives a coherent worked example of all three steps"
+      ]
+    },
+    {
+      "concept": "Control barrier functions",
+      "q": "Explain how a control barrier function makes safety a property of the controller: what is defined, what condition is imposed, how it is enforced on top of an existing controller, and one limitation.",
+      "reference": "Safety is expressed as a set of states, those where a function `h(x)` is non-negative, for example distance to an obstacle minus a clearance. The barrier condition restricts the input so that `h` cannot fall faster than a rate proportional to its own value: the state may approach the boundary, ever more slowly, and cannot cross it. The condition is linear in the input for the usual models, so it is enforced by a small quadratic program solved at every step, which finds the input closest to the nominal controller's command that satisfies it. The nominal controller is overridden only when necessary. Limitations: the guarantee depends on the model being right, and with actuator limits the program can become infeasible.",
+      "rubric": [
+        "Defines the safe set through a function of the state that must stay non-negative",
+        "States the condition on the input that keeps the state in the set, tightening near the boundary",
+        "Says a quadratic program finds the input closest to the nominal command, intervening only when needed",
+        "Names a limitation such as dependence on the model, or infeasibility under input limits"
+      ]
+    }
+  ]
+}

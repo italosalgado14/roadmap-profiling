@@ -1,0 +1,161 @@
+{
+  "course": "ADAPT",
+  "label": "Adaptive control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Model-reference adaptive control: what drives the adaptation",
+      "q": "In model-reference adaptive control the true plant parameters are unknown. Which signal does the adaptation law use to adjust the controller gains?",
+      "options": [
+        "The difference between the estimated parameters and the true parameters",
+        "The difference between the reference input and the output of the reference model",
+        "The difference between the plant output and the output of the reference model",
+        "The difference between the control signal and its saturation limit"
+      ],
+      "answer": 2,
+      "why": "The reference model states how the closed loop should respond, and the measurable evidence that the gains are wrong is the error between what the plant does and what the model does. The adaptation law is driven by that error together with measured signals. The parameter error cannot be used, because the true parameters are exactly what is not known."
+    },
+    {
+      "concept": "What the proof does and does not give",
+      "q": "An adaptive controller has run for a long time with a constant setpoint and no disturbances. The tracking error is zero, but the adapted gains differ clearly from the ideal values computed later from the true plant. What is the correct reading?",
+      "options": [
+        "It is expected: the proof gives bounded signals and vanishing error, not correct parameters",
+        "The adaptation law contains an error, since zero tracking error implies correct gains",
+        "The adaptation gain is too low, and with more time the gains will reach the ideal values",
+        "The reference model is too fast for the plant, which biases the gains"
+      ],
+      "answer": 0,
+      "why": "The Lyapunov argument shows that all signals stay bounded and the tracking error goes to zero. Many gain combinations produce zero error for a constant setpoint, and the adaptation stops at whichever it reaches, since zero error means zero update. Waiting longer changes nothing. Convergence of the parameters needs a separate condition on the reference signal."
+    },
+    {
+      "concept": "Persistent excitation",
+      "q": "An adaptive loop holds a constant setpoint with zero tracking error, but its estimated parameters have settled away from the true ones. In the ideal case without noise, which change would make the estimates converge to the true values?",
+      "options": [
+        "Raising the adaptation gain so that the estimates move faster",
+        "Using a reference with enough distinct frequency content, maintained over time",
+        "Doubling the size of the constant setpoint so that the signals are larger",
+        "Using a slower reference model so that the plant can follow it more easily"
+      ],
+      "answer": 1,
+      "why": "Parameters can be told apart only if the signals keep exercising the plant in enough independent ways, which is persistent excitation; for a linear plant this means enough frequencies in the reference, present for all time. A constant, whatever its size, supplies one piece of information. The adaptation gain sets how fast the estimates move, not whether the data can distinguish them."
+    },
+    {
+      "concept": "Parameter drift and bursting",
+      "q": "The plant is known not to have changed. Logs from its adaptive loop, with a quiet reference and some sensor noise, show a tiny tracking error for an hour, while one estimated gain grows slowly and steadily. What is the correct assessment?",
+      "options": [
+        "The loop is healthy, since only the tracking error matters and it is small",
+        "The estimate is converging slowly to its true value, which sits far from the initial one",
+        "The plant parameter is really changing, and the estimate is following it correctly",
+        "The estimate is drifting, driven by noise in directions the data do not constrain, and may end in a burst"
+      ],
+      "answer": 3,
+      "why": "Without excitation the data do not pin the parameters, and a pure integrating adaptation law accumulates the noise and disturbance contributions, so the estimates wander. The tracking error stays small until the gains reach values at which the loop is close to instability; then it bursts into oscillation. This is the classic failure, and leakage, a dead zone or projection exist to prevent it."
+    },
+    {
+      "concept": "Faster adaptation makes the problem worse",
+      "q": "To make an adaptive controller respond faster to a payload change, the adaptation gain is multiplied by 100. The real loop has actuator dynamics and delay that the design neglected. What is the main risk?",
+      "options": [
+        "The parameters converge to wrong values, since a high gain removes persistent excitation",
+        "The tracking error becomes larger at steady state, since the estimates stop moving",
+        "High-frequency content enters the control signal and excites the neglected dynamics, eroding robustness",
+        "The reference model becomes unstable, since it shares the adaptation gain"
+      ],
+      "answer": 2,
+      "why": "A high adaptation gain makes the adaptive loop itself fast, so the control signal contains high-frequency components where the neglected dynamics and delay are no longer negligible. The ideal proof, which holds for any gain, does not cover them. The tolerance to time delay shrinks as the gain rises. The reference model is a fixed system that the adaptation gain does not touch."
+    },
+    {
+      "concept": "Robust modifications: leakage",
+      "q": "Leakage (the sigma modification) adds a term to the adaptation law that pulls the estimates toward a nominal value at all times. It stops unbounded drift. What is its price?",
+      "options": [
+        "The tracking error is no longer guaranteed to reach zero, even in the ideal case",
+        "The estimates can no longer change at all after the first transient has ended",
+        "The reference signal must now be persistently exciting for the signals to stay bounded",
+        "The adaptation gain must be reduced in proportion to the leakage coefficient"
+      ],
+      "answer": 0,
+      "why": "The pull toward the nominal value competes with the error-driven update, so the estimates settle between the nominal value and the value that would give zero error, and a residual tracking error remains even without noise. In exchange, the estimates stay bounded without any excitation condition. Adaptation continues to work; it is biased, not frozen."
+    },
+    {
+      "concept": "Robust modifications: dead zone and projection",
+      "q": "Sensor noise in an adaptive loop is known to be below a certain level, and the physical parameters are known to lie within certain bounds. Which pair of modifications uses exactly these two pieces of knowledge?",
+      "options": [
+        "Leakage for the noise level, and a higher adaptation gain for the parameter bounds",
+        "Projection for the noise level, and a dead zone for the parameter bounds",
+        "A faster reference model for the noise level, and leakage for the parameter bounds",
+        "A dead zone for the noise level, and projection for the parameter bounds"
+      ],
+      "answer": 3,
+      "why": "A dead zone switches adaptation off while the error is smaller than what noise alone can explain, so noise is not integrated into the estimates; it needs the noise level. Projection keeps the estimates inside a set known to contain the true parameters, so they cannot drift to destabilising values; it needs the bounds. Leakage needs neither, and pays with a bias."
+    },
+    {
+      "concept": "Gain scheduling",
+      "q": "An aircraft controller uses a table of fixed gains indexed by measured airspeed and altitude. Which situation is outside what this scheme can handle, and is the case for an adaptive law?",
+      "options": [
+        "A slow change of airspeed and altitude across the whole of the flight envelope",
+        "A change in the dynamics that no scheduling variable reflects, such as damage",
+        "A steady crosswind acting as a constant disturbance on the airframe in cruise",
+        "Sensor noise on the measurements that are fed back to the active controller"
+      ],
+      "answer": 1,
+      "why": "Gain scheduling handles variation that was anticipated, modelled at design time and tied to a variable that is measured in flight. Damage changes the dynamics in a way no table entry describes and no scheduling variable reveals, so the scheduled gains are simply wrong. Slow movement through the envelope is its intended use, and disturbances and noise are the job of each fixed design."
+    },
+    {
+      "concept": "L1 adaptive control",
+      "q": "What is the defining structural feature of L1 adaptive control, compared with standard model-reference adaptive control?",
+      "options": [
+        "It replaces the adaptation law with a table of gains computed in advance",
+        "It stops adaptation whenever the reference signal is not persistently exciting",
+        "It low-pass filters the adaptive control signal before it reaches the plant",
+        "It uses a switching term to hold the state on a surface despite the uncertainty"
+      ],
+      "answer": 2,
+      "why": "In L1 adaptive control the estimates may be updated very fast, but the control signal built from them passes through a low-pass filter. The plant therefore receives only the part within the bandwidth where the model can be trusted, and robustness is set by the filter, not by the adaptation rate. A table is gain scheduling, and a switching term is sliding mode control."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Structure of MRAC and what its proof guarantees",
+      "q": "Describe the structure of a model-reference adaptive controller, and state precisely what its Lyapunov proof guarantees and what it does not. Under what condition is the missing guarantee obtained?",
+      "reference": "The designer specifies a reference model, a stable system giving the desired closed-loop response. The controller has adjustable gains, and an adaptation law changes them continuously, driven by the error between plant output and reference model output together with measured signals. Structurally it is a parameter estimator inside a control loop, and one Lyapunov function, containing tracking error and parameter error, covers both. The proof shows that all signals remain bounded and that the tracking error converges to zero. It does not show that the gains converge to their ideal values: they only stay bounded. They converge only if the reference is persistently exciting, that is, rich enough to distinguish the parameters; with a quiet reference they may settle anywhere consistent with zero error.",
+      "rubric": [
+        "Describes a reference model giving the desired response and an adaptation law driven by the plant-to-model error",
+        "States the guarantee: bounded signals and tracking error converging to zero",
+        "States what is not guaranteed: convergence of the estimated parameters to the correct values",
+        "Names persistent excitation of the reference as the condition for parameter convergence"
+      ]
+    },
+    {
+      "concept": "Drift, bursting and the robust modifications",
+      "q": "An adaptive controller that was proven stable works for a long time and then bursts into oscillation. Explain the mechanism, why the proof did not exclude it, and three modifications of the adaptation law that address it, with the cost or requirement of each.",
+      "reference": "The ideal proof assumes no noise, no disturbances and no unmodelled dynamics. In reality these are present, and when the reference is not exciting the estimates are unconstrained in some directions; the adaptation law, an integrator, accumulates the small error contributions and the estimates drift while the tracking error stays small. Eventually the gains reach values where the loop is nearly unstable and it bursts into oscillation. Leakage pulls the estimates toward nominal values, at the price of a residual tracking error. A dead zone stops adaptation when the error is below the noise level, which requires knowing that level and also leaves a residual error. Projection confines the estimates to known bounds, which requires knowing the bounds. Raising the adaptation gain makes matters worse.",
+      "rubric": [
+        "Explains drift: without excitation, noise or disturbances are integrated into the estimates while the error stays small",
+        "Says the ideal proof assumed no noise, disturbance or unmodelled dynamics, so it did not cover this",
+        "Names leakage, dead zone and projection, and what each does",
+        "Gives a cost or requirement: residual error for leakage or dead zone, known noise level or parameter bounds"
+      ]
+    },
+    {
+      "concept": "Gain scheduling, MRAC and L1 as alternatives",
+      "q": "Compare gain scheduling, model-reference adaptive control and L1 adaptive control as ways to handle a plant whose dynamics change. For each, say how it works in one or two sentences and what its main strength and weakness are.",
+      "reference": "Gain scheduling is a table of fixed controllers, each designed for one operating point and selected by a measured variable such as dynamic pressure. Every entry can be analysed with linear tools, which is why most aircraft fly it; but it covers only anticipated changes that a measured variable reveals, and assumes that variable moves slowly. Model-reference adaptive control adjusts its gains online from the tracking error, so it can cope with changes nobody tabulated, such as damage; its weakness is robustness, since estimates drift under noise and fast adaptation interacts with unmodelled dynamics. L1 adaptive control keeps fast estimation but passes the adaptive control signal through a low-pass filter, which separates adaptation speed from robustness; the filter limits the bandwidth in which uncertainty is compensated.",
+      "rubric": [
+        "Gain scheduling: fixed designs indexed by a measured variable, analysable with linear tools",
+        "Its limit: only anticipated, measured, slowly varying changes are covered",
+        "MRAC: adapts online to unanticipated changes, but is fragile to noise, drift and fast adaptation",
+        "L1: filters the adaptive signal to decouple adaptation speed from robustness"
+      ]
+    },
+    {
+      "concept": "Persistent excitation and the conflict with regulation",
+      "q": "Explain what persistent excitation is and why parameter estimates cannot converge without it. Then explain why a control loop that is doing its job well tends to lose it, and what that implies for operating an adaptive controller.",
+      "reference": "A signal is persistently exciting if, over every time window of some fixed length, it exercises the system in enough independent directions to distinguish all the unknown parameters. Without it, different parameter sets explain the measured data equally well, so the error that drives adaptation is zero for all of them and cannot select the true one. The conflict is that good regulation means holding the plant at a constant setpoint with small, quiet signals, which is exactly the absence of excitation. In normal operation, therefore, the estimates are not pinned and are free to drift under noise. The consequences are that parameter values from an adaptive loop should not be trusted as identification, and that robust modifications or deliberate probing signals are needed.",
+      "rubric": [
+        "Defines persistent excitation as sustained signal richness sufficient to distinguish the parameters",
+        "Explains that without it several parameter sets fit the data, so the error cannot select the true one",
+        "Says successful regulation produces quiet, constant signals, which removes excitation",
+        "Draws a consequence: estimates are untrustworthy or drift, so robust modifications or probing signals are needed"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "INDNET",
+  "label": "Industrial networks & OT security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "HART",
+      "q": "A plant wants diagnostics from its installed transmitters and valve positioners without replacing the 4-20 mA wiring that runs to the control system. Why does HART fit this need?",
+      "options": [
+        "It superimposes digital data on the existing loop while the current keeps carrying the measurement",
+        "It replaces the analog current with Ethernet frames that are sent over the same pair of wires",
+        "It adds the deterministic cyclic exchange that synchronized motion control would otherwise lack",
+        "It describes every instrument as typed nodes with relationships that any client can browse"
+      ],
+      "answer": 0,
+      "why": "HART rides a digital signal on top of the 4-20 mA current. The control system still reads the analog value as before, and configuration and diagnostic data travel alongside it on the same wires. It is not Ethernet, it is slow and has nothing to do with motion, and it carries no browsable information model: that describes OPC UA."
+    },
+    {
+      "concept": "Modbus carries numbers without meaning",
+      "q": "A client reads one holding register from a Modbus device and receives the 16-bit value 1250. What does that number represent?",
+      "options": [
+        "A temperature of 125.0 degrees, because Modbus fixes one decimal place for analog values",
+        "Whatever the type and unit information returned by the device along with the register says",
+        "The protocol does not say; meaning, scaling and units come from the vendor's register map",
+        "An engineering value in SI units, because Modbus requires values to be transmitted unscaled"
+      ],
+      "answer": 2,
+      "why": "Modbus exposes numbered registers and coils and nothing else. Whether 1250 is a temperature in tenths of a degree, a speed or half of a 32-bit value is a private agreement written in the device's documentation. The protocol carries no types, units or scaling, which is why every Modbus integration starts with a register map and why mistakes in it are silent."
+    },
+    {
+      "concept": "Deterministic industrial Ethernet",
+      "q": "Eight servo drives must receive new setpoints in step, once every millisecond. Why is ordinary Ethernet with TCP/IP unsuitable, and an industrial Ethernet such as EtherCAT or PROFINET used?",
+      "options": [
+        "Its bandwidth is too low to carry the setpoints of eight drives within one millisecond",
+        "Its delivery time is not bounded or repeatable, and cyclic control needs data inside every cycle",
+        "Its addressing cannot distinguish more than a handful of devices on a single segment",
+        "Its frames carry no error detection, so corrupted setpoints would reach the drives entirely unnoticed"
+      ],
+      "answer": 1,
+      "why": "Ordinary Ethernet is best effort: frames usually arrive quickly, but nothing bounds the delay or its variation, and TCP adds retransmission. A motion loop needs every drive to get its data in every cycle with little jitter. Industrial Ethernet adds scheduled, cyclic exchange to give that guarantee. Bandwidth, addressing and error checking are not what ordinary Ethernet lacks."
+    },
+    {
+      "concept": "OPC UA information model",
+      "q": "An analytics client connects to a machine it has never seen before. If the machine offers an OPC UA server, what can the client do that a Modbus device would not allow?",
+      "options": [
+        "Read values with guaranteed cycle times, since OPC UA sessions are the deterministic protocol for I/O",
+        "Read the 4-20 mA signals of the instruments directly, since OPC UA runs on the analog loop",
+        "Write to any variable without credentials, since OPC UA sessions are open by default",
+        "Browse typed nodes and their relationships to find out what the machine is and offers"
+      ],
+      "answer": 3,
+      "why": "An OPC UA server describes its machine as typed nodes linked by relationships, so a client can discover the structure, the meaning and the units of what is there, and then subscribe to changes. With Modbus the client must already hold the register map. A client and server session is not a deterministic I/O exchange, it is unrelated to analog loops, and it is authenticated and encrypted."
+    },
+    {
+      "concept": "The right protocol at each layer",
+      "q": "A packaging machine has servo axes that must be coordinated every millisecond, and the plant's operations system needs its order counts and machine state. Which assignment of protocols is sound?",
+      "options": [
+        "OPC UA client and server sessions for the axes, and Modbus registers for the operations system",
+        "Modbus TCP polling for the axes, and HART for the link up to the operations system",
+        "HART for the axes, and EtherCAT for the link up to the operations system",
+        "EtherCAT or a similar bus for the axes, and OPC UA up to the operations system"
+      ],
+      "answer": 3,
+      "why": "The layers have different needs. Drives need cyclic, deterministic exchange, which the industrial Ethernet families provide. Operations systems need meaning, discovery and a secured session, which OPC UA provides, and they tolerate delays of many milliseconds. Polling with Modbus is neither deterministic nor self-describing, and HART is a slow link to field instruments on an analog loop."
+    },
+    {
+      "concept": "Purdue reference model",
+      "q": "To build a report, an enterprise planning server on the business network is given a direct connection to a PLC to read its production counters. Judged against the Purdue model, what is the objection?",
+      "options": [
+        "The planning server and the PLC sit at the same level, and same-level traffic is forbidden",
+        "It joins the enterprise level straight to the control level, skipping the levels in between",
+        "The model forbids any production data from reaching the enterprise level in any form",
+        "A PLC serves only one client at a time, so the operator panel would lose its own connection"
+      ],
+      "answer": 1,
+      "why": "The model orders a plant from process and control through supervision and operations to the enterprise, and data is meant to pass between neighbouring levels across controlled boundaries. A direct link from the business network to a controller gives anything that compromises the office a path to the process. Data may reach the enterprise, but through the supervisory and operations levels, not around them."
+    },
+    {
+      "concept": "Field protocols authenticate nothing",
+      "q": "An attacker has gained a foothold on a network segment from which the port of a PLC speaking plain Modbus TCP, with no security extension, is reachable. What more is needed to change a setpoint held in the PLC?",
+      "options": [
+        "The engineering password of the PLC, which every Modbus write request has to carry",
+        "A certificate trusted by the PLC, which is verified when the Modbus session is opened",
+        "Nothing more: a correctly formed write request is accepted from whoever sends it",
+        "Physical access to the cabinet, since writes are accepted on the serial port only"
+      ],
+      "answer": 2,
+      "why": "Modbus and its contemporaries were designed for closed networks and have no notion of a user, a password or a certificate. Reaching the controller is equivalent to being authorized to command it. This is why the defence cannot be placed in the protocol and has to be architectural: control who can reach the segment at all."
+    },
+    {
+      "concept": "OT priorities differ from IT",
+      "q": "The IT department proposes to apply its office policy to the plant: an intrusive vulnerability scan of every controller each week and automatic patching with a reboot. What is the main objection?",
+      "options": [
+        "A scan or a reboot can stop a controller and its production, and availability comes first",
+        "Plant controllers have no known vulnerabilities, because field protocols were designed for closed networks",
+        "IEC 62443 forbids patching a device once its zone has been assigned a target security level",
+        "Confidentiality of process data comes first in a plant, and a scan would expose that data to IT staff"
+      ],
+      "answer": 0,
+      "why": "In a plant the order of priorities is availability and safety first. Controllers run for decades, some fail under an aggressive scan, and a patch means a stop and often revalidation. Office practice applied blindly can cause the outage it is meant to prevent. Old controllers do have vulnerabilities, and the standard does not forbid patching: it must be planned."
+    },
+    {
+      "concept": "Demilitarized zone",
+      "q": "What does a demilitarized zone between the plant network and the business network achieve?",
+      "options": [
+        "It encrypts the traffic between plant and office, which makes the field protocols themselves secure",
+        "It gives office users a quicker route to the controllers than an ordinary routed connection would",
+        "It hosts the safety systems, so that both the plant and the business network are able to reach them",
+        "No connection passes straight through: each side talks only to servers that sit inside the zone"
+      ],
+      "answer": 3,
+      "why": "The zone is a buffer network with a firewall on each side. Plant systems push data to a server in it, for example a historian replica, and business systems read from that server. No session runs from the office to a controller, so compromising the office does not give reach into the plant. It does not secure field protocols, and safety systems belong deep inside the plant."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Modbus against OPC UA",
+      "q": "Compare Modbus and OPC UA as ways of getting data out of a machine: what each one actually carries, and the consequences for integration effort and for security.",
+      "reference": "Modbus exposes numbered registers and coils. A client asks for a number and gets it, with no information about what it means, its unit, its scaling or its data type; all of that sits in a vendor document, and every integration is manual mapping that fails silently when wrong. It has no authentication, so whoever can reach the device can read and write it. OPC UA carries an information model: the server describes the machine as typed nodes with relationships, so a client can browse and discover what the device is, read values with their meaning, and subscribe to changes instead of polling. It does so over a session that is authenticated and encrypted. Modbus remains common for simple devices.",
+      "rubric": [
+        "Modbus: numbered registers and coils with no meaning, units or types in the protocol",
+        "OPC UA: typed nodes with relationships that a client can browse and discover",
+        "OPC UA lets a client subscribe to changes, or says Modbus integration needs a manual register map",
+        "Modbus authenticates nothing; OPC UA sessions are authenticated and encrypted"
+      ]
+    },
+    {
+      "concept": "OT security priorities",
+      "q": "Explain why securing a plant network is a different problem from securing an office network, and why the resulting defence is described as architectural.",
+      "reference": "Two facts set the problem. The field protocols were designed for closed networks and usually authenticate nothing, so anyone who can reach a controller can command it, and the protocols cannot simply be replaced. And the priorities are reversed: in a plant, availability and safety come before confidentiality, the equipment runs for decades with old software, and a patch, a reboot or even a scan can stop production or upset a process. The office remedies of frequent patching and active scanning therefore apply only in a limited, planned way. The defence instead controls reachability: segment the network, group assets into zones, allow only defined traffic between them, put a demilitarized zone between plant and business networks, and keep remote access tightly controlled.",
+      "rubric": [
+        "Says field protocols lack authentication, so reaching a controller means being able to command it",
+        "Says availability and safety take priority over confidentiality in a plant",
+        "Says long-lived equipment cannot be patched or scanned freely, since that can stop production",
+        "Says the defence is therefore segmentation and controlled access, not a fix inside each device"
+      ]
+    },
+    {
+      "concept": "Zones, conduits and security levels",
+      "q": "Explain the IEC 62443 ideas of zone, conduit and target security level, and apply them to a plant that has a safety system, a control network and a business network.",
+      "reference": "A zone is a group of assets that share a security requirement and are protected together. A conduit is a defined communication path between zones; traffic between zones is allowed only through conduits, and each conduit states what may pass. Each zone and conduit is given a target security level, expressing how capable an attacker it must withstand, and that level determines the measures required. In the example, the safety system is its own zone with the highest target, with a minimal conduit to the control zone. The control network is a second zone, possibly subdivided by production line. The business network is a third, and its conduit to the control zone passes through a demilitarized zone, so that no direct session reaches a controller.",
+      "rubric": [
+        "Zone: a group of assets with a common security requirement",
+        "Conduit: the defined and only permitted path for traffic between zones",
+        "Target security level is assigned per zone or conduit and determines the protection required",
+        "Places safety, control and business systems in separate zones, with a demilitarized zone between plant and business"
+      ]
+    },
+    {
+      "concept": "Layers of a plant network",
+      "q": "Describe the layers of a plant network from field device to enterprise, naming the kind of communication typical at each, and explain how a production figure should travel from a PLC to the business system.",
+      "reference": "At the bottom is the process with its sensors and actuators. Field devices talk to controllers over analog loops with HART, over Modbus, or over an industrial Ethernet such as PROFINET, EtherNet/IP or EtherCAT, where cyclic and deterministic exchange matters. Above the controllers is supervision: operator stations and SCADA, typically reached through OPC UA, which adds meaning and security. Above that are operations systems for production management and history, and at the top the enterprise systems; the Purdue model, with ISA-95 above it, orders these levels. A production figure should move up level by level: from the PLC to the supervisory or historian layer, then to a server in a demilitarized zone, from which the business system reads it. No direct connection runs from the enterprise to the PLC.",
+      "rubric": [
+        "Orders the levels: process and field devices, control, supervision, operations, enterprise",
+        "Places field protocols or industrial Ethernet at the device and controller level, with determinism as the reason",
+        "Places OPC UA, or an equivalent carrier of meaning, between control and the levels above",
+        "Routes the figure through intermediate levels and a demilitarized zone, never directly from enterprise to PLC"
+      ]
+    }
+  ]
+}

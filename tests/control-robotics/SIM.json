@@ -1,0 +1,161 @@
+{
+  "course": "SIM",
+  "label": "Simulation & digital twins",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What a simulator gets right",
+      "q": "A rigid-body simulator of a robot arm produces four results. With correct inertial parameters and a suitable time step, which one deserves the most trust?",
+      "options": [
+        "The joint torques needed to follow a smooth trajectory in free space",
+        "The force at which a grasped object starts to slip between the fingers",
+        "The peak force during the first millisecond of a collision with a table",
+        "The amplitude of a small oscillation seen around standstill under friction"
+      ],
+      "answer": 0,
+      "why": "Smooth rigid-body motion is the equations of dynamics integrated numerically, which simulators do accurately. The other three depend on contact and friction, which are discontinuous and replaced in every engine by an approximation with tuned parameters, so their numbers reflect the approximation as much as the physics."
+    },
+    {
+      "concept": "Contact parameters have no physical counterpart",
+      "q": "An engineer adjusts the contact stiffness and damping settings of a physics engine until a simulated foot stops sinking into the floor. What are those settings?",
+      "options": [
+        "Material properties of the floor and of the foot, which could have been read from their data sheets",
+        "Quantities fixed by the masses of the bodies, which the engine should compute itself",
+        "Parameters of the engine's numerical approximation of contact, chosen for behaviour and stability",
+        "Safety limits that stop the solver when the contact force becomes too large"
+      ],
+      "answer": 2,
+      "why": "Real contact between stiff bodies is effectively instantaneous. The engine replaces it with a spring and damper, a soft constraint or a complementarity problem, and the settings belong to that replacement. They are related to real stiffness only loosely, interact with the time step, and are tuned so that the behaviour is plausible and the integration stable."
+    },
+    {
+      "concept": "Penalty contact, stiffness and the time step",
+      "q": "In an engine that models contact with penalty springs, a box resting on a table sinks visibly into the surface. The contact stiffness is raised a hundredfold, and the box now jitters and is thrown into the air. What explains both observations?",
+      "options": [
+        "The mass of the box is wrong, in opposite directions in the two cases",
+        "Gravity is being applied twice once the box is in contact with the table",
+        "The friction coefficient is too low before the change and far too high once the stiffness is raised",
+        "A soft spring allows deep penetration; a stiff one needs a smaller time step than the one in use"
+      ],
+      "answer": 3,
+      "why": "With a penalty spring the resting penetration is the weight divided by the stiffness, so a soft spring sinks. A stiff spring makes the contact dynamics fast, and an explicit integrator with too large a step overshoots and adds energy, which shows as jitter and launching. The cure is to reduce the time step together with the stiffness increase, or to use a different contact model."
+    },
+    {
+      "concept": "Actuators: the second gap",
+      "q": "A position loop is tuned in simulation, where the motor is an ideal torque source, and has ample phase margin there. On the bench the same gains give an oscillatory response. Which omission in the simulation is the most likely reason?",
+      "options": [
+        "The camera images were not rendered with realistic lighting and textures",
+        "The delay and limited bandwidth of the drive, communication and sensing were not modelled",
+        "The rigid-body equations were integrated with a variable step where a fixed step should be used",
+        "The gravitational acceleration was rounded to one decimal place in the model"
+      ],
+      "answer": 1,
+      "why": "Phase margin is lost to phase lag near crossover, and the unmodelled current loop, communication delay, filtering and sampling each add lag. An ideal torque source has none of it, so the simulated margin is optimistic. Rendering does not enter a joint position loop, and a small error in gravity or the choice of integrator for smooth dynamics changes the response only slightly."
+    },
+    {
+      "concept": "Sensors are exact unless imperfections are added",
+      "q": "A velocity loop computes speed by differencing encoder positions. In simulation the control signal is smooth at high gain; on the bench the same gain produces a noisy, buzzing motor. What did the simulation leave out?",
+      "options": [
+        "Gravity compensation, which adds a constant offset to the velocity estimate",
+        "The inertia of the load, which is always larger on the bench than in the model",
+        "Encoder quantization, which differencing turns into large steps in the velocity estimate",
+        "Contact with the environment, which the encoder reports as a disturbance"
+      ],
+      "answer": 2,
+      "why": "A simulated encoder returns the exact angle, so its difference is the exact speed. A real encoder reports counts; differencing over a short period turns one count of uncertainty into a large velocity step, and the gain passes it to the motor. The effect appears only when quantization is added to the simulated sensor. An inertia error changes the dynamics but does not create noise."
+    },
+    {
+      "concept": "Digital twin",
+      "q": "A company has a detailed simulation of a robot model, built from design data and nominal parameters. What must be added for it to count as a digital twin of one particular installed robot?",
+      "options": [
+        "Photorealistic rendering of the robot cell, so that the simulated images match what the cameras see",
+        "Parameters identified from that robot's measured behaviour and kept up to date as it changes",
+        "A live three-dimensional display of the joint angles of that robot",
+        "A smaller integration step, so that the simulation runs faster than real time"
+      ],
+      "answer": 1,
+      "why": "A twin is tied to an individual machine: its friction, backlash, payload and wear are identified from data of that unit and updated, so the model predicts what that machine will do. A nominal model describes the average of the product line. A live display shows the present state and predicts nothing, and rendering quality is unrelated to dynamic fidelity."
+    },
+    {
+      "concept": "Validate the simulator against a known answer",
+      "q": "A new simulation of a mechanism has been set up. Before using it to judge a controller, which step establishes that the simulation itself can be trusted?",
+      "options": [
+        "Running the controller in it and confirming that the closed loop is stable",
+        "Running it twice with the same settings and confirming identical results",
+        "Comparing its animation with a video of the real mechanism for visual similarity",
+        "Running a case with a known answer, such as a free pendulum's period, and comparing"
+      ],
+      "answer": 3,
+      "why": "A case with an analytic answer tests the model, the units, the parameters and the integrator together, independently of any controller. A stable closed loop proves little, since feedback hides many modelling errors. Repeatability shows that the code is deterministic, not that it is correct, and a visual comparison cannot detect a twenty per cent error in an inertia."
+    },
+    {
+      "concept": "Run the unmodified controller code",
+      "q": "The controller for a product is written in C for a microcontroller. For simulation studies, a team re-implements the same control law as a block in the simulation tool. What is lost by doing so?",
+      "options": [
+        "The simulation no longer exercises the code that will ship, so its implementation errors go unseen",
+        "The simulation becomes slower, because the block must be executed at the step rate of the plant model",
+        "The plant model becomes less accurate, because it must be simplified to match the block",
+        "Nothing is lost, as long as both versions were derived from the same equations"
+      ],
+      "answer": 0,
+      "why": "Many loop failures lie in the implementation, not the equations: scaling and overflow in fixed point, sample-rate assumptions, units, saturation logic, initialisation. A second implementation has different mistakes, so testing it says little about the shipped code. Running the unmodified controller against the simulated plant, in software or hardware in the loop, is what makes the test count."
+    },
+    {
+      "concept": "Inject imperfections one at a time",
+      "q": "A controller behaves well against an idealised simulation. The engineer plans to add delay, friction, backlash, quantization and noise. Why add them one at a time and not all together?",
+      "options": [
+        "Because simulators become numerically unstable when more than one imperfection is active",
+        "Because the effects cancel each other when combined, hiding the true behaviour",
+        "Because each change in behaviour can then be attributed to the imperfection that caused it",
+        "Because imperfections added together would need a smaller time step than the solver allows"
+      ],
+      "answer": 2,
+      "why": "The aim is to learn which imperfection the loop is sensitive to and how much margin each one consumes. Adding one, observing, and then adding the next gives that attribution; adding all at once produces a degraded response with no indication of the cause. The final test does run with everything present, but by then each contribution is understood."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why contact is the hard part",
+      "q": "Explain why a physics simulator reproduces free rigid-body motion well and contact poorly. Describe what engines do about contact and what that implies for interpreting simulated contact forces and for tuning contact parameters.",
+      "reference": "Free rigid-body motion obeys smooth differential equations and a numerical integrator with a suitable step reproduces them accurately. Contact is different: at impact the velocity changes almost instantly, and friction switches between sticking and sliding, so the equations are discontinuous and stiff. No engine solves that exactly. Each substitutes an approximation: penalty springs that allow a little penetration, soft constraints, or a complementarity problem solved at each step. The parameters of these approximations have no direct physical counterpart; they are tuning knobs that interact with the time step. Simulated contact forces, slip and impact behaviour are therefore to be treated as plausible, not as measurements, and matching them to a bench test is calibration of the approximation, valid near the conditions tested.",
+      "rubric": [
+        "Says free motion is smooth dynamics that numerical integration handles accurately",
+        "Says collisions and friction are discontinuous, so engines replace them with an approximation",
+        "Names at least one approximation: penalty springs, soft constraints or complementarity solvers",
+        "Says the contact parameters are tuning knobs without physical counterpart, so contact results need caution"
+      ]
+    },
+    {
+      "concept": "The actuator and sensor gap",
+      "q": "A controller that performs well in simulation oscillates on the real machine. Explain, in terms of how simulated actuators and sensors differ from real ones, why this is common, and list the imperfections that should be added to the simulation.",
+      "reference": "By default a simulated motor delivers the commanded torque instantly and without limit, and a simulated sensor returns the exact value with no delay. Real hardware does neither. The actuator saturates, has a current loop of limited bandwidth, and works against friction and backlash in the transmission. The measurement is quantized, noisy and delayed by sampling, filtering and communication. Delay and limited bandwidth add phase lag near the crossover frequency, which is where a loop loses its margin; saturation, friction and backlash are nonlinear and produce limit cycles and windup; quantization and noise are amplified by derivative action. A controller tuned against the ideal models has margins that do not exist on the machine. Each effect must be added to the simulation deliberately, with values measured on the hardware.",
+      "rubric": [
+        "Says simulated actuators deliver the command instantly and simulated sensors are exact unless told otherwise",
+        "Lists actuator imperfections: saturation, limited bandwidth or delay, friction, backlash",
+        "Lists sensor imperfections: quantization, noise, delay",
+        "Connects them to the loop: phase lag consumes margin, or nonlinearities cause limit cycles"
+      ]
+    },
+    {
+      "concept": "The method for using a simulator",
+      "q": "Describe a disciplined procedure for using a simulator to test a controller before it runs on hardware, and explain how a disagreement between simulation and bench results should be treated.",
+      "reference": "First validate the simulator without the controller against a case with a known answer, such as an analytic solution or conservation of energy, which checks the model, units and integrator. Second, run the unmodified controller code against the simulated plant, so that the implementation itself is tested and not a copy of its equations. Third, starting from the idealised model, inject the imperfections one at a time, delay, friction, backlash, quantization, noise and saturation, and observe what each does to the response. Finally, compare with the bench. A disagreement is not a nuisance to be tuned away: it is information that the model lacks something or has a wrong parameter. The cause is found and the model corrected, which is how a simulation becomes predictive for that machine.",
+      "rubric": [
+        "Validates the simulator against a case with a known answer before trusting it",
+        "Runs the unmodified controller code, not a re-implementation",
+        "Injects imperfections one at a time so that effects can be attributed",
+        "Treats disagreement with the bench as information about the model, to be explained and corrected"
+      ]
+    },
+    {
+      "concept": "Digital twin",
+      "q": "Explain what distinguishes a digital twin from an ordinary simulation of the same type of machine, what is needed to create and maintain one, and give one use that an ordinary simulation could not serve.",
+      "reference": "An ordinary simulation uses nominal parameters from design data and describes a typical unit. A digital twin is a simulation whose parameters, such as inertias, friction, backlash and delays, have been identified from measurements of one particular physical machine, so that it predicts the behaviour of that machine. Creating it is a system identification task: run experiments on the machine, fit the parameters, and validate on data not used in the fit. Maintaining it means repeating or updating the identification as the machine wears, is repaired or changes payload. Uses that need this fidelity include testing a controller change against that machine before deploying it, and detecting faults or wear by watching the identified parameters or the gap between prediction and measurement.",
+      "rubric": [
+        "Says a twin's parameters are identified against one particular physical system, not taken as nominal",
+        "Says it must be kept current as the machine changes",
+        "Describes creation as identification from measured data, with validation",
+        "Gives a use that depends on fidelity to that machine, such as pre-testing changes or detecting wear"
+      ]
+    }
+  ]
+}

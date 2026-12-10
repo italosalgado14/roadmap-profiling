@@ -1,0 +1,158 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Vectorized operations",
+      "q": "Adding two arrays of a million floats with `a + b` is roughly a hundred times faster than a Python `for` loop that adds them element by element. What accounts for most of the difference?",
+      "options": [
+        "NumPy spreads every arithmetic operation across all of the processor's cores",
+        "NumPy sends large arrays to the graphics processor whenever one is present",
+        "One compiled loop runs over typed memory, with no interpreter work per element",
+        "NumPy stores single-precision floats, which are far cheaper to add than doubles"
+      ],
+      "answer": 2,
+      "why": "A NumPy array is a block of same-typed numbers, and `a + b` hands the whole block to one compiled loop. A Python loop instead dispatches bytecode, checks types and creates a float object for every element. Basic elementwise arithmetic is not multithreaded, NumPy does not use a graphics processor, and its default float is double precision."
+    },
+    {
+      "concept": "Vectorizing a simulation",
+      "q": "A Monte Carlo study runs 1,000 closed-loop simulations of 10,000 time steps each. Every step depends on the previous one through an actuator saturation. Which restructuring uses the array model properly?",
+      "options": [
+        "Keep the loop over time, and hold all 1,000 runs in one array updated together",
+        "Keep the loop over runs, and replace the loop over time with one array expression",
+        "Keep both loops, but store each run's scalar values in small NumPy arrays",
+        "Remove both loops by computing every step of every run as one matrix power"
+      ],
+      "answer": 0,
+      "why": "The steps of one run are sequential and, with a saturation, cannot be collapsed into a single expression. The runs are independent, so they can share each step as one vectorized update, leaving 10,000 interpreted iterations instead of ten million. Wrapping scalars in tiny arrays makes things slower, since each NumPy call has fixed overhead; a matrix power only works for a linear system."
+    },
+    {
+      "concept": "Broadcasting and array shape",
+      "q": "A reference `r` has shape `(2, 1)` and a state `x` has shape `(2,)`. The code computes `e = r - x`. What is the result?",
+      "options": [
+        "An error, because the two shapes do not match",
+        "An array of shape `(2,)`, the intended error vector",
+        "An array of shape `(2, 1)`, the intended error as a column",
+        "An array of shape `(2, 2)`, with no error or warning"
+      ],
+      "answer": 3,
+      "why": "Broadcasting aligns shapes from the right: `(2,)` is treated as `(1, 2)`, and each axis of length 1 is stretched, so the result holds every pairwise difference in a `(2, 2)` array. Nothing is raised, and the wrong numbers flow on into the gain multiplication. This is the standard silent bug when column vectors and flat vectors are mixed."
+    },
+    {
+      "concept": "State vector against gain matrix",
+      "q": "A gain `K` has shape `(1, 2)` and the state `x` has shape `(2,)`. The control law is written `u = -K * x` where the matrix product `-K @ x` was intended. What happens?",
+      "options": [
+        "NumPy raises a shape error, since `*` requires equal shapes",
+        "It runs and returns two elementwise products in a `(1, 2)` array",
+        "It runs and returns the intended value, since `K` is two-dimensional",
+        "It runs and returns the sum of the products as a plain Python float"
+      ],
+      "answer": 1,
+      "why": "`*` is always elementwise in NumPy, and these shapes broadcast, so the code runs and yields `[[-K1 x1, -K2 x2]]` instead of the single number `-(K1 x1 + K2 x2)`. No error is raised, and later code may broadcast the wrong shape onward. Only `@` or `dot` performs the matrix product, whatever the dimensions of the operands."
+    },
+    {
+      "concept": "Numerical integration with selectable solvers",
+      "q": "You simulate an undamped mass-spring system with an adaptive solver from `scipy.integrate` at its default tolerances. Over thousands of periods the amplitude drifts steadily. What is the sound reading?",
+      "options": [
+        "Accumulated solver error; tighten the tolerances and see whether the drift shrinks",
+        "A modeling error; the stiffness must have the wrong sign for amplitude to change",
+        "A plotting artefact; the solver's uneven output times distort the envelope",
+        "A sign of stiffness; the system needs an implicit solver to hold its amplitude"
+      ],
+      "answer": 0,
+      "why": "An undamped linear oscillator has constant amplitude, so any steady drift is numerical. An adaptive solver keeps each step's error under a tolerance, and those small errors accumulate over a long run. The test is to change the tolerance: a numerical drift changes with it, a property of the model would not. A wrong stiffness sign would give fast exponential growth, and a single oscillator is not stiff."
+    },
+    {
+      "concept": "Filter design with scipy.signal",
+      "q": "A digital low-pass filter is designed for a 10 Hz cutoff on the assumption that data arrive at 1 kHz. The same coefficients are then applied to data logged at 500 Hz. Where is the cutoff now?",
+      "options": [
+        "At 10 Hz, as designed",
+        "At 20 Hz",
+        "At 5 Hz",
+        "At 40 Hz"
+      ],
+      "answer": 2,
+      "why": "A digital filter's coefficients fix its cutoff as a fraction of the sample rate, here one hundredth. Fed data at 500 Hz, the same fraction is 5 Hz. The filter knows nothing of hertz, only of samples, which is why the true sample rate has to be given at design time and checked against the logged data."
+    },
+    {
+      "concept": "python-control as an open equivalent",
+      "q": "A design is described by a transfer function, a feedback connection, a step response and stability margins. What does python-control provide for reproducing it?",
+      "options": [
+        "A bridge that calls an installed MATLAB to run the toolbox functions",
+        "Model objects, interconnection and analysis functions of its own, open source",
+        "A symbolic engine that returns closed-form expressions for each response",
+        "A real-time runtime for executing the finished controller on the target"
+      ],
+      "answer": 1,
+      "why": "python-control is an independent open implementation of the core of the Control System Toolbox: transfer-function and state-space objects, series and feedback connection, time and frequency responses, margins. It needs no MATLAB, which is the point: any design can be rerun without a licence. It computes numerically, not symbolically, and it is a design tool, not a way to run a controller."
+    },
+    {
+      "concept": "Plotting as verification",
+      "q": "You enter a motor model that you believe is `G(s) = 2/(0.5 s + 1)` and plot its unit step response. It settles at 4, reaching about 63% of that value after 0.5 s. What does the plot tell you?",
+      "options": [
+        "Nothing is wrong; a first-order lag settles at twice its numerator",
+        "The time constant in the code is wrong; the gain is as intended",
+        "The solver is inaccurate; a smaller time step would settle at 2",
+        "The gain in the code is 4, not 2; the model is not the intended one"
+      ],
+      "answer": 3,
+      "why": "A unit step response of a stable model settles at its DC gain, `G(0)`, and a first-order lag reaches 63% of the final value after one time constant. The plot therefore confirms the 0.5 s time constant and exposes a gain of 4. That is plotting used as verification: the check costs one line and catches a typo before any design rests on it."
+    },
+    {
+      "concept": "Plotting as verification",
+      "q": "A model that you believe is a first-order low-pass filter shows a high-frequency magnitude slope of -40 dB per decade on its Bode plot. What should you conclude?",
+      "options": [
+        "The plot is as expected for a single pole",
+        "The model has a zero that should not be there",
+        "The model has two more poles than zeros",
+        "The frequency axis is in hertz, not rad/s"
+      ],
+      "answer": 2,
+      "why": "Each pole in excess of the zeros contributes -20 dB per decade at high frequency, so -40 means an excess of two, where a first-order low-pass has one. An extra zero would flatten the slope, not steepen it, and the choice of frequency units shifts the curve sideways without changing its slope. The model in the code is not the one intended."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Vectorized operations",
+      "q": "Explain why a Python loop over a NumPy array is the characteristic performance mistake, and what this implies for how a time-stepping simulation should be written.",
+      "reference": "A NumPy array stores numbers of one type in contiguous memory, and an array expression runs a single compiled loop over them. A Python loop instead interprets bytecode, looks up types and creates an object for every element, which costs roughly a hundred times more per number. A time-stepping simulation cannot remove the loop over time when each step depends on the last, so the gain comes from making each step one array operation over all states, and over all runs or parameter sets when many are simulated. Wrapping scalars in tiny arrays inside the loop makes it slower, because each call has a fixed overhead.",
+      "rubric": [
+        "Says array operations run in compiled code over typed contiguous memory",
+        "Says the Python loop pays interpreter and object overhead per element",
+        "Says the time loop stays when steps are sequential, and vectorization goes across states or runs"
+      ]
+    },
+    {
+      "concept": "Broadcasting and array shape",
+      "q": "Explain how broadcasting can turn a shape mismatch between a state vector and a gain or reference into wrong numbers with no error, and give two habits that catch it.",
+      "reference": "NumPy compares shapes from the last axis backwards, and treats a missing axis or an axis of length 1 as stretchable. A flat vector of shape `(n,)` combined with a column of shape `(n, 1)` therefore does not fail: it produces an `(n, n)` array of every pairwise combination. Likewise `*` multiplies elementwise where a matrix product was meant. The code runs, and the error shows up later as a controller that behaves strangely. Habits that catch it: choose one convention for vectors and keep to it, assert or print the shapes of states, inputs and gains at function boundaries, use `@` for matrix products, and test against a case worked by hand.",
+      "rubric": [
+        "Says axes of length 1 or missing axes are stretched, so mismatched shapes can combine without error",
+        "Gives the `(n,)` against `(n, 1)` case, or elementwise `*` against `@`, as the mechanism",
+        "Names two concrete habits, such as one vector convention, shape assertions, or a hand-checked case"
+      ]
+    },
+    {
+      "concept": "Numerical integration with selectable solvers",
+      "q": "`scipy.integrate` offers several solvers and error tolerances. Explain what those choices control, and how you would decide whether a simulated response can be trusted.",
+      "reference": "An adaptive solver chooses its step so that an estimate of the local error stays below the tolerances; the solution is an approximation whose quality you set. Explicit methods suit ordinary problems. A stiff system, with very fast and very slow dynamics together, forces an explicit method to take tiny steps for stability, so an implicit method is the right choice there. To trust a result, tighten the tolerances and confirm the response does not change, compare against a case with a known answer such as a linear model's analytic response, and check invariants such as energy in an undamped system. A result that moves with the tolerance is the solver's, not the model's.",
+      "rubric": [
+        "Says tolerances bound the solver's estimated error per step, so the output is an approximation",
+        "Says stiff systems need an implicit solver, and why explicit ones struggle",
+        "Proposes tightening tolerances and checking the result is unchanged",
+        "Proposes a check against a known solution or a conserved quantity"
+      ]
+    },
+    {
+      "concept": "Plotting as verification",
+      "q": "You have just coded a plant model as a transfer function. Before designing a controller, which plots would you make, and what would you check in each to confirm the model is the one you intended?",
+      "reference": "Plot the unit step response and check the final value against the expected DC gain, the speed against the expected time constants, and the presence or absence of overshoot against the expected damping. Plot the Bode diagram and check the low-frequency gain, the corner or resonance frequencies, and the high-frequency slope, which must equal -20 dB per decade times the excess of poles over zeros. Check the units of the frequency axis. Where data or a physical argument exists, such as a measured time constant, compare against it. The plots are a test of the model, made before anything is built on it, not decoration for a report.",
+      "rubric": [
+        "Uses the step response to check DC gain and time constant or damping",
+        "Uses the Bode plot to check low-frequency gain, corner frequencies or roll-off slope",
+        "Compares against an independent expectation: hand calculation, physics or measured data"
+      ]
+    }
+  ]
+}

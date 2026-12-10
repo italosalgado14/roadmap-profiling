@@ -1,0 +1,160 @@
+{
+  "course": "LINUX",
+  "label": "Linux & CLI",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Pipes are byte streams between processes",
+      "q": "A program prints sensor samples to standard output, which is piped into a logger that writes to a slow disk. The logger falls behind. What happens to the producer?",
+      "options": [
+        "The kernel discards the oldest unread bytes, so the logger sees gaps",
+        "Its writes block once the pipe buffer is full, until the logger reads",
+        "The shell spools the surplus to a temporary file until the logger catches up",
+        "It receives a signal and is terminated because the pipe has overflowed"
+      ],
+      "answer": 1,
+      "why": "A pipe is a fixed-size kernel buffer between two file descriptors. When it is full, a write blocks until the reader drains it, so the stream is slowed down and nothing is lost. The kernel never drops bytes from a pipe, the shell is not involved once the processes are started, and the signal case arises only when the reader has exited."
+    },
+    {
+      "concept": "Pipes are byte streams, not text",
+      "q": "A program writes 12-byte binary telemetry frames to a pipe. The reader asks for 12 bytes per read and sometimes receives fewer, after which its frames are misaligned. What explains this?",
+      "options": [
+        "The pipe corrupts bytes that are not valid text characters",
+        "The pipe reorders data when the writer is faster than the reader",
+        "The pipe splits the stream wherever a byte equals the newline code",
+        "The pipe carries bytes with no record of where each write ended"
+      ],
+      "answer": 3,
+      "why": "A pipe is a byte stream: it preserves order and content and nothing else. Write boundaries are not kept, so a read returns whatever bytes are available, and the reader has to reassemble frames by counting. Pipes never alter, reorder or split on particular byte values; lines are an interpretation added by the programs that read text."
+    },
+    {
+      "concept": "Exit codes report failure between programs",
+      "q": "A script runs `build.sh && flash.sh`. The build prints `error: link failed` on the terminal, but `build.sh` exits with status 0. What happens next?",
+      "options": [
+        "The flash step runs, because `&&` looks only at the exit status",
+        "The flash step is skipped, because the shell saw the word `error` in the output",
+        "The flash step is skipped, because anything written to standard error counts as failure",
+        "The flash step runs, but only after the shell asks the user to confirm"
+      ],
+      "answer": 0,
+      "why": "Programs report failure to each other through the exit status, and zero means success. The shell never parses output, and writing to standard error has no effect on the status. So a build script that swallows a failing step's status lets a stale binary be flashed, which is why scripts must propagate non-zero codes."
+    },
+    {
+      "concept": "Processes hold file descriptors",
+      "q": "You run `controller > run.log` and the file fills with data, yet warnings still appear on the terminal. Why?",
+      "options": [
+        "The redirection takes effect only after the program's first output buffer is flushed",
+        "The terminal echoes everything a process writes, whatever redirections are in place",
+        "Warnings go to a separate descriptor, standard error, which was not redirected",
+        "The program detects the redirection and deliberately duplicates its warnings to the screen"
+      ],
+      "answer": 2,
+      "why": "A process starts with three descriptors: input, output and error. `>` reconnects only standard output to the file, so standard error still points at the terminal. That separation is deliberate: diagnostics stay visible when data is piped onward. The terminal shows only what is written to descriptors connected to it, and buffering changes timing, not destination."
+    },
+    {
+      "concept": "Permissions are properties of files",
+      "q": "A serial terminal program fails with `Permission denied` on the adapter's device node, while the same command works with `sudo`. The program is correctly installed. Where does the fix belong?",
+      "options": [
+        "On the program: its binary must be marked executable for every user on the machine",
+        "On the device node: your user needs access, usually by joining its owning group",
+        "On the adapter: its firmware must be configured to accept unprivileged connections",
+        "On the shell: it must be started as a login shell before it can see serial devices"
+      ],
+      "answer": 1,
+      "why": "Permissions belong to files, and a device node is a file with an owner, a group and mode bits. The kernel checks the user's identity against that node when it is opened, whichever program asks. Making the program executable changes nothing, since it already runs; hardware and shell type play no part in the check."
+    },
+    {
+      "concept": "Serial console: baud rate",
+      "q": "You attach to a board's serial console and receive a steady stream of unreadable characters whenever the board boots. What is the likeliest cause?",
+      "options": [
+        "The baud rate set on your side differs from the board's",
+        "Another program already has the same port open",
+        "You attached to the wrong device node for this adapter",
+        "Your user lacks permission to read the device node"
+      ],
+      "answer": 0,
+      "why": "Garbage that arrives in step with the board's activity means bytes are flowing but are being sampled at the wrong bit timing, which is a baud rate mismatch. A permission problem gives an error and no data. A wrong device node normally shows nothing from this board. A second program on the port causes an open failure or missing characters, not consistent garbage."
+    },
+    {
+      "concept": "Serial console: why the port is busy",
+      "q": "A flashing tool fails with `Device or resource busy` on the serial port while a serial monitor is open in another window. What is the underlying cause?",
+      "options": [
+        "The board is still running its old program and refuses new data",
+        "The baud rate left by the monitor is incompatible with the flasher",
+        "The adapter must be unplugged after each use to reset its state",
+        "The monitor process holds the port open and has claimed it exclusively"
+      ],
+      "answer": 3,
+      "why": "A port is a file that a process holds open through a descriptor, and serial tools normally claim it exclusively, because two readers would steal each other's bytes. The fix is to close the monitor, or to find which process holds the node. The board's state and the baud rate are irrelevant: the failure happens at open, before any byte is sent."
+    },
+    {
+      "concept": "Cross-compilation",
+      "q": "You compile a program on an x86 laptop with the default compiler, copy it to an ARM board and run it. The shell answers `Exec format error`. What is wrong?",
+      "options": [
+        "The file lost its execute permission when it was copied",
+        "The board is missing a shared library the program needs",
+        "The file holds machine code for a different processor architecture",
+        "The board's shell is a different version from the laptop's shell"
+      ],
+      "answer": 2,
+      "why": "A compiler emits instructions for one architecture, by default that of the machine it runs on. The ARM kernel reads the file header, sees x86 code and refuses to load it. A missing execute bit gives `Permission denied`, and a missing library gives a not-found error from the loader. The remedy is a cross toolchain that targets the board."
+    },
+    {
+      "concept": "Keeping a long run alive over ssh",
+      "q": "You start an overnight identification run over ssh, the laptop sleeps, and the run is gone in the morning. Started inside a terminal multiplexer on the remote machine, it would have survived. Why?",
+      "options": [
+        "The multiplexer reconnects the ssh session automatically when the network returns",
+        "The run's terminal belongs to a process on the remote machine, not to the ssh connection",
+        "The multiplexer checkpoints the program to disk and restarts it after a disconnect",
+        "The multiplexer raises the run's scheduling priority so the system does not kill it"
+      ],
+      "answer": 1,
+      "why": "A program started from an ssh shell is attached to that connection's terminal, and when the connection drops the session receives a hangup and its jobs normally die. A multiplexer server runs on the remote machine and owns the terminal, so losing ssh only detaches the viewer. It does not reconnect, checkpoint or change priorities."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Processes, file descriptors and pipes",
+      "q": "Explain what the shell sets up when you run `sensor_read | filter | logger`, in terms of processes and file descriptors, and why none of the three programs needs to know about the others.",
+      "reference": "The shell asks the kernel for two pipes, each a buffer with a read end and a write end, and starts three processes that run at the same time. Before each program starts, its standard output or standard input descriptor is connected to the right pipe end. Each program simply reads descriptor 0 and writes descriptor 1, as it would with a terminal or a file, so it needs no knowledge of its neighbours. Bytes flow as they are produced; a full pipe blocks the writer, and when a writer exits the reader sees end of file.",
+      "rubric": [
+        "Says the three programs run as separate processes at the same time, not one after another",
+        "Says each pipe is a kernel buffer connecting one process's standard output to the next one's standard input",
+        "Says the programs only read and write their standard descriptors, so the wiring is invisible to them",
+        "Mentions blocking on a full pipe, or end of file when the writer exits"
+      ]
+    },
+    {
+      "concept": "Serial console",
+      "q": "You connect a microcontroller board through a USB serial adapter, open a terminal program and see nothing. List the checks you would make, in a sensible order, and say what each one rules out.",
+      "reference": "First find which device node the adapter appeared as, by looking at the kernel log or listing the tty devices before and after plugging in; attaching to the wrong node shows nothing. Second, confirm your user may open that node, since it is a file with an owner and a group. Third, check that no other process, such as an IDE monitor, already holds the port. Fourth, match the baud rate and framing to what the firmware uses: a mismatch gives garbage or nothing. Only then suspect wiring, such as swapped transmit and receive lines, or firmware that prints nothing.",
+      "rubric": [
+        "Identifies the device node the adapter was given, and how to find it",
+        "Checks permission on the node as a file property (owner or group)",
+        "Checks whether another process holds the port",
+        "Checks that the baud rate matches the firmware's"
+      ]
+    },
+    {
+      "concept": "Cross-compilation",
+      "q": "A newcomer builds a controller on their laptop, copies the binary to an embedded Linux target and it will not run. Explain the concept they are missing and what a correct build needs.",
+      "reference": "The build machine and the machine that runs the code are different: the laptop's compiler emits instructions for the laptop's architecture, and the target's processor cannot execute them. A cross toolchain is a compiler, linker and standard libraries that run on the host but produce code for the target architecture. The libraries matter as much as the instruction set: the program must be linked against the versions that exist on the target, usually supplied as a copy of the target's root file system. The result cannot be run on the laptop, so testing needs the target or an emulator.",
+      "rubric": [
+        "Distinguishes the host that builds from the target that runs, with different architectures",
+        "Says a cross toolchain runs on the host and emits code for the target",
+        "Says the libraries linked must be the target's, not the laptop's"
+      ]
+    },
+    {
+      "concept": "Exit codes",
+      "q": "Explain why an automated build-and-flash script must rely on exit codes and not on what programs print, and describe one way such a script can carry on past a failure without anyone noticing.",
+      "reference": "Every process returns a small integer to its parent when it ends: zero for success, anything else for failure. The shell's control structures, such as `&&`, `if` and stop-on-error mode, act on that number alone. Printed text is for people; its wording changes and the shell never reads it. A script fails silently when the status is lost: by default a shell script continues to the next line after a failed command, a pipeline reports only the status of its last command, and a wrapper may end with a command that succeeds. The result is a stale binary flashed as if it were new.",
+      "rubric": [
+        "Says the exit code is a number returned to the parent, zero meaning success",
+        "Says shell control flow acts on the exit code and never on printed text",
+        "Gives one concrete way a failure status is lost (unchecked command, pipeline, wrapper)",
+        "States a consequence, such as flashing a stale or broken binary"
+      ]
+    }
+  ]
+}

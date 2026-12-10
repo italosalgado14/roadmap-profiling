@@ -1,0 +1,161 @@
+{
+  "course": "NUM",
+  "label": "Numerical methods & simulation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Order of an integrator",
+      "q": "A fixed-step fourth-order Runge-Kutta simulation of a smooth model has an error of `1.6e-3` at the final time with step `h = 0.1`. The step is small enough for the method to behave as its order predicts, and round-off is negligible. What error do you expect with `h = 0.05`?",
+      "options": [
+        "About `8e-4`",
+        "About `4e-4`",
+        "About `2e-4`",
+        "About `1e-4`"
+      ],
+      "answer": 3,
+      "why": "The error of a fourth-order method scales with the fourth power of the step, so halving the step divides it by sixteen: `1.6e-3 / 16 = 1e-4`. Dividing by two is the behaviour of forward Euler, by four of a second-order method, and by eight of a third-order one."
+    },
+    {
+      "concept": "Stability region of an explicit method",
+      "q": "The model `x_dot = -100 x` is integrated with forward Euler at `h = 0.03`. The true solution decays smoothly to zero. What does the simulation show?",
+      "options": [
+        "A decay to zero that is smooth but slower than the true one",
+        "A value that changes sign every step and grows in magnitude",
+        "An oscillation of constant amplitude that never decays",
+        "A decay to zero that changes sign every step on the way"
+      ],
+      "answer": 1,
+      "why": "Each Euler step multiplies the state by `1 + h * lambda = 1 - 3 = -2`: the sign flips and the size doubles. The method is stable for this model only when `h < 0.02`. Constant amplitude occurs exactly at `h = 0.02`, and a sign-alternating decay between 0.01 and 0.02. The growth is produced by the method, not by the model."
+    },
+    {
+      "concept": "Numerical instability looks like an unstable loop",
+      "q": "A closed-loop simulation run with a fixed-step explicit solver shows a fast oscillation that grows without bound. What is the sound first check before touching the controller?",
+      "options": [
+        "Rerun with a much smaller step, or a stiff solver, and see whether the oscillation is still there",
+        "Lower the controller gain until the oscillation stops, then keep that gain",
+        "Add damping to the plant model until the simulated response becomes smooth",
+        "Shorten the simulated time so the run ends before the oscillation has grown"
+      ],
+      "answer": 0,
+      "why": "A step too large for the fastest mode makes an explicit method diverge in a way that looks like loop instability. A real instability survives when the step shrinks; an artifact disappears. Lowering the gain or adding damping may slow the fastest mode enough to hide the artifact, which changes the design to cure a problem the real system never had."
+    },
+    {
+      "concept": "Stiffness",
+      "q": "A motor model has an electrical time constant of 1 ms and a mechanical time constant of 1 s. A 10 s run with an explicit solver is very slow. Why?",
+      "options": [
+        "The mechanical mode is slow, so the solver needs many steps to see it move at all",
+        "Explicit solvers must reduce the step whenever two modes are coupled to each other",
+        "Stability of the 1 ms mode keeps the step small for the whole run, even after that mode has settled",
+        "Accuracy on the slow mode demands a step near 1 ms, since the error of the slow mode accumulates over 10 s"
+      ],
+      "answer": 2,
+      "why": "This is stiffness: the fastest and slowest modes are far apart. Accuracy alone would allow steps of tens of milliseconds once the electrical transient has died, but an explicit method goes unstable unless the step stays of the order of the fastest time constant, whether or not that mode is still active. Coupling and the slow mode's accuracy are not what forces the step."
+    },
+    {
+      "concept": "Implicit methods",
+      "q": "What do implicit methods such as BDF or Radau offer on a stiff model, and what do they charge for it?",
+      "options": [
+        "A higher order of accuracy at the same step, paid for with more memory per step",
+        "An exact solution for linear models of any order, paid for by being unusable on all nonlinear ones",
+        "A cheaper step than explicit methods, paid for with a smaller stability region",
+        "Stability at steps far above the fastest time constant, paid for by an equation solved every step"
+      ],
+      "answer": 3,
+      "why": "An implicit step defines the new state through an equation that includes the derivative at the new state, which keeps the method stable for fast decaying modes at large steps. Solving that equation, usually by Newton iteration with a Jacobian, makes each step costlier. The gain is stability, not order, and on a non-stiff model the extra work per step is wasted."
+    },
+    {
+      "concept": "Adaptive solvers and tolerances",
+      "q": "An adaptive solver is run with a relative tolerance of `1e-3`. What does that setting actually control?",
+      "options": [
+        "The error of the final result, which is guaranteed to stay below 0.1 percent",
+        "The estimated error the solver accepts in each step, from which it chooses the step size",
+        "The largest step the solver may take, as a fraction of the simulated time span",
+        "The number of digits the solver keeps when it stores each state value"
+      ],
+      "answer": 1,
+      "why": "The solver estimates the error of each step, compares it with the tolerance, and shrinks or grows the step to match. That is local control: errors accumulate over the run, so the final error can exceed the tolerance, which is why a result should be confirmed by tightening the tolerance and seeing it stop changing. The tolerance is neither a step cap nor a storage precision."
+    },
+    {
+      "concept": "Sampled controller in a continuous simulation",
+      "q": "A controller designed to run at a 50 ms sample period is simulated by calling its control law inside the derivative function that the solver evaluates. The simulation is well behaved; the real loop oscillates. What did the simulation get wrong?",
+      "options": [
+        "It evaluated the plant too often, which smooths out oscillations the real plant has",
+        "It used a variable step, and controllers can only be simulated with a fixed step",
+        "It updated the control at every solver evaluation, so the hold between samples was never simulated",
+        "It ignored the round-off of the real processor, which is the usual cause of oscillation in a digital loop"
+      ],
+      "answer": 2,
+      "why": "The real controller reads the plant every 50 ms and holds its output in between; the hold acts like a delay and costs stability margin. Calling the law inside the derivative function updates it at every internal solver evaluation, which is effectively continuous control. The correct structure integrates the plant across one sample period with the input held, then updates the controller."
+    },
+    {
+      "concept": "Checking a solver against a closed-form solution",
+      "q": "You write your own fourth-order Runge-Kutta routine and test it on `x_dot = -x`, comparing with `exp(-t)`. Each time you halve the step, the error halves. What do you conclude?",
+      "options": [
+        "The routine has a bug: it converges, but only at first order",
+        "The routine is correct, because the error falls as the step is reduced",
+        "The test problem is too simple to show fourth-order behaviour in any routine",
+        "Round-off dominates, which always shows as an error that halves with the step"
+      ],
+      "answer": 0,
+      "why": "A correct fourth-order method divides its error by about sixteen when the step halves. Halving is first-order behaviour, typical of a stage evaluated at the wrong state or time. Converging is not proof of correctness; the observed rate is the test. A linear decay shows the full order of any standard method, and round-off grows as the step shrinks instead of halving."
+    },
+    {
+      "concept": "Accuracy and stability are different limits",
+      "q": "Forward Euler diverges on a model at `h = 1 ms` because of one fast, decaying mode. A colleague proposes explicit fourth-order Runge-Kutta at the same step, arguing that a higher order must fix it. Which reply is sound?",
+      "options": [
+        "Agreed: a fourth-order method is stable for any step at which a first-order method diverges",
+        "Agreed: instability is a large error, and the fourth-order method divides it by sixteen",
+        "Not certain: order describes accuracy, and the fourth-order method becomes unstable at half of Euler's step limit",
+        "Not certain: order describes accuracy, and its stability region is only somewhat larger and still bounded"
+      ],
+      "answer": 3,
+      "why": "Order says how fast the error shrinks as the step shrinks; stability says whether errors grow from step to step. On a real decaying mode explicit RK4 tolerates a step about 1.4 times Euler's limit, so it helps only if the mode is near the boundary. Every explicit method has a bounded region. If the mode is far too fast, an implicit method is the answer."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Accuracy against stability",
+      "q": "Two different things limit the step size of an explicit integrator: accuracy and stability. Explain each, say how the simulated result looks when each one is violated, and describe how you would tell which is at work in a simulation that looks wrong.",
+      "reference": "Accuracy: each step replaces the true solution by a local approximation, and the order of the method says how fast the accumulated error falls as the step shrinks. A step too large for accuracy gives a plausible, smooth result that is somewhat wrong and improves steadily on refinement. Stability: an explicit method has a bounded stability region, and a step too large for the fastest mode makes errors grow from step to step, giving a growing, often sign-alternating oscillation that resembles an unstable loop. To tell them apart, reduce the step or tighten the tolerance: an accuracy error shrinks at the rate the order predicts, an instability vanishes abruptly below a threshold, and a real feature of the model remains.",
+      "rubric": [
+        "Describes accuracy as local approximation error whose decrease with step size is set by the order",
+        "Describes stability as a bounded region: too large a step for the fastest mode makes errors grow",
+        "Contrasts the symptoms: smooth but inexact against a growing oscillation that mimics an unstable loop",
+        "Proposes step or tolerance refinement as the test and says how each case responds"
+      ]
+    },
+    {
+      "concept": "Stiffness and implicit methods",
+      "q": "Explain what makes a model stiff, give one example from control or robotics, say why an explicit solver struggles with it, and what an implicit solver does differently and at what cost.",
+      "reference": "A model is stiff when its fastest and slowest modes are far apart, as in a motor whose electrical time constant is a thousand times shorter than its mechanical one, or a body touching a stiff contact. The fast mode decays almost at once and no longer matters to accuracy, but an explicit method stays stable only if the step is of the order of the fastest time constant, so it takes tiny steps for the whole run. An implicit method such as BDF or Radau computes the new state from an equation involving the derivative at that new state, which stays stable at large steps. The cost is solving that equation, usually with a Jacobian, at every step.",
+      "rubric": [
+        "Defines stiffness as widely separated fast and slow modes and gives a valid example",
+        "Says the explicit step is limited by stability of the fast mode even after it has settled",
+        "Says an implicit method stays stable at large steps because the step is defined through the new state",
+        "States the cost: an equation solved every step, typically needing a Jacobian"
+      ]
+    },
+    {
+      "concept": "Simulating a sampled controller on a continuous plant",
+      "q": "Describe how to structure a simulation of a digital controller with sample period `T` acting on a continuous plant, and explain what is misrepresented if the control law is instead evaluated inside the plant's derivative function.",
+      "reference": "The plant is continuous and the controller is sampled, and the simulation must keep that split. At each sample instant the controller reads the plant output and computes a new command; the plant is then integrated from that instant to the next, a span of `T`, with the command held constant, and the cycle repeats. The solver may take as many internal steps as it needs inside each span. If the law is called inside the derivative function it is recomputed at every solver evaluation, which simulates a continuous controller: the hold, the delay it introduces and any intersample behaviour disappear, so the simulated loop looks more stable and better damped than the real one will be.",
+      "rubric": [
+        "Says the controller is updated only at sample instants spaced `T` apart",
+        "Says the plant is integrated between instants with the command held constant",
+        "Says evaluating the law inside the derivative function simulates a continuous controller",
+        "Says the consequence is an optimistic result because the effect of sampling and hold is missing"
+      ]
+    },
+    {
+      "concept": "How far to trust a simulation result",
+      "q": "You are handed a simulation result produced with an adaptive solver at default settings. Describe the checks you would make before trusting it, including how a closed-form solution can be used.",
+      "reference": "First, convergence: tighten the tolerances by a factor of ten or a hundred and rerun. If the result does not change within the precision needed, it was converged; if it changes, the defaults were too loose. Tolerances are the setting to reason about, because the solver derives the step from an error estimate per step and that local bound is not a bound on the final error. Second, verify the setup on a problem with a known answer: a reduced or linearised version of the model, such as a first-order decay or an undamped oscillator, whose closed-form solution can be compared directly. Third, watch for stiffness signs such as very many steps, and switch to an implicit solver if they appear.",
+      "rubric": [
+        "Proposes rerunning with tighter tolerances and comparing results as a convergence test",
+        "Says the tolerance bounds estimated error per step, not the error of the final result",
+        "Proposes comparison with a closed-form solution on a simple or reduced case",
+        "Mentions checking for stiffness or solver suitability, for example an excessive step count"
+      ]
+    }
+  ]
+}
