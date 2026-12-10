@@ -47,13 +47,4 @@ Both fields are prose, not lists, so that the reader ends up understanding the s
 **`Study approach` and `Project` each need a blank line before them.** The site renders these documents as CommonMark, where a `**Study approach:**` line placed directly under the last `Resources` bullet is a lazy continuation of that bullet and is rendered *inside* it, so the most important part of the course disappears into a list item. A `**Project:**` line directly under the study approach merges into the same paragraph. Both get a blank line before them so each is its own block. The compact `Prerequisites` / `Unlocks` / `Tracks` / `Resources` header lines are deliberately left joined.
 
 # Course Tests
-The project proves a reader can build; a written test lets them find out whether they hold the theory. A course may have one test, a JSON file at `tests/<roadmap id>/<course id>.json`, reached only from the "Take a test" box on the course's heading in the roadmap document. It is never shown inside the roadmap or the graph.
-
-A test is about an hour, closed-book: 9 multiple-choice questions and 4 short written ones. The reader answers, then sees the correct options with their reasons and a reference answer for each written question, and marks their own written answers against a rubric of three or four points. `tests/edge-ai/GIT.json` is the exemplar.
-
-- **Questions come from `Study approach`,** never from a detail of a particular resource, so a test stays valid when a resource is replaced. No version numbers, dates, flags or other things documentation answers.
-- **Understanding, not recall:** scenarios, diagnoses and "what breaks" over definitions. Distractors are real misconceptions, and the correct option is not recognisable by its length or position.
-- **A wrong answer key is worse than no test.** Every multiple-choice question is answered blind by a second reader before it ships, and a disagreement is settled by rewriting the question.
-- **No test where there is no theory to examine:** capstones, language fluency, a domain vertical, leadership. Those are listed with the reason in `tests/<roadmap id>/_skipped.json`.
-
-Run `python3 tools/check_tests.py` after any change; it checks the shape, not whether the key is true.
+A course may carry a one-hour written test, so the reader can find out whether they hold the theory that the project does not prove. The tests are not part of the roadmap documents: they live in `tests/<roadmap id>/` and are reached only from the "Take a test" box on a course heading. All the rules for writing, verifying and displaying them are in the `course-tests` skill. Use it whenever a test is written or changed, and when a course's `Study approach` changes enough that its test no longer matches.
