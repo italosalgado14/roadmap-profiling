@@ -28,7 +28,15 @@ A reader who finishes a course must know *what they now understand*, not merely 
 
 **Resources must say which knowledge they carry.** A reference to a body of material (official documentation, a user guide, a reference manual, a labs site, a video channel, a long book) is useless on its own, because the reader cannot tell which part of it is the point. Every such resource carries a `why:` clause that names the specific concepts to take from it, and where it helps, what to leave alone:
 
-    - PostgreSQL docs (free), why: indexes, EXPLAIN plans and MVCC; the administration chapters are not the point
+    - PostgreSQL manual, chapters 11 "Indexes" and 13 "Concurrency Control" (free), why: indexes, EXPLAIN plans and MVCC; the administration chapters are not the point
+
+**A `why:` clause on a whole manual is not enough.** Documentation is a reference a person consults when they need it, often thousands of pages, and nobody reads it through. So a resource is never an entire body of material. It is a finite unit a person can actually read or watch: one course, one paper, one talk, one page, or the named chapters and sections of a larger work, linked to that exact place in the `.md`:
+
+    - [PostgreSQL manual, chapter 11 "Indexes" and section 14.1 "Using EXPLAIN"](https://www.postgresql.org/docs/current/indexes.html) (free), why: which predicates an index can serve and how to read the plan the engine chose
+
+The same holds for long books (name the chapters unless the whole book is the course) and for video series and multi-course specializations (name the course or the lectures). Placeholders are not resources either: "provider documentation", "papers on X", "practitioner write-ups", "any structured program". Name the specific paper, page or course, or leave the line out.
+
+**Recommendations are verified, not remembered.** Before a resource is added or kept in a review, confirm on the web that it still exists under that name, that the chapter numbers and section titles cited are real in the current edition, that the link lands on that section, and that the free or paid label is right. Courses are retired, documentation is restructured and tools are deprecated; a chapter number that cannot be confirmed is cited by title only, and a resource that cannot be confirmed is replaced.
 
 A finite, self-describing unit (a single named course, one paper, one talk, a book read for its whole argument) does not need the clause. Never write "visit", "browse", "see the documentation" or "follow the guide": those tell the reader to go somewhere instead of telling them what to learn.
 
