@@ -1,0 +1,161 @@
+{
+  "course": "DL",
+  "label": "Deep learning & PyTorch",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Forgetting to zero gradients",
+      "q": "A PyTorch training loop calls `loss.backward()` and `optimizer.step()` on every batch but never clears the gradients. What does the optimizer use at the tenth step?",
+      "options": [
+        "The gradient of the tenth batch only, since each backward pass overwrites whatever the previous one stored",
+        "The average of the gradients of the ten batches seen so far",
+        "The sum of the gradients of all ten batches, since each backward pass adds to what is stored",
+        "No gradient at all, since PyTorch raises an error on the second backward pass"
+      ],
+      "answer": 2,
+      "why": "A backward pass accumulates into each parameter's stored gradient; it does not replace it. Without clearing, every step is taken along the running sum of all past gradients, which grows and points in stale directions, so training becomes unstable or stalls. No error is raised, because accumulation is intended behaviour that some techniques rely on."
+    },
+    {
+      "concept": "Detaching a tensor cuts the graph",
+      "q": "An encoder's output is passed through `.detach()` before it enters a classification head. Training runs without errors and the loss falls a little, but the encoder's weights never change. Why?",
+      "options": [
+        "Detaching ends the recorded graph there, so no gradient flows back into the encoder",
+        "Detaching freezes the encoder's weights by marking them read-only for the rest of the training run",
+        "Detaching moves the output to the CPU, where the optimizer cannot reach it",
+        "Detaching copies the encoder, and the optimizer updates the hidden copy"
+      ],
+      "answer": 0,
+      "why": "Gradients are computed by walking the recorded graph of operations backwards from the loss. A detached tensor has the same values but no history, so the walk stops there: the head receives gradients and learns, and everything before the cut receives none. The weights are not frozen or copied; they simply get no gradient, and nothing reports it."
+    },
+    {
+      "concept": "Depth needs nonlinearity",
+      "q": "A network consists of ten fully connected layers with no activation functions between them. What class of functions can it represent?",
+      "options": [
+        "Any continuous function to any accuracy, provided that the ten layers are made wide enough",
+        "Polynomials of degree up to ten, one degree per layer",
+        "Piecewise linear functions with up to ten pieces",
+        "Only what a single linear layer can: one linear (affine) map of the input"
+      ],
+      "answer": 3,
+      "why": "A composition of linear maps is itself a linear map, so the ten weight matrices multiply out to one, with one combined bias. Depth adds parameters and no expressiveness. The nonlinearity between layers is what lets each layer bend the result of the previous one, and it is what the universal approximation results depend on."
+    },
+    {
+      "concept": "What a convolution assumes",
+      "q": "The pixels of every image in a dataset, training and test alike, are rearranged by one fixed random permutation. A fully connected network and a convolutional network are each trained on the scrambled data. How do they compare with their results on the original images?",
+      "options": [
+        "Both lose most of their accuracy, since neither can recognise scrambled images",
+        "The fully connected network is unaffected, while the convolutional network gets clearly worse",
+        "The convolutional network is unaffected, while the fully connected network gets clearly worse",
+        "Both are unaffected, since the same information is still present in every image"
+      ],
+      "answer": 1,
+      "why": "A fully connected layer treats its inputs as an unordered list, so a consistent reordering changes nothing it can learn. A convolution assumes that neighbouring pixels belong together and that a pattern looks the same wherever it occurs. The permutation destroys exactly that structure, so the assumption that makes convolutions efficient on images now works against them."
+    },
+    {
+      "concept": "What attention assumes",
+      "q": "Two positions lie at opposite ends of an input. Compare one self-attention layer with one 3 by 3 convolution layer: can the first position influence the output at the second?",
+      "options": [
+        "In neither; both need many stacked layers before distant positions interact",
+        "In the convolution only, because its weights are shared across all positions",
+        "In the attention layer only, because every position can attend to every other",
+        "In both, because each layer processes the whole input at once"
+      ],
+      "answer": 2,
+      "why": "Attention assumes any position may matter to any other, and connects all pairs directly in a single layer, with weights computed from the content. A 3 by 3 convolution assumes locality: one layer mixes only immediate neighbours, and distant positions interact only after many layers. Weight sharing reuses the same filter everywhere; it does not widen what one output can see."
+    },
+    {
+      "concept": "Learning rate is the dominant hyperparameter",
+      "q": "Within the first hundred steps of a new training run, the loss swings wildly and then becomes NaN. The data and the model code have been checked. What should be tried first?",
+      "options": [
+        "A lower learning rate",
+        "A deeper model",
+        "A longer training schedule",
+        "A larger dataset"
+      ],
+      "answer": 0,
+      "why": "Each step moves the weights by the learning rate times the gradient. If the rate is too high the steps overshoot, the loss climbs, gradients grow and the values overflow. This is the most common cause of early divergence and the cheapest to test. More depth, more steps or more data do not address a step size that is too large."
+    },
+    {
+      "concept": "Vanishing gradients",
+      "q": "In a plain 50-layer network with sigmoid activations, the gradients reaching the first layers are around a trillionth of those at the last layers, and the early layers do not learn. What causes this?",
+      "options": [
+        "The early layers are the last to be updated in each step, so the gradients they receive are stale",
+        "The optimizer assigns smaller learning rates to layers that come earlier",
+        "Floating-point rounding errors add up across the fifty layers until the true gradient is lost in the noise",
+        "Backpropagation multiplies one factor per layer, and many factors below one shrink the product"
+      ],
+      "answer": 3,
+      "why": "The gradient at an early layer is a product of local derivatives through every later layer. The sigmoid's slope is at most a quarter, so across fifty layers the product collapses towards zero. With factors above one it would explode instead. It is a property of the chain rule in depth, not of the optimizer or of rounding."
+    },
+    {
+      "concept": "Residual connections",
+      "q": "A residual block computes `y = x + F(x)`. Why does this let very deep networks train when the same layers without the shortcut do not?",
+      "options": [
+        "The shortcut doubles the number of parameters available to each block",
+        "The addition gives gradients a path back that does not pass through the block's layers",
+        "The shortcut rescales activations to zero mean and unit variance",
+        "The addition injects noise that works as a regularizer"
+      ],
+      "answer": 1,
+      "why": "The derivative of `x + F(x)` with respect to `x` contains an identity term, so the gradient passes back through the addition unchanged, whatever `F` does to it. Stacked blocks keep a direct route from the loss to early layers, and each block only has to learn a correction. The shortcut adds no parameters and normalizes nothing; normalization is a separate tool."
+    },
+    {
+      "concept": "A model is memory plus arithmetic",
+      "q": "A model has 25 million parameters stored as 32-bit floats. About how much memory do the weights take, and how much if they are stored as 8-bit integers?",
+      "options": [
+        "About 25 MB, then about 3 MB",
+        "About 200 MB, then about 100 MB",
+        "About 100 MB, then about 25 MB",
+        "About 100 MB, then about 50 MB"
+      ],
+      "answer": 2,
+      "why": "Each 32-bit float is four bytes, so 25 million parameters take 100 MB. An 8-bit integer is one byte, giving 25 MB, a quarter. Parameter count times bytes per parameter is the first thing to compute when asking whether a model fits a device. Activations need memory on top of this, and that depends on input size."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Automatic differentiation",
+      "q": "Explain how PyTorch obtains gradients for a model written as ordinary Python code. Then use that explanation to say what goes wrong, and why no error appears, when (a) gradients are not zeroed between steps and (b) a tensor is detached in the middle of the model.",
+      "reference": "As tensor operations execute, PyTorch records each one and its inputs, building a graph from the parameters to the loss. Calling backward walks that graph in reverse and applies the chain rule, adding the resulting gradient into each parameter's gradient buffer. Because the graph is recorded as the code runs, loops and branches work naturally. Gradients are added, not overwritten, so without zeroing them every step uses the sum of all earlier gradients and training becomes unstable. A detached tensor keeps its values but has no history, so the backward walk stops there and earlier layers receive no gradient and do not learn. Both are legal operations with real uses, so nothing is reported.",
+      "rubric": [
+        "Says operations are recorded into a graph as the forward code runs",
+        "Says backward walks the graph in reverse applying the chain rule",
+        "Explains that gradients accumulate, so unzeroed steps use a growing sum",
+        "Explains that detach cuts the graph so earlier parameters get no gradient, and that both are valid operations"
+      ]
+    },
+    {
+      "concept": "Vanishing and exploding gradients",
+      "q": "Explain why gradients vanish or explode in very deep networks, and how batch normalization and residual connections each make deep networks trainable.",
+      "reference": "The gradient reaching an early layer is the product of the local derivatives of every layer after it. If those factors are mostly below one the product shrinks exponentially with depth and early layers stop learning; if above one it grows exponentially and the updates blow up. Batch normalization rescales each layer's activations to a controlled mean and variance, which keeps signals and their derivatives in a reasonable range from layer to layer and allows larger learning rates. A residual connection adds a block's input to its output, so the gradient has an identity path around the block that is not multiplied by the block's factors, and each block learns only a correction.",
+      "rubric": [
+        "Attributes the problem to a product of per-layer factors that shrinks or grows exponentially with depth",
+        "States the consequence: early layers do not learn, or updates diverge",
+        "Says batch normalization keeps activations in a controlled range across layers",
+        "Says residual connections give the gradient an identity path around each block"
+      ]
+    },
+    {
+      "concept": "Convolution against attention",
+      "q": "State what a convolution assumes about its input and what attention assumes instead. What does each assumption buy, and what does it cost?",
+      "reference": "A convolution assumes locality, that nearby elements are the ones that belong together, and translation invariance, that a pattern means the same wherever it appears, so one small filter is reused at every position. That gives few parameters and good results from limited data when the input really is like that, as images are. The cost is that distant positions interact only through many layers, and the model is tied to that structure. Attention assumes any position may be relevant to any other and learns which from the content. That gives direct long-range interaction and flexibility, at the cost of computation that grows with the square of the number of positions and of needing more data, since the structure is learned and not built in.",
+      "rubric": [
+        "Convolution assumes locality and translation invariance, implemented by a shared local filter",
+        "Benefit: few parameters and data efficiency when the assumption holds; cost: long-range interaction needs depth",
+        "Attention assumes any position can matter to any other, decided from content",
+        "Attention's cost: computation quadratic in positions, or more data needed because less is built in"
+      ]
+    },
+    {
+      "concept": "A model is memory plus arithmetic",
+      "q": "You are asked whether a trained network will fit and run on a device with limited memory. Explain which properties of the model determine the answer, and why the parameter count alone is not enough.",
+      "reference": "Three quantities decide it. Parameter count times bytes per parameter gives the size of the weights: precision matters, since 32-bit floats take four bytes each and 8-bit integers one. Activation memory is the size of the intermediate tensors that must be held while the network runs; it depends on input resolution, channel counts and batch size, not on the number of parameters, so a convolutional model with few weights can need a great deal of it on large images. Finally the amount of arithmetic per input determines how long inference takes. A model with a modest parameter count can still fail on activations or on speed, which is why all three are checked.",
+      "rubric": [
+        "Weights: parameter count multiplied by bytes per parameter",
+        "Precision changes memory directly, for example 32-bit floats against 8-bit integers",
+        "Activations: intermediate tensors whose size depends on input size and batch, not on parameter count",
+        "Notes the arithmetic per input determines speed, or that few parameters does not imply small activations"
+      ]
+    }
+  ]
+}

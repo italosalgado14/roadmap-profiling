@@ -1,0 +1,161 @@
+{
+  "course": "ISAAC",
+  "label": "NVIDIA Isaac Sim",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Why simulation exists",
+      "q": "A team with one robot arm proposes to train a grasping policy by reinforcement learning directly on the hardware. What is the main obstacle?",
+      "options": [
+        "Real sensor data is too noisy for reinforcement learning, which needs clean observations to converge",
+        "Reinforcement learning needs a differentiable model of the physics, which real hardware cannot offer",
+        "The policy needs far more trials than one arm can supply safely or affordably",
+        "A real robot cannot compute a reward signal, because success is only observable inside a simulator"
+      ],
+      "answer": 2,
+      "why": "Reinforcement learning for manipulation typically needs millions of trials, many of them clumsy or damaging, each followed by a reset. One arm running in real time cannot supply that without wearing out, breaking things or taking years. Noise is something a policy can learn to handle, standard reinforcement learning does not need differentiable physics, and rewards can be measured on real hardware."
+    },
+    {
+      "concept": "GPU-parallel physics changes the economics",
+      "q": "A policy needs about two billion control steps at 50 steps per second, which is more than a year of continuous robot time. Why does GPU-accelerated simulation bring this down to hours?",
+      "options": [
+        "Thousands of environments step in parallel on one GPU, so experience accumulates thousands of times faster than on a single robot",
+        "Physics computed on a GPU is more accurate than on a CPU, so the policy needs far fewer steps to learn the skill",
+        "The parallel environments are identical copies, so the experience of one counts once for each of the others",
+        "The GPU skips the physics on every step in which nothing is touching, so most of the two billion steps are free"
+      ],
+      "answer": 0,
+      "why": "The number of steps the policy needs does not change. What changes is how many are produced per second of wall-clock time: thousands of independent environments advance together in one batched computation. The GPU does not make the physics more accurate, and the environments must differ from each other, since identical copies would add no new experience."
+    },
+    {
+      "concept": "The reality gap: contact and friction",
+      "q": "In simulation a policy learns to move a box by tapping it rapidly so that it jitters forward, and reaches 99% success. On the real robot the box barely moves. What is the most likely explanation?",
+      "options": [
+        "The real robot's motors are too weak, and a stronger arm would reproduce the simulated motion",
+        "The policy overfitted to one random seed, and retraining with another seed would transfer well",
+        "The real camera has a lower resolution than the simulated one, so the box is located poorly",
+        "The policy exploited how the engine resolves contact and friction, the part it models worst"
+      ],
+      "answer": 3,
+      "why": "Contact and friction are approximated in every physics engine, and an optimiser will find and use any quirk of that approximation that earns reward. A jittering motion that works only in simulation is the typical sign: the policy learned a behaviour of the solver, not of boxes. A stronger arm, a new seed or a better camera would leave it relying on physics that does not exist."
+    },
+    {
+      "concept": "The reality gap: actuators lag",
+      "q": "A policy was trained with simulated joints that reach each commanded position within one step. On hardware the observations have been verified to match, yet the arm overshoots and oscillates around its targets. What is the most likely cause?",
+      "options": [
+        "The policy network is too small to represent the smooth motions that a real arm requires of it",
+        "Real actuators lag behind their commands, and the policy learned to rely on an instant response",
+        "The friction randomization was too wide, which made the policy overly cautious near its targets",
+        "The real robot runs the policy on a slower processor, which lowers the accuracy of the network"
+      ],
+      "answer": 1,
+      "why": "A policy trained on instant actuators issues each correction expecting it to have taken effect by the next step. A real motor is still moving, so the policy corrects again, and the corrections pile up into overshoot and oscillation. Excessive caution would show as slowness, not oscillation, and a slower processor adds delay but does not make a network less accurate."
+    },
+    {
+      "concept": "Domain randomization",
+      "q": "During training, masses, friction coefficients, lighting and textures are resampled for every episode. What is this meant to achieve?",
+      "options": [
+        "It averages the simulator's errors out, so that the mean simulated world matches the real one exactly",
+        "It measures the real robot's true parameters, by finding the values at which the policy performs best",
+        "It stops the policy from relying on any single value, so that it learns behaviour which holds across the whole range",
+        "It multiplies the amount of training data, so that the policy converges in fewer simulation steps"
+      ],
+      "answer": 2,
+      "why": "If friction is different in every episode, a strategy that needs one exact friction fails most of the time, so the policy is forced towards behaviour that works across the range. The real world then looks like one more variation. Randomization does not make the simulator correct on average, it does not identify the real parameters, and it usually makes training slower, not faster."
+    },
+    {
+      "concept": "Randomizing too widely",
+      "q": "Friction is randomized from 0.05 to 2.0 and payload mass from a tenth to ten times the nominal value. Training converges, but the policy moves extremely slowly and often declines to grasp at all. What is the sound reading?",
+      "options": [
+        "The ranges are too wide: a policy that must survive extreme worlds becomes too cautious to be useful",
+        "The ranges are too narrow: the policy has not yet seen enough variation to act with any confidence at all",
+        "Randomization is working as intended: slow and hesitant behaviour is simply the price of any transfer",
+        "The reward is at fault: randomization ranges cannot change how boldly a trained policy will behave"
+      ],
+      "answer": 0,
+      "why": "The policy has to succeed whether the object is nearly frictionless or sticky, feather-light or ten times too heavy. The only behaviour that survives all of that is a very conservative one. Ranges should be centred on measurements of the real system and widened as far as the uncertainty justifies. Too narrow gives the opposite symptom: confident behaviour that fails on hardware."
+    },
+    {
+      "concept": "The observation gap",
+      "q": "A policy trained in simulation behaves erratically from its very first step on the real robot, even with the arm at rest. The simulator supplied joint angles in radians and the object pose in the robot's base frame. What should be checked first?",
+      "options": [
+        "Whether the friction and mass ranges used in training were wide enough to cover the real robot",
+        "Whether the real observation vector has the same order, units and coordinate frames as the one in simulation",
+        "Whether the policy would improve after a short period of fine-tuning on data from the real robot",
+        "Whether the controller gains on the real robot should be lowered to damp the erratic movements"
+      ],
+      "answer": 1,
+      "why": "Nonsense from the first step, before any physics has had time to matter, points at the inputs. A policy is a function of an exact vector: a joint in degrees, two entries swapped or a pose in the camera frame makes the input meaningless to it. Randomization, fine-tuning and gain changes all assume the policy is at least being fed what it was trained on."
+    },
+    {
+      "concept": "The action gap: control delay",
+      "q": "In simulation an action takes effect in the same step as the observation it was computed from. On the robot, about 40 ms pass between capturing an observation and the action taking effect. What is the sound way to handle this?",
+      "options": [
+        "Ignore it, because randomizing friction and mass already makes the policy robust to timing as well",
+        "Run the policy at a higher rate, because a faster control loop removes the delay from sensing to acting",
+        "Train for longer in the same simulation, because a better converged policy tolerates more delay",
+        "Put the delay into the simulation, for example by applying each action late, or compensate for it"
+      ],
+      "answer": 3,
+      "why": "The delay is a property of the real system that the policy never experienced, so it must either appear in training or be corrected for on the robot, for instance by predicting the state forward. Randomizing other parameters says nothing about timing. A faster loop does not shorten the time sensing, communication and actuation take, and longer training in a delay-free world only perfects the wrong behaviour."
+    },
+    {
+      "concept": "Evaluation must happen on hardware",
+      "q": "A policy succeeds in 97% of 10,000 simulated episodes, run with randomization and unseen seeds. The report says: 'expected success on the robot: 97%'. What is wrong with that sentence?",
+      "options": [
+        "Nothing, provided the randomization ranges were wide enough to contain the real robot's parameters",
+        "The sample is too small; with enough simulated episodes the estimate would converge to the real rate",
+        "Simulated success is optimistic by construction; only trials on the hardware measure the real rate",
+        "Nothing, because unseen seeds make the simulated episodes an independent test of the trained policy"
+      ],
+      "answer": 2,
+      "why": "The test episodes come from the same simulator as the training ones, so they share its simplifications: approximate contact, clean sensors, ideal actuators. New seeds test generalisation inside that world, and more episodes only tighten an estimate of the wrong quantity. Wide ranges help transfer but do not turn a simulated number into a measured one. The real rate comes from repeated trials on the robot."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The reality gap",
+      "q": "Explain the reality gap precisely: name the specific things a simulator gets wrong or leaves out, and say what happens to a policy that is trained on them.",
+      "reference": "The gap is a list of specific differences. Contact and friction are what physics engines model worst, so grasping, sliding and impacts behave differently on hardware. Simulated sensors are usually clean and immediate, while real ones add noise and latency. Simulated actuators reach the commanded torque or position at once, while real motors lag and saturate. Reinforcement learning optimises against whatever the simulator does, so a policy will exploit a contact artefact, a noise-free signal or an instant actuator if that earns reward. It has then learned something that does not exist, and its simulated score says little about the robot. Each difference has to be modelled, randomized or avoided.",
+      "rubric": [
+        "Names contact and friction as the worst-modelled physics",
+        "Names missing sensor noise and latency",
+        "Names actuators that respond instantly in simulation but lag in reality",
+        "Says a policy exploits these artefacts, so what it learned does not exist on hardware"
+      ]
+    },
+    {
+      "concept": "Domain randomization and its two failure modes",
+      "q": "Explain what domain randomization is, why it helps transfer, and what goes wrong when the ranges are too narrow and when they are too wide.",
+      "reference": "Domain randomization varies simulator parameters during training: masses, friction, lighting, textures, often delays and noise as well. Because no single value can be relied on, the policy is pushed towards behaviour that works across the range, and the real world is then one more sample inside it. If the ranges are too narrow, the policy still fits a world that is not the real one and transfers nothing. If they are too wide, it must succeed in worlds far harder than reality or physically implausible, so it becomes slow and cautious or fails to learn. Ranges should be centred on measurements of the real system and widened only as far as the uncertainty justifies.",
+      "rubric": [
+        "Defines it as varying physical and visual parameters during training",
+        "Explains that the policy must rely on what holds across the range, so reality becomes one more variation",
+        "Too narrow: the real world lies outside the range and nothing transfers",
+        "Too wide: the policy becomes too cautious to be useful, or fails to learn"
+      ]
+    },
+    {
+      "concept": "Observation and action gaps",
+      "q": "A policy works in simulation and is about to run on the real robot for the first time. Describe the observation gap and the action gap, and say what you would verify or change for each.",
+      "reference": "The observation gap: the policy expects the exact vector it saw in training. The real robot must supply the same quantities in the same order, units, coordinate frames and scaling, built from real sensors and estimators. A swapped joint, degrees for radians or a pose in the camera frame gives nonsense from the first step, so I would compare logged real observations with simulated ones for the same motion before closing the loop. The action gap: in simulation an action applies at once, while on hardware there is delay through sensing, computation, communication and the actuator itself. That delay must be measured, then modelled in simulation or compensated on the robot.",
+      "rubric": [
+        "Observation gap: same vector, order, units and frames as in training",
+        "Proposes checking real observations against simulated ones before trusting the policy",
+        "Action gap: a real control delay and actuator response that the simulation lacked",
+        "Says the delay is modelled in simulation or compensated, not ignored"
+      ]
+    },
+    {
+      "concept": "Evaluating on hardware and budgeting for transfer",
+      "q": "A project plan gives eight weeks to training in simulation and one week to deployment on the robot, and proposes to report the simulated success rate as the result. Criticise both choices.",
+      "reference": "The simulated success rate is measured in the same simplified world the policy was trained in, so it shares every omission of that world: approximate contact, clean sensors, instant actuators. It is optimistic by construction, however many episodes or seeds are used, and is an upper estimate at best. The result that counts is a success rate over repeated trials on the hardware under stated conditions. The schedule has its proportions reversed. Training in parallel simulation is the fast part; matching observations, measuring delays, adjusting randomization against real behaviour and repeating hardware trials is where the work is. Transfer deserves more time than training, and hardware tests should start early.",
+      "rubric": [
+        "Says simulated success is optimistic because the evaluation shares the simulator's simplifications",
+        "Says more episodes or new seeds do not fix this",
+        "Requires evaluation by repeated trials on the real hardware",
+        "Says transfer needs more time than training, or that hardware testing must start early"
+      ]
+    }
+  ]
+}

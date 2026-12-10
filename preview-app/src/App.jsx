@@ -7,6 +7,7 @@ import { PATHS } from './paths.js'
 // route: a graph page pulls its own data module, a roadmap page pulls its own
 // markdown and the markdown renderer, and nothing else comes with them.
 const StrategyPage = lazy(() => import('./pages/StrategyPage.jsx'))
+const TestPage = lazy(() => import('./pages/TestPage.jsx'))
 
 const MyPathPage = lazy(async () => {
   const [{ default: Page }, ...modules] = await Promise.all([
@@ -169,6 +170,7 @@ function Shell() {
               <Route path="/options" element={<OptionsPage />} />
               <Route path="/my-path" element={<MyPathPage />} />
               <Route path="/strategy" element={<StrategyPage />} />
+              <Route path="/test/:pathId/:courseId" element={<TestPage />} />
               {PAGES.flatMap(page => [
                 <Route key={page.path.graph} path={page.path.graph} element={<page.Graph />} />,
                 <Route key={page.path.roadmap} path={`${page.path.roadmap}/:tab?`} element={<page.Roadmap />} />,

@@ -1,0 +1,161 @@
+{
+  "course": "FLEET",
+  "label": "AI fleet architect",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The fundamental resource is shared",
+      "q": "A warehouse adds 20% more robots, each with an excellent individual navigation stack, and total throughput falls. What is the most plausible explanation?",
+      "options": [
+        "The new robots run a slightly older navigation model, which lowers the average quality of the fleet",
+        "The pool of tasks is now shared among more robots, so each one spends more of its time waiting idle",
+        "The individual planners need retraining, because their parameters were tuned for a smaller fleet",
+        "Corridors, lifts and chargers are shared and saturated, so extra units add mostly contention"
+      ],
+      "answer": 3,
+      "why": "Robots compete for the same finite corridors, lifts and charging points. Once those are saturated, every added unit creates more queueing and blocking than work. This is a property of the fleet that no single robot's planner can see or fix, which is why coordination is the system's real intelligence. Idle robots would leave throughput unchanged, not lower it, and nothing suggests the individual stacks are at fault."
+    },
+    {
+      "concept": "Staged rollout needs a defined health signal",
+      "q": "A firmware update is installed on 2% of the fleet. The team waits a day, hears no complaints and releases it to everyone. What is missing from this staged rollout?",
+      "options": [
+        "A larger first cohort, since two percent of a fleet is always too few devices to support any conclusion",
+        "A defined health signal, measured on the cohort and compared with the rest, that gates the next stage",
+        "A longer waiting period, since a full week without complaints would have been sufficient evidence",
+        "A signed approval from the manager of every site whose devices received the update in the first stage"
+      ],
+      "answer": 1,
+      "why": "A first cohort is only useful if something is measured on it. The rollout needs a signal chosen in advance, such as crash rate or task success, a threshold, and a comparison with devices on the old version. Absence of complaints is not a measurement: a degraded robot rarely files one. A bigger cohort or a longer wait without a signal only delays the same blind decision."
+    },
+    {
+      "concept": "The first cohort must represent the fleet",
+      "q": "The first cohort of every rollout is the 50 robots at the company's own test site. An update passes there, then fails at customer sites that have older motor controllers. What was wrong with the cohort?",
+      "options": [
+        "It was too small: fifty devices can never reveal a fault, whatever hardware and sites they come from",
+        "It should have been the robots of the most important customers, so that they receive fixes first",
+        "It did not represent the fleet's variety of hardware and sites, so the fault could not appear in it",
+        "It was unnecessary: an update that has passed its tests should be released to the whole fleet at once"
+      ],
+      "answer": 2,
+      "why": "A first cohort protects the fleet only against faults that can occur within it. Fifty identical robots in one controlled site cannot show a fault tied to a hardware revision they do not have. The cohort should sample the hardware, sites and conditions of the real fleet. Fifty representative devices can reveal a great deal, and the most important customers are a poor choice for the riskiest stage."
+    },
+    {
+      "concept": "Operations must be safe to retry",
+      "q": "The server sends 'apply patch 7' to a robot. The robot applies it, but the acknowledgement is lost, so the server sends the command again. What property must the operation have for this to be harmless?",
+      "options": [
+        "Applying it twice must leave the robot in the same state as applying it once",
+        "It must finish within the acknowledgement timeout on every robot in the fleet",
+        "It must be encrypted, so that a repeated command cannot be told from the first",
+        "It must reach all robots at the same instant, so that no retry is ever needed"
+      ],
+      "answer": 0,
+      "why": "With unreliable links the server cannot tell 'not received' from 'received but not acknowledged', so it must be able to resend safely. That requires the operation to be idempotent: a second application finds the work done and changes nothing. No timeout guarantees delivery of the acknowledgement, encryption concerns who can read a command, and simultaneous delivery to a fleet is not achievable."
+    },
+    {
+      "concept": "Operations must be safe to interrupt",
+      "q": "A robot loses power halfway through installing an update. Which design leaves it able to start and work afterwards?",
+      "options": [
+        "Overwrite the running system in place, then verify a checksum once the installation has completed",
+        "Overwrite the running system in place, and have the server send the update again on reconnection",
+        "Install to a second slot, switch to it only after verification, and keep the old slot to boot from",
+        "Permit updates only above 50% battery, so that an interruption during installation cannot occur"
+      ],
+      "answer": 2,
+      "why": "If the working system is never modified, an interruption at any point leaves it intact, and the switch to the new version is one small step taken after the new copy has been verified. Overwriting in place leaves a half-written system that cannot boot, so it cannot reach the checksum or reconnect for a resend. A battery rule lowers the odds of interruption but cannot rule it out."
+    },
+    {
+      "concept": "The fleet's state is a distribution",
+      "q": "A rollout of message format v4 reaches 95% of the fleet, and the team switches the cloud service to accept v4 only. What happens next?",
+      "options": [
+        "Nothing, because the remaining 5% will update themselves before they send another message",
+        "Robots that were offline or mid-update come back still speaking v3 and cannot communicate",
+        "The remaining 5% move to v4 automatically, since the service informs them of the new format",
+        "Nothing, because 95% is the conventional threshold at which a rollout counts as complete"
+      ],
+      "answer": 1,
+      "why": "A fleet never has one version. Some devices are switched off, in storage or halfway through an update, and they return later with the old software. A service that has dropped the old format cannot even tell them to update. Until the old version is known to be gone, the service has to accept every version still in the field. No percentage makes a rollout complete by convention."
+    },
+    {
+      "concept": "Observability is an aggregation problem",
+      "q": "After an update the task success rate of a 10,000-robot fleet has barely moved from 98.5%, but one site of 80 robots has fallen to 70%. Which practice would have revealed this?",
+      "options": [
+        "Reading the complete logs of a random sample of one hundred robots every morning",
+        "Raising the logging level on every robot, so that more detail is captured for each task",
+        "Raising an alert whenever any single robot in the fleet records a failed task",
+        "Comparing the distribution of success by cohort: site, hardware revision, version"
+      ],
+      "answer": 3,
+      "why": "Eighty robots are under 1% of the fleet, so their collapse hardly moves the average, and a random hundred would contain about one of them. Breaking the metric down by site makes that one site stand out at once. More log detail produces more of what nobody can read, and alerting on every failed task in a fleet with a 1.5% failure rate floods the operators."
+    },
+    {
+      "concept": "Learning from the fleet within the safety case",
+      "q": "Each robot in a fleet fine-tunes its perception model on its own data overnight, and the averaged result is pushed to every robot each morning. No raw data leaves a robot. What is the strongest objection?",
+      "options": [
+        "The fleet was approved with a validated model; each new one needs evaluation and a staged release",
+        "Averaging model updates hands every robot's raw images to the server, so all privacy is lost anyway",
+        "A model built by averaging updates is always less accurate than a model that was trained centrally",
+        "There is none: as the raw data never left the robots, no constraint on the fleet has been broken"
+      ],
+      "answer": 0,
+      "why": "Keeping data on the device addresses privacy and bandwidth, but the fleet operates under a safety case made for a specific, validated model. A model that changes every night has been validated by nobody, and pushing it to all robots at once skips the staged rollout as well. Federated averaging does not transmit raw images, and it is not always worse than central training."
+    },
+    {
+      "concept": "Rare faults are daily at fleet scale",
+      "q": "A fault occurs on average once per device per year, independently across devices. How often should a fleet of 10,000 devices expect to see it?",
+      "options": [
+        "About once a year, as for one device",
+        "About 27 times a day",
+        "About once a day",
+        "About 27 times a year"
+      ],
+      "answer": 1,
+      "why": "Expected faults add across devices: 10,000 per year across the fleet, and 10,000 divided by 365 is about 27 per day. An event too rare to matter on one unit is routine at this scale, which is why every fault deserves a postmortem that removes its cause. The once-a-year answer confuses the rate per device with the rate for the fleet."
+    }
+  ],
+  "open": [
+    {
+      "concept": "A fleet is not a device multiplied",
+      "q": "'A fleet is not a device multiplied.' Explain what changes when forty autonomous robots share one building, and where the intelligence of the system then lies.",
+      "reference": "One robot's problem is its own autonomy: perceive, localise, plan, act. Forty robots share corridors, lifts, charging points and network bandwidth, and those resources are finite. Each robot acting well for itself produces queues, deadlocks in narrow passages and every robot wanting to charge at once, and beyond some number, adding robots lowers throughput. These problems do not exist at one unit and cannot be solved inside any one robot. The intelligence of the system therefore moves up a level, to coordination and task allocation: which robot takes which task, who has right of way, when each one charges. Each robot's autonomy becomes a component that the fleet layer directs.",
+      "rubric": [
+        "Names shared finite resources such as corridors, lifts, chargers or bandwidth",
+        "Says individually good behaviour produces contention, such as deadlock or queues",
+        "Says coordination and task allocation become the system's real intelligence",
+        "Says each robot's autonomy becomes a component of the larger system"
+      ]
+    },
+    {
+      "concept": "Staged rollout",
+      "q": "Design a staged rollout for a new perception model across 5,000 robots. State the stages, what is measured and what happens when the measurement goes wrong, and explain why this is the central safety mechanism of a fleet.",
+      "reference": "The update goes first to a small cohort, perhaps 1%, chosen to represent the fleet's hardware revisions and sites. Before starting, a health signal is defined, for example task success, intervention rate, restart rate or inference latency. The cohort is compared with robots still on the old version over a fixed period. If the signal stays within its threshold the rollout widens in steps, with the same check at each. If it degrades, rollback is automatic: the cohort returns to the previous version, which every device has kept, and the rollout stops. This matters because testing before release never covers every field condition, and without stages one bad artifact reaches, and can disable, every unit at once.",
+      "rubric": [
+        "Starts with a small, representative cohort and widens in steps",
+        "Defines a measurable health signal in advance and compares the cohort with the rest",
+        "Rollback is automatic when the signal degrades, to a previous version the device has kept",
+        "Explains the alternative: one bad artifact disabling the whole fleet at once"
+      ]
+    },
+    {
+      "concept": "Fleet state as a distribution, and observability",
+      "q": "Explain the statement 'the true state of a fleet is a distribution, not a value' and what it requires of every operation the fleet performs. Then explain why observability at this scale is an aggregation problem.",
+      "reference": "At any moment some devices are offline, some are halfway through an update and the rest run several different versions. There is no single fleet version, only proportions, and services must work with every version still in the field. Commands get lost and repeated and devices lose power in the middle of an operation, so every operation must be safe to retry, giving the same result if applied twice, and safe to interrupt, leaving the device in a working state. For observability, nobody can read ten thousand devices' logs. The useful signals are distributions of metrics across the fleet and comparisons between cohorts, by site, hardware or version, which expose the one group behaving differently that an average hides.",
+      "rubric": [
+        "Says devices are offline, half-updated and on different versions at the same time",
+        "Says operations must be safe to retry: the same result if repeated",
+        "Says operations must be safe to interrupt: the device is left in a working state",
+        "Says the useful signals are fleet-wide distributions and cohort comparisons, not per-device logs"
+      ]
+    },
+    {
+      "concept": "Learning from the fleet",
+      "q": "Describe two ways a fleet can learn from its own operation, and the constraints that any such learning must respect.",
+      "reference": "The first is central retraining. Devices detect hard cases locally, such as low-confidence predictions or human interventions, and upload only those; they are labelled, added to the training set, and a new model is trained centrally. The second is federated learning. Each device computes a model update on its own data and sends the update, not the data; the updates are combined into a new shared model. Both must respect three constraints. Bandwidth: the fleet cannot upload everything, so selection happens on the device. Privacy: recordings may show people or customer premises, which limits what leaves a site. The safety case: the fleet was approved with a specific validated model, so any new model, however it was produced, must be evaluated and released through the staged rollout.",
+      "rubric": [
+        "Describes central retraining on hard cases mined from the fleet",
+        "Describes federated learning: model updates leave the device, raw data does not",
+        "Names bandwidth and privacy as constraints on what is collected",
+        "Says a new model must still be validated and released within the approved safety case"
+      ]
+    }
+  ]
+}

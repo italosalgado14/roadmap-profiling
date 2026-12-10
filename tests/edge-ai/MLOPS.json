@@ -1,0 +1,161 @@
+{
+  "course": "MLOPS",
+  "label": "MLOps fundamentals",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Code, data and model version independently",
+      "q": "A colleague checks out the exact commit that produced last quarter's model and retrains with the same seed, configuration and machine. The result is four points lower. What is the most likely explanation?",
+      "options": [
+        "The commit was altered in the repository after the original training run",
+        "The training data has changed since then, and no version of it was pinned",
+        "Retraining always moves results by several points, so nothing needs explaining",
+        "The original model was evaluated with a newer version of the test code"
+      ],
+      "answer": 1,
+      "why": "A commit pins the code and nothing else. Data changes on its own schedule: rows are added, labels corrected, a table refreshed. With code, seed and machine fixed, the unpinned input is the data. Commits do not change after the fact, and a four-point shift with a fixed seed is not ordinary run-to-run noise."
+    },
+    {
+      "concept": "A notebook is not a deliverable",
+      "q": "A notebook shows a strong result. A reviewer runs it from top to bottom in a fresh session and gets a different number. Data and library versions are identical. What is the most likely cause?",
+      "options": [
+        "Notebooks draw from a different random number generator than scripts, so their seeds do not carry over between sessions",
+        "The reviewer's session had less memory, so the computation was truncated",
+        "Notebook outputs are cached and can never be regenerated exactly",
+        "The original result depended on cells run out of order or on state that is no longer in the file"
+      ],
+      "answer": 3,
+      "why": "A notebook's result depends on the history of the session: which cells were run, how often and in what order, and variables defined by cells since edited or deleted. None of that is recorded. A clean top-to-bottom run is a different program from the one that produced the number, which is why results must come from versioned code that runs end to end."
+    },
+    {
+      "concept": "Training and serving skew",
+      "q": "A model does well in validation and poorly in production from its first day. Production inputs come from the same population as the training data. One feature is computed by a batch SQL job for training and by separate code inside the service. What should be suspected first?",
+      "options": [
+        "The two implementations of the feature disagree, so the model sees unfamiliar values",
+        "Concept drift, since the relationship between the inputs and the correct outputs must have changed",
+        "Overfitting, since a gap between validation and production always indicates it",
+        "Data drift, since production inputs always differ from historical ones"
+      ],
+      "answer": 0,
+      "why": "Two implementations of one feature rarely agree exactly: units, defaults for missing values, time windows, rounding. The model then sees inputs unlike its training data although the world has not changed. Failure from day one, with the same population, points to the pipeline and not to drift, which develops over time. Nothing crashes, which is why skew is found late."
+    },
+    {
+      "concept": "Data drift",
+      "q": "An inspection camera is replaced by a newer model with a different colour response. What counts as a defect has not changed, but the classifier's accuracy falls. What kind of change is this, and what response fits?",
+      "options": [
+        "Concept drift; the definition of the labels has to be revised",
+        "Training and serving skew; the feature code has to be unified",
+        "Data drift; the inputs moved, so adapt or retrain on images from the new camera",
+        "Overfitting; the model has to be regularized more strongly"
+      ],
+      "answer": 2,
+      "why": "The distribution of the inputs changed while the rule connecting an image to its label stayed the same. That is data drift. It is visible by monitoring the inputs alone, and it is answered by bringing the new inputs into training or correcting them back. The labels are still right, so there is nothing to redefine, and the serving code did not diverge from training."
+    },
+    {
+      "concept": "Concept drift",
+      "q": "A quality standard is tightened: scratches that used to be acceptable now count as defects. The camera, the parts and the lighting are unchanged. Which statement is correct?",
+      "options": [
+        "Monitoring the input distributions will raise an alarm, since the model is now wrong more often",
+        "The model's outputs remain correct, since its inputs have not changed",
+        "Retraining on the existing labelled data will bring the model up to date",
+        "The inputs look as before; the change shows only against labels made under the new standard"
+      ],
+      "answer": 3,
+      "why": "This is concept drift: the same input now has a different correct answer. Nothing about the inputs moved, so input monitoring stays silent while the model is wrong more often. It can only be seen by comparing predictions with fresh ground truth, and fixed by relabelling under the new standard. The old labels encode the old rule."
+    },
+    {
+      "concept": "An offline metric is a proxy",
+      "q": "A new ranking model improves validation accuracy by two points. In a properly run online experiment, users given the new model complete fewer tasks. What is the right reading?",
+      "options": [
+        "The experiment must be flawed, since validation is the more controlled measurement",
+        "The offline metric did not capture what matters in the product; the online result decides",
+        "The two results cancel out, so either model can be shipped",
+        "The new model should ship, since the offline gain will show up online in time"
+      ],
+      "answer": 1,
+      "why": "Validation accuracy measures agreement with historical labels, which stands in for the outcome the product cares about. The online metric measures that outcome directly. When they disagree, the proxy is what failed, and this is a normal event, not a paradox. The useful follow-up is to find out what the offline metric missed."
+    },
+    {
+      "concept": "Shadow deployment",
+      "q": "A new model runs in shadow mode: it receives live production requests and its predictions are logged, but users are still served by the old model. What can this arrangement not tell you?",
+      "options": [
+        "Whether the new model is fast enough on production traffic",
+        "Whether the new model fails on real inputs that were absent from the test set",
+        "How users and downstream systems react when its predictions are acted on",
+        "How often its predictions differ from those of the current model"
+      ],
+      "answer": 2,
+      "why": "Shadowing exposes the model to real inputs at no risk, so latency, errors, odd inputs and disagreement with the current model can all be observed. Because its outputs are never used, anything that depends on them being acted on stays unknown: user behaviour, feedback effects, business metrics. That requires giving it real traffic, which is what a canary is for."
+    },
+    {
+      "concept": "Canary and rollback",
+      "q": "A new model has passed every offline check and a shadow run. Why release it to 5 percent of traffic before everyone?",
+      "options": [
+        "To expose few users if it is worse in practice, and to compare live metrics before going further",
+        "To give the model time to adapt its weights to live traffic",
+        "To spare compute, since the new model costs more to run than the old one",
+        "To meet a formal requirement; with the offline checks passed, the outcome is already known"
+      ],
+      "answer": 0,
+      "why": "Offline checks and shadowing cannot show how the system behaves once the predictions are used. A canary makes that measurement while limiting the damage to a small share of users, and with a tested rollback a bad result costs minutes. A deployed model does not learn from traffic by being served, and the outcome is not known beforehand."
+    },
+    {
+      "concept": "Monitor inputs and predictions",
+      "q": "After a firmware update, a sensor sends zeros for one input field. The model service stays up, responds quickly, returns no errors, and now predicts 'normal' for every request. Which monitoring would have caught this?",
+      "options": [
+        "Uptime monitoring and periodic health checks of the service's endpoint",
+        "Latency and throughput dashboards",
+        "Counts of failed requests and exceptions",
+        "Tracking the distribution of input features and of predictions"
+      ],
+      "answer": 3,
+      "why": "The system is healthy by every operational measure: it is up, fast and error-free. The failure is in the content. Only monitoring what goes in and what comes out shows it: a feature whose distribution collapsed to a single value, and predictions that collapsed to a single class. A model can be fully available and fully wrong."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Reproducibility",
+      "q": "Someone asks: 'Which exact ingredients produced the model that is in production, and can we rebuild it?' Explain what must have been recorded to answer, why Git alone is not enough, and what experiment tracking and data versioning each contribute.",
+      "reference": "A trained model is the product of three things that change independently: the code, the data and the configuration of the run, and the model file is itself a fourth artifact to version. Reproducing a result means pinning all of them. Git pins the code, but datasets are too large for it and change outside it, and it says nothing about which run produced which file. Data versioning gives each dataset state an identifier that can be retrieved later. Experiment tracking records, for every run, the code commit, the data version, the hyperparameters, the environment and the metrics, and links them to the resulting model. With that chain, the production model can be traced back and rebuilt.",
+      "rubric": [
+        "Names code, data and the trained model (or its configuration) as separately versioned things",
+        "Says Git pins code only, not the data or the link from a run to a model",
+        "Data versioning makes an exact dataset state identifiable and retrievable",
+        "Experiment tracking records commit, data version, parameters and metrics per run, linked to the model"
+      ]
+    },
+    {
+      "concept": "Data drift and concept drift",
+      "q": "Define data drift and concept drift, give an example of each, and explain how each is detected and what response each calls for.",
+      "reference": "Data drift means the distribution of the inputs has moved while the relationship between input and correct output is unchanged: a new camera, a new customer segment, a seasonal shift. It can be detected without labels by comparing input feature distributions with those at training time, and the response is to retrain or adapt using data from the new distribution, or to fix the upstream cause. Concept drift means the relationship itself has changed: the same input now deserves a different answer, as when fraud tactics change or a standard is redefined. Inputs may look the same, so it is detected only through ground-truth labels or outcome metrics, and it requires new labels reflecting the new relationship before retraining.",
+      "rubric": [
+        "Data drift: input distribution changes, input-to-output relationship unchanged, with an example",
+        "Concept drift: the relationship between inputs and correct outputs changes, with an example",
+        "Data drift is detectable from inputs alone; concept drift needs labels or outcomes",
+        "Responses differ: retrain or adapt on new inputs, against relabel under the new relationship"
+      ]
+    },
+    {
+      "concept": "Training and serving skew",
+      "q": "Explain what training and serving skew is, why it is called a silent failure, and how a team can prevent or detect it.",
+      "reference": "Skew is a difference between the data a model was trained on and the data it receives when serving that comes from the system and not from the world. The classic case is one feature implemented twice, in a batch pipeline for training and in service code for inference, with small disagreements in units, missing-value handling, time windows or preprocessing order. It is silent because nothing fails: values have the right type, the service responds, and the model simply predicts worse. Prevention is to compute features with one shared implementation or a feature store used by both paths. Detection is to log the features actually served and compare them with training features for the same records or by distribution.",
+      "rubric": [
+        "Defines skew as a mismatch between training and serving inputs caused by the system",
+        "Gives the cause: the same feature or preprocessing implemented in two places",
+        "Explains silence: no errors or crashes, only worse predictions",
+        "Names a prevention or detection: shared feature code, or logging and comparing served features"
+      ]
+    },
+    {
+      "concept": "Deployment as risk management",
+      "q": "A new model beats the current one offline. Describe how shadow deployment, a canary release and rollback each reduce the risk of putting it into production, and why an offline win does not make them unnecessary.",
+      "reference": "An offline metric is a proxy measured on historical data; the truth is what happens when real users and systems act on the predictions, and the two can disagree. Shadow deployment runs the new model on live inputs without using its outputs, which reveals crashes, latency and odd predictions on real data at no risk, but not the effect of its decisions. A canary sends a small share of real traffic to the new model, so online metrics can be compared with the current model while few users are exposed. Rollback is the prepared, fast return to the previous version, which bounds how long a bad release lasts. Together they turn a release into a measured, reversible step.",
+      "rubric": [
+        "Says the offline metric is a proxy and online behaviour can differ",
+        "Shadow: live inputs, outputs not used; reveals operational problems without user impact",
+        "Canary: a small share of real traffic, compared online, with limited exposure",
+        "Rollback: a fast, prepared return to the previous version that bounds the damage"
+      ]
+    }
+  ]
+}

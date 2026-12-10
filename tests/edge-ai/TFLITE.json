@@ -1,0 +1,161 @@
+{
+  "course": "TFLITE",
+  "label": "LiteRT & OpenVINO",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Memory is a fixed arena",
+      "q": "A microcontroller runtime places every tensor in one buffer whose size is fixed before the program runs, instead of allocating memory as each layer needs it. What is the main reason?",
+      "options": [
+        "A single buffer makes each inference faster than separate allocations would",
+        "Integer tensors cannot be stored in memory that was obtained from a heap",
+        "A single buffer lets the weights be modified while the device is running",
+        "With no dependable heap, memory needs must be known and guaranteed in advance"
+      ],
+      "answer": 3,
+      "why": "A device with kilobytes of RAM, no operating system and years of unattended running cannot risk an allocation failing or the heap fragmenting halfway through an inference. Planning every tensor's place in a fixed arena means the memory need is known before deployment: it either fits or is rejected at start-up. Speed is a side effect, and weights live in flash, not in the arena."
+    },
+    {
+      "concept": "Peak activation memory is the limit",
+      "q": "A microcontroller has 1 MB of flash and 256 KB of RAM. A model's weights take 200 KB of flash. Its first convolution reads a feature map of 150 KB and writes one of 180 KB. Does the model fit?",
+      "options": [
+        "No: the two feature maps must be in RAM together and need 330 KB",
+        "Yes: the 200 KB of weights is less than the 256 KB of RAM available",
+        "Yes: the total of 530 KB is less than the 1 MB of flash available",
+        "Yes: only the larger feature map, 180 KB, is in RAM at any one moment"
+      ],
+      "answer": 0,
+      "why": "Weights are constants and stay in flash. RAM has to hold the activations, and while a layer runs both its input and its output exist, so that layer needs 330 KB against 256 KB available. The binding number is the peak activation memory of the worst layer, which neither the model's file size nor the flash capacity reveals."
+    },
+    {
+      "concept": "Peak activation memory is the limit",
+      "q": "A model does not fit a microcontroller because the feature maps of its early layers exceed the RAM. Which change addresses that limit directly?",
+      "options": [
+        "Pruning weights out of the final fully connected layer",
+        "Storing the weights in flash in a compressed form",
+        "Lowering the input resolution, or downsampling earlier",
+        "Removing the last two layers, which have most channels"
+      ],
+      "answer": 2,
+      "why": "Early feature maps are large because they still have nearly the input's width and height. Shrinking the input or reducing resolution sooner makes those maps smaller, which lowers the peak. Pruning or compressing weights saves flash, not RAM. The last layers have many channels but small spatial size, so they are not where the peak occurs in this case."
+    },
+    {
+      "concept": "Scale and zero point",
+      "q": "An 8-bit quantized tensor has scale 0.05 and zero point -128. What real value does the stored integer -28 represent?",
+      "options": [
+        "-1.4",
+        "5.0",
+        "-7.8",
+        "-129.4"
+      ],
+      "answer": 1,
+      "why": "The real value is the scale times the distance of the stored integer from the zero point: 0.05 x (-28 - (-128)) = 0.05 x 100 = 5.0. The value -1.4 ignores the zero point, -7.8 adds it instead of subtracting it, and -129.4 applies it after scaling. The zero point is the integer that stands for real zero."
+    },
+    {
+      "concept": "Integer arithmetic on hardware without floating point",
+      "q": "On a microcontroller with no floating-point unit, a float32 model runs correctly but very slowly. What is the main reason the int8 version of the same model is far faster there?",
+      "options": [
+        "Float operations are emulated in software; integer ones are native instructions",
+        "The int8 model is a quarter of the size, so it executes a quarter of the operations",
+        "The int8 model omits its activation functions, which dominate the run time",
+        "Flash memory is read faster when each stored value is a single byte wide"
+      ],
+      "answer": 0,
+      "why": "Without a floating-point unit every float multiply or add becomes a software routine of many integer instructions. A quantized model does its arithmetic directly in integers, which the processor executes natively. The number of multiply and add operations is the same in both models; only the width and kind of the numbers changed. Activations are kept, as integer clamps."
+    },
+    {
+      "concept": "Scale and zero point",
+      "q": "An activation tensor after a ReLU takes real values from 0 to 6. If signed 8-bit integers were used with a zero point of 0, about half of the 256 levels would stand for negative values that never occur. What does a non-zero zero point achieve here?",
+      "options": [
+        "It lets the tensor hold real values above 6 without clipping them",
+        "It removes the rounding error for real values that are whole numbers",
+        "It makes the scale equal to 1, so that no multiplication is needed",
+        "It shifts the integer range so that all 256 levels cover 0 to 6"
+      ],
+      "answer": 3,
+      "why": "The zero point says which integer stands for real zero. Setting it at the bottom of the integer range lines the whole range up with 0 to 6, so the step between levels is half as large as with a symmetric mapping and rounding error halves. The representable interval is still 0 to 6, and the scale is set by that interval, not by the zero point."
+    },
+    {
+      "concept": "Quantizing after training against training with quantization",
+      "q": "A small keyword-spotting model loses 15 points of accuracy when quantized after training. Quantization-aware training recovers most of the loss. What does that training do differently?",
+      "options": [
+        "It trains with integer weights and integer gradients from the first step",
+        "It uses a much larger calibration set so that scales are chosen more precisely",
+        "It simulates the rounding in the forward pass, so the weights adapt to it",
+        "It quantizes only the weights and leaves the activations in floating point"
+      ],
+      "answer": 2,
+      "why": "Quantization-aware training keeps float weights and float gradients, but rounds weights and activations to their integer levels in the forward pass. The loss therefore sees the quantization error, and training moves the weights to values that tolerate it. Post-training quantization only observes ranges on a calibration set. Small models have little redundancy to absorb rounding, which is why the difference is largest for them."
+    },
+    {
+      "concept": "Delegates and silent fallback",
+      "q": "A model runs through a delegate for the board's accelerator, yet the benchmark is barely faster than on the CPU alone. No error or warning was shown. What is the most likely explanation?",
+      "options": [
+        "Accelerators of this kind are slower than a CPU whenever a model is quantized",
+        "Some operators are not supported by the delegate and run silently on the CPU",
+        "The delegate quantizes the model again at the start of every inference call",
+        "The accelerator is built to speed up training and gives nothing at inference"
+      ],
+      "answer": 1,
+      "why": "A delegate claims only the operators it implements; the rest stay on the CPU, without any error. One unsupported operator in the middle splits the graph, so data moves to the accelerator, back to the CPU and out again, and the slow segment sets the pace. The first check is which operators were actually delegated. Edge accelerators are built for quantized inference."
+    },
+    {
+      "concept": "The four-way trade",
+      "q": "A sensor must run two years on a coin cell, classify one reading every ten seconds, and cost a few dollars to build. Option A is a microcontroller with an int8 model: 88 percent accuracy, 200 ms per inference. Option B is a Linux board with an accelerator: 94 percent, 5 ms, drawing about 2 W continuously. Which fits, and why?",
+      "options": [
+        "B, because accuracy is the requirement that the other three exist to serve",
+        "B, because finishing each inference sooner uses less energy over the two years",
+        "A, because an int8 model is the right choice whenever a device is on battery",
+        "A, because power and unit cost rule B out, and 200 ms is fast enough here"
+      ],
+      "answer": 3,
+      "why": "The trade has four sides, accuracy, latency, power and unit cost, and the deployment sets the limits. A coin cell cannot supply 2 W for more than hours, and the board breaks the cost target, so B fails two hard constraints however accurate it is. One reading every ten seconds makes 200 ms ample. A wins because of these constraints, not because int8 is always right."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Fixed arena and peak activation memory",
+      "q": "A colleague chooses a microcontroller by checking that the model file is smaller than the flash. Explain which limit this misses, why memory on such a device is planned as a fixed arena, and what kinds of change to a model reduce the real limit.",
+      "reference": "The file size is mostly weights, which are constants stored in flash. What has to fit in RAM is the activations: while a layer runs, its input and output feature maps exist together, along with anything kept for a later skip connection. The largest such moment, the peak activation memory, is the binding limit, and RAM is usually far smaller than flash. Because a microcontroller has no dependable dynamic allocation, the runtime plans in advance where every tensor will live in one fixed arena, so the requirement is known before deployment and cannot fail in the field. To reduce the peak, shrink the large early feature maps: lower the input resolution, downsample earlier, or use fewer channels in the first layers. Pruning weights helps flash only.",
+      "rubric": [
+        "Separates weights in flash from activations in RAM",
+        "Identifies peak activation memory, the input plus output of the worst layer, as the real limit",
+        "Explains the fixed arena: no reliable dynamic allocation, so memory is planned ahead and known to fit",
+        "Names a change that lowers the peak, such as lower resolution, earlier downsampling or fewer early channels"
+      ]
+    },
+    {
+      "concept": "Integer quantization as a change of number system",
+      "q": "Explain integer quantization as a change of number system: how a real value is represented with a scale and a zero point, why this makes inference fast on small hardware, and what is lost.",
+      "reference": "Each tensor's real values are mapped onto 8-bit integers by an affine rule: the real value equals the scale times the stored integer minus the zero point. The scale is the size of one step, and the zero point is the integer that represents real zero, which lets an asymmetric range such as 0 to 6 use all 256 levels. With weights and activations both in this form, a layer's multiply and accumulate work is done on integers, and the result is rescaled with integer operations as well. That is fast on processors with no floating-point unit, where float arithmetic is emulated, and it cuts memory four times against float32. What is lost is resolution: values are rounded to the nearest level and clipped outside the range.",
+      "rubric": [
+        "Gives the mapping: real value equals scale times (integer minus zero point), or describes it equivalently",
+        "Explains the roles of the scale as the step size and the zero point as the integer for real zero",
+        "Says arithmetic becomes integer arithmetic, which is fast without a floating-point unit",
+        "Names the loss: rounding to a limited number of levels and clipping outside the range"
+      ]
+    },
+    {
+      "concept": "Quantizing after training against training with quantization",
+      "q": "Compare post-training quantization with quantization-aware training: what each needs, how each works, and why the choice matters most for small models.",
+      "reference": "Post-training quantization starts from a finished float model. It needs a small representative calibration set, with no labels and no training: it observes the range of each tensor, picks scales and zero points and converts. It is quick and often enough for large models. Quantization-aware training needs the training pipeline, labelled data and more time. It inserts simulated quantization into the forward pass, rounding weights and activations as the integer model would, while gradients still update float weights, so the network learns values that survive rounding. Small models have little redundancy: each weight and each channel carries a lot, so rounding error is not averaged away and post-training quantization can cost many points. There, training with quantization in the loop can decide whether the model is usable.",
+      "rubric": [
+        "Post-training: applied to a trained model using a calibration set, no retraining",
+        "Quantization-aware: quantization is simulated during training so the weights adapt to rounding",
+        "States the cost difference: the second needs the training pipeline, data and time",
+        "Explains that small models have less redundancy, so they lose more after training-free quantization"
+      ]
+    },
+    {
+      "concept": "Delegates, plugins and silent fallback",
+      "q": "A quantized model deployed through an accelerator delegate runs at almost the same speed as on the CPU. Explain what a delegate or device plugin decides, how this result can occur without any error, and what you would do about it.",
+      "reference": "A delegate or plugin decides which operators of the graph run on which silicon. It claims the operators its hardware supports and leaves the rest to the default CPU path. An unsupported operator is not an error: the graph is split around it, the accelerator runs the segments it can, and tensors are copied between devices at each split. A single unsupported operator in the middle of the network can leave most of the time in CPU execution and transfers. To diagnose, list which operators were assigned to the accelerator and profile per operator. To fix, replace the offending operator with a supported equivalent, change how the model is converted or quantized so it maps to supported operators, or move that operator to the end.",
+      "rubric": [
+        "Says a delegate or plugin assigns supported operators to the accelerator and leaves the rest on the CPU",
+        "Says an unsupported operator falls back silently and splits the graph, adding transfers",
+        "Diagnoses by checking which operators were actually delegated, or by per-operator profiling",
+        "Proposes a remedy such as replacing the operator with a supported one or changing the conversion"
+      ]
+    }
+  ]
+}

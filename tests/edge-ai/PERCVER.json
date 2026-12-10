@@ -1,0 +1,161 @@
+{
+  "course": "PERCVER",
+  "label": "Perception verification",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A softmax score is not a probability",
+      "q": "On held-out data from the training distribution, you collect all predictions that a classifier made with a score near 0.99. Of these, 91 percent are correct. What does this show?",
+      "options": [
+        "The model is miscalibrated: its stated confidence is higher than its observed accuracy",
+        "The model is underfitted, and training it for longer would raise the 91 to 99 percent",
+        "The held-out set must contain about eight percent of wrongly labeled samples",
+        "The model is behaving as designed, since a softmax output of 0.99 promises nothing below 0.9"
+      ],
+      "answer": 0,
+      "why": "A score would be a probability if, among predictions scored 0.99, about 99 percent were right. Here the confidence overstates the accuracy, which is the usual condition of modern networks trained to minimise cross-entropy. Longer training tends to make overconfidence worse, not better. Label noise could contribute, but the pattern needs no such assumption, and a softmax output carries no guarantee of any kind."
+    },
+    {
+      "concept": "Calibration is separate from accuracy",
+      "q": "Model A reaches 95 percent accuracy and model B reaches 90 percent on the same test set. Which one is better calibrated?",
+      "options": [
+        "Model A, because higher accuracy implies confidence scores closer to the truth",
+        "Model B, because a less accurate model is necessarily less sure of itself",
+        "It cannot be told; calibration is whether confidence matches how often the model is right",
+        "Both equally, because calibration is a property of the softmax function and not of the weights"
+      ],
+      "answer": 2,
+      "why": "Accuracy counts correct answers. Calibration asks whether a stated confidence of, say, 0.8 goes with being right about 80 percent of the time. A model can be very accurate and badly overconfident, or mediocre and honest about it. The two have to be measured separately, for example by grouping predictions by confidence and comparing each group's confidence with its accuracy."
+    },
+    {
+      "concept": "Conformal prediction",
+      "q": "A conformal classifier set to 90 percent coverage returns {cat} for one image and {cat, dog, fox, wolf} for another. What does the larger set say?",
+      "options": [
+        "The second image contains four animals, one for each label in the set",
+        "The method failed on the second image, since a valid output is a single label",
+        "The second set is four times as likely to contain the true label as the first, having four times the labels",
+        "The model is less certain on the second image, so more labels were needed to keep the coverage"
+      ],
+      "answer": 3,
+      "why": "The output of conformal prediction is a set whose size adapts to difficulty: every label whose score passes the calibrated threshold is included. When the scores are spread over several classes, several pass. A wide set is the method stating its uncertainty honestly, not a failure. The coverage level is a property of the procedure across inputs, not a different probability for each set."
+    },
+    {
+      "concept": "Conformal prediction",
+      "q": "What exactly does a conformal predictor calibrated for 90 percent coverage guarantee?",
+      "options": [
+        "For every individual input, whatever it is, its set contains the true label with probability 0.9",
+        "Over new inputs from the same distribution as the calibration data, at least about 90 percent of sets contain the true label",
+        "The label with the highest score is the correct one for at least 90 percent of new inputs",
+        "For any future input, including scenes from conditions never calibrated on, coverage stays at 90 percent"
+      ],
+      "answer": 1,
+      "why": "The guarantee is an average over inputs exchangeable with the calibration set: across them, the sets contain the truth at the chosen rate, whatever the model's quality. It is not a promise per input; some kinds of input can be covered less often and others more. It says nothing about the top label alone, and it lapses when deployment data no longer resembles the calibration data."
+    },
+    {
+      "concept": "Out-of-distribution detection",
+      "q": "A classifier trained on forklifts, pallets and people is shown a deer that has wandered into the warehouse. It answers \"pallet\" with a score of 0.97. What kind of problem is this?",
+      "options": [
+        "An accuracy problem on the pallet class, to be fixed by adding more pallet images",
+        "A calibration problem only: rescaling the scores on held-out validation data is guaranteed to lower this particular one",
+        "An out-of-distribution input: the model can only choose among its classes and has no way to say none applies",
+        "A labeling problem: the deer image should have been in the test set under the class \"people\""
+      ],
+      "answer": 2,
+      "why": "Softmax spreads all its mass over the known classes, and inputs far from the training data often land deep inside one class's region, giving a high score. No amount of pallet data teaches the model about deer. Calibration is fitted on in-distribution data and makes no promise for inputs unlike it. Detecting such inputs is a separate function that has to be built and tested as such."
+    },
+    {
+      "concept": "Out-of-distribution detection",
+      "q": "A perception model scores 99.5 percent on its test set. Does this show that it behaves safely on scenes unlike anything it was trained on?",
+      "options": [
+        "Yes, because a test set is by definition data that the model has not seen before",
+        "No, because the test set comes from the same distribution as the training data",
+        "Yes, provided the test set is large enough for the figure to be statistically significant",
+        "No, because 99.5 percent is below the level that safety applications require"
+      ],
+      "answer": 1,
+      "why": "Unseen samples are not unfamiliar samples: a standard test set is drawn from the same source as the training data, so it measures performance on familiar kinds of scene. It holds no evidence about novel ones, however large it is. The dangerous case is a confident answer on an input outside that distribution, and that has to be probed with data chosen for the purpose."
+    },
+    {
+      "concept": "Corruption robustness matched to the site",
+      "q": "A detector will work in an indoor warehouse with dust on the lens, flickering lamps and motion blur from vehicles. The team reports good results on a public benchmark of snow, frost, fog and compression artefacts. What is the weakness of this evidence?",
+      "options": [
+        "The tested corruptions are not the ones the site produces, and robustness to one kind does not transfer to another",
+        "A public benchmark is easier than real conditions, so the scores should be halved before use",
+        "Corruption tests are only meaningful outdoors, so no such evidence is needed for this site",
+        "The benchmark has too few images per corruption to give stable figures for any site"
+      ],
+      "answer": 0,
+      "why": "Robustness is specific: a model hardened against fog may still collapse under blur or flicker. Evidence is relevant only if it covers the degradations the deployment will actually meet, at realistic strengths, so the suite should be built from the site's conditions. There is no general conversion factor from benchmark to site, and indoor cameras degrade too, just differently."
+    },
+    {
+      "concept": "What formal verification can prove",
+      "q": "A verifier proves, for a small network and one particular input image, that no change of the pixels within a distance eps alters the predicted class. What has been established?",
+      "options": [
+        "The network is robust for all inputs, since the proof covers every perturbation",
+        "The network classifies this image correctly, since a proven output is a correct output",
+        "The network is robust to any kind of change to this image, including blur and rotation",
+        "The prediction is stable in that neighbourhood of this one input, and nothing more"
+      ],
+      "answer": 3,
+      "why": "The result is local: one input, one kind of perturbation, one radius. It shows the prediction does not change there; it does not show the prediction is right, since a wrong class can be perfectly stable. Other inputs need their own proofs, and blur or rotation are different perturbation sets. That narrowness is the present state of formal verification for networks."
+    },
+    {
+      "concept": "What formal verification cannot prove",
+      "q": "Why can a production object detector not be formally verified to \"detect every pedestrian\"?",
+      "options": [
+        "It could be done, but the proof would take a few days of computing time on a cluster, which projects can rarely afford",
+        "A detector gives different outputs for the same input, and verifiers require determinism",
+        "The property has no mathematical statement over images, and verifiers handle only small networks",
+        "Verifiers need the training data to construct the proof, and that data is usually confidential"
+      ],
+      "answer": 2,
+      "why": "A proof needs a precise property, and nobody can define the set of all images containing a pedestrian. Even for properties that can be stated, current methods scale to small networks and local robustness, far from a full detector. The obstacle is not a few days of compute, detectors are deterministic at inference, and verification works on the network, not the training set."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Calibration",
+      "q": "Explain why a network's softmax score should not be read as a probability, how you would check on data whether a model is calibrated, and why calibration matters for a system that acts on the model's output.",
+      "reference": "A softmax output is a set of positive numbers that sum to one, which makes it look like a probability, but nothing in training forces a score of 0.99 to mean being right 99 times in 100. Modern networks are systematically overconfident: their scores exceed their accuracy. To check, take held-out data, group predictions by confidence, and compare the average confidence of each group with the fraction that is actually correct; in a calibrated model the two agree, and the gap can be summarised as a calibration error or shown in a reliability diagram. It matters because systems use confidence to decide: to accept a detection, to hand over to a human, to fall back. A threshold on a miscalibrated score does not deliver the error rate it appears to.",
+      "rubric": [
+        "Says summing to one does not make the score a frequency of being right",
+        "States that modern networks tend to be overconfident",
+        "Describes checking by comparing confidence with observed accuracy in groups on held-out data",
+        "Says decisions and thresholds based on confidence are only meaningful if it is calibrated"
+      ]
+    },
+    {
+      "concept": "Conformal prediction",
+      "q": "Describe how conformal prediction turns a classifier's raw scores into prediction sets, what guarantee the sets carry, on what assumption, and why the size of the set is useful information.",
+      "reference": "Take a calibration set of labeled examples that the model was not trained on. For each, compute a score of how badly the model fits the true label, for example one minus the score given to the true class. Choose the threshold below which the desired fraction, say 90 percent, of these values fall. For a new input, return every label whose value is under the threshold. The guarantee is that, over new inputs, the sets contain the true label at about the chosen rate or more. It assumes that new data is exchangeable with the calibration data, and it holds on average, not for each input. The set's size expresses uncertainty: one label on easy inputs, many on hard ones, which a system can use to trigger caution.",
+      "rubric": [
+        "Uses a held-out labeled calibration set to compute scores and pick a threshold at the target rate",
+        "Prediction set: all labels passing the threshold for the new input",
+        "Guarantee: sets contain the true label at the chosen rate on average, given data like the calibration set",
+        "Set size signals uncertainty and can drive a fallback"
+      ]
+    },
+    {
+      "concept": "Out-of-distribution detection and the safe state",
+      "q": "Explain why out-of-distribution detection is a different problem from accuracy, why the out-of-distribution case is the dangerous one, and what a system should do with the detector's output.",
+      "reference": "Accuracy is measured on test data drawn from the same distribution as the training data, so it describes how the model does on familiar kinds of input. An out-of-distribution input is one unlike anything in training: a new object, a new environment, a failed sensor. The model has no knowledge about it, yet it must still output one of its classes, and it often does so with high confidence, so nothing downstream sees a warning. A wrong answer with low confidence can be handled; a confident answer on an unknown scene cannot. A separate detector therefore estimates whether the input resembles the training data. When it says no, the system should stop relying on the model and move to a safe state or hand over to a human.",
+      "rubric": [
+        "Says accuracy is measured on data from the training distribution and is silent about novel inputs",
+        "Says the model must still answer on unfamiliar inputs and can be confidently wrong",
+        "Says this is dangerous because nothing signals the error downstream",
+        "Says the detector's output should trigger a fallback such as a safe state or human handover"
+      ]
+    },
+    {
+      "concept": "Formal verification as one piece of evidence",
+      "q": "State what formal verification of neural networks can prove today and what it cannot, and explain what role its results can honestly play in a safety argument for a perception system.",
+      "reference": "Today's methods can prove local properties: for a given input and a mathematically defined set of perturbations around it, such as all pixel changes within a small bound, the network's output does not change. They do this for small networks, and at a cost that grows quickly with size. They cannot prove a global property of a realistic detector, such as that it finds every person. That property cannot even be written down formally, and the networks are far too large. A local proof also says the output is stable, not that it is correct. In a safety argument a verification result is therefore one item of evidence about robustness in a stated region, to be combined with testing, calibration, monitoring and architectural measures. It cannot be the argument.",
+      "rubric": [
+        "Can prove: local robustness around given inputs for a defined perturbation set, on small networks",
+        "Cannot prove: global behavioural guarantees for a full detector",
+        "Gives a reason, such as the property not being formally statable or the method not scaling",
+        "Places verification as one piece of evidence alongside others, not the whole safety argument"
+      ]
+    }
+  ]
+}

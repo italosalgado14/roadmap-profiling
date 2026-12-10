@@ -1,0 +1,161 @@
+{
+  "course": "VIT",
+  "label": "Vision Transformers",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Patches as tokens",
+      "q": "A vision transformer takes a 224 x 224 image. You change the patch size from 16 x 16 to 8 x 8 and keep everything else. What happens to the number of patch tokens?",
+      "options": [
+        "It stays at 196, because the token count is set by the image size and not by the patch size",
+        "It halves, from 196 to 98, because each token now has to describe a patch with fewer pixels",
+        "It doubles, from 196 to 392, because the side of each patch was cut in half",
+        "It quadruples, from 196 to 784, because the image is cut twice as finely in both directions"
+      ],
+      "answer": 3,
+      "why": "The image is cut into a grid, so the token count is the image area divided by the patch area: 14 x 14 = 196 at patch 16, and 28 x 28 = 784 at patch 8. Halving the patch side doubles the count along each axis. Doubling overall forgets the second dimension, and smaller patches mean more tokens, never fewer."
+    },
+    {
+      "concept": "Attention is quadratic in the number of patches",
+      "q": "At a fixed patch size, you double the input resolution from 224 x 224 to 448 x 448. Roughly how does the cost of full self-attention in each layer change?",
+      "options": [
+        "It doubles, because the cost of attention is proportional to the side length of the image",
+        "It grows about 16 times, because the tokens quadruple and attention compares every pair",
+        "It grows about 4 times, because the cost of attention is proportional to the token count",
+        "It stays the same, because the patch size, and so the size of each token, is unchanged"
+      ],
+      "answer": 1,
+      "why": "Doubling each side gives four times as many patches. Full self-attention compares every token with every other, so its cost goes with the square of the token count: 4 squared is 16. Proportional growth describes a convolution, not attention. This is the reason high-resolution input is expensive for a plain vision transformer."
+    },
+    {
+      "concept": "The missing inductive bias is paid for in data",
+      "q": "You train a vision transformer and a convolutional network of similar size from scratch on 20,000 labelled images, with light augmentation. The transformer ends clearly worse. What is the most likely reason?",
+      "options": [
+        "It has no built-in locality, so it must learn from data what a convolution assumes",
+        "Its attention layers are unable to represent local patterns such as edges and textures",
+        "Its patch embedding throws away the colour information that a convolution preserves",
+        "It has no means of knowing where in the image each of its patches came from"
+      ],
+      "answer": 0,
+      "why": "A convolution is designed around the facts that nearby pixels belong together and that a pattern means the same wherever it appears. A vision transformer assumes neither and has to discover both from examples, which takes far more data or much stronger augmentation. It can represent local patterns once trained, it keeps colour, and it receives position information; what it lacks is the head start."
+    },
+    {
+      "concept": "Global context from the first layer",
+      "q": "An image shows a small logo in the top-left corner and matching text in the bottom-right corner. In which architecture can the very first layer already relate the two regions?",
+      "options": [
+        "In neither, because both need several stacked layers before distant regions interact",
+        "In the convolutional network, because its filters are slid across the whole image",
+        "In the vision transformer, because every patch can attend to every other patch",
+        "In both, because the first layer of each receives the whole image as its input"
+      ],
+      "answer": 2,
+      "why": "Self-attention lets each patch token draw on all the others in a single layer, so distant regions can interact at once. A first-layer convolution unit sees only a neighbourhood a few pixels wide; sliding the filter applies that same small window everywhere, it does not connect far-apart positions. A convolutional network gets global context only through depth and downsampling."
+    },
+    {
+      "concept": "Patch size trades detail for compute",
+      "q": "A vision transformer with 32 x 32 patches inspects circuit boards for defects about 4 pixels wide and misses many. Switching to 8 x 8 patches at the same resolution recovers most of them. What did the change cost?",
+      "options": [
+        "Nothing significant, because the parameter count barely changes with the patch size",
+        "Sixteen times as many tokens, and an attention cost that grows with the square of that",
+        "Four times as many tokens, and an attention cost that grows in the same proportion",
+        "A loss of global context, because smaller patches cannot attend as far across the image"
+      ],
+      "answer": 1,
+      "why": "Cutting the patch side by four gives four times as many patches along each axis, so sixteen times as many tokens, and pairwise attention then costs roughly 256 times more. That is the trade: a 4-pixel defect is a small fraction of a 32-pixel patch and a large part of an 8-pixel one. Parameters barely change, but compute and memory do. Attention stays global at any patch size."
+    },
+    {
+      "concept": "Why windowed and hierarchical variants exist",
+      "q": "Windowed and hierarchical vision transformers restrict each attention operation to a local window and merge patches in later stages. What problem is this design mainly a response to?",
+      "options": [
+        "Full attention cannot be trained unless every patch has a label of its own",
+        "Full attention ignores where patches are unless windows are imposed on it",
+        "Full attention loses accuracy whenever neighbouring patches are compared",
+        "Full attention grows quadratically with tokens, which is costly at high resolution"
+      ],
+      "answer": 3,
+      "why": "With attention confined to windows of fixed size, cost grows roughly in proportion to the number of patches instead of with its square, which makes large images affordable. Merging patches across stages also brings back a pyramid of scales, a locality assumption the plain design dropped. Position is handled by position embeddings in any variant, and per-patch labels are not needed."
+    },
+    {
+      "concept": "Contrastive image and text pretraining",
+      "q": "During contrastive language and image pretraining, a batch holds 1,000 images, each with its own caption. What is the model trained to do?",
+      "options": [
+        "Place each image's embedding nearest its own caption's embedding among all those in the batch",
+        "Predict for each image one label from a fixed list of classes extracted from the captions",
+        "Generate each caption one word at a time, conditioned on the embedding of its image",
+        "Reconstruct the pixels of each image from the embedding computed for its caption"
+      ],
+      "answer": 0,
+      "why": "The objective is a matching task: of the 1,000 by 1,000 possible pairings, the true pairs should have the highest similarity and the rest low similarity. That pulls an image and the text describing it to the same place in one embedding space. There is no fixed label list, which is what later allows arbitrary classes, and nothing is generated or reconstructed."
+    },
+    {
+      "concept": "Zero-shot classification",
+      "q": "A model pretrained contrastively on images and captions sorts photos into 'forklift', 'pallet truck' and 'conveyor' by comparing each photo with text prompts. A new category, 'stacker crane', is needed. What does adding it require?",
+      "options": [
+        "Fine-tuning the image encoder on labelled photos of stacker cranes",
+        "Retraining the final classification layer with one additional output",
+        "Writing a text prompt for it and embedding that with the text encoder",
+        "Collecting captions for it and repeating the contrastive pretraining"
+      ],
+      "answer": 2,
+      "why": "Classification here is a nearest-neighbour comparison: the image embedding is compared with the embedding of each class prompt and the closest wins. A class is therefore just a piece of text, and adding one means embedding one more prompt. There is no classification layer to retrain, and no weights change. Whether the result is accurate enough for that class still has to be measured."
+    },
+    {
+      "concept": "Promptable segmentation",
+      "q": "A promptable segmentation model is given an image and a click on an object of a kind that never appeared in its training labels. What should you expect back?",
+      "options": [
+        "An empty mask, since the object belongs to none of the categories the model was trained on",
+        "A mask of the object the click indicates, without any category name attached to it",
+        "A mask labelled with the closest category among those the model was trained on",
+        "A bounding box only, since producing a mask needs a decoder trained for that category"
+      ],
+      "answer": 1,
+      "why": "A promptable model learns what an object is in general, a coherent region with a boundary, and segments whatever the prompt points at. It was never tied to a category list, so an unfamiliar kind of object is not an obstacle, and for the same reason it does not name what it segmented. Naming needs a separate model, such as an image and text encoder."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Inductive bias against learned attention",
+      "q": "Explain what a convolutional network assumes about images that a vision transformer does not, what the transformer gains by dropping the assumption, and what it pays. What follows for a project with only a few thousand labelled images?",
+      "reference": "A convolution assumes locality, that a pixel is best understood from its neighbours, and translation equivariance, that the same filter is useful everywhere. These are built into the architecture, so they need no data to learn. A vision transformer cuts the image into patches, turns each into a token and lets every token attend to every other from the first layer. It gains global context immediately and the freedom to learn whatever relationships the data supports. It pays by having to learn locality itself, which needs far more data or much heavier augmentation to reach the same accuracy. With a few thousand images, training one from scratch is the wrong plan: fine-tune a pretrained transformer, or use a convolutional network.",
+      "rubric": [
+        "Names locality and weight sharing across positions as assumptions built into the convolution",
+        "Says the transformer lets every patch attend to every other from the first layer, giving global context",
+        "Says the cost is needing much more data or stronger augmentation",
+        "Concludes that a small dataset calls for a pretrained model or a convolutional network"
+      ]
+    },
+    {
+      "concept": "Resolution, patch size and the quadratic cost",
+      "q": "A team wants to feed 1024 x 1024 images to a vision transformer that was designed for 224 x 224 with 16 x 16 patches. Explain with numbers why this is expensive, what changing the patch size would trade away, and how windowed or hierarchical designs avoid the problem.",
+      "reference": "At 224 with 16-pixel patches there are 14 x 14 = 196 tokens. At 1024 there are 64 x 64 = 4,096, about 21 times more. Full self-attention compares every pair of tokens, so its compute and memory grow with the square of that, roughly 440 times per layer. A larger patch, say 32 pixels, cuts the tokens to 1,024, but each token now averages over a bigger area and fine detail such as small objects is lost; patch size is a direct trade between detail and compute. Windowed designs compute attention only inside local windows of fixed size, so cost grows roughly linearly with image area, and hierarchical designs merge patches in later stages to recover wide context cheaply.",
+      "rubric": [
+        "Computes the token counts, or states that they grow with image area over patch area",
+        "Says attention cost grows with the square of the token count",
+        "Says a larger patch reduces tokens but loses fine detail",
+        "Says windowed attention limits comparisons to local windows so cost grows about linearly"
+      ]
+    },
+    {
+      "concept": "Contrastive pretraining and zero-shot classification",
+      "q": "Explain how training on images paired with captions produces a model that can classify images into categories it was never given labels for. Describe the steps of classifying one image among five new categories.",
+      "reference": "The model has an image encoder and a text encoder. In training, each batch holds matched image and caption pairs, and the loss raises the similarity of each true pair while lowering it for every mismatched pair in the batch. After enough pairs, an image and a sentence describing it land near each other in one shared embedding space. To classify, write a short text prompt for each of the five categories, such as 'a photo of a forklift', embed the five prompts with the text encoder, embed the image with the image encoder, compute the similarity to each prompt and take the highest. No weights change, so adding a category is adding a prompt. Accuracy depends on how well captions in the training data covered such content.",
+      "rubric": [
+        "Describes two encoders trained so that matching image and caption pairs are close and mismatched pairs are far",
+        "Says the result is one embedding space shared by images and text",
+        "Classifies by embedding a text prompt per class and picking the most similar to the image embedding",
+        "States that new classes need no retraining, only new prompts"
+      ]
+    },
+    {
+      "concept": "Promptable segmentation",
+      "q": "Compare a conventional segmentation model trained on a fixed set of categories with a promptable segmentation model. What does each take as input and return, what can the promptable one do that the other cannot, and what does it not give you?",
+      "reference": "A conventional segmentation model takes an image and returns a category for every pixel, chosen from the list it was trained on; anything outside that list is background or is mislabelled, and a new category means new labels and retraining. A promptable model takes an image plus a prompt, such as a point or a box, and returns the mask of whatever the prompt indicates. Because it learned objectness and boundaries in general, it segments kinds of object it never saw labelled. What it does not give is meaning: the mask has no category name, and something has to supply the prompt, a person or another model such as a detector. It moves the category decision out of the segmentation model.",
+      "rubric": [
+        "Says the conventional model assigns pixels to a fixed, trained list of categories",
+        "Says the promptable model takes a point or box prompt and returns the mask of the indicated object",
+        "Says it handles objects outside any trained category list without retraining",
+        "Notes it gives no class label, or that it depends on something providing the prompt"
+      ]
+    }
+  ]
+}

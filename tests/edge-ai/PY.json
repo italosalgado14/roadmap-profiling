@@ -1,0 +1,159 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Names are references to objects",
+      "q": "A script runs `sizes = config['sizes']` and then `sizes.append(64)`, where `config['sizes']` is a list. What is true of `config['sizes']` afterwards?",
+      "options": [
+        "It is unchanged, because assignment gave `sizes` its own copy of the list",
+        "It is unchanged until `sizes` is written back into `config`",
+        "It also contains 64, because both names refer to the same list object",
+        "It raises an error on next access, because the list was modified through another name"
+      ],
+      "answer": 2,
+      "why": "Assignment binds a name to an object; it never copies. `sizes` and `config['sizes']` are two references to one list, so a mutation through either is visible through both. To get an independent list you must copy explicitly. Python has no copy-on-write for lists and no rule against mutating through a second name."
+    },
+    {
+      "concept": "Names are references to objects",
+      "q": "Given `def reset(items): items = []`, a caller runs `batch = [1, 2, 3]` and then `reset(batch)`. What is `batch` afterwards?",
+      "options": [
+        "`[1, 2, 3]`, because the function only rebound its own local name",
+        "`[]`, because lists are passed by reference and the function emptied it",
+        "`None`, because the function returns nothing",
+        "`[]` inside the function's module, but `[1, 2, 3]` in other modules"
+      ],
+      "answer": 0,
+      "why": "The parameter `items` starts as a second reference to the caller's list. `items = []` points that local name at a new list and leaves the original object untouched. Mutating it, for example with `items.clear()`, would have been visible to the caller. Rebinding a name and mutating an object are different things, and confusing them causes both kinds of bug."
+    },
+    {
+      "concept": "Mutable default arguments",
+      "q": "Given `def add(x, bucket=[]): bucket.append(x); return bucket`, a program calls `add(1)` and later `add(2)`. What does the second call return?",
+      "options": [
+        "`[2]`, because each call without the argument gets a fresh empty list",
+        "`[2]`, because the default is reset when the first call returns",
+        "An error, because a default argument may not be mutated",
+        "`[1, 2]`, because the default list is created once and shared by every call"
+      ],
+      "answer": 3,
+      "why": "The default value is evaluated once, when the `def` statement runs, and stored on the function object. Every call that omits `bucket` receives that same list, so state leaks from call to call. Nothing resets it and mutation is legal. The usual fix is a default of `None` and creating the list inside the function."
+    },
+    {
+      "concept": "Generators are lazy",
+      "q": "A function `read_records(path)` loops over a 200 GB file and uses `yield` for each parsed record. What has happened immediately after `records = read_records(path)` runs?",
+      "options": [
+        "The file has been read and parsed, and the records are held in a compact internal buffer",
+        "Nothing has been read yet; the body runs only as values are requested",
+        "The first record has been parsed and the function is paused at its first `yield`",
+        "A background thread has started reading the file ahead of the consumer"
+      ],
+      "answer": 1,
+      "why": "Calling a generator function returns a generator object without running any of its body. Each request for a value runs the body up to the next `yield` and pauses there, so only one record is in memory at a time. There is no buffer and no background thread; that laziness is what lets the file exceed memory."
+    },
+    {
+      "concept": "Generators are lazy",
+      "q": "`values = (parse(line) for line in f)` is used in one loop to compute a mean, then in a second loop to compute a variance. The second loop body never executes. Why?",
+      "options": [
+        "The generator was garbage collected between the two loops",
+        "A generator expression may only be used inside the function that created it",
+        "A generator produces its values once; the first loop exhausted it",
+        "The file was closed automatically as soon as the first loop ended"
+      ],
+      "answer": 2,
+      "why": "A generator is a one-pass stream, not a stored collection: once it has yielded its last value it stays empty, and iterating again yields nothing without any error. This is the price of laziness. For two passes you rebuild the generator, or accumulate both statistics in a single pass, or store the values if they fit in memory."
+    },
+    {
+      "concept": "Type hints are not a runtime guarantee",
+      "q": "Given `def double(x: int) -> int: return x * 2`, a caller runs `double('3')` in an ordinary Python interpreter. What happens?",
+      "options": [
+        "It returns `'33'`; the hint is not enforced when the code runs",
+        "It raises a `TypeError`, because the argument does not match the annotation",
+        "It returns `6`, because the argument is converted to the annotated type",
+        "The module fails to import, because hints are verified when a file is loaded"
+      ],
+      "answer": 0,
+      "why": "Annotations are stored as metadata and the interpreter does not act on them: no check, no conversion. The body runs with a string, and a string times 2 is the string repeated. A static type checker run before execution would flag the call, which is the point of hints: documentation that tooling can verify, not a guard at runtime."
+    },
+    {
+      "concept": "Context managers release resources",
+      "q": "Inside `with open(path) as f:` a line raises an exception that is not handled within the block. What happens to the file and to the exception?",
+      "options": [
+        "The file stays open until the program exits, and the exception propagates",
+        "The file is closed and the exception is discarded, so execution continues after the block",
+        "The file is closed only if the block had finished normally, so here it leaks",
+        "The file is closed as the block is left, and the exception keeps propagating"
+      ],
+      "answer": 3,
+      "why": "A context manager's exit step runs however the block is left: normally, by `return`, or by an exception. For a file that step closes it. The exception is then re-raised unless the manager explicitly suppresses it, which files do not. That guarantee is the whole purpose: cleanup that cannot be skipped by an error path."
+    },
+    {
+      "concept": "The import system and package layout",
+      "q": "A project has `mylib/` at its root and tests in `tests/`. Running `python tests/test_io.py`, which contains `import mylib`, fails with `ModuleNotFoundError`. `mylib` has not been installed. Why does the import fail?",
+      "options": [
+        "Test files are not allowed to import code from outside their own directory",
+        "Python searches the script's directory and the installed packages, and the project root is neither",
+        "The `mylib` directory is missing the type hints the import system needs to index it",
+        "Imports are resolved relative to the shell's working directory, which must be `tests/`"
+      ],
+      "answer": 1,
+      "why": "Import looks through a list of locations: the directory of the script being run, then the environment's installed packages. Here that means `tests/` and site-packages, so the project root is never searched. Giving the project a package layout and installing it into its virtual environment makes `mylib` importable from anywhere, which is the reason those two things exist."
+    },
+    {
+      "concept": "Performance comes from vectorized calls",
+      "q": "Summing ten million floats with a Python `for` loop over a NumPy array takes seconds; `arr.sum()` takes milliseconds on the same single CPU core. What accounts for the difference?",
+      "options": [
+        "`arr.sum()` runs one compiled loop over contiguous typed memory, with no interpreter work per element",
+        "`arr.sum()` moves the array to the GPU when one is present and adds it there",
+        "NumPy caches the result of earlier sums, so repeated calls are nearly free",
+        "The `for` loop has to copy the array first, and the copy dominates the time"
+      ],
+      "answer": 0,
+      "why": "In the Python loop every element becomes a Python object and every addition goes through the interpreter's dynamic dispatch. The vectorized call hands the whole job to compiled code working directly on a block of raw floats. NumPy does not use a GPU and does not cache sums. Staying inside such calls is where numerical speed in Python comes from."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Names, references and mutable defaults",
+      "q": "A helper is defined as `def log_metric(value, history=[])`, appends `value` to `history` and returns it. Two unrelated training runs in the same process find each other's values in their histories. Explain the cause using Python's object model, and give the fix.",
+      "reference": "A name in Python is a reference to an object, and a default argument is an object created once, when the `def` statement executes, and kept on the function. Every call that omits `history` therefore receives a reference to the same list. Appending mutates that one shared object, so values from the first run are still there when the second run calls the function. The fix is to use `None` as the default and create a new list inside the function when the argument is `None`, so each call that needs a fresh list gets its own object.",
+      "rubric": [
+        "Says the default is evaluated once at definition time, not at each call",
+        "Says all calls share one list object, so mutations persist between calls",
+        "Gives the fix: default of `None` and create the list inside the function"
+      ]
+    },
+    {
+      "concept": "Generators",
+      "q": "You must compute statistics over a dataset of image records that is several times larger than RAM. Explain how a generator makes this possible, and what you give up compared with loading the records into a list.",
+      "reference": "A generator function produces values lazily: its body runs only when the consumer asks for the next value and pauses at each `yield`. A reading loop written this way holds one record, or one batch, in memory at a time, so memory use is constant however large the dataset is, and stages can be chained so each record flows through the whole pipeline before the next is read. The cost is that a generator is a single forward pass: no length, no indexing, no random access or shuffling, and once exhausted it is empty, so a second pass means creating it again.",
+      "rubric": [
+        "Says values are produced on demand, with the body paused at `yield`",
+        "Says only one item or batch is in memory at a time, so size is not bounded by RAM",
+        "Names the cost: one pass only, with no length, indexing or reuse without recreating it"
+      ]
+    },
+    {
+      "concept": "Context managers",
+      "q": "A script opens a camera device, reads frames in a loop and releases the device on its last line. After a crash in the loop, the camera stays busy until the process is killed. Explain what a context manager guarantees and why it fixes this.",
+      "reference": "The release call sits on the normal path only: when the loop raises, execution jumps past it and the device handle is never released. A context manager pairs an acquire step with a release step and guarantees that the release step runs whenever the `with` block is left, whether it ends normally, returns early or raises. The exception still propagates afterwards, so the error is not hidden. Wrapping the camera in a `with` block therefore ties the handle's lifetime to the block. It is the same guarantee as `try` and `finally`, packaged so it cannot be forgotten.",
+      "rubric": [
+        "Identifies that the release line is skipped when an exception leaves the loop",
+        "States the guarantee: the exit step runs however the block is left",
+        "Notes the exception still propagates; cleanup does not hide the error",
+        "Relates it to `try`/`finally` or to tying the resource's lifetime to the block"
+      ]
+    },
+    {
+      "concept": "Vectorization",
+      "q": "A preprocessing function normalizes an image with two nested Python `for` loops over the pixels and is far too slow. Explain why, and what it means to write the same step in vectorized form.",
+      "reference": "Each iteration of a Python loop is executed by the interpreter: it fetches an element, wraps it in a Python object, looks up the operation dynamically and allocates a result. That overhead is paid per pixel and dwarfs the arithmetic itself. A vectorized version expresses the step as operations on whole arrays, such as subtracting a mean and dividing by a standard deviation in one expression. The loop then runs inside compiled library code over a contiguous block of typed numbers, with no interpreter work per element. The rule that follows is to keep numerical work inside library calls and use Python only to orchestrate them.",
+      "rubric": [
+        "Attributes the slowness to per-element interpreter overhead, not to the arithmetic",
+        "Describes vectorized form as whole-array operations with the loop inside compiled code",
+        "Mentions contiguous typed memory or the absence of per-element Python objects",
+        "States the general rule: stay inside library calls for numerical work"
+      ]
+    }
+  ]
+}

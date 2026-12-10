@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { slug } from '../lib/slug.js'
 import { effectiveOverlay, saveProgress } from '../lib/overlay.js'
+import { PASS_PERCENT, hasTest, lastResult } from '../lib/tests.js'
 
 // Progress reaches the course headings through context rather than through
 // the markdown components themselves: a new components object on every toggle
@@ -27,6 +28,25 @@ function DoneToggle({ slugId, name }) {
   )
 }
 
+// The way into a course's written test. It is the only place the test is
+// reachable from: the questions are not part of the roadmap, and a reader
+// should arrive at them on purpose, after studying. Once a test has been
+// marked, the box shows the last result instead.
+function TestLink({ slugId, name }) {
+  const progress = useContext(ProgressContext)
+  const courseId = progress?.idBySlug.get(slugId)
+  if (!courseId || !hasTest(progress.graphId, courseId)) return null
+  const percent = lastResult(progress.graphId, courseId)
+  const state = percent === null ? '' : percent >= PASS_PERCENT ? 'is-passed' : 'is-below'
+  return (
+    <a
+      className={`course-test-link ${state}`}
+      href={`#/test/${progress.graphId}/${courseId}`}
+      title={`A one-hour written test on the theory of ${name}`}
+    >{percent === null ? 'Take a test' : `Test: ${percent}%`}</a>
+  )
+}
+
 function CourseHeading({ id, name, isTarget, graphRoute, children }) {
   const progress = useContext(ProgressContext)
   const courseId = progress?.idBySlug.get(id)
@@ -40,6 +60,7 @@ function CourseHeading({ id, name, isTarget, graphRoute, children }) {
         <a className="course-graph-link" href={`#${graphRoute}?course=${id}`}
           title="Show this course and its prerequisites in the curriculum graph">graph</a>
       )}
+      <TestLink slugId={id} name={name} />
     </h3>
   )
 }
@@ -215,7 +236,10 @@ export default function RoadmapView({ source, title, subtitle, route, graphRoute
     })
   }, [])
 
-  const progress = useMemo(() => (graph ? { idBySlug, done, toggle } : null), [graph, idBySlug, done, toggle])
+  const progress = useMemo(
+    () => (graph ? { graphId: graph.id, idBySlug, done, toggle } : null),
+    [graph, idBySlug, done, toggle],
+  )
 
   const phaseIds = useMemo(
     () => (active?.courses ?? []).map(s => idBySlug.get(s)).filter(Boolean),

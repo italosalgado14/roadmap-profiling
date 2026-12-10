@@ -1,0 +1,161 @@
+{
+  "course": "DSLM",
+  "label": "Domain-specific models",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Deciding whether fine-tuning is needed",
+      "q": "A support assistant built on a small language model gives wrong answers about delivery terms, which change every few weeks. The team proposes fine-tuning it on last year's support tickets. What is the sound judgement?",
+      "options": [
+        "Fine-tune, but for more epochs, so that the current terms are memorised firmly enough to be recalled every time",
+        "Supply the current terms at inference through retrieval or the prompt; fine-tuning suits behaviour, not facts",
+        "Fine-tune with a higher adapter rank, since missing facts mean the adapter has too little capacity",
+        "Fine-tune a larger base model, because a small model cannot hold delivery terms reliably enough"
+      ],
+      "answer": 1,
+      "why": "The problem is missing and changing facts, and facts are fixed by putting them in front of the model when it answers. Fine-tuning changes how a model talks far more than what it knows: facts trained into weights are recalled unreliably and are stale at the next change of terms. More epochs, more rank or a bigger model do not change that, and last year's tickets would teach last year's terms."
+    },
+    {
+      "concept": "How a low-rank adapter works",
+      "q": "A low-rank adapter of rank 8 is attached to a layer whose weight matrix is 4096 by 4096. What is trained?",
+      "options": [
+        "The 8 largest singular values of the original matrix, with all of its other values kept frozen in place",
+        "The whole matrix, with each update projected back down to rank 8 after every optimizer step",
+        "Eight rows of the original matrix, chosen as the rows that receive the largest gradients",
+        "Two new matrices, 4096 by 8 and 8 by 4096, whose product is added to the frozen weights"
+      ],
+      "answer": 3,
+      "why": "The original matrix is frozen and never changes. Two small matrices are learned beside it, and their product, which has the full shape but rank 8, is added to the layer's output. That is about 65 thousand trained values against 16.8 million. Nothing inside the original matrix is selected, decomposed or updated, which is the whole point of the method."
+    },
+    {
+      "concept": "Why adapters need a fraction of the memory",
+      "q": "Why does training a low-rank adapter need far less GPU memory than full fine-tuning of the same model?",
+      "options": [
+        "Gradients and optimizer state are kept only for the small adapter matrices, not for the frozen weights",
+        "The frozen base weights do not have to be loaded on the GPU at all while the adapter itself is being trained",
+        "The forward pass runs only through the adapter matrices, so no activations of the base are computed",
+        "The base model is compressed to the adapter's rank during training and expanded again afterwards"
+      ],
+      "answer": 0,
+      "why": "Full fine-tuning stores a gradient and optimizer statistics for every weight, which multiplies the memory of the model several times. With the base frozen, that bookkeeping exists only for the adapter. The base is still loaded and the forward pass still runs through all of it, since the adapter only adds a correction to each layer. Nothing is compressed to the adapter's rank."
+    },
+    {
+      "concept": "Adapters can be swapped or merged",
+      "q": "After training, an adapter is merged into the full-precision weights of its base model. How does the merged model compare with the base model at inference?",
+      "options": [
+        "It is larger by the size of the adapter and slower, because every adapted layer now runs two paths",
+        "It shrinks to megabytes, because every adapted layer has been reduced to the rank of the adapter",
+        "It has the same size and speed, because the low-rank product was added into the existing matrices",
+        "It has the same size, but the general ability of the base was erased when the merge overwrote it"
+      ],
+      "answer": 2,
+      "why": "The product of the two adapter matrices has the same shape as the weight matrix it sits beside, so merging is a matrix addition and the layer keeps its size and cost. Two paths exist only while the adapter is kept separate, which is the price of being able to swap it. The megabytes describe the adapter file, not the model. Merging gives exactly the behaviour of base plus adapter, no worse."
+    },
+    {
+      "concept": "Quantized adapter training",
+      "q": "A model whose weights take 14 GB in 16-bit has to be fine-tuned on a 12 GB GPU. How does quantized adapter training make it fit?",
+      "options": [
+        "The adapter is stored in 4-bit, while the base model stays in 16-bit so that its quality is preserved",
+        "The frozen base is held in 4-bit, while the adapter that receives the gradients stays in higher precision",
+        "Base and adapter are both held in 4-bit, and the gradient updates are themselves computed in 4-bit",
+        "The base stays in 16-bit in system memory, and only the small adapter matrices are placed on the GPU"
+      ],
+      "answer": 1,
+      "why": "The base is the large part and it is frozen, so it can be stored in 4-bit at roughly a quarter of the size. The adapter is tiny and is the part being learned, and learning needs small precise updates, so it stays in higher precision. Quantizing the adapter saves almost nothing and breaks training. The base must be on the GPU because every forward pass runs through it."
+    },
+    {
+      "concept": "Catastrophic forgetting",
+      "q": "A model is fully fine-tuned on 3,000 legal summaries. Its summaries improve, but it now fails general questions it used to answer. Why would an adapter have reduced this damage?",
+      "options": [
+        "The base weights are never modified, so what they encode is kept and the change is a small removable addition",
+        "An adapter is trained with a much lower learning rate by design, so each step moves the model far less",
+        "An adapter mixes general-purpose examples into every batch, which rehearses the abilities the model had",
+        "An adapter is stored in quantized form, and quantized weights are less sensitive to new training data"
+      ],
+      "answer": 0,
+      "why": "Catastrophic forgetting happens because updating all the weights on a narrow dataset overwrites what they encoded before. An adapter leaves those weights untouched and confines the change to a low-rank addition, which limits how far behaviour can move and can be detached to get the original model back. Adapters do not rehearse old data, and learning rate and quantization are separate choices."
+    },
+    {
+      "concept": "The dataset is the project",
+      "q": "A model is fine-tuned on 60,000 scraped examples to write structured maintenance reports. After training, its outputs switch unpredictably between two report layouts. What is the most likely cause?",
+      "options": [
+        "The adapter rank is too low to hold one consistent layout across all of the report types",
+        "The learning rate was set too high, so the training became unstable and never settled on a single layout",
+        "The base model is too small to keep to a fixed layout over the length of a structured report",
+        "The scraped training set contains both layouts, and the model learned that mixture faithfully"
+      ],
+      "answer": 3,
+      "why": "A fine-tuned model reproduces the distribution of its training data, inconsistencies included. Scraped data at that scale is rarely uniform, and two layouts in the data produce two layouts in the output. This is why a few thousand clean, consistent examples beat a large noisy set. Rank, learning rate and model size are worth checking only after the data has been read."
+    },
+    {
+      "concept": "Evaluation written before training",
+      "q": "During a fine-tune the training loss falls steadily, and afterwards the team reads twenty outputs that look better. What has been established?",
+      "options": [
+        "That the model improved on the domain task, because a falling loss measures task quality directly",
+        "That the model improved, provided the twenty outputs were sampled only after the final epoch ended",
+        "That the model fits its training examples better; whether the domain task improved is still unknown",
+        "That the model has overfitted, because a loss that falls steadily always signals pure memorisation"
+      ],
+      "answer": 2,
+      "why": "Training loss measures fit to the training examples and nothing else. Without a domain evaluation, held out from training and scored on the base model first, there is no baseline to compare with, and twenty hand-picked outputs are an impression. The loss alone does not prove overfitting either: that also needs held-out data to show. The evaluation has to exist before training starts."
+    },
+    {
+      "concept": "Planning quantization with the fine-tune",
+      "q": "An adapter is trained and evaluated in FP16 with excellent domain results. The target device can only hold the model in 4-bit, and after quantization the domain accuracy drops sharply. What was the planning error?",
+      "options": [
+        "The adapter rank was set too low; an adapter of a higher rank would have passed through the quantization step unchanged",
+        "Quantization was left for later; the fine-tune should have been planned and evaluated on the model that ships",
+        "Fine-tuning was attempted at all; quantization to 4-bit always erases whatever an adapter has learned",
+        "The evaluation set was too small; a larger set would have shown the same accuracy after quantization"
+      ],
+      "answer": 1,
+      "why": "The only configuration that matters is the one that runs on the device. A result measured in FP16 describes a model that never ships, and the loss from quantization was discovered after the training effort was spent. Planning both together, for example training the adapter against a quantized base and evaluating the quantized result, exposes the problem early. Quantization does not always erase the gain, and rank does not protect it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "When fine-tuning is the right instrument",
+      "q": "A team wants a small model to answer questions about its internal equipment manuals and to reply always in a fixed troubleshooting format. Explain which of these two needs fine-tuning addresses, which it does not, and what you would use for the other.",
+      "reference": "Fine-tuning changes how a model responds much more than what it knows. The fixed troubleshooting format is a matter of form, so it is a good fine-tuning target, as are tone, a specialised vocabulary and a task the base model performs inconsistently. Knowledge of the manuals is a matter of facts. Facts trained into weights are recalled unreliably and go stale when a manual changes, so they should be supplied at inference through retrieval or the prompt. The sound order is to try a better prompt and retrieval first and to fine-tune only for what remains, which is usually the behaviour.",
+      "rubric": [
+        "Says fine-tuning mainly changes behaviour (format, tone, vocabulary, consistency), not knowledge",
+        "Assigns the fixed format to fine-tuning",
+        "Assigns the manuals' facts to retrieval or the prompt, with a reason such as unreliable recall or staleness",
+        "Says to try prompt and retrieval before fine-tuning"
+      ]
+    },
+    {
+      "concept": "Low-rank adapters",
+      "q": "Explain how a low-rank adapter works, and give three practical consequences of that design.",
+      "reference": "The original weights are frozen. Beside each chosen weight matrix the method adds two small matrices whose product has the shape of the original but a low rank, and only these are trained; the layer uses the frozen weight plus that product. Because gradients and optimizer state exist only for the small matrices, training needs a fraction of the memory. Because only they change, the saved artifact is megabytes, not gigabytes. Because the base is untouched, one base model can serve several domains by swapping adapters, or an adapter can be merged into the weights so that inference costs nothing extra. Untouched base weights also limit catastrophic forgetting.",
+      "rubric": [
+        "Base weights are frozen; a pair of small matrices whose product is added is what trains",
+        "Less training memory, because only the small matrices need gradients and optimizer state",
+        "The artifact is megabytes, since only the adapter is saved",
+        "Adapters can be swapped per domain or merged into the base"
+      ]
+    },
+    {
+      "concept": "Dataset quality and evaluation before training",
+      "q": "A colleague says: 'We have 80,000 scraped examples, so we will train first and work out how to measure the result afterwards.' Explain the two mistakes in this plan.",
+      "reference": "First, size is not the asset. A fine-tuned model reproduces its training set, including inconsistent formats, wrong answers and off-domain material, so a few thousand clean, consistent, in-domain examples usually beat a large noisy set. Most of the work in this subject is building and checking that dataset. Second, without an evaluation written before training there is no baseline: nobody measured the base model on the domain task, so nobody can say whether the fine-tune improved it. Training loss shows only fit to the training examples. The evaluation must be held out from the training data and fixed in advance, or it will be shaped to flatter the result.",
+      "rubric": [
+        "Says a small clean, consistent, in-domain set beats a large noisy one, because the model learns the noise too",
+        "Says the evaluation must exist before training so that the base model gives a baseline",
+        "Says training loss or reading a few outputs does not show that the domain task improved",
+        "Says evaluation examples must be held out from the training data"
+      ]
+    },
+    {
+      "concept": "The deployment constraint",
+      "q": "You must fine-tune a language model that will run on an edge device with 8 GB of memory. Describe the decisions you make before training starts, and explain why an adapter validated only in FP16 is not yet a result.",
+      "reference": "Start from the device: choose a base model that, once quantized, fits in the memory left after the operating system and the rest of the application, at an acceptable speed. Decide the precision the device will run and plan the fine-tune around it, for example by training the adapter against a 4-bit base, so that the adapter learns on weights close to those it will ship with. Then run the domain evaluation on the shipped configuration, quantized and merged or attached as it will run. An FP16-only result describes a model that will never be on the device: quantization can remove part of the gain, and that has to be found before the training effort is spent.",
+      "rubric": [
+        "Chooses the base model by what fits the device once quantized",
+        "Plans the quantization step together with the fine-tune, not afterwards",
+        "Evaluates the quantized configuration that will actually ship",
+        "Explains that quantization can remove gains that were measured in FP16"
+      ]
+    }
+  ]
+}

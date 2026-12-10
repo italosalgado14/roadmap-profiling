@@ -1,0 +1,161 @@
+{
+  "course": "FSAFETY",
+  "label": "Functional safety for ML",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Hazard analysis comes before design",
+      "q": "A team has picked a neural network and a compute board for a mobile robot and now asks: \"which integrity level does our model need to be certified to?\" What is wrong with the question?",
+      "options": [
+        "Nothing; the integrity level is a property of the model and is read off its measured accuracy on the held-out test set",
+        "The level belongs to the compute board, so it is the hardware supplier who must answer it",
+        "The level follows from the hazards of the system in its context, which have not been analysed yet",
+        "Integrity levels apply only to mechanical parts, so no level is needed for software"
+      ],
+      "answer": 2,
+      "why": "An integrity level is a requirement on a safety function, derived from the harm the system could cause. Until the hazards are identified and rated, nobody can say what the model, or anything else, must achieve, or whether the model should be in the safety function at all. Accuracy is evidence offered later, not the source of the requirement, and software is fully in scope."
+    },
+    {
+      "concept": "Severity, likelihood and avoidability set the integrity level",
+      "q": "The same obstacle detector is installed on a slow cart inside a fenced area that people rarely enter, and on a fast vehicle that shares aisles with pedestrians. What follows for the required integrity?",
+      "options": [
+        "It can differ, because severity, exposure and the chance to avoid harm differ between the two",
+        "It is identical, because the software and the trained weights are the same in both",
+        "It is set by the detector's measured accuracy on its test set, which is the same in both installations",
+        "It is set by the failure rate of the hardware, which is the same board in both"
+      ],
+      "answer": 0,
+      "why": "The required integrity comes from the risk: how bad the harm is, how often people are exposed and how easily they could avoid it. Those change with speed, mass and surroundings, so one component can face different requirements in different systems. Sameness of software, accuracy or hardware describes the component, not the hazard it is involved in."
+    },
+    {
+      "concept": "Random and systematic failure",
+      "q": "Which of the following is a systematic failure and not a random one?",
+      "options": [
+        "A capacitor on the camera board drifts out of tolerance after several years of heat in the enclosure",
+        "A memory cell flips a bit because of a particle strike during operation",
+        "A cooling fan bearing wears out after many thousands of hours of use",
+        "A detector always misses people in reflective vests, which the training data lacked"
+      ],
+      "answer": 3,
+      "why": "A systematic failure is built into the design: given the same conditions it happens every time, and operating hours neither cause it nor reveal it unless those conditions occur. The missing vests are such a design fault. Ageing, wear and particle strikes are physical events with a rate that can be estimated statistically, which is the definition of random failure."
+    },
+    {
+      "concept": "Random and systematic failure",
+      "q": "To raise integrity, two identical copies of one trained model run on two separate boards and a comparator checks that they agree. What does this arrangement protect against?",
+      "options": [
+        "Both hardware faults and model errors, since two independently computed results are being compared each cycle",
+        "Random hardware faults on one board, but not model errors, since both copies err on the same input",
+        "Model errors only, since hardware faults affect both boards in the same way at once",
+        "Neither, since a comparator cannot detect a difference between two neural network outputs"
+      ],
+      "answer": 1,
+      "why": "Redundancy works against failures that are independent. A random fault will rarely hit both boards at the same moment, so the comparison catches it. A wrong design is copied with the model: on the input it mishandles, both copies give the same wrong answer and agree. That is why systematic failure needs diversity or an independent monitor, not duplication."
+    },
+    {
+      "concept": "Reliability numbers do not apply to ML",
+      "q": "A model ran 10,000 hours at one site with no dangerous failure. The team quotes this as a failure rate, as for hardware, to justify a new site with different lighting and layout. What is the main flaw?",
+      "options": [
+        "Hours are the wrong unit, and the same argument stated per kilometre travelled would be valid",
+        "The figure is too optimistic and should be multiplied by a safety factor before it is quoted",
+        "The model's failures depend on its inputs, not on elapsed time, so hours in old conditions say little about new ones",
+        "The model wears out over time like hardware, so the rate at the new site will be higher"
+      ],
+      "answer": 2,
+      "why": "A hardware failure rate assumes failures arrive by chance over time. A model's errors are systematic: they are tied to particular inputs, and an input class it mishandles fails every time it appears. Ten thousand hours without that class prove nothing about a site where it is common. Changing the unit or adding a factor keeps the wrong assumption, and software does not wear."
+    },
+    {
+      "concept": "A learned model has no verifiable specification",
+      "q": "\"Apply the brake within 100 ms of the stop signal\" can be verified directly. \"Detect pedestrians\" for a learned detector cannot be verified in the same way. Why?",
+      "options": [
+        "Neural networks give a different output each time they see the same input, so tests cannot be repeated",
+        "No complete, checkable definition of the input class exists; behaviour comes from examples, so tests only sample it",
+        "A detector runs on a graphics processor, and graphics processors cannot be covered by a safety standard",
+        "The detector's source code is too long for reviewers to read in a reasonable time"
+      ],
+      "answer": 1,
+      "why": "The classical chain derives test cases from a requirement precise enough to say what counts as pass for every case. Nobody can write down, over all images, what a pedestrian is; the model's behaviour is defined by its training data. Tests then sample an open space without covering the requirement. A trained network is deterministic at inference, and its code is short."
+    },
+    {
+      "concept": "A verifiable monitor constrains the model",
+      "q": "A learned planner proposes trajectories. A simple rule-based checker tests each one against speed and clearance limits and replaces any violating trajectory with a stop. On which part does the safety argument rest?",
+      "options": [
+        "On the planner, with the checker serving as additional evidence of the planner's quality",
+        "On both equally, so the planner must be developed to the same integrity level as the checker",
+        "On the combined accuracy of the two, which is the product of their individual accuracies",
+        "On the checker, which is simple enough to be specified and verified in the classical way"
+      ],
+      "answer": 3,
+      "why": "The design accepts that the planner cannot be verified and makes its errors harmless: whatever it proposes, only trajectories passing the checker are executed. The safety function is therefore the checker and the stop, which have a precise specification. This is the point of the pattern: the unverifiable part is kept outside the safety function, so it need not carry the integrity requirement."
+    },
+    {
+      "concept": "Safe state",
+      "q": "A robot cell uses learned perception to see people. The lens gets dirty and the perception confidence falls below its threshold. In a design with a proper safe state, what happens next?",
+      "options": [
+        "The cell moves to a predefined condition in which it cannot cause harm, such as a controlled stop",
+        "The cell keeps running on the last confident detection until the confidence recovers",
+        "The cell switches to a larger model and continues at normal speed while it runs",
+        "The cell records the event for review by the maintenance team and continues to run, so that availability is kept"
+      ],
+      "answer": 0,
+      "why": "A safe state is a condition, decided at design time, that the system can reach without relying on the part that has become doubtful and in which the hazard is absent. For a robot cell that is typically a stop. Using a stale detection, trusting another unverified model, or just logging all keep the hazardous motion going on evidence the system itself has declared unreliable."
+    },
+    {
+      "concept": "Documentation and traceability are the deliverable",
+      "q": "At a safety assessment a team shows that the system passes every test. It cannot show which hazard each requirement came from, nor which test covers which requirement. What is the status of its safety claim?",
+      "options": [
+        "Established, because passing tests are the evidence and the links between documents are an administrative detail",
+        "Unsupported, because the chain from hazards to requirements to evidence is the thing being assessed",
+        "Established, provided the tests reach full coverage of the lines of code in the system",
+        "Unsupported only until a summary document describing the test campaign is written"
+      ],
+      "answer": 1,
+      "why": "Functional safety is an argument that every identified hazard is controlled. Tests are evidence only when it is known what they are evidence for. Without traceability nobody can tell whether a hazard has no requirement, or a requirement no test. Code coverage measures the tests against the code, not against the hazards, and a summary written afterwards does not create the missing links."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Random and systematic failure",
+      "q": "Explain the difference between random and systematic failure, say in which category the errors of a machine-learning model fall, and give two consequences this has for how its safety can be argued.",
+      "reference": "A random failure is a physical event, such as a component breaking, that occurs by chance at a rate which can be estimated from data and reduced with redundancy. A systematic failure is a fault in the design or specification: under the triggering conditions it always occurs, and operating time does not reveal it unless those conditions happen. A model's errors are systematic, because they are determined by its inputs and by what its training data did or did not contain. Consequences: a failure rate per hour, in the hardware sense, cannot be claimed for the model; duplicating the model does not help, since copies fail together; and the argument has to come from process, diversity, monitoring and architecture.",
+      "rubric": [
+        "Random: chance physical failures with an estimable rate",
+        "Systematic: design or specification faults that recur under the same conditions",
+        "Places ML errors in the systematic category, with the reason (input-dependent, defined by data)",
+        "Gives two consequences, such as no hardware-style failure rate and no benefit from identical redundancy"
+      ]
+    },
+    {
+      "concept": "A learned model has no verifiable specification",
+      "q": "Safety standards expect a chain from requirement to design to test case. Explain where this chain breaks for a learned perception model and why more testing does not simply repair it.",
+      "reference": "In classical development a requirement is written precisely enough that one can decide, for any case, whether the system met it, and test cases are derived from the requirement to cover it. A learned model has no such specification. A requirement like \"detect people\" cannot be stated over all possible images, and what the model actually does is defined by the examples it was trained on, not by a design someone can review. Tests therefore are samples from an open input space. They show behaviour on the cases tried and say little about cases not tried, and there is no structure, such as branches or equivalence classes derived from the specification, to argue that the samples cover the requirement.",
+      "rubric": [
+        "Describes the classical chain: precise requirement, from which tests are derived",
+        "Says the model's behaviour is defined by training data, not by a reviewable specification",
+        "Says the requirement cannot be stated completely over the input space",
+        "Explains that tests only sample the space, so passing them does not show the requirement is met"
+      ]
+    },
+    {
+      "concept": "Architectural mitigations",
+      "q": "An autonomous warehouse vehicle uses a neural network to detect people. Describe an architecture that lets the vehicle be argued safe without having to verify the network, naming the three standard mitigations and the role of each.",
+      "reference": "First, keep the network outside the safety function: let it be used for performance, such as smooth path planning around people, while protection against collision does not depend on it. Second, add a simpler monitor that can be specified and verified classically, for example a certified safety laser scanner with fixed protective fields, or a rule-based checker on speed and distance, with the authority to override the network. Third, define a safe state, here a controlled stop, that the system enters when the monitor trips, when the network's confidence drops or when a fault is detected. The safety argument then rests on the monitor and the stop; an error of the network costs availability, not safety.",
+      "rubric": [
+        "Keeps the learned model out of the safety function",
+        "Adds a simpler, verifiable monitor that can override the model",
+        "Defines a safe state the system falls into when the monitor trips or confidence drops",
+        "Says the safety argument rests on the verifiable parts, so model errors cost availability, not safety"
+      ]
+    },
+    {
+      "concept": "Hazard analysis and traceability",
+      "q": "Describe how a required integrity level is arrived at, starting from nothing, and explain why traceability documents are regarded as the deliverable of a safety project and not as paperwork around it.",
+      "reference": "The work starts by identifying the hazards: the ways the system, in its intended use and environment, could harm someone. Each hazard is rated by how severe the harm would be, how likely or frequent the exposure is, and how easily the people involved could avoid it. That rating gives the risk reduction needed, expressed as an integrity level for the safety function that controls the hazard. Requirements, design and verification follow from there. Safety is not observable in the product itself: it is the claim that every hazard is controlled. The only way to show that is the documented chain from hazard to requirement to design to evidence, so that chain is what is assessed and delivered.",
+      "rubric": [
+        "Starts from identifying hazards, before design choices",
+        "Names the rating factors: severity, likelihood or exposure, and avoidability",
+        "Says the integrity level follows from that rating and applies to the safety function",
+        "Says the documented chain from hazard to evidence is the argument itself, which is what gets assessed"
+      ]
+    }
+  ]
+}

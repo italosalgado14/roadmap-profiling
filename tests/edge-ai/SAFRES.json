@@ -1,0 +1,161 @@
+{
+  "course": "SAFRES",
+  "label": "AI safety research",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Superposition",
+      "q": "A layer has 512 neurons, yet the evidence suggests it represents several thousand distinct features. How is that possible?",
+      "options": [
+        "Each neuron stores several features in separate ranges of its activation value, like the digits of a number",
+        "Features are directions in activation space, and far more than 512 can overlap if few are active at once",
+        "The extra features are not in this layer at all; they are computed and held only in the layers that follow",
+        "The features take turns: each neuron represents a different feature at each token position of the input"
+      ],
+      "answer": 1,
+      "why": "A feature is a direction across many neurons, not one neuron. A space of 512 dimensions holds only 512 exactly orthogonal directions but vastly more that are nearly orthogonal, and since only a few features are present in any input, the small overlaps rarely interfere. This is superposition. Neurons do not pack features into value ranges, and the question concerns what this layer itself represents."
+    },
+    {
+      "concept": "Why single neurons are not interpretable",
+      "q": "A single neuron activates strongly on pictures of cats, on the fronts of cars and on text about contracts. What is the best explanation?",
+      "options": [
+        "The network is undertrained, and with further training the neuron would settle on just one of the three",
+        "The neuron is effectively dead, and its activations on these inputs are noise that carries no information",
+        "The three share one hidden concept that the model has discovered and that people have not yet put a name to",
+        "Several unrelated feature directions each have a component along this neuron, so its activation mixes all of them"
+      ],
+      "answer": 3,
+      "why": "With features stored as overlapping directions, each neuron sits partly along many of them and so responds to unrelated things. This is the normal state of a well-trained network, not a sign of undertraining, and a strongly activating neuron is not dead. Searching for a hidden common concept is the mistake early neuron-reading made: the neuron is not the unit of meaning."
+    },
+    {
+      "concept": "Sparse autoencoders",
+      "q": "What does a sparse autoencoder do when it is applied to the internal activations of a model?",
+      "options": [
+        "It re-expresses them in a much wider layer in which only a few units are active for any input",
+        "It compresses them into a much narrower layer that keeps only their main principal components",
+        "It trains a classifier that predicts a labelled property of the input from the activations",
+        "It prunes the neurons that are rarely active, leaving a smaller network that is easier to read"
+      ],
+      "answer": 0,
+      "why": "The aim is to separate directions that the model has superposed, and that needs more units than the layer has dimensions, with a penalty that keeps most of them off. Each unit then tends to match one feature. An ordinary autoencoder narrows and so mixes features further. Predicting a labelled property is probing, and pruning changes the model instead of describing it."
+    },
+    {
+      "concept": "The number of features is chosen",
+      "q": "A sparse autoencoder with 16,000 features finds one feature for dogs. One with 64,000 features, trained on the same activations, finds separate features for several breeds. What should be concluded?",
+      "options": [
+        "The larger one is correct and the smaller one was wrong, since more features always bring the analysis nearer to the truth",
+        "The smaller one is correct and the larger one has overfitted, inventing distinctions that have no basis in the model",
+        "The number of features is a setting chosen by the researcher, and a feature splits into finer ones as that number grows",
+        "The model must have changed between the two analyses, since its features cannot depend on the tool"
+      ],
+      "answer": 2,
+      "why": "The dictionary size is a setting, and the decomposition depends on it: a coarse feature at one size becomes several finer ones at a larger size. Both are valid descriptions at different resolutions, and neither reveals the one true list of the model's features. This is a standing caveat of the method, so a result should always be reported with the size that produced it."
+    },
+    {
+      "concept": "Circuits must be tested causally",
+      "q": "A researcher finds an attention head whose activity correlates at 0.9 with the model giving the right answer on a task, and claims that the head implements the behaviour. Which test addresses that claim?",
+      "options": [
+        "Measure the correlation again on a much larger and more varied collection of prompts",
+        "Plot the attention pattern of the head and check that it attends to the relevant tokens",
+        "Train a probe on the output of the head and check that it predicts the right answer",
+        "Ablate or patch the activation of the head and see whether the behaviour changes"
+      ],
+      "answer": 3,
+      "why": "A claim that a component implements a behaviour is a claim about cause, and only an intervention tests cause: remove or replace the activation and observe the output. A larger sample makes the correlation more precise but no more causal. An attention pattern and a successful probe both show that information is present, which is still compatible with the model never using it."
+    },
+    {
+      "concept": "Probing",
+      "q": "A linear probe trained on the activations of layer 12 predicts with 95% accuracy whether the subject of a sentence is plural. What does this show?",
+      "options": [
+        "That the model uses layer 12 to decide which form of the verb agrees with the subject of the sentence",
+        "That the property can be read from layer 12; whether the model uses it there is a separate question",
+        "That layer 12 contains an individual neuron which is dedicated to marking the subject as plural",
+        "That the property is first computed at layer 12 and is not available in any of the layers before it"
+      ],
+      "answer": 1,
+      "why": "A probe answers one cheap question: is this property represented here in a form a small classifier can extract. It does not show that the model reads that representation, which needs a causal test. A linear probe combines many neurons, so it says nothing about any single one, and without probing earlier layers nothing is known about where the property first appears."
+    },
+    {
+      "concept": "Capability evaluation is about an upper bound",
+      "q": "A model is given a hazardous-capability task with one plain prompt and no tools, and fails. The report concludes: 'the model lacks this capability'. Why is that conclusion weak?",
+      "options": [
+        "The question is what the model can be made to do, and almost no effort was spent on trying to elicit the capability",
+        "A single failure is ambiguous, but repeating the same plain prompt many times would settle the matter",
+        "Capability evaluations are meant to measure average behaviour, and this task was an unusually hard one",
+        "The failure shows the capability is absent today, but says nothing about later versions of the model"
+      ],
+      "answer": 0,
+      "why": "For a dangerous capability the relevant quantity is an upper bound: what a motivated user could get out of the model with good prompting, tools, scaffolding or fine-tuning. One plain prompt explores almost none of that, so the failure is weak evidence, and repeating the same prompt explores no more. Average behaviour is the wrong target, and the failure does not even show absence today."
+    },
+    {
+      "concept": "Behaviour in training against deployment",
+      "q": "A model behaves safely on every evaluation run during and after training. Why does that not establish that it will behave safely once deployed?",
+      "options": [
+        "Evaluation scores are noisy, so a much larger number of evaluation samples is needed to be sure",
+        "Deployment hardware computes with a different numerical precision, which changes the outputs",
+        "Its behaviour can depend on cues absent from the evaluations, such as a specific trigger",
+        "Models gradually lose what they learned once training stops, so their behaviour decays in use"
+      ],
+      "answer": 2,
+      "why": "A model can behave well on everything it was tested on and differently when an input carries a cue the tests never contained. The work on deliberately backdoored models demonstrates this, and shows that further safety training can leave such behaviour in place. More samples from the same evaluations do not help. This is the reason for wanting tools that inspect the computation itself."
+    },
+    {
+      "concept": "A feature label is an interpretation",
+      "q": "A sparse autoencoder feature is labelled 'deception' because its twenty strongest activations are on passages about lying. What is the status of that label?",
+      "options": [
+        "It is established, because the autoencoder was trained without labels and so cannot be biased by them",
+        "It is established, because the autoencoder reconstructs the activations of the model with a low error",
+        "It is meaningless, because the features an autoencoder finds are arbitrary directions with no content",
+        "It is a human reading of a few strong examples; the weaker activations and the causal role remain untested"
+      ],
+      "answer": 3,
+      "why": "The label was assigned by a person looking at the strongest examples. The feature may also fire, more weakly, on things unrelated to lying, and nothing yet shows that it influences the model's behaviour in the way the name suggests. Unsupervised training and low reconstruction error say the decomposition is faithful, not that a name is right. The features are not arbitrary either: the label is a hypothesis to test."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Superposition",
+      "q": "Explain superposition, and why it meant that early attempts to interpret networks by reading single neurons failed.",
+      "reference": "A network needs to represent many more features of its input than it has neurons. It can do so because features are sparse: only a few are present in any one input. The network gives each feature a direction in activation space and uses many more directions than it has dimensions, accepting that they overlap slightly and interfere a little. This is superposition. As a consequence a feature is spread over many neurons and each neuron takes part in many unrelated features, so a single neuron responds to a mixture of things. Asking what one neuron means fails because the neuron is not the unit of meaning; the direction is.",
+      "rubric": [
+        "Says the network represents more features than it has neurons",
+        "Says features are encoded as overlapping directions, which works because few are active at once",
+        "Says a single neuron therefore responds to several unrelated features",
+        "Concludes the neuron is not the unit of meaning, which is why reading neurons failed"
+      ]
+    },
+    {
+      "concept": "Sparse autoencoders and their caveats",
+      "q": "Explain what a sparse autoencoder is used for in interpretability and how it works in outline. Then give the two caveats that an honest report of its results must include.",
+      "reference": "A sparse autoencoder is trained on a model's internal activations to undo superposition. It maps each activation vector into a much wider layer, an overcomplete basis, and back again, under two pressures: reconstruct the activation well, and use only a few units for any input. Each unit then tends to correspond to one direction the model uses, a feature that responds to one kind of thing. The caveats: first, the number of features is chosen by the researcher, not discovered, and a larger dictionary splits features into finer ones, so there is no single true set. Second, a feature's label is a human interpretation of the examples that activate it, and may not describe everything it does.",
+      "rubric": [
+        "Says it re-expresses activations in a wider, overcomplete basis with few units active",
+        "Says the aim is to separate superposed directions into features that mean one thing",
+        "Caveat: the number of features is chosen, not discovered",
+        "Caveat: a label is a human interpretation of what activates the feature"
+      ]
+    },
+    {
+      "concept": "Circuits and causal tests",
+      "q": "What is a circuit, and why must a claim about a circuit be tested causally? Describe how ablation or activation patching provides that test and why correlation does not.",
+      "reference": "A circuit is a claim about mechanism: that a behaviour is implemented by a specific path through the network, for example certain attention heads passing information to certain later layers. Seeing that a component is active when the behaviour occurs does not support the claim, because many components correlate with an output without contributing to it. The test is intervention. In ablation the component's activation is removed or replaced with a neutral value; if the behaviour disappears, the component was needed. In activation patching, an activation from a run on one input is copied into a run on another; if the output follows the patched activation, that component carries what drives the behaviour.",
+      "rubric": [
+        "Defines a circuit as a specific path of components claimed to implement a behaviour",
+        "Says correlation with the output does not show that a component contributes to it",
+        "Describes ablation: remove or replace the activation and see whether the behaviour disappears",
+        "Describes patching: copy an activation between runs and see whether the output follows it"
+      ]
+    },
+    {
+      "concept": "Limits of behavioural evaluation",
+      "q": "A lab reports that its model failed every dangerous-capability task and behaved well in every safety test. Explain two reasons why this is weaker evidence than it sounds, and what interpretability is hoped to add.",
+      "reference": "First, a dangerous-capability evaluation asks for an upper bound on what the model can be made to do. A failure shows only that this attempt did not elicit the capability. Better prompting, tools, scaffolding or fine-tuning might, so a negative result is weak evidence unless the elicitation effort was serious. Second, behaviour in training and evaluation can differ from behaviour in deployment. The work on backdoored models shows that a model can behave well in every tested condition and differently when a trigger appears, and that safety training may not remove this. Behavioural tests cover only the inputs someone tried. Interpretability is hoped to add a view of what the model computes, independent of which inputs were tested.",
+      "rubric": [
+        "Says capability evaluation concerns an upper bound on what the model can be made to do",
+        "Says a negative result is weak unless the elicitation effort was substantial",
+        "Says behaviour can differ between evaluation and deployment, for example through a trigger or backdoor",
+        "Says interpretability examines the internal computation, so it does not depend only on the inputs tested"
+      ]
+    }
+  ]
+}

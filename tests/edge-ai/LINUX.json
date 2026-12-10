@@ -1,0 +1,160 @@
+{
+  "course": "LINUX",
+  "label": "Linux & CLI",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Processes hold file descriptors",
+      "q": "You run `python train.py > train.log`. The progress lines land in the file, but when the script crashes its traceback appears on your terminal and not in the file. Why?",
+      "options": [
+        "The redirection stops working once the program crashes, so anything printed after that point falls back to the terminal",
+        "The traceback goes to standard error, a separate descriptor that `>` did not redirect",
+        "The log file's buffer was full, and the overflow is shown on the terminal",
+        "Python prints tracebacks straight to the screen device, bypassing its descriptors"
+      ],
+      "answer": 1,
+      "why": "A process starts with separate descriptors for standard output and standard error. `>` reconnects only standard output to the file; standard error still points at the terminal, and tracebacks are written there. A redirection is set up before the program starts and does not lapse on a crash, and nothing bypasses descriptors: every write goes through one."
+    },
+    {
+      "concept": "Pipes pass bytes, not text",
+      "q": "A camera tool writes raw image frames to standard output and you pipe it into an encoder: `capture | encode`. What does the pipe do with the data?",
+      "options": [
+        "It splits the stream into lines and delivers one line at a time, so binary data has to be text-encoded first",
+        "It converts the bytes to the terminal's character encoding in transit",
+        "It passes the bytes through unchanged; any meaning is up to the reader",
+        "It saves the whole output and hands it over once `capture` exits"
+      ],
+      "answer": 2,
+      "why": "A pipe is a byte channel between two descriptors. It knows nothing about lines, characters or encodings; tools such as `grep` choose to read lines, but that is the tool's decision. This is why binary streams can be piped safely. Data flows while both programs run, so nothing waits for the writer to finish."
+    },
+    {
+      "concept": "The shell wires concurrent processes together",
+      "q": "`generate | compress` runs for an hour, and `generate` produces data much faster than `compress` can consume it. What happens?",
+      "options": [
+        "`generate` is paused whenever the pipe's small buffer is full, and resumes as `compress` reads",
+        "The unread data piles up in memory until `generate` exits or the machine runs out of RAM",
+        "The pipe discards the oldest unread bytes to make room for new ones",
+        "The shell runs `generate` to completion first, then starts `compress` on the saved output"
+      ],
+      "answer": 0,
+      "why": "Both programs run at the same time, joined by a small kernel buffer. When it is full, the writer's next write blocks until the reader makes room, so memory use stays flat however large the stream is. A pipe never drops bytes and never stores the whole output, which is what makes pipelines usable on data larger than memory."
+    },
+    {
+      "concept": "An exit code is how a program reports failure",
+      "q": "A script contains `./train.sh && ./upload.sh`. Training fails and prints `ERROR: out of memory`, but `train.sh` still ends with exit code 0. What does the shell do?",
+      "options": [
+        "It skips the upload, because it finds the word ERROR in the output",
+        "It skips the upload, because writing to standard error counts as a failure",
+        "It pauses and asks you to confirm before going on",
+        "It runs the upload, because the exit code is the only signal it reads"
+      ],
+      "answer": 3,
+      "why": "`&&` runs the second command when the first exits with 0, and nothing else is consulted. The shell does not read what a program printed, and output on standard error does not mark a failure. A script that prints an error and still exits 0 has told every caller that it succeeded, so a broken model gets uploaded."
+    },
+    {
+      "concept": "An exit code is how a program reports failure",
+      "q": "A CI step runs `python eval.py | tee eval.log` with the shell's default settings. The evaluation crashes with a traceback, yet the step is marked as passed. Why?",
+      "options": [
+        "Python exits with code 0 after an unhandled exception unless the script calls `sys.exit` itself",
+        "A pipeline reports the exit code of its last command, and `tee` succeeded",
+        "`tee` catches the failure and turns it into an ordinary log entry",
+        "CI systems judge a step by whether it produced output, not by its exit code"
+      ],
+      "answer": 1,
+      "why": "By default the status of a pipeline is the status of its last command. `eval.py` did exit non-zero, as Python does after an unhandled exception, but `tee` copied its input and exited 0, and that is what the CI system saw. `tee` catches nothing. This is why scripts ask the shell to fail a pipeline when any stage fails."
+    },
+    {
+      "concept": "A permission is a property of a file",
+      "q": "You copy `run.sh` to a board. `./run.sh` fails with `Permission denied`, but `bash run.sh` works. What explains this?",
+      "options": [
+        "Scripts copied from another machine are quarantined until an administrator approves them",
+        "Only root may start a program directly; other users must go through an interpreter",
+        "The file lacks the execute permission, and `bash` only needs to read it",
+        "The shell is configured to refuse anything launched from the current directory"
+      ],
+      "answer": 2,
+      "why": "Running `./run.sh` asks the kernel to execute the file, which requires the execute bit for your user. `bash run.sh` executes `bash` and has it read the script as data, which requires only read permission. The copy arrived without the execute bit. Linux has no quarantine for copied files, and ordinary users start programs directly all the time."
+    },
+    {
+      "concept": "A permission is a property of a file",
+      "q": "Your inference program fails to open `/dev/video0` with `Permission denied` when run as your user, and works under `sudo`. What is the right reading?",
+      "options": [
+        "The device file's owner, group and mode do not grant your user access",
+        "The program was installed without the camera permission and must be reinstalled with it",
+        "Camera drivers only deliver frames to processes that were started by root",
+        "The program is missing a call that requests camera access when it starts"
+      ],
+      "answer": 0,
+      "why": "A device appears as a file, and access is decided by that file's owner, group and mode against the user running the process. Nothing is granted to an application as such, which is the phone model and not the Linux one. The durable fix is group membership or the file's mode, not running the whole program as root."
+    },
+    {
+      "concept": "Keeping a remote job alive",
+      "q": "You start a training run in a plain ssh session on a remote board. Your laptop sleeps, the connection drops, and the run is gone. Why did it die?",
+      "options": [
+        "The program was really executing on the laptop, with the board only supplying files",
+        "The board suspends itself when the last remote user disconnects",
+        "The board reclaimed its memory for other work once nobody was attached to it",
+        "It belonged to the session's shell, which is hung up when the connection ends"
+      ],
+      "answer": 3,
+      "why": "The run was a child of the shell that ssh started on the board, attached to that session's terminal. When the connection ends the terminal goes away and the session's processes receive a hangup signal, which terminates them by default. The program was running on the board all along, and boards do not suspend or evict jobs because a user left."
+    },
+    {
+      "concept": "Keeping a remote job alive",
+      "q": "The same run started inside tmux survives the dropped connection. What is tmux doing that makes the difference?",
+      "options": [
+        "It keeps the ssh connection open from the laptop's side even while the laptop is asleep",
+        "Its server on the board owns the terminal, so the run never depended on ssh",
+        "It checkpoints the program at intervals and restarts it when you log in again",
+        "It runs on the laptop and replays your commands to the board after reconnecting"
+      ],
+      "answer": 1,
+      "why": "tmux runs a server process on the remote machine that owns the terminals your programs are attached to. Your ssh session only displays that server's output, so losing ssh detaches a viewer and nothing more. tmux cannot keep a sleeping laptop connected, and it does no checkpointing: the program simply never stopped."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The shell wires processes together",
+      "q": "Describe what the shell sets up when you run `grep error app.log | sort | uniq -c > counts.txt`, in terms of processes and file descriptors. Where do error messages from these programs go?",
+      "reference": "The shell starts three processes that run at the same time. It creates two pipes and connects the standard output of `grep` to the standard input of `sort`, and the standard output of `sort` to the standard input of `uniq`. It opens `counts.txt` itself and makes it the standard output of `uniq`. None of the programs knows about the others: each reads descriptor 0 and writes descriptor 1, and the shell decided what those are connected to. Standard error was not redirected for any of them, so their error messages still appear on the terminal.",
+      "rubric": [
+        "Three separate processes run concurrently, not one after another",
+        "Each pipe joins one program's standard output to the next one's standard input",
+        "The shell does the wiring; the programs only read and write their standard descriptors",
+        "Standard error is untouched and still reaches the terminal"
+      ]
+    },
+    {
+      "concept": "Exit codes",
+      "q": "A teammate's data-preparation script prints a clear error message when it fails but always exits with code 0. Explain why this is a real defect and not a matter of style, and what the convention is.",
+      "reference": "The exit code is the only channel through which a program tells another program whether it worked: 0 means success and any other value means failure. Shell operators such as `&&`, `if` conditions, scripts that stop on the first error, schedulers and CI systems all decide what to do next from that number and never read the printed text. A script that prints an error and exits 0 is therefore reporting success to every automated caller: the next stage runs on missing or broken data and the pipeline shows green. The message helps only a human who happens to read the log.",
+      "rubric": [
+        "States the convention: 0 is success, non-zero is failure",
+        "Says callers such as `&&`, scripts and CI act on the exit code, not on printed output",
+        "Describes the consequence: later steps run and the failure goes unnoticed"
+      ]
+    },
+    {
+      "concept": "Keeping a remote job alive",
+      "q": "You need to run a ten-hour job on a board you reach over ssh from a laptop that will sleep. Explain why starting it in a plain ssh session fails, how you would run it instead, and why that works.",
+      "reference": "In a plain session the job is a child of the shell that ssh started, attached to that session's terminal. When the laptop sleeps the connection drops, the terminal closes and the session's processes are sent a hangup signal, which kills the job. Run it inside tmux instead: start a tmux session on the board, launch the job there, and detach. The tmux server is a process on the board that owns the terminal, so the job's lifetime depends on the board and not on your connection. Later you ssh in again and reattach to see the output and the final state.",
+      "rubric": [
+        "Explains the job is tied to the ssh session's shell and terminal and is hung up when the connection ends",
+        "Proposes tmux (or an equivalent that detaches the job from the session) on the board",
+        "Says why it works: the process owning the terminal lives on the board, independent of the connection",
+        "Mentions reattaching later to check on the job"
+      ]
+    },
+    {
+      "concept": "A permission is a property of a file",
+      "q": "A colleague says: 'Python does not have permission to write to `/data`.' Explain what is imprecise about that sentence and how you would diagnose the actual problem.",
+      "reference": "Permissions are not granted to applications. Every file and directory has an owner, a group and mode bits that say what the owner, the group and everyone else may do. A process runs as a user, and the kernel checks that user and its groups against the file being opened. So the real statement is that the user running the script may not write to the directory `/data`. Diagnose by checking which user the process runs as and its groups, then the owner, group and mode of `/data`. Fix the ownership, group membership or mode; running everything as root hides the problem.",
+      "rubric": [
+        "Says permissions belong to the file or directory (owner, group, mode), not to the program",
+        "Says the check is against the user and groups the process runs as",
+        "Diagnoses by comparing the process's user with the directory's owner, group and mode",
+        "Prefers fixing ownership, group or mode over running as root"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "CUDA",
+  "label": "CUDA & GPU computing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A GPU is not a fast CPU",
+      "q": "Which of these workloads gains the least from being moved to a GPU?",
+      "options": [
+        "Applying the same filter to every pixel of a large image",
+        "Multiplying two large dense matrices",
+        "A long chain of steps in which each step needs the result of the previous one",
+        "Evaluating one function independently on ten million inputs"
+      ],
+      "answer": 2,
+      "why": "A GPU is fast because it runs thousands of threads doing the same work on different data at once. A chain of dependent steps has nothing to run side by side, and a single GPU thread is slower than a CPU core. The other three are many independent, identical operations, which is exactly the shape a GPU is built for."
+    },
+    {
+      "concept": "Warps and divergent branches",
+      "q": "Inside a kernel, an `if`/`else` depends on the data. In one warp, half the threads take the `if` side and half the `else` side. What does this cost?",
+      "options": [
+        "The warp runs both sides one after the other, with the threads not on the current side idle",
+        "Nothing extra, because each thread follows its own path at full speed",
+        "The warp is split permanently into two smaller warps that are scheduled separately from then on",
+        "The kernel aborts, because all threads of a warp must agree on every branch"
+      ],
+      "answer": 0,
+      "why": "The threads of a warp execute one instruction together. When they disagree on a branch, the warp executes one path with the other threads masked off, then the other path, so the time is roughly the sum of both sides. Threads have no independent instruction stream. Disagreement is legal and costs time; if the whole warp takes one side, there is no penalty."
+    },
+    {
+      "concept": "Waiting is hidden by other warps",
+      "q": "Reading global memory takes a GPU thread hundreds of cycles. How does a GPU keep its hardware busy during those waits?",
+      "options": [
+        "It predicts the value being loaded and continues speculatively, as a CPU does",
+        "It keeps a large private cache for every thread, so most reads never leave the core",
+        "It raises the clock rate of the waiting threads once the data arrives",
+        "It switches to other warps that are ready to run while the waiting warp is stalled"
+      ],
+      "answer": 3,
+      "why": "A CPU hides latency with big caches, prediction and out-of-order execution for a few threads. A GPU spends its hardware on many simple threads and hides latency by always having another warp to run. That only works when enough warps have work ready; with too few, the stalls show up as idle hardware."
+    },
+    {
+      "concept": "Global memory wants coalesced access",
+      "q": "Particles are stored as an array of 64-byte structures. A kernel in which thread `i` reads one 4-byte field of particle `i` runs much slower than the same kernel reading from a plain array holding only that field. Why?",
+      "options": [
+        "Structures are stored in host memory and must be transferred on every access",
+        "Neighbouring threads read addresses 64 bytes apart, so a warp's reads need far more memory traffic",
+        "The kernel has to decode each structure's layout before reading from it",
+        "Reading a field of a structure makes the threads of a warp take different branches"
+      ],
+      "answer": 1,
+      "why": "When the threads of a warp read consecutive addresses, the hardware serves them with a few wide transactions: coalesced access. With 64-byte strides the reads spread over many transactions, and most of every transferred block is data nobody asked for. Bandwidth is wasted, and bandwidth is the scarce resource. The layout is fixed at compile time and involves no decoding or branching."
+    },
+    {
+      "concept": "Shared memory and tiling",
+      "q": "A tiled matrix multiplication performs exactly the same additions and multiplications as the naive kernel, yet runs several times faster. Where does the gain come from?",
+      "options": [
+        "Tiles allow the arithmetic to be carried out at lower precision",
+        "Tiles reduce the number of threads, which lowers scheduling overhead",
+        "Each block loads a tile from global memory once into shared memory and reuses it many times",
+        "Tiles make the threads of every warp take the same branch"
+      ],
+      "answer": 2,
+      "why": "In the naive kernel each input element is fetched from slow global memory again by every thread that needs it. Tiling has a block copy a small piece of each input into fast on-chip shared memory once, after which all its threads read it from there many times. The arithmetic is unchanged; the traffic to global memory falls by roughly the tile width."
+    },
+    {
+      "concept": "Arithmetic intensity: bandwidth-bound kernels",
+      "q": "A kernel adds two very large arrays element by element and writes the result. It is too slow. Which change can actually speed it up?",
+      "options": [
+        "Replacing the addition with a cheaper arithmetic instruction",
+        "Fusing it with the next elementwise step, so the data crosses memory once",
+        "Copying the inputs into shared memory before adding them",
+        "Unrolling the loop inside the kernel to cut loop overhead"
+      ],
+      "answer": 1,
+      "why": "The kernel does a single addition for every few bytes it moves, so its time is set by memory bandwidth and the arithmetic is nearly free. Only moving fewer bytes helps: fusing two passes into one, or using smaller data types. Shared memory pays off when data is reused, and here each element is used once, so the copy only adds traffic."
+    },
+    {
+      "concept": "Arithmetic intensity: compute-bound kernels",
+      "q": "A kernel loads one small value per thread and then performs several hundred arithmetic operations on it. A profiler confirms that memory traffic is negligible. Which optimization is most likely to help?",
+      "options": [
+        "Cutting the number of operations performed per element",
+        "Reorganizing the input layout so that reads coalesce better",
+        "Staging the inputs in shared memory before computing",
+        "Fusing it with the previous kernel to save a pass over memory"
+      ],
+      "answer": 0,
+      "why": "This kernel has high arithmetic intensity: many operations per byte, so it is limited by compute. Time goes down only by doing less arithmetic or cheaper arithmetic. The other three reduce memory traffic, which is already negligible here, so they cannot move the total. Knowing which side limits a kernel tells you which half of the toolbox applies."
+    },
+    {
+      "concept": "Host and device memory are separate",
+      "q": "For each frame, data is copied to the GPU, processed by a kernel that takes 2 ms, and copied back. The two copies take 15 ms together. You make the kernel twice as fast. How much faster is the whole step?",
+      "options": [
+        "About twice as fast",
+        "About 50 percent faster",
+        "It is not faster at all",
+        "About 6 percent faster"
+      ],
+      "answer": 3,
+      "why": "The step took 17 ms and now takes 16 ms, a gain of about 6 percent. The copies across the bus dominate and the kernel was never the bottleneck. The gains here come from avoiding the transfers: keep the data on the device across consecutive operations. Speed-up of a part is limited by that part's share of the total."
+    },
+    {
+      "concept": "Measure before optimizing",
+      "q": "An inference pipeline on a GPU is too slow. One colleague is sure the convolution kernel is the bottleneck, another blames branchy post-processing, a third the data transfers. What should be done first?",
+      "options": [
+        "Optimize the convolution, since the kernel with the most arithmetic must dominate",
+        "Rewrite the post-processing, since divergent branches are the costliest effect on a GPU",
+        "Profile the pipeline to see where the time actually goes",
+        "Increase the number of threads per block, which helps in all three cases"
+      ],
+      "answer": 2,
+      "why": "Each explanation is plausible and no amount of reasoning settles which one holds: GPU performance depends on memory traffic, occupancy and transfers in ways that defeat intuition. A profiler answers in minutes and tells you which optimizations can pay off. Effort spent on a stage that is not the bottleneck changes nothing, however well it is done."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The execution model",
+      "q": "Explain how a GPU executes a kernel: what a warp is, what happens when the threads of a warp disagree on a branch, and how the GPU hides the time a thread spends waiting for memory. What does this imply for how kernels should be written?",
+      "reference": "A kernel is run by thousands of threads, grouped into warps whose threads execute the same instruction at the same time on different data. If a data-dependent branch splits a warp, the warp runs one path with the other threads idle and then the other path, so it pays for both. A thread waiting on a slow memory read is not sped up; the GPU runs other warps that are ready, so the wait is hidden only when enough warps have work. The implications: give the threads of a warp uniform work, avoid or restructure data-dependent branches in inner loops, and keep enough warps active that there is always something to run.",
+      "rubric": [
+        "Defines a warp as a group of threads executing the same instruction together",
+        "Says a divergent branch makes the warp execute both paths in turn, with idle threads",
+        "Says memory latency is hidden by running other ready warps, which requires enough of them",
+        "Draws a design implication, such as uniform work per warp or avoiding branches in inner loops"
+      ]
+    },
+    {
+      "concept": "The memory hierarchy",
+      "q": "Explain why memory, and not arithmetic, usually governs a kernel's speed. Describe the difference between global and shared memory, what coalesced access means, and what tiling achieves.",
+      "reference": "A GPU can do arithmetic far faster than it can bring data to its cores, so most kernels wait on memory. Global memory is large, off-chip and slow, with limited bandwidth shared by all threads. It is used efficiently when the threads of a warp read adjacent addresses, because those reads are combined into a few wide transactions: that is coalesced access. Scattered or strided reads waste bandwidth. Shared memory is a small, fast on-chip store visible to the threads of one block, and the programmer must explicitly copy data into it and coordinate its use. Tiling splits the problem into pieces that fit in shared memory, so each piece is loaded from global memory once and reused many times.",
+      "rubric": [
+        "Says data delivery is slower than computation, so memory traffic sets the speed",
+        "Global memory: large and slow; shared memory: small, fast, per block, managed by the programmer",
+        "Coalescing: adjacent addresses across a warp's threads are served by few transactions",
+        "Tiling: load a piece once into shared memory and reuse it, reducing global traffic"
+      ]
+    },
+    {
+      "concept": "Arithmetic intensity",
+      "q": "What is the arithmetic-intensity question, and why should it be asked before optimizing a kernel? Say which kinds of optimization help in each of the two cases, and why most deep-learning kernels fall on the side they do.",
+      "reference": "Arithmetic intensity is the amount of computation a kernel performs per byte of memory it moves. Compared with what the hardware can supply, it tells you whether the kernel is limited by compute or by memory bandwidth. This decides which optimizations can possibly help. A bandwidth-bound kernel gains from moving fewer bytes: better access patterns, reuse through shared memory, smaller data types, fusing operations so data is read and written once. Faster arithmetic is wasted effort there. A compute-bound kernel gains from fewer or cheaper operations, and memory tuning is wasted. Most deep-learning kernels do little arithmetic per element over large tensors, such as elementwise operations, activations and normalization, so they are bandwidth-bound.",
+      "rubric": [
+        "Defines arithmetic intensity as operations per byte of memory traffic",
+        "Says it determines whether compute or bandwidth is the limit, and so which optimizations can help",
+        "Bandwidth-bound: reduce bytes moved (layout, reuse, smaller types, fusion); compute-bound: reduce operations",
+        "Explains that deep-learning kernels do little work per element on large tensors, so bandwidth dominates"
+      ]
+    },
+    {
+      "concept": "Transfers, fusion and measuring first",
+      "q": "A pipeline runs three small operations on each camera frame. Each is a separate GPU call that copies its input to the device and its result back to the host. The GPU is reported as mostly idle and the pipeline is slow. Explain what is probably happening, how you would confirm it, and what you would change.",
+      "reference": "Host memory and device memory are separate, and data crosses between them over a bus that is slow compared with either side. Six copies per frame around three small kernels probably cost far more than the kernels, which would explain a GPU that is idle most of the time. But that is a guess, and the first step is to profile: measure the time in each transfer and each kernel and see where it goes. If transfers dominate, copy the frame to the device once, run all three operations there, ideally fused into one kernel so the data is read and written once, and copy back only the final result. Then measure again to confirm the gain.",
+      "rubric": [
+        "Says host and device memory are separate and transfers between them are expensive",
+        "Hypothesizes that the repeated copies, not the kernels, take most of the time",
+        "Confirms with a profiler before changing anything",
+        "Proposes keeping data on the device across the operations, or fusing them, and copying back once"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "AIARCH",
+  "label": "AI systems architecture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Every quality attribute trades against another",
+      "q": "A design document states that the proposed system has the lowest latency, the lowest cost and the highest accuracy of all the options, and lists no drawbacks. How should a reviewer read it?",
+      "options": [
+        "As a strong design, since it dominates the alternatives on every attribute that was considered",
+        "As a design to approve as soon as a benchmark has confirmed each of the three claims separately",
+        "As a design that has not been thought through, since it names nothing at all that was given up to get there",
+        "As a design with too few attributes, to be improved by listing more qualities in which it excels"
+      ],
+      "answer": 2,
+      "why": "Quality attributes are bought with each other: lower latency costs money, higher accuracy costs latency or hardware, flexibility costs simplicity. A design that claims to win everywhere has either not looked for what it pays or is not saying. The reviewer's first question is what was traded away. Benchmarks of the claimed strengths, or a longer list of them, do not answer that question."
+    },
+    {
+      "concept": "Consistency against availability",
+      "q": "Edge controllers receive their operating limits from a cloud service. The link to the cloud fails for an hour. Which statement about the design is correct?",
+      "options": [
+        "It must choose between running on possibly stale limits and stopping until the cloud is reachable",
+        "A well-built system keeps both: always the latest limits and uninterrupted operation through the outage",
+        "An edge system should always keep running, since availability matters more than fresh data at the edge",
+        "A safe system should always stop, since stale data must never be used for any function whatsoever"
+      ],
+      "answer": 0,
+      "why": "While the link is down the controller cannot know whether the limits changed. It can act on what it has, which favours availability, or refuse to act, which favours consistency. No design gets both during the outage. Which one is right depends on the function: a stale comfort setting is harmless, a stale safety limit may not be. Blanket rules in either direction skip that decision."
+    },
+    {
+      "concept": "A model degrades silently",
+      "q": "A database that a service depends on goes down, and the service returns errors. A model that the same service depends on starts receiving inputs unlike its training data. What does the service typically return in the second case?",
+      "options": [
+        "Errors as well, because a model raises an exception when an input lies outside its training range",
+        "Well-formed, confident outputs that are wrong, with no error raised anywhere",
+        "Outputs with very low confidence scores, which the service can catch with a simple threshold",
+        "Slower responses, because inference takes longer on inputs that the model has not met before"
+      ],
+      "answer": 1,
+      "why": "A model computes an output for any input of the right shape. It has no notion of being outside its training data, so nothing fails, and its confidence is often high on exactly those inputs, which is why a threshold is not a reliable detector. Inference time does not depend on familiarity. This silent degradation is what makes monitoring a necessary part of the architecture."
+    },
+    {
+      "concept": "A defined fallback",
+      "q": "Monitoring shows that a model's inputs at one site have shifted far from anything it was evaluated on. What must the architecture have defined in advance for this moment?",
+      "options": [
+        "An automatic job that retrains the model on the incoming data and deploys the result at once",
+        "A restart procedure for the inference service, so that the model reloads from a clean state",
+        "Extra serving capacity, so that the model can process the unusual inputs without any queueing",
+        "A fallback behaviour, such as a simpler rule, the previous model or handing the decision over to a person"
+      ],
+      "answer": 3,
+      "why": "Detecting that a model cannot be trusted is useless unless the system knows what to do next. A fallback gives it a defined, lower-quality but safe behaviour. Retraining at once on shifted data that has no labels and no evaluation replaces one untrusted model with another. Restarting reloads the same weights, and capacity has nothing to do with correctness."
+    },
+    {
+      "concept": "Training and serving share one feature definition",
+      "q": "A model scores 95% offline and far lower in production. The same raw sensor reading is found to give one feature value in the Python training pipeline and another in the C++ code on the device. What is the architectural remedy?",
+      "options": [
+        "One definition of each feature, shared by training and serving, in place of two implementations",
+        "A larger and more varied training set, so that the model tolerates differences in its features",
+        "An online monitor of prediction confidence, so that the production accuracy is tracked over time",
+        "Running the training pipeline on the device's processor, so that both sides use the same hardware"
+      ],
+      "answer": 0,
+      "why": "Training and serving are two systems with different shapes, one batch and offline, one per request and constrained, and the feature computation is what they must agree on exactly. Two hand-written implementations drift apart. A single definition, from which both are derived or against which both are tested, removes the cause. More data and monitoring address the symptom, and the fault lies in the code, not the processor."
+    },
+    {
+      "concept": "Placement by latency and offline operation",
+      "q": "A mobile robot must brake within 30 ms of detecting an obstacle, and must do so even when its wireless link drops. Where does the detection model belong?",
+      "options": [
+        "In the cloud, where a larger and more accurate model can run and be replaced at any time",
+        "On a server at the site, as the balanced compromise between model size and response time",
+        "On the robot, because the deadline and the need to work offline rule out any network hop",
+        "Split between robot and cloud, with the cloud confirming each detection before the robot brakes"
+      ],
+      "answer": 2,
+      "why": "Two requirements decide this. The deadline is shorter than any network round trip that can be guaranteed, and the function must survive loss of the network, so it cannot depend on one. A site server shortens the path but still fails when the wireless link drops, and waiting for a cloud confirmation breaks both requirements. The price is a smaller model, which is the trade-off to state."
+    },
+    {
+      "concept": "Placement by bandwidth cost and privacy",
+      "q": "A site has 200 cameras producing 4 Mbit/s each. The goal is to count rare safety events across all sites, the uplink is metered, and the video shows workers. Which placement fits those constraints?",
+      "options": [
+        "Stream all of the video to the cloud, where the largest models give the most accurate counts",
+        "Compress the video much harder and stream all of it to the cloud at a lower bit rate",
+        "Keep everything on each camera and send nothing, so that no data ever leaves the site",
+        "Run inference at the camera or the site and send only events and counts to the cloud"
+      ],
+      "answer": 3,
+      "why": "Raw video from 200 cameras is 800 Mbit/s of mostly uneventful footage of identifiable people, so moving it is costly and a privacy problem. Processing near the source reduces it to the small part that matters, which the cloud can then aggregate across sites. Harder compression still ships everything, and sending nothing at all defeats the goal of counting across sites."
+    },
+    {
+      "concept": "The update problem",
+      "q": "A new model has passed offline evaluation and is pushed to all 10,000 devices in one step. What is the main architectural risk in this procedure?",
+      "options": [
+        "The devices will hold different versions for some minutes, which breaks the consistency of the fleet",
+        "A fault that offline evaluation missed reaches every device at once, with no way back",
+        "The download will saturate the network, which is the dominant cost of any fleet update",
+        "The model file could be read while in transit, which would expose the weights to competitors"
+      ],
+      "answer": 1,
+      "why": "Offline evaluation never covers every field condition, so some bad models pass it. Pushed everywhere at once, such a model fails everywhere at once, and without a retained previous version there is nothing to return to. Gradual rollout with rollback limits the damage to a small share. Mixed versions during a rollout are normal and must be tolerated; network load and confidentiality are real concerns but not the defining one."
+    },
+    {
+      "concept": "The deliverable is a document someone can disagree with",
+      "q": "A design document consists of a detailed diagram of the chosen components and a list of the technologies used. What does it lack that would make it reviewable?",
+      "options": [
+        "The requirements, the options that were considered and rejected, and the reasons for rejecting each of them",
+        "More detailed diagrams, going down to the level of individual classes and their methods",
+        "Benchmark figures published by the vendors of each of the technologies that were chosen",
+        "Working code for the most important components, attached to the document as an appendix"
+      ],
+      "answer": 0,
+      "why": "A reviewer can only disagree with a decision when the document shows what it was trying to satisfy and what else was considered. A diagram presents an outcome with no argument behind it. Finer diagrams, vendor figures and code add detail about the chosen solution, but none of them says why it was chosen over the alternatives or which requirement would change the choice."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What makes an architecture an ML architecture",
+      "q": "What makes an architecture an ML architecture and not a web architecture with a model in it? Explain the property of a model that drives the difference, and the parts the system needs because of it.",
+      "reference": "A conventional dependency fails loudly: it is down, it times out or it returns an error, and the caller knows. A model degrades silently. When its inputs drift from what it was trained on, or the world changes, it keeps returning well-formed, confident outputs that are increasingly wrong, and nothing raises an error. So the architecture needs three things as first-class parts and not afterthoughts. Evaluation: a repeatable measure of quality that gates every model before release. Monitoring: observation in production of inputs, outputs and, where labels arrive, accuracy, so that degradation is noticed. A defined fallback: what the system does when the model cannot be trusted, such as a simpler rule, a previous version or a person.",
+      "rubric": [
+        "Says a model degrades silently: wrong but well-formed outputs and no error",
+        "Names evaluation as a gate before release",
+        "Names monitoring of the model's inputs or quality in production",
+        "Names a defined fallback for when the model cannot be trusted"
+      ]
+    },
+    {
+      "concept": "Where the boundaries go",
+      "q": "A factory inspection system has cameras on the line, a small server at each site and a cloud account. Explain how you decide what runs on the device, at the edge and in the cloud, naming the criteria and giving an example placement for each tier.",
+      "reference": "Four criteria decide placement. Latency: anything that must act within a deadline shorter than a reliable network round trip runs where the data is produced. Bandwidth cost: raw video is expensive to move, so it is reduced to events or features close to the source. Privacy: data that should not leave the site is processed on site. Offline operation: whatever must keep working when the network does not cannot depend on it. So the reject decision on the line runs on the device. The site server aggregates across cameras, buffers data and runs heavier models that tolerate some delay. The cloud does what tolerates delay and benefits from scale: training, analytics across sites, model distribution.",
+      "rubric": [
+        "Names latency and what must keep working without the network",
+        "Names bandwidth cost and privacy",
+        "Places the time-critical decision on the device and training or cross-site analytics in the cloud",
+        "Gives the edge tier a reasoned role, such as aggregation or heavier models that tolerate delay"
+      ]
+    },
+    {
+      "concept": "The update problem",
+      "q": "Explain why updating models is the problem that defines architecture for a fleet of devices, and describe the properties an update mechanism must have.",
+      "reference": "On a single server a bad release is noticed and reverted in minutes. In a fleet the same artifact is copied to thousands of devices that are remote, sometimes offline, and may control machinery. Offline evaluation never covers every field condition, so some bad models will pass it. If such a model reaches ten thousand devices at once, the failure is everywhere simultaneously and recovery may need site visits. The mechanism must therefore roll out gradually, to a small share of devices first; observe them against defined health measures before going wider; and keep a way back, so that a device can return to its previous model and software. Model and software versions must be tracked together, since they have to be compatible.",
+      "rubric": [
+        "Says offline evaluation cannot guarantee field behaviour, so bad updates will occur",
+        "Says a simultaneous push turns one bad artifact into a fleet-wide failure",
+        "Requires gradual rollout to a small share first, observed before widening",
+        "Requires a way back to the previous version"
+      ]
+    },
+    {
+      "concept": "Trade-offs and the written design",
+      "q": "'Architecture is choosing which problems to have.' Explain this with two examples of quality attributes that trade against each other, and say what a written design must contain so that someone can disagree with it.",
+      "reference": "Every quality attribute is bought with another. Lower latency usually costs money, in idle capacity or hardware nearer the user. When the network is partitioned a system must choose between consistency, refusing to act on possibly stale data, and availability, acting anyway. Flexibility, through configuration and abstraction, costs simplicity. A design therefore does not remove problems; it selects the ones the system will live with, and a design that states no trade-off has not been thought through. For a reader to disagree, the document must state the requirements, with numbers where possible, the options that were considered and rejected, and the reasons. A reviewer can then attack a requirement, an option or a reason, which a diagram of the chosen solution does not allow.",
+      "rubric": [
+        "Gives two valid trade-off pairs, such as latency against cost or consistency against availability",
+        "Says a design with no stated trade-off has not been thought through",
+        "Says the document names the requirements",
+        "Says it names the rejected options and the reasons"
+      ]
+    }
+  ]
+}

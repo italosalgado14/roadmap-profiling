@@ -1,0 +1,161 @@
+{
+  "course": "CV",
+  "label": "Computer vision",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Parameter sharing in a convolution",
+      "q": "A convolutional layer has 64 filters of size 3 x 3 over 64 input channels. You apply it first to a 224 x 224 feature map and then to a 1024 x 1024 one. How does the number of learned parameters compare?",
+      "options": [
+        "It is the same, because the filter weights are shared across every position",
+        "It grows about 21 times, in proportion to the number of positions the filters cover",
+        "It grows about 4.6 times, in proportion to the side length of the map",
+        "It is the same, because the larger map is first resized to 224 x 224"
+      ],
+      "answer": 0,
+      "why": "A convolution is one small set of filter weights slid over the whole input, so its parameter count depends on the filter size and the channel counts and not on the image size. What grows with the map is the amount of computation and activation memory, about 21 times here. Nothing is resized; the same filters are simply applied at more positions."
+    },
+    {
+      "concept": "Receptive field",
+      "q": "A network consists of two 3 x 3 convolutions with stride 1 and no pooling, followed by a classifier applied at each position. It is asked to tell apart objects that span about 200 pixels. Why does it struggle?",
+      "options": [
+        "Two layers hold too few parameters to memorise the objects in the training images",
+        "Without pooling layers, its learned features cannot respond to a translated object",
+        "Each output position sees only a 5 x 5 patch of the input, far smaller than the object",
+        "With stride 1 the feature map stays too large for a classifier to read reliably"
+      ],
+      "answer": 2,
+      "why": "Each 3 x 3 layer at stride 1 widens the receptive field by two pixels, so two layers see 5 x 5. A unit that sees 25 pixels can respond to an edge or a texture, never to the shape of a 200-pixel object. Depth and downsampling are what grow the receptive field. The problem is what each unit can see, not how many parameters exist."
+    },
+    {
+      "concept": "Three different tasks",
+      "q": "A mobile robot must know exactly where the drivable floor ends, including along irregular edges such as spilled material. Which task's output answers that question directly?",
+      "options": [
+        "Classification, with one label saying whether the image contains any drivable floor",
+        "Detection, with one box drawn around each region of drivable floor",
+        "Detection, with the boxes made small enough to follow the floor's edge",
+        "Segmentation, with a label for every pixel saying floor or not floor"
+      ],
+      "answer": 3,
+      "why": "The question is which pixels belong to the floor, and only segmentation outputs that. Classification says what is in the image without saying where. Detection says where with a rectangle, and a rectangle cannot follow an irregular boundary however small it is made: floor is a region, not a countable object with a box-like extent."
+    },
+    {
+      "concept": "Intersection over union",
+      "q": "A predicted box and a ground-truth box each have an area of 100 square pixels, and they overlap in a region of 50 square pixels. What is their intersection over union?",
+      "options": [
+        "0.50",
+        "About 0.33",
+        "0.25",
+        "About 0.67"
+      ],
+      "answer": 1,
+      "why": "The union is the two areas added with the overlap counted once: 100 + 100 - 50 = 150. Intersection over union is 50 / 150, about 0.33. The value 0.50 divides the overlap by one box only, and 0.25 divides it by the sum of both areas without removing the double-counted overlap. Half-overlapping boxes score lower than intuition suggests."
+    },
+    {
+      "concept": "Non-maximum suppression",
+      "q": "In crowded scenes a detector misses people who stand partly behind one another. Its raw outputs, before post-processing, do contain a confident box for each person. What is the most likely cause?",
+      "options": [
+        "The confidence threshold is set too low, so the true boxes are lost among false ones",
+        "The anchors are too large, so two neighbouring people fall inside a single anchor",
+        "Non-maximum suppression removes a neighbour's box because the two overlap heavily",
+        "Intersection over union cannot be computed for boxes that overlap, so they are dropped"
+      ],
+      "answer": 2,
+      "why": "Non-maximum suppression keeps the highest-scoring box and deletes others of the same class that overlap it beyond a threshold, on the assumption that they are duplicates. Two real people who overlap heavily look exactly like duplicates. The raw outputs contain both boxes, so the network and its anchors did their job, and a low confidence threshold adds boxes; it does not remove confident ones."
+    },
+    {
+      "concept": "Anchors",
+      "q": "An anchor-based detector uses anchors that are all roughly square. It finds cars well but localises tall, thin lamp posts badly. What explains this?",
+      "options": [
+        "Thin objects contain too few pixels for any convolutional filter to respond to them",
+        "No anchor overlaps a thin object well, so few anchors are matched to it during training",
+        "Non-maximum suppression merges each thin box into the nearest square box of that class",
+        "Thin objects fall outside the receptive field of the layers that predict from anchors"
+      ],
+      "answer": 1,
+      "why": "Anchors are reference boxes of preset sizes and shapes; the network predicts a class and a small correction for each. Training assigns an object to anchors by overlap, and a square anchor has low intersection over union with a tall thin object, so such objects get few positive examples and need large corrections. Suppression only removes boxes, and the receptive field is unrelated to anchor shape."
+    },
+    {
+      "concept": "The confidence threshold trades precision for recall",
+      "q": "A detector triggers a protective stop when it sees a person near a machine. A missed person is far worse than an unnecessary stop. Starting from a confidence threshold of 0.5, which change fits that priority, and what does it cost?",
+      "options": [
+        "Raise the threshold: recall rises, and the cost is more unnecessary stops",
+        "Raise the threshold: precision rises, and recall is left as it was",
+        "Lower the threshold: precision and recall both rise, and the cost is speed",
+        "Lower the threshold: recall rises, and the cost is more unnecessary stops"
+      ],
+      "answer": 3,
+      "why": "Lowering the threshold accepts less confident detections, so fewer real people are missed and recall rises, while more of the accepted detections are false and precision falls. Raising it does the reverse: it lowers recall. The two move in opposite directions along one curve, so no threshold change improves both, and the deployment's cost of each mistake picks the point."
+    },
+    {
+      "concept": "What mean average precision does and does not say",
+      "q": "Detector A has a higher mean average precision than detector B on your test set. You will deploy at one fixed confidence threshold. What can you conclude about that operating point?",
+      "options": [
+        "Nothing definite: mAP covers the whole precision-recall curve, and B may win at that point",
+        "A has higher precision there, because mAP is by definition an average of precision values",
+        "A has higher recall there, because mAP mainly rewards a detector for finding more objects",
+        "A has both higher precision and higher recall there, although by an unknown margin"
+      ],
+      "answer": 0,
+      "why": "Average precision is the area under a class's precision-recall curve over all thresholds, and mAP averages that over classes. It ranks detectors overall but hides the shape of the curves, which can cross: B can have better precision at the recall you need, or do better on the class you care about. The operating point has to be read from the curve itself."
+    },
+    {
+      "concept": "What an augmentation assumes",
+      "q": "You train a classifier to read road signs, including the 'turn left' and 'turn right' arrows. To enlarge the dataset you add random horizontal flips and keep each image's original label. What is the effect?",
+      "options": [
+        "A more robust model, since a flip is a label-preserving augmentation for any image",
+        "No effect, since a convolutional network is already invariant to mirror reflection",
+        "Wrong training examples: a flipped left arrow shows a right arrow but is labelled left",
+        "Overfitting, since each flipped copy is a near duplicate of an image already present"
+      ],
+      "answer": 2,
+      "why": "An augmentation is a claim that the transformed image is a valid example with the same label. For most objects a mirror image satisfies that; for arrows, text or anything whose meaning depends on left and right it does not, and the model is trained on mislabelled data. Convolutions share weights across positions; they are not invariant to reflection."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Three different tasks",
+      "q": "A team says: 'We are starting with classification, and when we are better at this we will move up to detection and then segmentation.' Explain what is wrong with treating the three tasks as difficulty levels. State what each one outputs and give an application that needs each.",
+      "reference": "They are three different questions, and the application decides which one is being asked. Classification outputs one label, or a few, for the whole image: what is in it. It suits sorting, such as good part against defective part when the part fills the frame. Detection outputs a box, a class and a score for each object: what and where, and how many. It suits counting pallets or finding people near a machine. Segmentation outputs a class for each pixel: which pixels belong to the object. It suits measuring an area or finding a free-space boundary. Each needs different labels, a different loss and a different metric, so a harder task is not a better answer to an easier question.",
+      "rubric": [
+        "Classification gives a label for the whole image and says nothing about where",
+        "Detection gives a box and class per object, so it localises and counts",
+        "Segmentation gives a label per pixel, so it gives shape and extent",
+        "Says the choice follows from what the application needs to know, with a fitting example for each"
+      ]
+    },
+    {
+      "concept": "Precision, recall and the operating point",
+      "q": "Explain how a detector's confidence threshold moves precision and recall, why a mean average precision figure does not tell you which threshold to deploy, and how you would choose the threshold for a specific product.",
+      "reference": "A detector emits many candidate boxes with scores, and the threshold decides which count as detections. A high threshold keeps only confident boxes, so most are right, which is high precision, but real objects with modest scores are dropped, which is low recall. Lowering it recovers those objects and admits more false positives. The two move in opposite directions along the precision-recall curve. Mean average precision integrates over that curve and averages over classes, so it describes the detector at every threshold at once and at none in particular. To choose, decide what each error costs in the product, a miss against a false alarm, then read the curve for the critical class and pick the point that meets the requirement.",
+      "rubric": [
+        "Raising the threshold raises precision and lowers recall, and lowering it does the opposite",
+        "Says mAP summarises all thresholds and classes, so it names no operating point",
+        "Chooses the threshold from the relative cost of a miss and a false alarm in the deployment",
+        "Reads the precision-recall curve, per class or on validation data, to pick the point"
+      ]
+    },
+    {
+      "concept": "Why augmentation works and what it assumes",
+      "q": "Explain why data augmentation improves a vision model and what it silently assumes. For a forward-facing camera mounted on a vehicle, give one augmentation you would use and one you would reject, with the reason for each.",
+      "reference": "Augmentation creates new training images by transforming existing ones while keeping the label. It works because it shows the model variation the label should not depend on, so the model stops relying on the incidental framing, brightness or position of the few examples it has; the effect is that of a larger dataset and less overfitting. The assumption is that every transformed image could really occur in deployment and that its label is still correct. For a vehicle camera, brightness and contrast changes, small shifts and scale changes are sound, since light and distance do vary. A vertical flip is not: the camera never sees the road above the sky, so it spends capacity on impossible scenes. A horizontal flip is wrong if signs or text matter.",
+      "rubric": [
+        "Says augmentation adds label-preserving variation, which reduces overfitting to incidental features",
+        "States the assumption: the transformed image must be possible for this camera and keep its label",
+        "Gives a suitable augmentation for the vehicle camera with a physical reason",
+        "Gives one to reject, such as a vertical flip or a flip of signs, with the reason"
+      ]
+    },
+    {
+      "concept": "The real failure modes",
+      "q": "A detector scores well on its validation set and badly once installed on site. A colleague proposes switching to a larger architecture. Explain why that is unlikely to be the fix, what the likely causes are, and how you would confirm them.",
+      "reference": "The validation set was drawn from the same collection as the training data, so a good score there only shows the model learned that distribution. A gap that opens on site means the site images differ: different lighting or time of day, motion blur from a moving camera or a long exposure, objects partly occluded, another camera, lens or mounting angle, or objects and backgrounds never collected. A larger network fits the old distribution better and transfers the same blind spots. To confirm, collect and label a sample of site images, measure on them, and split the errors by condition, such as dark frames, blurred frames and occluded objects. The fix is data from those conditions, or changing the camera setup, then re-evaluating on the site sample.",
+      "rubric": [
+        "Identifies distribution shift between validation data and site images as the cause",
+        "Names concrete conditions such as lighting, motion blur or occlusion",
+        "Says a larger architecture does not address data the model has never seen",
+        "Confirms by evaluating on labelled site images, broken down by condition"
+      ]
+    }
+  ]
+}

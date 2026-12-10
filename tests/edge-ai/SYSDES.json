@@ -1,0 +1,161 @@
+{
+  "course": "SYSDES",
+  "label": "Distributed systems",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A dead peer cannot be told from a late one",
+      "q": "Node A sends a request to node B and has received no reply after two seconds. What does A actually know at this point?",
+      "options": [
+        "That B has crashed, since a healthy node replies well within two seconds",
+        "Only that no reply has arrived; B may be down or slow, or a message may be lost or delayed",
+        "That the request never reached B, since a received request always produces a reply",
+        "That the network is partitioned, since single messages are never lost or delayed on a working network"
+      ],
+      "answer": 1,
+      "why": "From A's side, a crashed peer, a peer that is busy, a lost request and a lost or delayed reply all look the same: silence. No amount of waiting turns silence into knowledge, because the reply could always arrive a moment later. In particular B may have executed the request already, which is what makes blind retries dangerous."
+    },
+    {
+      "concept": "Timeouts are guesses",
+      "q": "To speed up failover, an operator shortens the failure-detection timeout of a cluster from ten seconds to 200 milliseconds. What risk does this introduce?",
+      "options": [
+        "Real crashes are detected later, because short timeouts are checked less often",
+        "Messages are delivered out of order, because short timeouts reorder the network queue",
+        "Nodes that are merely slow get declared dead, causing needless failovers and possibly two nodes acting as leader",
+        "Clocks on the nodes drift apart faster, because timeouts are used to synchronise them"
+      ],
+      "answer": 2,
+      "why": "A timeout is a bet that anything slower than the limit is dead. Make it short and a pause for garbage collection or a burst of network delay is taken for a crash. The cluster then fails over while the old node is still alive and may still believe it is in charge. Long timeouts have the opposite cost, slow recovery; no value is right, only a trade."
+    },
+    {
+      "concept": "Why consensus protocols exist",
+      "q": "A five-node cluster uses a majority-based consensus protocol. A network fault splits it into a group of three and a group of two. What happens to writes?",
+      "options": [
+        "Both groups go on accepting writes, and the two histories are merged by the protocol once the fault heals",
+        "Neither group accepts writes, since consensus requires all five nodes to be present",
+        "The group of two accepts writes, since the smaller group is the less likely to be faulty",
+        "The group of three can go on accepting writes; the group of two cannot, so no second history forms"
+      ],
+      "answer": 3,
+      "why": "A decision needs the agreement of a majority, and two majorities of the same cluster always share a node, so two conflicting decisions cannot both be made. Three of five is a majority and continues; two of five is not and must refuse. This is how the protocol stays correct without knowing whether the missing nodes are dead or just unreachable, at the price of the minority being unavailable."
+    },
+    {
+      "concept": "Replication is a trade",
+      "q": "A database copies writes from a leader to its followers asynchronously. A client writes a value to the leader and at once reads it from a follower. What may it see?",
+      "options": [
+        "The old value, because the follower may not have applied the write yet",
+        "Always the new value, because replication completes before the write is confirmed",
+        "An error, because a follower refuses reads while it is behind the leader",
+        "A mixture of old and new bytes, because the write is applied to the follower in pieces"
+      ],
+      "answer": 0,
+      "why": "Asynchronous means the leader confirms the write without waiting for followers, so for a while the copies differ and a read from a follower can return stale data. That is the cost paid for extra read capacity and availability. A follower does not know it is behind unless designed to check, and writes are applied as whole units, not partially."
+    },
+    {
+      "concept": "Strong and eventual consistency",
+      "q": "Why does a strongly consistent write take longer to confirm than an eventually consistent one?",
+      "options": [
+        "It is encrypted before being sent to the other replicas, which costs computing time",
+        "It is written to disk, while an eventually consistent write is kept in memory only",
+        "It must be acknowledged by enough replicas before it is confirmed, which adds network round trips",
+        "It is checked for conflicts against every earlier write in the database before it can be accepted by the leader"
+      ],
+      "answer": 2,
+      "why": "Strong consistency promises that once a write is confirmed every reader sees it. Keeping that promise means coordinating with other replicas before answering, so the latency includes waiting for the network, and if the replicas cannot be reached the write cannot be confirmed at all. An eventually consistent system answers from one replica and propagates afterwards. Encryption and durability are separate matters."
+    },
+    {
+      "concept": "Partitioning and hot spots",
+      "q": "A telemetry store is partitioned by device type. Ninety percent of the fleet is of a single type. What is the result?",
+      "options": [
+        "Writes are spread evenly, because the store rebalances rows between partitions automatically",
+        "One partition receives most of the writes and becomes the bottleneck, and adding nodes does not relieve it",
+        "Reads become slow while writes stay fast, because skew affects only queries",
+        "The store rejects the key, because a partition key must be unique for every row"
+      ],
+      "answer": 1,
+      "why": "The partition key decides where each record goes. If most records share one key value they all go to the same partition, whose single node limits the whole system however many other nodes stand idle. The key is a skewed choice; a high-cardinality key such as the device identifier spreads the load. A partition key does not have to be unique, and the skew hits writes directly."
+    },
+    {
+      "concept": "Queries that must reach many nodes",
+      "q": "Readings are partitioned by device identifier. What does it cost to answer \"which devices reported a temperature above 80 in the last hour\"?",
+      "options": [
+        "The same as reading one device, since the store keeps a global index on every column that is always current",
+        "Nothing, since such a query is impossible on partitioned data and will be rejected",
+        "A single lookup, since temperature values are stored next to the device identifier",
+        "A request to every partition and a merge of the results, since the key does not locate the answer"
+      ],
+      "answer": 3,
+      "why": "Partitioning makes access by the key cheap, because the key names the node. A query on any other attribute has no such shortcut: every partition may hold matching rows, so all are asked and the results combined, and the slowest partition sets the response time. Secondary indexes can help but have to be maintained across partitions, which is its own cost and consistency problem."
+    },
+    {
+      "concept": "Idempotency and at-least-once delivery",
+      "q": "A device sends \"add 10 units to the counter\", gets no acknowledgement and sends it again. The server had in fact processed the first message. How is this made safe without losing data?",
+      "options": [
+        "By giving each request a unique identifier that the server records, so a repeat is recognised and ignored",
+        "By turning retries off, so that every message is sent at most once",
+        "By using a reliable transport protocol, which guarantees that each message sent is processed exactly once by the server",
+        "By making the timeout long enough that an acknowledgement is never missed"
+      ],
+      "answer": 0,
+      "why": "The sender cannot know whether the first message was processed, so to avoid loss it must retry, and the receiver must make the repeat harmless. Remembering request identifiers, or sending an absolute value instead of an increment, does that. Without retries, messages are lost. A transport retransmits packets within a connection but cannot cover a crash or reconnect between processing and acknowledging. No timeout is long enough."
+    },
+    {
+      "concept": "Time is unreliable across machines",
+      "q": "Two edge devices stamp events with their own clocks. Event A carries 10:00:00.120 from device 1 and event B carries 10:00:00.100 from device 2. Can you conclude that B happened before A?",
+      "options": [
+        "Yes, because both clocks are synchronised over the network and therefore agree",
+        "Yes, because a difference of 20 milliseconds is larger than any clock error",
+        "No, because the clocks can differ by more than 20 milliseconds, so order needs logical clocks",
+        "No, because timestamps taken from different devices can never be compared with each other in any circumstance"
+      ],
+      "answer": 2,
+      "why": "Clocks on separate machines drift and are corrected only approximately; on poorly connected devices the error can be far more than 20 milliseconds, and a clock can even jump backwards when corrected. Close timestamps therefore prove no order. Logical clocks establish order from the messages exchanged. Timestamps do remain usable when the gap is much larger than the known clock error, so \"never\" overstates it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Unreliable networks, timeouts and consensus",
+      "q": "Explain why a node cannot distinguish a crashed peer from a slow one, what that implies for the choice of a timeout, and why this problem leads to consensus protocols.",
+      "reference": "A node learns about its peers only through messages, and messages can be delayed without bound or lost. When no reply arrives, the peer may have crashed, may be slow, or the request or reply may be stuck or lost; from the outside these are identical. A timeout is therefore a guess. Set short, it declares live nodes dead, causing needless failovers and situations where two nodes both believe they are the leader. Set long, real failures go unnoticed and the system stalls. Since no node can be sure who is alive, decisions such as who leads or which write comes next cannot rest on one node's view. Consensus protocols require agreement from a majority, so even with wrong suspicions two conflicting decisions cannot both be made.",
+      "rubric": [
+        "Says a missing reply can mean crash, slowness or a lost or delayed message, indistinguishable to the sender",
+        "Says a timeout is a guess, with false suspicion when short and slow detection when long",
+        "Mentions the danger of two nodes acting as leader or otherwise deciding in conflict",
+        "Explains consensus as agreement by a majority so that conflicting decisions cannot both happen"
+      ]
+    },
+    {
+      "concept": "Replication and consistency models",
+      "q": "Replication is described as a trade and not a feature. Explain what it buys and what it costs, and compare strong and eventual consistency as two ways of paying that cost.",
+      "reference": "Keeping copies of data on several nodes buys availability, since the data survives a node failure, and read capacity, since reads can be spread over the copies and served close to users. The cost is that there is no longer one truth: a write reaches the copies at different times, so they can disagree. Consistency models define what readers may observe. Strong consistency makes the copies behave as one: a write is confirmed only after enough replicas have accepted it, which requires coordination, adds latency to every write, and makes the system refuse operations when replicas cannot reach each other. Eventual consistency confirms at once and propagates later: it is fast and stays available, but readers can see stale data and concurrent writes have to be reconciled.",
+      "rubric": [
+        "Buys: availability under failure and more read capacity",
+        "Costs: copies can disagree, so there is no single truth",
+        "Strong consistency: coordination before confirming, hence latency and reduced availability during partitions",
+        "Eventual consistency: fast and available, with stale reads and reconciliation of conflicts"
+      ]
+    },
+    {
+      "concept": "Idempotency and at-least-once delivery",
+      "q": "A fleet of edge devices uploads inference results over unreliable links to a pipeline that counts events. Explain why the pipeline will see duplicates, why the obvious alternatives are worse, and how to design the processing so that duplicates do no harm.",
+      "reference": "A device sends a result and waits for an acknowledgement. If none comes, it cannot know whether the message was lost or was processed and only the acknowledgement was lost, so to avoid losing data it sends again. This is at-least-once delivery, and duplicates are its normal consequence. Not retrying would give at-most-once delivery and lose data silently; exactly-once delivery over an unreliable network cannot be provided by the transport. The answer is to make processing idempotent, so that applying a message twice has the same effect as applying it once. Each event gets a unique identifier created on the device, and the pipeline either records seen identifiers and drops repeats, or stores events keyed by identifier so a repeat overwrites itself. Counts are then derived from the stored events.",
+      "rubric": [
+        "Says the sender cannot tell a lost message from a lost acknowledgement, so it must retry",
+        "Says not retrying loses data, and the network cannot give exactly-once delivery by itself",
+        "Defines idempotent processing: a repeat has the same effect as a single application",
+        "Gives a mechanism such as unique event identifiers with deduplication or keyed upserts"
+      ]
+    },
+    {
+      "concept": "Logical clocks",
+      "q": "Explain why timestamps from machine clocks cannot be trusted to order events across machines, and what a logical clock provides instead. Describe how a simple logical clock works.",
+      "reference": "Each machine's clock runs at a slightly different rate and is corrected from time to time over a network with variable delay, so two clocks may differ by milliseconds to seconds, and a correction can make a clock jump backwards. A later event on one machine can thus carry an earlier timestamp than the event on another machine that caused it. A logical clock gives up on real time and tracks causality. In the simple form each node keeps a counter. It increments the counter for each local event and attaches the value to every message it sends; a receiver sets its counter to the larger of its own and the received value, plus one. If one event could have influenced another, it is guaranteed the smaller number.",
+      "rubric": [
+        "Says clocks on different machines drift and are only approximately synchronised, and can jump",
+        "Says a logical clock orders events by causality, not by real time",
+        "Describes the counter: increment on events, send with messages, take the maximum plus one on receipt",
+        "States the guarantee: a cause always has a smaller value than its effect"
+      ]
+    }
+  ]
+}

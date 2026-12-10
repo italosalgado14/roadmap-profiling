@@ -1,0 +1,161 @@
+{
+  "course": "SF",
+  "label": "Sensor fusion",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Prediction makes the belief less certain",
+      "q": "A filter runs ten prediction steps in a row because no measurements arrive. What happens to its uncertainty over those steps?",
+      "options": [
+        "It grows at each step, because the motion model adds process noise",
+        "It stays constant, because no information has been added or removed",
+        "It shrinks at each step, because the motion model smooths the estimate",
+        "It returns to its initial value, because the filter has lost its reference"
+      ],
+      "answer": 0,
+      "why": "Prediction pushes the belief through a motion model that is itself imperfect, so each step adds process noise and the distribution widens. Only an update with a measurement can narrow it. Uncertainty staying constant would mean the motion model is exact. A filter that ran without measurements and reported the same confidence would be overconfident."
+    },
+    {
+      "concept": "The update weighs prediction against measurement",
+      "q": "A one-dimensional filter predicts a position of 10 m with variance 4. A sensor then reports 14 m with variance 4. What are the mean and the variance after the update?",
+      "options": [
+        "12 m with variance 4",
+        "14 m with variance 4",
+        "12 m with variance 2",
+        "12 m with variance 8"
+      ],
+      "answer": 2,
+      "why": "The gain is the predicted variance over the sum of both variances: 4 / (4 + 4) = 0.5. The mean moves half-way to the measurement, to 12 m, and the variance becomes (1 - 0.5) x 4 = 2. Two equally trusted sources are averaged, and the result is more certain than either one alone. Variances do not stay the same or add in an update."
+    },
+    {
+      "concept": "The update weighs prediction against measurement",
+      "q": "A filter's sensor noise variance is configured 100 times smaller than the sensor's real noise. How does the filter behave?",
+      "options": [
+        "It ignores the sensor and follows its motion model almost exclusively",
+        "It jumps to each noisy reading and reports an uncertainty that is too small",
+        "It averages the sensor over a longer time, which cancels out the mistake",
+        "It behaves normally, because the gain depends only on the process noise"
+      ],
+      "answer": 1,
+      "why": "The update pulls the estimate toward a measurement in proportion to how much the measurement is trusted relative to the prediction. Told that the sensor is nearly perfect, the filter gives it a gain near one, so the estimate follows every noisy reading, and the covariance it reports reflects the claimed noise, not the real one. Ignoring the sensor is what an overstated noise would cause."
+    },
+    {
+      "concept": "When the Kalman filter is exact",
+      "q": "For which of these problems is the plain Kalman filter the exact optimal estimator?",
+      "options": [
+        "Tracking a robot from the bearing angle to a known landmark, with Gaussian noise",
+        "Tracking a vehicle whose motion depends on the sine and cosine of its heading",
+        "Locating a robot in a corridor where two different doors give identical readings",
+        "Tracking a cart at constant velocity on a rail from position readings with Gaussian noise"
+      ],
+      "answer": 3,
+      "why": "The Kalman filter is exact when the motion and measurement models are linear and the noise is Gaussian, because a Gaussian belief then stays Gaussian. The cart satisfies both. A bearing is a nonlinear function of position, and heading enters motion through sine and cosine, so those need linearisation. Two indistinguishable doors give a belief with two peaks, which no single Gaussian describes."
+    },
+    {
+      "concept": "Where the extended filter fails",
+      "q": "An extended Kalman filter tracks well when started near the true state but diverges when started with a large heading error. Why?",
+      "options": [
+        "Sensor noise stops being Gaussian whenever the initial error is large",
+        "A covariance matrix cannot express an error that is larger than one standard deviation",
+        "It linearises around its own estimate, and far from the truth that model is wrong",
+        "Its update step is skipped whenever a measurement disagrees with the prediction"
+      ],
+      "answer": 2,
+      "why": "The extended filter replaces a nonlinear model with its tangent at the current estimate. Near the truth the tangent is a good approximation. Far from it, the tangent is taken at the wrong point, so corrections go in a wrong direction or by a wrong amount, while the covariance still shrinks as if all were well. The sensor noise has not changed, and no update is skipped."
+    },
+    {
+      "concept": "The particle filter",
+      "q": "A robot is switched on somewhere in a building with two identical corridors and no prior position. Its first range scans fit both corridors equally well. Which representation of belief suits this stage, and what does it cost?",
+      "options": [
+        "A set of samples covering both hypotheses, at the cost of much more computation",
+        "A single Gaussian centred between the two corridors, at no additional cost",
+        "A single Gaussian on one of the corridors, at the cost of a larger covariance",
+        "A set of samples placed in one corridor only, at the cost of slower convergence"
+      ],
+      "answer": 0,
+      "why": "The belief has two separate peaks. A Gaussian has one: centred between the corridors it puts the robot inside a wall, and centred on one corridor it discards a hypothesis that may be the true one. A particle filter represents any shape with weighted samples and keeps both until evidence separates them. The price is computation, which grows quickly with the number of particles needed."
+    },
+    {
+      "concept": "The covariance is the honest statement of doubt",
+      "q": "A vehicle's filter reports a position standard deviation of 5 cm while its true error is 2 m. Why is this worse than a filter that reports 3 m of uncertainty while also being 2 m off?",
+      "options": [
+        "The first filter spends more computation to reach the same estimate",
+        "The second filter will converge sooner, because its gain is the smaller one",
+        "The first filter's error is larger in absolute terms than the second's",
+        "Downstream logic trusts the first, and it discounts corrective measurements"
+      ],
+      "answer": 3,
+      "why": "Both estimates are equally wrong; the difference is what they claim. A planner that reads 5 cm will drive as if the position were known. Inside the filter, a tiny covariance means a tiny gain, so correct measurements that disagree are given little weight and the error persists. The filter reporting 3 m tells the truth about its doubt and stays open to correction."
+    },
+    {
+      "concept": "Sensors fail in complementary ways",
+      "q": "A vehicle estimates its position by integrating an inertial unit alone for several minutes. What happens to the position error, and what kind of sensor fixes it?",
+      "options": [
+        "It stays within the sensor's noise level; a faster inertial unit lowers that level",
+        "It keeps growing as small biases are integrated; an absolute fix such as GPS bounds it",
+        "It oscillates around zero as errors cancel; a low-pass filter removes the oscillation",
+        "It keeps growing because the sample rate is too low; a second inertial unit cancels it"
+      ],
+      "answer": 1,
+      "why": "An inertial unit measures acceleration and rotation rate, and position comes from integrating them. A small constant bias becomes a velocity error that grows with time and a position error that grows faster still. Nothing in the inertial data can reveal this, and a second unit drifts as well. An absolute measurement, slow as it may be, is what bounds the drift. That is the complementarity fusion exploits."
+    },
+    {
+      "concept": "Time synchronization",
+      "q": "A vehicle travels at 20 m/s. A camera detection of a stationary object is fused as if it were taken at the same instant as a lidar scan, but it was really taken 50 ms earlier. How large is the resulting inconsistency in the object's position?",
+      "options": [
+        "About 1 cm",
+        "About 10 cm",
+        "About 1 m",
+        "About 10 m"
+      ],
+      "answer": 2,
+      "why": "In 50 ms at 20 m/s the vehicle moves 20 x 0.05 = 1 m, so the two sensors saw the object from positions a metre apart and place it a metre apart in the vehicle's frame. Both measurements are correct. The error comes only from treating them as simultaneous, and it scales with speed, which is why timestamps are a first-class concern."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The predict and update recursion",
+      "q": "Explain why a filter represents its belief about the state as a probability distribution, and describe the two steps of the recursion: what each takes in, what it does to the mean and what it does to the uncertainty.",
+      "reference": "No sensor or model is exact, so the state is never known, only estimated with some doubt; a distribution carries both the best guess and how far it can be trusted, and the second part is what makes combining information possible. The prediction step takes the previous belief and a motion model, possibly with control inputs, and moves the belief forward in time: the mean follows the model, and the uncertainty grows because the model's own noise is added. The update step takes a measurement and its noise, compares the measurement with what the prediction expected, and shifts the mean toward it in proportion to how much the measurement is trusted against the prediction. The uncertainty shrinks. The two alternate indefinitely.",
+      "rubric": [
+        "Says a distribution carries both an estimate and its uncertainty, which is needed to weigh sources",
+        "Prediction: applies the motion model and increases uncertainty",
+        "Update: moves the estimate toward the measurement in proportion to relative trust",
+        "Says the update reduces uncertainty, and that the steps repeat"
+      ]
+    },
+    {
+      "concept": "Kalman, extended Kalman and particle filters",
+      "q": "Compare the Kalman filter, the extended Kalman filter and the particle filter: what each assumes, where each breaks down, and what you would weigh when choosing between them.",
+      "reference": "The Kalman filter assumes linear motion and measurement models with Gaussian noise. Under those assumptions a Gaussian belief stays Gaussian and the filter is the exact optimal solution, at very low cost. Most real systems are nonlinear. The extended filter keeps the Gaussian belief and linearises the models around the current estimate. It works when the models are nearly linear over the region of uncertainty, and it drifts or diverges when the system is sharply nonlinear or the estimate is far from the truth, often while reporting a small covariance. The particle filter drops the Gaussian assumption and represents the belief by weighted samples, so it handles strong nonlinearity and several hypotheses at once, but needs many particles, with compute that rises steeply with state dimension.",
+      "rubric": [
+        "Kalman filter: exact for linear models with Gaussian noise",
+        "Extended filter: linearises around the current estimate and fails when the system is strongly nonlinear or the estimate is poor",
+        "Particle filter: represents the belief with samples, so it handles non-Gaussian or multi-peaked beliefs",
+        "Names compute as the cost of the particle filter, or as a factor in the choice"
+      ]
+    },
+    {
+      "concept": "Why fusion wins",
+      "q": "Explain why fusing an inertial unit, GPS and a camera gives a better estimate than the best of the three alone. Describe how each one fails and what the others contribute at that moment.",
+      "reference": "Fusion wins because the sensors fail in different ways, so one covers for another. An inertial unit is fast and always available, but position comes from integrating its readings, so small biases accumulate and the estimate drifts without limit. GPS gives absolute position with bounded error, but at a low rate, with noise and jumps, and not at all indoors, in tunnels or between tall buildings. A single camera gives rich information about the surroundings and about motion relative to them, but no metric scale, and it fails in darkness, glare or blur. Together, the inertial unit carries the estimate between GPS fixes and through outages, GPS removes the accumulated drift, and the inertial unit or GPS supplies the scale the camera lacks.",
+      "rubric": [
+        "States the principle: the sensors have complementary failure modes",
+        "Inertial unit: high rate but drifts because errors are integrated",
+        "GPS: absolute and bounded but slow and unavailable when blocked",
+        "Camera: rich but without metric scale, or dependent on lighting"
+      ]
+    },
+    {
+      "concept": "Time synchronization and frame alignment",
+      "q": "Two sensors on a moving robot each produce a correct measurement of the same object, yet the fused estimate is wrong and its reported uncertainty is small. Explain how errors in timing and in coordinate frames cause this, and what a system must do to prevent it.",
+      "reference": "A measurement is correct only for the instant it was taken and in the frame of the sensor that took it. If the robot moves between two measurements and the filter treats them as simultaneous, they disagree by the distance travelled in the gap; at 10 m/s a 100 ms offset is a metre. If the position and orientation of one sensor relative to the other is slightly wrong, the same object lands in two places, and a small angular error grows with range. The filter models neither error. It combines two measurements it believes to be independent and accurate, so it reports a tight covariance around a wrong answer. Prevention means timestamping at acquisition against a common clock, compensating for motion between stamps, and calibrating the transforms between sensors.",
+      "rubric": [
+        "Says measurements taken at different instants disagree by the motion in between when treated as simultaneous",
+        "Says a wrong transform between sensor frames places the same object at different positions",
+        "Explains the false confidence: the filter does not model these errors, so its covariance stays small",
+        "Names remedies: a common clock with acquisition timestamps, motion compensation, or extrinsic calibration"
+      ]
+    }
+  ]
+}

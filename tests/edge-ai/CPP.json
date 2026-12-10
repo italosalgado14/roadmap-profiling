@@ -1,0 +1,161 @@
+{
+  "course": "CPP",
+  "label": "C++",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "RAII",
+      "q": "A function creates a local object whose constructor opens a device and whose destructor closes it. Halfway through, the function throws an exception that a caller catches. What happens to the device?",
+      "options": [
+        "It stays open, because the code that would have closed it at the end of the function was skipped",
+        "It stays open until the garbage collector finds the unreachable object",
+        "It is closed only if the caller's `catch` block closes it explicitly",
+        "It is closed, because the destructor runs as the stack unwinds"
+      ],
+      "answer": 3,
+      "why": "When an exception leaves a scope, every fully constructed local object in it is destroyed, and the destructor releases the resource. No release call needs to be on any path, so none can be skipped. C++ has no garbage collector, and the caller needs to know nothing about the device. This is what RAII buys."
+    },
+    {
+      "concept": "RAII",
+      "q": "Inside a loop body, a block contains `std::lock_guard<std::mutex> guard(m);` followed by some work. When is the mutex released?",
+      "options": [
+        "At some later point, when the runtime decides to reclaim the guard",
+        "At the closing brace of the block, on every iteration",
+        "When the enclosing function returns, after the loop has finished",
+        "When the thread that took the lock terminates"
+      ],
+      "answer": 1,
+      "why": "A local object is destroyed exactly where its scope ends, and the guard's destructor unlocks the mutex. The moment is fixed by the program text, not chosen by a runtime, which is why resources in C++ can be tied to scopes. Waiting for the function or the thread to end would describe a different, much longer lifetime."
+    },
+    {
+      "concept": "Copying against referring",
+      "q": "`void process(std::vector<float> frame)` is called in a loop with a large vector that the function only reads. Profiling shows most of the time is spent allocating and copying memory. What is the cause, and what is the change?",
+      "options": [
+        "The parameter is taken by value, so each call copies the vector; take it by `const` reference",
+        "Vectors are always copied when passed to functions; switch to a raw array",
+        "The loop prevents the compiler from optimizing; mark the function `inline`",
+        "The vector reallocates when read; call `reserve` before the loop"
+      ],
+      "answer": 0,
+      "why": "A by-value parameter is a new object, constructed from the argument, and constructing a vector from another copies every element into fresh memory. A `const` reference is another name for the caller's object and costs nothing. Vectors are not copied when passed by reference, inlining does not remove the copy's meaning, and reading never reallocates."
+    },
+    {
+      "concept": "Moving an object",
+      "q": "After `std::vector<float> b = std::move(a);`, where `a` held a million elements, which description is correct?",
+      "options": [
+        "`a` and `b` now share one buffer, which is freed when both are gone",
+        "The elements were copied into `b`, and `a` was destroyed immediately afterwards",
+        "`b` took over `a`'s buffer with no element copied; `a` remains a valid object without that data",
+        "`a` is now a dangling name, and any further use of it, including assignment, is an error"
+      ],
+      "answer": 2,
+      "why": "Moving transfers ownership of the internal buffer: a few pointers change hands and no element is touched. The source stays a valid object that can be assigned to or destroyed, but it no longer holds the data. Vectors never share a buffer, no copy occurs, and `a` is still alive until its own scope ends."
+    },
+    {
+      "concept": "What `std::move` expresses",
+      "q": "What does the call `std::move(x)` do by itself?",
+      "options": [
+        "It relocates `x`'s memory to a new address and returns that address",
+        "It marks `x` as something that may be moved from; a move happens only if a constructor or assignment then takes it",
+        "It destroys `x` and returns its former contents as a temporary",
+        "It copies `x` and then releases the original's resources"
+      ],
+      "answer": 1,
+      "why": "`std::move` is a cast. It produces no code that moves anything; it changes how the expression is treated so that a move constructor or move assignment can be selected in place of a copy. If the receiving type has no move operation, a copy is made anyway. Nothing is destroyed and no memory is relocated by the call."
+    },
+    {
+      "concept": "`unique_ptr` expresses single ownership",
+      "q": "`a` is a `std::unique_ptr<Engine>`. A colleague writes `auto b = a;` so that two parts of the program can both keep the engine. What happens?",
+      "options": [
+        "Both pointers own the engine, and it is deleted when the second one is destroyed",
+        "Both pointers hold the address, and the engine is deleted twice at the end",
+        "A second engine is created, and `b` owns that copy",
+        "The code does not compile, because a `unique_ptr` cannot be copied"
+      ],
+      "answer": 3,
+      "why": "`unique_ptr` means exactly one owner, and the type enforces it by having no copy operation. Ownership can be transferred with `std::move`, leaving the source empty, or the engine can be lent out by reference. Shared ownership with deletion after the last owner describes `shared_ptr`. The double delete is what raw pointers allow and this type prevents."
+    },
+    {
+      "concept": "`shared_ptr` expresses shared ownership",
+      "q": "A function creates a buffer held by a `std::shared_ptr`, hands a copy of that pointer to a callback object that is stored elsewhere, and returns. What is the state of the buffer?",
+      "options": [
+        "It is still alive, and will be destroyed when the last `shared_ptr` to it goes away",
+        "It was destroyed when the function returned, so the callback holds a dangling pointer",
+        "It is alive, and will stay allocated until the program exits",
+        "It was duplicated, so the callback owns a separate buffer of its own"
+      ],
+      "answer": 0,
+      "why": "Copies of a `shared_ptr` share one reference count. The function's copy going out of scope lowers the count, but the callback's copy keeps it above zero, so the buffer lives on and is freed when that last owner is destroyed. Copying the pointer does not copy the buffer, and the lifetime ends deterministically, not at program exit."
+    },
+    {
+      "concept": "Undefined behaviour",
+      "q": "A loop writes one element past the end of an array. The program passes every test in a debug build and produces wrong results, with no crash, in the optimized build. What best explains this?",
+      "options": [
+        "The optimizer has a defect, since correct optimizations never change a program's results",
+        "The language guarantees an out-of-range error, and optimized builds switch that check off",
+        "The write is undefined behaviour: the language promises nothing, so the outcome may differ per build",
+        "Debug builds allocate one spare element for every array, and optimized builds remove it"
+      ],
+      "answer": 2,
+      "why": "Writing out of bounds is undefined behaviour, which means the standard places no requirement on what the program does. The compiler may assume it never happens, and whatever memory sits next to the array differs between builds. Appearing to work is one permitted outcome. There is no guaranteed check to disable and no promised spare element; the program was wrong in both builds."
+    },
+    {
+      "concept": "Templates work at compile time",
+      "q": "A program uses both `std::vector<int>` and `std::vector<Tensor>`. How does one definition of `vector` serve both element types?",
+      "options": [
+        "It stores every element behind a generic pointer and checks the element's type on each access",
+        "It converts each element to a common base representation when it is inserted",
+        "The compiler generates a separate, fully typed version of the code for each element type used",
+        "One compiled version exists, and a type tag on the container selects the behaviour while running"
+      ],
+      "answer": 2,
+      "why": "A template is a pattern. For each set of type arguments actually used, the compiler produces a distinct concrete class, checked and optimized for that type, so a vector of `int` is as efficient as a hand-written one. No type tags, conversions or checks exist at runtime. The cost is paid in compile time and code size."
+    }
+  ],
+  "open": [
+    {
+      "concept": "RAII and ownership",
+      "q": "Explain RAII, and use it to explain the claim that in modern C++ a resource leak is a design error and not an accident.",
+      "reference": "RAII ties a resource to the lifetime of an object: the constructor acquires it and the destructor releases it. Destructors run at a known point, when the object goes out of scope or its owner is destroyed, on every exit path including exceptions. So if each resource is owned by an object, release happens without anyone remembering to write it, and no garbage collector is needed. A leak then means some resource had no owning object, or ownership was left unclear, for example a raw `new` whose matching `delete` depends on control flow. That is a flaw in how ownership was designed, not a forgotten line.",
+      "rubric": [
+        "Defines RAII: acquire in the constructor, release in the destructor",
+        "Says destructors run deterministically at scope exit, including when an exception is thrown",
+        "Concludes that a leak means a resource without a clear owning object, which is a design matter",
+        "Connects this to C++ needing no garbage collector, or to avoiding manual release calls"
+      ]
+    },
+    {
+      "concept": "Copy, move and reference",
+      "q": "A function needs access to a large image buffer held in a `std::vector`. Compare passing it by value, by `const` reference, and by moving it into the function: what each does to the data, what each costs, and when each is the right choice.",
+      "reference": "By value, the function gets its own vector constructed from the caller's: every element is copied into newly allocated memory, and the caller's data is unaffected. That is right only when the function needs an independent copy to modify. By `const` reference, the function gets another name for the caller's object: no copy and no transfer, which is right when it only reads. Moving transfers the buffer itself to the function at the cost of a few pointer assignments; the caller is left with a valid vector that no longer holds the data. That is right when the caller is finished with the buffer and the function should own it.",
+      "rubric": [
+        "By value copies all elements; suited to needing an independent copy",
+        "By `const` reference copies nothing and transfers nothing; suited to reading",
+        "Moving transfers the buffer cheaply and leaves the caller's vector without the data",
+        "Ties the choice to who should own the data afterwards"
+      ]
+    },
+    {
+      "concept": "Smart pointers",
+      "q": "Explain why `unique_ptr` and `shared_ptr` replace raw `new` and `delete`. What does each one say about ownership, and what goes wrong with the raw version?",
+      "reference": "With raw `new`, the matching `delete` must be reached exactly once on every path. An early return or an exception skips it and leaks; reaching it twice, or using the pointer afterwards, is undefined behaviour; and nothing in the type says who is responsible. Smart pointers apply RAII to heap objects. A `unique_ptr` is the single owner: it deletes the object in its destructor, cannot be copied, and ownership is handed on explicitly by moving. A `shared_ptr` is for several owners: copies share a count, and the object is deleted when the last one goes away. Use `unique_ptr` by default and `shared_ptr` only when ownership is really shared.",
+      "rubric": [
+        "Names the raw-pointer failures: leak on an early exit, double delete or use after delete, unclear owner",
+        "`unique_ptr` is a single owner that deletes automatically and can be moved but not copied",
+        "`shared_ptr` counts owners and deletes when the last one is gone",
+        "Says the release happens in a destructor, so it cannot be skipped"
+      ]
+    },
+    {
+      "concept": "Undefined behaviour",
+      "q": "What does undefined behaviour mean in C++, and why does it make a bug show up far from its cause? Use a concrete example such as a use after free or an out-of-bounds write.",
+      "reference": "Undefined behaviour means the language places no requirement at all on what the program does once the offending operation occurs; it is not an error that is reported. The compiler is allowed to assume it never happens, and no check is inserted. Take an out-of-bounds write: it silently overwrites whatever happens to sit next to the array, perhaps another variable or the allocator's bookkeeping. Nothing fails at that moment. The damage surfaces later, when unrelated code reads the corrupted value or frees memory, so the crash or wrong result points at innocent code. The symptom can also change or vanish with optimization level or an added print, because the memory layout changes.",
+      "rubric": [
+        "Defines it as the language imposing no requirements, not as a guaranteed crash or error",
+        "Gives a concrete example and says the faulty operation itself raises nothing",
+        "Explains the delay: memory is corrupted silently and the failure appears when other code uses it",
+        "Notes the symptom can vary with build settings or small unrelated changes"
+      ]
+    }
+  ]
+}

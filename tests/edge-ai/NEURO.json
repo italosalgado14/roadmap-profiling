@@ -1,0 +1,161 @@
+{
+  "course": "NEURO",
+  "label": "Neuromorphic computing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The spiking neuron accumulates to a threshold",
+      "q": "A spiking neuron receives two equal input pulses. When they arrive close together it emits a spike; when they arrive far apart it does not. What explains the difference?",
+      "options": [
+        "The neuron counts its input pulses, and that count is cleared whenever a fixed clock period comes to an end",
+        "The second pulse is always weaker than the first, because a synapse is exhausted once it has fired",
+        "Its potential accumulates input and leaks away over time, so only close pulses sum past the threshold",
+        "The neuron fires only when two different inputs agree, acting as a logical AND over its synapses"
+      ],
+      "answer": 2,
+      "why": "The neuron holds a potential that each input raises and that, in the usual leaky model, decays between inputs. Two pulses close together add up before the first has leaked away and cross the threshold; far apart, the first has faded. This is how timing comes to carry information. There is no clock period and no pulse counter, and the question says the pulses are equal."
+    },
+    {
+      "concept": "Information is carried in timing and rate",
+      "q": "A spiking neuron is driven by a stronger stimulus. How does that reach the neurons downstream?",
+      "options": [
+        "As spikes that come sooner or more often; each spike is the same all-or-nothing event",
+        "As spikes of larger amplitude, with the height of each spike proportional to the stimulus",
+        "As a continuous activation value that is passed downstream at every tick of a global clock",
+        "As spikes of longer duration, with the width of each spike proportional to the stimulus"
+      ],
+      "answer": 0,
+      "why": "A spike has no size: it either happens or it does not. A stronger input drives the potential to the threshold sooner and more often, so strength appears as earlier or more frequent events. Graded amplitudes or widths would turn the spike back into a continuous value, and a value sent on every clock tick describes a conventional network, which is exactly what this model replaces."
+    },
+    {
+      "concept": "Energy scales with activity",
+      "q": "A network of one million spiking neurons runs on a neuromorphic chip. For one hour its input is nearly static; for the next hour it is busy. How does the chip's energy use compare between the two?",
+      "options": [
+        "It is about the same, because energy is set by the number of neurons and synapses in the network",
+        "It is about the same, because the chip evaluates every neuron once per time step in both hours",
+        "It is higher in the quiet hour, because holding potentials steady costs more than emitting spikes",
+        "It is much lower in the quiet hour, because the energy the chip uses follows the number of spikes emitted"
+      ],
+      "answer": 3,
+      "why": "On event-driven hardware work is done when a spike arrives, and a neuron that is not spiking costs almost nothing. With little happening at the input, few spikes travel and little energy is spent. Energy set by model size and a fixed evaluation of every unit per step describe a GPU running a conventional network, which pays the same for an empty scene as for a busy one."
+    },
+    {
+      "concept": "The power advantage depends on sparsity",
+      "q": "A dense conventional network is ported to spiking hardware in such a way that nearly every neuron fires at a high rate at every step. What happens to the expected power advantage?",
+      "options": [
+        "It is kept in full, because the advantage is a property of the hardware and not of the activity",
+        "It is largely lost, because the advantage comes from most neurons being silent most of the time",
+        "It grows, because a higher firing rate carries more information for each unit of energy spent",
+        "It is kept in full, because emitting a spike costs no more energy than staying silent does"
+      ],
+      "answer": 1,
+      "why": "Each spike costs energy to emit, route and integrate. The saving comes from there being few of them. A network in which everything fires constantly does as much work as a dense one and may do more, since a value that took one multiplication now takes many spikes. The hardware makes sparsity cheap; it does not make density cheap."
+    },
+    {
+      "concept": "Event-driven sensing",
+      "q": "An event camera is fixed to a wall and watches an empty, evenly lit corridor in which nothing moves. What does it output?",
+      "options": [
+        "Complete frames at a reduced frame rate, since a static scene needs fewer of them",
+        "Complete frames that compress extremely well, since each is identical to the last",
+        "A steady stream of zero-valued events, one for every pixel in each sampling period",
+        "Almost nothing, since a pixel reports only when its brightness changes"
+      ],
+      "answer": 3,
+      "why": "An event camera has no frames. Each pixel independently emits an event when the light falling on it changes by more than a threshold, so an unchanging scene yields only occasional noise events. It does not send images at any rate, and it does not report that nothing happened: the absence of events is the report. That is why it pairs with hardware whose cost follows activity."
+    },
+    {
+      "concept": "Why the sensor and the network belong together",
+      "q": "A team accumulates the output of an event camera into 30 frames per second and feeds those frames to a conventional network on a GPU. Why is this a poor use of the sensor?",
+      "options": [
+        "It discards the fine timing and the sparsity, so latency and compute return to those of a frame camera",
+        "It cannot work, because events carry no pixel coordinates and so cannot be arranged into any image",
+        "It overloads the GPU, because an event camera produces more data than a frame camera in every scene",
+        "It loses the colour information, which is the main thing an event camera adds to a frame camera"
+      ],
+      "answer": 0,
+      "why": "The sensor's value is that each change is reported at once and that nothing is reported when nothing changes. Binning events into frames makes the system wait up to a frame period again and run a dense network on every frame, changed or not. Events do carry pixel coordinates, the data volume depends on the scene, and event cameras are valued for timing, not colour."
+    },
+    {
+      "concept": "A spike is not differentiable",
+      "q": "Why can ordinary backpropagation not be applied directly to a spiking network?",
+      "options": [
+        "A spiking network has state that persists over time, and backpropagation cannot deal with any such state",
+        "The spike is a step function: its derivative is zero almost everywhere and undefined at the threshold",
+        "A spiking network has no weights to adjust, since everything it knows is held in the timing of spikes",
+        "Spikes are random events, and no gradient of any kind can be defined for a quantity that is random"
+      ],
+      "answer": 1,
+      "why": "Backpropagation multiplies derivatives along the path from the loss to each weight. The spike's output jumps from 0 to 1 at the threshold, so its derivative is zero wherever it exists and every such product is zero: no learning signal passes. State over time is handled by unrolling, as in recurrent networks. Spiking networks do have weights, and the standard neuron model is deterministic."
+    },
+    {
+      "concept": "Surrogate gradients",
+      "q": "What does training a spiking network with a surrogate gradient do?",
+      "options": [
+        "It replaces every spiking neuron with a smooth unit in both passes, and so trains a conventional network",
+        "It trains a second network whose only task is to predict the weight updates for the spiking network",
+        "It keeps the hard spike in the forward pass and uses a smooth stand-in for its derivative in the backward pass",
+        "It estimates the gradient by perturbing each weight at random and observing the change in the output"
+      ],
+      "answer": 2,
+      "why": "The network still spikes when it runs: the forward pass uses the real threshold. Only when gradients are computed is the step's useless derivative replaced by that of a smooth curve of similar shape, which lets a learning signal through. The gradient is therefore an approximation, which is the price. Making both passes smooth would train a different, non-spiking network."
+    },
+    {
+      "concept": "Conversion from a conventional network",
+      "q": "A trained conventional network is converted to a spiking one by letting firing rates stand for the original activation values. What is given up?",
+      "options": [
+        "Many time steps are needed for rates to approximate the values, which costs latency and spikes",
+        "Nothing: the conversion is exact, and the spiking network gives its answer in a single time step",
+        "The ability to run on neuromorphic hardware, since a converted network still requires a GPU",
+        "All of the accuracy, since a converted network performs no better than chance on its task"
+      ],
+      "answer": 0,
+      "why": "A rate can only be read by counting spikes over a window, and a precise value needs a long window. The converted network therefore answers later and emits many spikes, which eats into the latency and energy that motivated the change, and it makes no use of spike timing. Accuracy can come close to the original given enough steps, and the result does run on spiking hardware."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The spiking neuron model",
+      "q": "Describe how a spiking neuron works and how it carries information, in contrast with a unit of a conventional neural network.",
+      "reference": "A conventional unit computes a weighted sum of its inputs, applies a smooth nonlinearity and outputs a continuous value, every time the layer is evaluated, for every input. A spiking neuron has a state, its potential, that persists in time. Incoming spikes raise or lower it through weighted connections, and in the common leaky model it decays between inputs. When the potential crosses a threshold the neuron emits a single event, a spike, and resets. A spike has no magnitude: it is all or nothing. Information is therefore carried by when spikes happen and how often, their timing and rate, not by an activation value. A neuron that receives too little input emits nothing at all.",
+      "rubric": [
+        "Says the neuron accumulates input in a state that persists over time",
+        "Says it emits a spike on crossing a threshold and then resets",
+        "Says information is carried in the timing and rate of all-or-nothing events",
+        "Contrasts with a conventional unit that outputs a continuous value on every evaluation"
+      ]
+    },
+    {
+      "concept": "The power advantage and the bet",
+      "q": "A product team proposes replacing the GPU in an always-on sensing device with a neuromorphic chip 'because it uses a thousand times less power'. Explain where the power advantage comes from, when it does and does not appear, and why this is a long bet.",
+      "reference": "On a GPU a conventional network performs the same dense arithmetic for every input at a fixed rate, so energy scales with model size whatever the scene contains. On neuromorphic hardware computation happens only when a spike arrives and a silent neuron costs almost nothing, so energy scales with activity. The advantage therefore appears when activity is sparse: an always-on device whose input is mostly uneventful, ideally fed by an event-driven sensor. It shrinks or disappears if the network fires densely. It is a long bet because training is harder, since spikes are not differentiable and the workarounds cost accuracy or latency, and because the tooling is immature, so the claim has to be measured on the actual workload.",
+      "rubric": [
+        "Says GPU energy follows model size at a fixed rate, whatever the input",
+        "Says neuromorphic energy follows spike activity, since silent neurons cost almost nothing",
+        "Says the advantage needs sparse activity and is lost with dense firing",
+        "Names a risk: harder training, or immature tooling"
+      ]
+    },
+    {
+      "concept": "Event-driven sensing",
+      "q": "Explain how an event camera differs from a frame camera, and why it is the natural partner of a spiking network.",
+      "reference": "A frame camera samples every pixel at a fixed rate and delivers complete images whether or not anything changed. In an event camera the pixels work independently: each reports an event, with its position, its time and the sign of the change, only when its brightness changes by more than a threshold. A static scene produces almost no data, while a fast motion is reported with very fine time resolution instead of waiting for the next frame. This matches a spiking network directly. Events are already sparse, timed, discrete signals, so they can drive spiking neurons as they are, and computation happens only where and when something changes. The pairing is where low latency and low power have been demonstrated together.",
+      "rubric": [
+        "Says a frame camera delivers full images at a fixed rate regardless of change",
+        "Says an event camera reports only the pixels whose brightness changed, with their time",
+        "Says a static scene gives almost no data and changes are reported with low latency",
+        "Says events are sparse timed signals that drive spiking neurons directly, so compute follows activity"
+      ]
+    },
+    {
+      "concept": "Training spiking networks",
+      "q": "Explain why training a spiking network is the central difficulty of the field, and describe the two common workarounds and what each gives up.",
+      "reference": "Backpropagation needs the derivative of each unit's output with respect to its input. A spike is a step: the output jumps from 0 to 1 at the threshold, so the derivative is zero everywhere else and undefined there, and no useful gradient flows. The first workaround is the surrogate gradient: keep the hard spike in the forward pass but, in the backward pass, use the derivative of a smooth function in its place. This trains spiking networks directly, but the gradient is an approximation and training through many time steps is costly. The second is conversion: train a conventional network and map its activations onto firing rates. This reuses mature training, but needs many time steps to represent values, costing latency and spikes, and ignores spike timing.",
+      "rubric": [
+        "Says the spike is a step with zero or undefined derivative, so backpropagation gets no gradient",
+        "Describes surrogate gradients: hard spike forward, smooth derivative backward",
+        "Describes conversion from a trained conventional network using firing rates",
+        "Names a cost of each, such as an approximate gradient, and extra time steps or unused timing"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "TRT",
+  "label": "TensorRT",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An engine is specialized to one device",
+      "q": "With default build settings, you build a TensorRT engine on a workstation with a desktop GPU and copy the engine file to a Jetson module, which has a different GPU. What should you expect?",
+      "options": [
+        "It runs, somewhat slower, because the engine falls back to generic kernels on that GPU",
+        "It runs unchanged, because an engine is a portable graph format like ONNX",
+        "It is not usable there; the engine must be built again on the target device",
+        "It runs once the weights have been converted to the Jetson's precision"
+      ],
+      "answer": 2,
+      "why": "TensorRT is a compiler: the engine holds layer implementations chosen and tuned for the GPU it was built on, for that TensorRT version. It is closer to a compiled binary than to a model file. The portable artefact is the ONNX graph, which is why deployment pipelines carry the graph and run a build step for each device type."
+    },
+    {
+      "concept": "Kernel selection by measurement",
+      "q": "Building an engine for a mid-sized network takes several minutes, during which the GPU is busy. What is the builder mostly doing in that time?",
+      "options": [
+        "Retraining the final layers so that accuracy survives the reduced precision",
+        "Timing alternative implementations of each layer on this GPU and keeping the fastest",
+        "Compressing the weights so that the engine file is smaller than the ONNX file",
+        "Running calibration images through the network to check its accuracy"
+      ],
+      "answer": 1,
+      "why": "For each layer there are several candidate implementations, and which is fastest depends on the GPU and on the tensor shapes. The builder runs the candidates on the real device with your shapes and keeps the winners. That is why a build is slow, why the engine is tied to the device, and why the speedup differs between models. The builder never trains or evaluates accuracy."
+    },
+    {
+      "concept": "Layer fusion",
+      "q": "The builder fuses a convolution and the ReLU that follows it into a single layer. Where does the time saved come from?",
+      "options": [
+        "The fused layer has fewer weights than the convolution alone, so it multiplies less",
+        "The fused layer runs at a lower precision than three separate layers would",
+        "The fused layer skips the activation for inputs that are known to be positive",
+        "The intermediate tensors are never written out to memory and read back in"
+      ],
+      "answer": 3,
+      "why": "Run separately, each layer writes a full feature map to GPU memory and the next one reads it back; for simple operations that traffic costs more than the arithmetic. Fused, the result of the convolution is clipped while it is still at hand and only the final tensor reaches memory. Fusing a ReLU removes no weights, does not change precision and does not skip the activation."
+    },
+    {
+      "concept": "FP16 against INT8",
+      "q": "Why can a network usually be switched from FP32 to FP16 with no representative data at all, while INT8 needs such data?",
+      "options": [
+        "FP16 keeps an exponent for every value; INT8 needs a fixed range chosen for each tensor",
+        "FP16 changes only how the weights are stored; INT8 changes how activations are stored as well",
+        "FP16 is applied to the first and last layers only; INT8 is applied to every layer",
+        "FP16 rounding errors cancel out across layers; INT8 rounding errors always add up"
+      ],
+      "answer": 0,
+      "why": "A 16-bit float still scales itself: each value carries its own exponent, so large and small numbers both keep a few significant digits and nobody has to know their range in advance. An 8-bit integer has 256 evenly spaced levels, and someone must decide which interval of real values they cover. FP16 applies to weights and activations in all layers, like INT8."
+    },
+    {
+      "concept": "What calibration decides",
+      "q": "A network's weights are fixed and known in advance. Why does choosing the INT8 scales still require a set of input images?",
+      "options": [
+        "The weights have to be fine-tuned on real data so that they sit closer to integer values",
+        "The latency of every layer has to be measured on realistic inputs",
+        "The ranges the activations take depend on the input and have to be observed",
+        "The integer model has to be shown to match the float model's accuracy"
+      ],
+      "answer": 2,
+      "why": "The range of a weight tensor can be read from the file, but the range of an activation depends on what flows through the network. Calibration runs representative inputs and records those ranges so that a scale can be set for each tensor. It does not adjust weights or time layers. Measuring accuracy is a separate step, done afterwards on evaluation data."
+    },
+    {
+      "concept": "A calibration set must resemble production",
+      "q": "A detector for a thermal camera is quantized to INT8 using 500 calibration images taken from a public dataset of colour photographs. In the field the FP16 engine is accurate and the INT8 engine is not. What is the most likely cause?",
+      "options": [
+        "Thermal images need more than 8 bits per pixel at the network's input to keep their detail",
+        "A set of 500 images is too small; calibration needs tens of thousands",
+        "INT8 kernels on the device are less mature than its FP16 kernels",
+        "The ranges were set from activations unlike those that field images produce"
+      ],
+      "answer": 3,
+      "why": "The scales fix which interval of each activation the 256 levels cover. Set from colour photographs, the intervals fit activations that thermal images do not produce, so real values are clipped or squeezed into a few levels. FP16 is fine, which rules out the model and the camera. A few hundred images are normally enough, provided they look like production."
+    },
+    {
+      "concept": "Where calibration now lives",
+      "q": "In the current workflow a quantization toolkit processes the model before export, and the ONNX graph handed to the TensorRT builder contains quantize and dequantize nodes. What do these nodes carry?",
+      "options": [
+        "Markers telling the builder which layers to calibrate with its own calibrator",
+        "The scales chosen during calibration, which the builder then uses as given",
+        "The integer weights, which replace the float weights everywhere in the file",
+        "Accuracy figures for each layer, which the builder uses to choose a precision"
+      ],
+      "answer": 1,
+      "why": "Calibration has moved in front of export. The toolkit observes the ranges, decides the scales and writes them into quantize and dequantize nodes placed where integer arithmetic should happen; the builder reads them and runs no calibration of its own. The builder-side calibrator that older tutorials use is deprecated. The nodes hold quantization parameters, not accuracy figures."
+    },
+    {
+      "concept": "Dynamic shapes and optimization profiles",
+      "q": "An engine is built with a single optimization profile that allows batch sizes from 1 to 8. The application sends a batch of 16. What happens?",
+      "options": [
+        "The request is rejected, because the shape lies outside the profile's range",
+        "The engine splits the batch into two runs of 8 and joins the two outputs",
+        "The engine rebuilds itself for a batch of 16, so that first call is slow",
+        "The engine runs it with untuned kernels, more slowly than inside the range"
+      ],
+      "answer": 0,
+      "why": "A profile declares the smallest and largest shape the engine was built to accept, and the builder prepared and tuned kernels only for that range. A shape outside it is an error, not a slow path. The engine never splits inputs or rebuilds itself at run time. The fix is a profile that covers what the application really sends."
+    },
+    {
+      "concept": "Why the C++ API matters",
+      "q": "A team has a working Python script that runs their engine. For the product they embed the engine through the C++ API instead. What does that buy?",
+      "options": [
+        "Faster GPU kernels, since an engine called from C++ uses different layer code",
+        "No interpreter in the loop, and control over when and where memory is allocated",
+        "Portability, since a C++ application can load an engine built for another GPU",
+        "Higher accuracy, since C++ avoids the rounding that Python floats introduce"
+      ],
+      "answer": 1,
+      "why": "The engine and its GPU kernels are identical whichever language calls them. What changes is everything around the call: a C++ application has no interpreter or garbage collector between frames, can allocate its buffers once, and fits inside the real-time process that owns the camera and the actuators. Portability and accuracy are properties of the engine, not of the caller."
+    }
+  ],
+  "open": [
+    {
+      "concept": "TensorRT is a compiler",
+      "q": "Explain why a TensorRT engine is not portable between devices, relating this to the optimizations the builder performs. What does it mean for how you ship a model to a fleet with three different GPU modules?",
+      "reference": "The builder takes a graph and a target and compiles an engine for that exact GPU. It fuses layers so that intermediate tensors are never stored, and for each layer it times several candidate implementations on the device, with the real tensor shapes, and keeps the fastest. It may also lower precision where permitted. The result encodes choices that are only valid, and only fastest, on that hardware and that TensorRT version, much like a binary compiled for one processor. So the artefact that moves through the pipeline is the ONNX graph. For three modules you run a build per module type, on that hardware, keep one engine for each, rebuild them when TensorRT is upgraded, and benchmark and validate each engine separately.",
+      "rubric": [
+        "Says the builder specializes the engine to the exact GPU, so it is like a compiled binary",
+        "Names kernel selection by timing candidates on the device, or layer fusion, as a reason",
+        "Says the engine must be rebuilt per device type and per TensorRT version",
+        "Says the pipeline ships the ONNX graph and builds, then validates, one engine per target"
+      ]
+    },
+    {
+      "concept": "INT8 and calibration",
+      "q": "Explain what INT8 quantization does to a tensor's values, why it needs calibration data when FP16 does not, and how a poorly chosen calibration set turns a fast model into a wrong one.",
+      "reference": "INT8 represents a tensor with 256 integer levels spread over an interval of real values, so each tensor needs a scale that says which interval. Values outside it are clipped and values inside are rounded to the nearest level. FP16 needs no such decision, because a float carries its own exponent. Weight ranges are known, but activation ranges depend on the input, so calibration runs representative inputs and records them. If the calibration images do not resemble production, the intervals are wrong: too narrow and real activations saturate, too wide and most of the 256 levels go unused, leaving only a few levels to tell real values apart. The engine is still fast, and its outputs are degraded, usually without any error being raised.",
+      "rubric": [
+        "Describes INT8 as mapping a real interval onto 256 levels through a scale chosen per tensor",
+        "Says activation ranges depend on the input, which is why data is needed, unlike FP16",
+        "Explains the damage from unrepresentative data as clipping or wasted resolution",
+        "Says the failure is silent: the engine runs at full speed with worse accuracy"
+      ]
+    },
+    {
+      "concept": "Dynamic shapes and optimization profiles",
+      "q": "An application sends between 1 and 16 images per request, most often 4. Explain what an optimization profile is, how you would set one for this application, and what happens if the engine is instead built from an ONNX file with a fixed batch of 1.",
+      "reference": "An engine is compiled for particular tensor shapes. To accept varying shapes, the graph must declare the dimension as dynamic and the build must be given an optimization profile: for each such input, a minimum shape, a maximum shape and an optimum shape. The engine accepts anything between minimum and maximum, and the builder tunes its kernel choices for the optimum. Here that is minimum 1, maximum 16 and optimum 4, the common case. A shape outside the range is refused at run time. An engine built with batch fixed at 1 accepts only batch 1, so the application must either send images one at a time, wasting throughput, or fail on its first real request. Very wide ranges can cost performance, so profiles should match actual use.",
+      "rubric": [
+        "Says a profile gives a minimum, an optimum and a maximum shape for each dynamic input",
+        "Sets the range to 1 through 16 with the optimum at the most common size, 4",
+        "Says shapes outside the range are rejected, and a fixed-batch engine accepts only that batch",
+        "Says the builder tunes for the optimum shape, or that needlessly wide ranges can cost speed"
+      ]
+    },
+    {
+      "concept": "A precision change is an accuracy claim",
+      "q": "A colleague reports that the INT8 engine is three times faster than FP32 'with the same accuracy', having looked at the detections on a dozen images. Describe what has to be measured before that sentence can be published.",
+      "reference": "Looking at a dozen images shows nothing about accuracy; quantization damage is often confined to small objects, rare classes or particular conditions. The claim needs the same labelled evaluation set, large enough and representative of production, run through the FP32, FP16 and INT8 engines with identical preprocessing and post-processing, and the same metric computed for each, such as mAP, broken down by class or condition as well as overall. The evaluation set must be separate from the calibration images. The stated result is the measured difference, compared with a tolerance agreed beforehand. The speed claim needs the same care: measured on the target device, after warm-up, over many runs, at the batch size and input shape that the product uses.",
+      "rubric": [
+        "Requires a labelled, representative evaluation set and the same metric for every precision",
+        "Keeps preprocessing and post-processing identical, or keeps evaluation data apart from calibration data",
+        "Looks at per-class or per-condition results, not only the overall figure",
+        "Measures latency on the target device under realistic conditions, with warm-up and repeated runs"
+      ]
+    }
+  ]
+}

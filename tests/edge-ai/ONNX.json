@@ -1,0 +1,161 @@
+{
+  "course": "ONNX",
+  "label": "ONNX & model export",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Eager code against a static graph",
+      "q": "A model's `forward` contains `if self.use_aux:` where `use_aux` is a plain Python bool, set to `False` when you export. What does the exported graph contain?",
+      "options": [
+        "Both branches, and the flag becomes a boolean input that the caller can set at inference time",
+        "Only the branch taken at export; the flag and the other branch are gone",
+        "Nothing, because a Python `if` inside `forward` always makes the export fail",
+        "Both branches, and the runtime picks one by reading the flag from the model's metadata"
+      ],
+      "answer": 1,
+      "why": "The graph records the tensor operations that the model performs, not the Python around them. A condition on an ordinary Python value is decided once, at export, and disappears into a fixed choice. Nothing turns the flag into an input or into metadata, and the export does not fail, because no tensor value was needed to decide the branch."
+    },
+    {
+      "concept": "Runtime decisions must become graph constructs",
+      "q": "A `forward` method contains `if x.max() > 0.5:` and runs a different sub-network in each branch. You export it with the current exporter, which captures the model with `torch.export`. What should you expect?",
+      "options": [
+        "The exporter runs both branches and inserts a conditional node by itself, so the graph behaves like the Python",
+        "The export succeeds, and the runtime calls back into Python to evaluate the condition for each input",
+        "Capture fails at that line; the branch must be rewritten as an explicit graph conditional or as tensor operations",
+        "The export succeeds, because a static graph can hold a comparison and a comparison is all a branch needs"
+      ],
+      "answer": 2,
+      "why": "The condition depends on the data, so it cannot be decided when the program is captured, and capture stops there. The fix is to state the branch in a form the graph can hold: an explicit conditional construct, or arithmetic that computes both sides and selects. The exporter does not invent the conditional for you, and an ONNX runtime has no Python to call back into."
+    },
+    {
+      "concept": "Capture first, then translation",
+      "q": "An export stops with an error that points at a line of your `forward` method and says a value there could not be determined ahead of time. The message mentions no ONNX operator. Which stage most likely failed?",
+      "options": [
+        "The capture of the model as a static program, before any translation to ONNX operators began",
+        "The translation of the captured operations into operators that exist in the chosen opset version",
+        "The graph optimization pass that folds constants and fuses neighbouring operators",
+        "The numerical comparison between the exported model's outputs and the original's"
+      ],
+      "answer": 0,
+      "why": "The current exporter works in two steps: it captures the model as a static program, then translates that program to ONNX. An error naming a line of Python that could not be made static belongs to the first step. A translation failure would name an operator or an opset, optimization works on a graph that already exists, and verification compares numbers."
+    },
+    {
+      "concept": "The opset is a versioned contract",
+      "q": "A model exports without errors and runs in ONNX Runtime on your workstation. On the target device, an older runtime refuses to load the same file and reports an operator it does not implement. What do you check first?",
+      "options": [
+        "Whether the model was switched to evaluation mode before it was exported",
+        "Whether the batch dimension was declared dynamic when it was exported",
+        "Whether the weights were stored as 32-bit floats or as 16-bit floats",
+        "Which opset the file declares, against the opsets the device runtime supports"
+      ],
+      "answer": 3,
+      "why": "The opset version states which operator definitions the file relies on, and a runtime implements them only up to some version. The same file loading on a newer runtime and failing on an older one is the signature of that mismatch. Evaluation mode and precision change numbers, and a fixed batch dimension rejects inputs; none of them produces an unimplemented-operator error at load."
+    },
+    {
+      "concept": "Dynamic shapes are declared",
+      "q": "You export a classifier using one example input of shape 1 x 3 x 224 x 224 and declare no dynamic dimensions. In production the service sends batches of 8. What happens?",
+      "options": [
+        "The runtime splits the batch and runs the eight images one after another",
+        "The runtime rejects the input, because the graph fixed the batch dimension at 1",
+        "The runtime accepts it but re-optimizes the graph, so the first call is slow",
+        "The runtime returns a result for the first image and drops the other seven"
+      ],
+      "answer": 1,
+      "why": "The exporter sees one example and, unless told otherwise, records every dimension of it as a fixed number. The graph then declares an input of batch size 1 and an input of batch size 8 does not match that declaration. A runtime does not split, truncate or re-specialize a graph to fit an input the graph says it cannot take."
+    },
+    {
+      "concept": "Python loops are unrolled",
+      "q": "A model's `forward` runs `for block in self.blocks:` over a Python list of 12 blocks, each with its own weights. How does that loop appear in the exported graph?",
+      "options": [
+        "As the operations of the 12 blocks laid out one after another, with no loop construct",
+        "As a single loop node with a trip count of 12 and the block's operations as its body",
+        "As one block's operations, which the runtime executes 12 times with different weights",
+        "It does not appear, because a model that loops over a Python list cannot be exported"
+      ],
+      "answer": 0,
+      "why": "The loop is Python, and its length is known when the model is captured, so capture simply follows it and records what each iteration did. The result is twelve stretches of operators in sequence. A graph loop construct is only needed when the number of iterations depends on the data, and that case has to be written explicitly."
+    },
+    {
+      "concept": "The graph is optimized after export",
+      "q": "Your network has a batch normalization layer after every convolution. You open the optimized inference graph in Netron and find convolutions but not a single batch normalization node. The outputs still match the original. What is the most likely explanation?",
+      "options": [
+        "The viewer hides normalization nodes by default to keep the diagram readable",
+        "Evaluation mode turns batch normalization into an identity, so the nodes were dropped",
+        "Each normalization was folded into the weights and bias of the convolution before it",
+        "The normalization layers were moved out of the graph into the runtime's preprocessing"
+      ],
+      "answer": 2,
+      "why": "At inference a batch normalization is a fixed scale and shift, and a scale and shift directly after a convolution can be absorbed into that convolution's weights and bias. Fusions like this are why the graph does not match the source layer for layer. In evaluation mode the layer still scales and shifts with its stored statistics; it is not an identity."
+    },
+    {
+      "concept": "Running is not being correct",
+      "q": "An exported model loads in the runtime, accepts a real input and returns a tensor of the right shape with plausible-looking values. What does this establish?",
+      "options": [
+        "That the export is correct, since a graph with a wrong operator would fail to load",
+        "That the export is correct, since the output shape could not match if anything differed",
+        "That the weights are correct, although the order of the operators may still be wrong",
+        "Only that it runs; correctness needs a comparison against the original's outputs"
+      ],
+      "answer": 3,
+      "why": "Loading and producing a tensor of the right shape show that the graph is well formed, nothing more. A branch frozen the wrong way, a layer exported in training mode or a mistranslated operator all give plausible numbers of the right shape. The only evidence of correctness is feeding the same inputs to both models and comparing the outputs within a stated tolerance."
+    },
+    {
+      "concept": "Verification within a tolerance",
+      "q": "You feed the same float32 inputs to the PyTorch model and to its ONNX export. The outputs agree to about six decimal places but are not bit-for-bit identical. What is the sound reading?",
+      "options": [
+        "Expected: the two runtimes implement and order floating-point operations differently",
+        "A defect: a correct export reproduces the original's outputs exactly, bit for bit",
+        "A defect: a weight was most likely truncated while the file was being written",
+        "Expected: the exporter adds a little noise so that the graph optimizer stays stable"
+      ],
+      "answer": 0,
+      "why": "Floating-point arithmetic is not associative, and two runtimes use different kernels, fused operators and summation orders, so the last digits differ. That is why verification states a tolerance instead of demanding equality. Agreement at the limit of float32 precision is the normal result of a correct export. Truncated weights give much larger errors, and no exporter injects noise."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Eager code against a static graph",
+      "q": "Explain why a PyTorch model and its ONNX export are different kinds of thing, and describe the three possible fates of a decision that the Python code takes at runtime. Give one example of each fate.",
+      "reference": "A PyTorch model is code: each call executes Python, which may branch, loop and compute shapes as it goes. An ONNX model is data: a fixed graph of operators connected by typed tensors, with no Python left. So every runtime decision has to be resolved at export. It can disappear into a fixed value, as when an `if` on a Python flag keeps only the branch taken, or a loop over a list of layers is unrolled. It can be rewritten as an explicit graph construct, as when a branch on a tensor's value becomes a conditional operator or a select. Or it cannot be made static and the export fails, as with arbitrary Python logic driven by tensor values.",
+      "rubric": [
+        "Contrasts code executed eagerly with a static graph of operators and typed tensors",
+        "Says a decision can be frozen into a fixed value, with an example such as a Python flag or an unrolled loop",
+        "Says a data-dependent decision must be rewritten as an explicit graph construct, with an example",
+        "Says that what cannot be made static makes the export fail"
+      ]
+    },
+    {
+      "concept": "The opset is a versioned contract",
+      "q": "A model exports cleanly and runs on your workstation, but the runtime on the target device refuses to load it because of an unsupported operator. Explain what an opset is, why this failure happens, and what your options are.",
+      "reference": "An opset is a numbered version of the set of ONNX operator definitions. A file declares the opset it was written against, and that is a contract: the exporter promises to use only operators as defined in that version, and a runtime can execute the file only if it implements them. Runtimes lag: an older runtime, or one for a small accelerator, implements fewer versions and fewer operators. The workstation runtime honours the contract and the device runtime does not. The options are to export against an older opset the device supports, to upgrade the device runtime, or to rewrite the offending part of the model with operators the device does implement, and then verify the outputs again.",
+      "rubric": [
+        "Defines the opset as a versioned set of operator definitions that the file declares",
+        "Explains the failure as the device runtime not implementing an operator or version the file uses",
+        "Gives at least two remedies: lower the export opset, upgrade the runtime, or rewrite the operation",
+        "Mentions the version number as the first thing to compare"
+      ]
+    },
+    {
+      "concept": "Dynamic shapes are declared",
+      "q": "What does declaring dynamic shapes at export do, why can the exporter not work it out for itself, and what goes wrong in production when it is forgotten? Say which dimensions are usually declared and why not simply all of them.",
+      "reference": "The exporter captures the model from one example input, and from one example it cannot tell which sizes are essential and which were incidental, so by default it records every dimension as the number it saw. Declaring dynamic shapes names the dimensions that may vary, and the graph then carries a symbolic size there. If it is forgotten, the model works in every test that reuses the example shape and rejects real input of another batch size or sequence length. Batch and sequence length are the usual ones. Declaring everything is not better: some dimensions really are fixed by the architecture, and a runtime optimizes more when it knows more sizes.",
+      "rubric": [
+        "Says the exporter sees one example and so fixes every dimension unless told otherwise",
+        "Says the declaration marks which dimensions may vary, leaving a symbolic size in the graph",
+        "Describes the failure: the model rejects real input whose batch or length differs from the example",
+        "Names batch and sequence as the usual choices and gives a reason not to declare all dimensions"
+      ]
+    },
+    {
+      "concept": "Numerical verification",
+      "q": "A colleague says the export is done because the ONNX model loads and returns predictions. Explain why that is not enough, and describe the check you would run before calling the export correct.",
+      "reference": "Loading and returning a tensor only show the graph is well formed. An export can be wrong and still run: a branch frozen the wrong way, dropout or batch normalization left in training mode, a preprocessing step left behind in Python, an operator translated with different semantics. The check is to put the original model in evaluation mode, feed the same inputs to it and to the exported model in the target runtime, and compare the outputs element by element against a stated tolerance, since floating-point results will not be bit-identical. Use several realistic inputs, not one, and if dimensions are dynamic include shapes other than the export example. Repeat it after every re-export.",
+      "rubric": [
+        "Says a wrong export can still load and return plausible outputs, with at least one way that happens",
+        "Compares outputs of the original and the export on the same inputs",
+        "States a tolerance because floating-point results are not bit-identical",
+        "Uses several realistic inputs or shapes, or repeats the check on every export"
+      ]
+    }
+  ]
+}

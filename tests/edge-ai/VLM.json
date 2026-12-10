@@ -1,0 +1,161 @@
+{
+  "course": "VLM",
+  "label": "Vision-language models",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Two models joined by a projection",
+      "q": "A vision encoder outputs feature vectors of one size, and a language model works with token embeddings of another size. How does a typical vision-language model get the image into the language model?",
+      "options": [
+        "The image is first described in a text caption by the encoder, and the language model reads that caption",
+        "The vision encoder is retrained so that it outputs token identifiers from the vocabulary",
+        "Each image feature is rounded to the nearest word embedding and replaced by that word",
+        "A small learned projection maps the image features into the language model's embedding space"
+      ],
+      "answer": 3,
+      "why": "The join is a small trained layer that converts each image feature into a vector of the size and kind the language model expects. Those vectors are placed in the input sequence beside the embedded text, and the model processes them as it would words. No caption or discrete word is produced on the way, which is why far more visual detail survives than a caption could carry."
+    },
+    {
+      "concept": "An image costs context tokens",
+      "q": "A device runs a vision-language model with a context of 4,096 tokens. One image is encoded into 2,300 tokens. What follows?",
+      "options": [
+        "More than half the context is used before any text, leaving less room for the prompt and adding to prefill work and cache memory",
+        "Nothing for the context, since image tokens are held in a separate buffer and are not counted",
+        "Only the vision encoder gets slower, since the language model compresses image tokens to one",
+        "The image is cut down automatically to a handful of tokens after the first layer of the model"
+      ],
+      "answer": 0,
+      "why": "Once projected, image tokens are ordinary positions in the language model's sequence. Each one takes context space, is processed in prefill and occupies key-value cache in every layer, exactly as a word would. An image of 2,300 tokens therefore behaves like a 2,300-token prompt. There is no separate buffer and no automatic reduction unless the model was designed with one."
+    },
+    {
+      "concept": "Resolution is a cost decision",
+      "q": "A model splits its input image into patches of fixed size and passes every patch on as a token. The image's width and height are both doubled. About how does the number of image tokens change?",
+      "options": [
+        "It stays the same",
+        "It doubles",
+        "It becomes four times as large",
+        "It becomes eight times as large"
+      ],
+      "answer": 2,
+      "why": "The number of patches is the image area divided by the patch area. Doubling both sides quadruples the area and so the tokens, and with them the context used, the prefill time and the cache memory. That is why resolution is a budget decision in these models and not a free quality setting. A factor of two would hold if only one side were doubled."
+    },
+    {
+      "concept": "Open-ended questions without a class list",
+      "q": "A plant wants a camera to answer \"is anything blocking the emergency exit?\", where the obstruction could be any object. Why does a vision-language model suit this better than a classical detector?",
+      "options": [
+        "It is more accurate than a detector on each of the object classes that the detector itself was trained on",
+        "It can answer a question put in language about the scene, without a fixed list of trained classes",
+        "It runs faster than a detector on the same device, since it handles the image only once",
+        "It reports a calibrated probability with each answer, which a detector cannot provide"
+      ],
+      "answer": 1,
+      "why": "A detector reports instances of the classes it was trained on and is blind to everything else, so \"anything\" is outside its reach unless every possible object was labeled. A vision-language model takes the question as text and draws on broad pretraining. It is slower and heavier than a detector, not better on the detector's own classes, and it gives no calibrated confidence."
+    },
+    {
+      "concept": "Three resources compete for one memory pool",
+      "q": "A device has 8 GB of memory shared by CPU and GPU. A vision-language model's weights take 4 GB after quantization, yet it runs out of memory on high-resolution images. Which consumers were left out of the estimate?",
+      "options": [
+        "The tokenizer's vocabulary and the text of the prompt held as strings",
+        "A second copy of the weights, which the GPU keeps for each image while it is being processed",
+        "The key-value cache for the long image-heavy sequence and the vision encoder's activations",
+        "The compressed image file, which stays in memory for the duration of the answer"
+      ],
+      "answer": 2,
+      "why": "Three things draw on the single pool: the weights, the cache of keys and values for every token in the sequence across all layers, and the intermediate activations of the vision encoder while it processes the image. High resolution inflates the last two together, since more pixels mean larger activations and more image tokens to cache. Vocabulary, prompt strings and the image file are negligible, and weights are not copied per image."
+    },
+    {
+      "concept": "Quantized language model with fewer image tokens",
+      "q": "Which pair of changes is the usual way to make a vision-language model fit and respond on an edge device?",
+      "options": [
+        "Shrink the projection layer and raise the image resolution to make up for the loss",
+        "Quantize the language model aggressively and reduce the number of image tokens",
+        "Remove the vision encoder and feed the raw pixels to the language model",
+        "Keep full precision and let the operating system swap the overflow to disk"
+      ],
+      "answer": 1,
+      "why": "The language model's weights are the largest fixed cost, so low-bit quantization recovers the most memory. Image tokens drive context use, prefill time and cache size, so lowering resolution or pooling the tokens cuts the variable cost. The projection is tiny and not worth shrinking. Raw pixels would mean vastly more tokens, and swapping makes generation unusably slow."
+    },
+    {
+      "concept": "Latency structure",
+      "q": "The same image is sent twice to a vision-language model on a device, once with a question answered in 20 tokens and once with a similar question answered in 200. Which part of the response time is about the same in both?",
+      "options": [
+        "The time until the first word, which is set by encoding the image and processing the prompt",
+        "The total time, since the image dominates and the answer's length hardly matters",
+        "The time from first word to last, since generation speed adjusts to the answer's length",
+        "No part of it, since every component of latency scales with the length of the answer"
+      ],
+      "answer": 0,
+      "why": "Before any output, the image is encoded and the combined prompt is processed; that cost depends on the image and the question, not on what the answer will be. After that, tokens come one at a time at a roughly steady rate, so generation time grows with answer length. The two parts are measured and optimised separately: fewer image tokens help the first, a faster language model the second."
+    },
+    {
+      "concept": "Hallucination and small text",
+      "q": "Asked \"what does the label on the third box say?\", a vision-language model returns a fluent, plausible part number. In the image the label's text is about eight pixels high. How should the answer be treated?",
+      "options": [
+        "As reliable, since the model would have said so if it had been unable to read the label",
+        "As reliable, since a fluent and specific answer indicates that the model saw the text clearly",
+        "As wrong for certain, since these models are unable to read any text in images",
+        "As unverified, since these models read small text poorly and can invent plausible detail"
+      ],
+      "answer": 3,
+      "why": "The language model is built to continue text plausibly. When the visual evidence is too weak, as with tiny characters reduced to a few patches, it still produces something that looks like an answer, and nothing in the output marks it as a guess. Fluency is not evidence. The models can read large clear text, so the answer is not certainly wrong; it is simply not to be trusted without a check."
+    },
+    {
+      "concept": "Assistive roles, not a control loop",
+      "q": "A proposal lets a vision-language model's answer \"the area is clear\" release a robot's motion interlock directly. What is the main objection?",
+      "options": [
+        "Only latency: on a faster device with a shorter response time the arrangement would be acceptable as proposed",
+        "Only cost: the model uses more energy per decision than a light curtain would",
+        "The model can state false things fluently and gives no calibrated confidence to gate on",
+        "The model cannot process images of industrial scenes, since it was trained on web photos"
+      ],
+      "answer": 2,
+      "why": "An interlock needs a signal whose failure behaviour is known. A vision-language model sometimes asserts what is not in the image, and its output carries no trustworthy measure of doubt, so there is no threshold at which its answer becomes safe to act on. Speed and energy are real but secondary. The fitting role is assistive: flagging, describing, triage for a person, with a verified mechanism holding the interlock."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Architecture and the cost of an image",
+      "q": "Describe the three parts of a typical vision-language model and how an image passes through them. Explain why an image can cost hundreds or thousands of tokens and why resolution is called a cost decision.",
+      "reference": "The first part is a vision encoder, which divides the image into patches and turns it into a set of feature vectors. The second is a small learned projection that maps each of those vectors into the embedding space of the language model. The third is the language model, which receives the projected vectors in its input sequence next to the embedded text and processes them as if they were words. Because each patch, or each small group of patches, becomes a position in that sequence, the number of image tokens grows with the image's area: a larger or more finely tiled image means more tokens. Every token consumes context, prefill computation and cache memory, so choosing a resolution is choosing how much of each budget the image spends.",
+      "rubric": [
+        "Vision encoder turns the image into a set of feature vectors or tokens",
+        "A small learned projection maps them into the language model's embedding space",
+        "The language model treats them as tokens in its sequence, alongside the text",
+        "Token count grows with resolution, and each token costs context, compute and memory"
+      ]
+    },
+    {
+      "concept": "Memory on a device",
+      "q": "Name the three consumers of memory when a vision-language model runs on an edge device with one shared pool, explain how each grows, and describe the usual response with what each of its two parts gives up.",
+      "reference": "The weights are a fixed cost set by parameter count and precision, dominated by the language model. The key-value cache holds keys and values for every token in the sequence in every layer, so it grows with sequence length, and image tokens usually make up most of that length. The vision encoder's activations are the intermediate tensors produced while the image is processed; they grow with resolution. All three come from the same memory as the rest of the system. The usual response is to quantize the language model aggressively, which shrinks the weights at some cost in answer quality, and to reduce the number of image tokens, by lower resolution or pooling, which shrinks cache and activations at the cost of fine visual detail.",
+      "rubric": [
+        "Names weights, key-value cache and vision encoder activations",
+        "Says the cache grows with sequence length, which image tokens dominate",
+        "Says encoder activations grow with image resolution",
+        "Gives the response: a heavily quantized language model and fewer image tokens, with a loss of quality or fine detail"
+      ]
+    },
+    {
+      "concept": "Latency structure",
+      "q": "Explain the structure of a vision-language model's response time on a device, which two measurements describe it, and what you would change to improve each one.",
+      "reference": "The response has two parts. First comes a largely fixed cost: the vision encoder processes the image, and the language model processes the whole input, image tokens and question, in the prefill pass. Nothing can be shown until this is done, so it sets the time from prompt to first word, and it depends on the image and its token count, not on the answer. Then the answer is generated one token at a time at a roughly constant rate, so this part scales with answer length and is described by words or tokens per second. To shorten the first, reduce the image tokens or the resolution, or use a lighter encoder. To raise the second, use a smaller or more heavily quantized language model.",
+      "rubric": [
+        "Fixed part: image encoding and prefill before any output",
+        "Variable part: token-by-token generation that scales with answer length",
+        "Names the two measurements: time to first word and generation rate",
+        "Gives a fitting lever for each, such as fewer image tokens for the first and a smaller or quantized language model for the second"
+      ]
+    },
+    {
+      "concept": "Honest limits and suitable roles",
+      "q": "State three limits of current vision-language models that matter in an industrial setting, and explain what kinds of role they suit and do not suit as a result. Give an example of each kind of role.",
+      "reference": "First, they hallucinate: they describe objects, text or details that are not in the image, in the same fluent tone as correct answers. Second, they read small text and fine detail poorly, since a few patches cannot carry it, and tend to guess. Third, they give no calibrated confidence, so there is no number on which to set a threshold for trusting an answer. The models therefore suit assistive and triage roles, where a person or a verified system confirms the result: describing a scene to an operator, flagging frames for review, searching footage. They do not suit a control loop or a safety function, such as releasing an interlock or stopping a machine, where a wrong answer acts directly.",
+      "rubric": [
+        "Names hallucinated detail as a limit",
+        "Names poor reading of small text or fine detail",
+        "Names the absence of calibrated confidence",
+        "Concludes assistive or triage use with verification, not control or safety functions, with an example of each"
+      ]
+    }
+  ]
+}

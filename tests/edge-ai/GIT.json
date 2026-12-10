@@ -1,0 +1,158 @@
+{
+  "course": "GIT",
+  "label": "Git & version control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A commit is an immutable snapshot",
+      "q": "You run `git commit --amend` to fix a typo in the message of your latest commit. What has actually happened to the original commit?",
+      "options": [
+        "Its message was edited in place inside the same commit object, so its hash and its position in history are unchanged",
+        "It was deleted from the repository immediately",
+        "A new commit with a new hash was created, and the original still exists until garbage collection",
+        "It was converted into a stash entry"
+      ],
+      "answer": 2,
+      "why": "A commit cannot be edited: its hash covers its content, message and parents. Amending builds a new commit and moves the branch label to it. The old one is merely unreferenced, which is why it can still be recovered from the reflog. Nothing is edited in place and nothing is deleted at once."
+    },
+    {
+      "concept": "A branch is a movable label",
+      "q": "A repository has 40,000 commits. Roughly how much work does `git branch experiment` do?",
+      "options": [
+        "It copies the working tree into a new directory",
+        "It writes one small reference that points at the current commit",
+        "It duplicates every commit reachable from the current branch",
+        "It creates an empty history that the next commit will start"
+      ],
+      "answer": 1,
+      "why": "A branch is a name pointing at one commit. Creating it writes that pointer and nothing else, which is why branching is instant at any repository size. No files or commits are copied, and the new branch shares all existing history rather than starting empty."
+    },
+    {
+      "concept": "Nothing is lost until garbage collection",
+      "q": "After `git reset --hard HEAD~3` you realise the three discarded commits held a day of work that was never pushed. What is the sound next step?",
+      "options": [
+        "Nothing can be done, because a hard reset destroys the commits it moves past along with their contents",
+        "Run `git pull` to fetch them back from the remote",
+        "Find the old tip in `git reflog` and point a branch at it",
+        "Run `git gc` so Git restores unreachable commits"
+      ],
+      "answer": 2,
+      "why": "The reset only moved the branch label. The commits still exist, unreferenced, and the reflog records where the label used to point. Pulling cannot help because they were never pushed, and garbage collection is the one thing that eventually removes them, so running it is the opposite of a rescue."
+    },
+    {
+      "concept": "Merge creates a commit with two parents",
+      "q": "Two branches have each gained commits since they diverged. What does merging one into the other add to the history?",
+      "options": [
+        "Copies of one branch's commits, each with a new hash, placed one after another on top of the other branch",
+        "One new commit with two parents; the existing commits keep their hashes",
+        "Nothing; it only moves a label forward",
+        "A single commit that replaces both branches' commits"
+      ],
+      "answer": 1,
+      "why": "When both sides have moved, a merge records the join as one commit with two parents and leaves every existing commit untouched. New copies with new hashes describe a rebase. Moving a label only is a fast-forward, which needs one side not to have moved. Replacing the commits with one describes a squash."
+    },
+    {
+      "concept": "Rebase rewrites your commits",
+      "q": "You rebase your feature branch onto the updated `main`. Which statement about your feature commits is true afterwards?",
+      "options": [
+        "They are the same commit objects as before, each now carrying one extra parent pointer to the new base",
+        "They keep their hashes because their content did not change",
+        "They are new commits with new hashes, since each has a different parent than before",
+        "They have been combined into one merge commit"
+      ],
+      "answer": 2,
+      "why": "A commit's identity includes its parent. Replaying your work on a new base gives every commit a new parent and therefore a new hash, even if the diff is identical. That is exactly why rebase counts as rewriting history. A commit never gains a parent after it is made, and no merge commit is produced."
+    },
+    {
+      "concept": "Rewriting shared history is the dangerous operation",
+      "q": "A teammate has based work on your pushed branch. You rebase that branch and force-push it. What is the consequence for them?",
+      "options": [
+        "None, because Git recognises rewritten commits as the same changes and reconciles them automatically on the next pull or fetch",
+        "Their clone is corrupted and must be deleted",
+        "Their work now sits on commits the remote branch no longer contains, so their next pull produces duplicated commits or conflicts",
+        "Their local commits are deleted the next time they fetch"
+      ],
+      "answer": 2,
+      "why": "Their commits have the old versions of yours as ancestors. After the force-push the remote holds different commits with the same changes, so integrating brings both versions together: duplicates and conflicts. Git does not recognise the rewritten commits as the same. Nothing is corrupted or deleted on their side, which is why the mess is confusing rather than fatal."
+    },
+    {
+      "concept": "The staging area is a deliberate space",
+      "q": "You changed two unrelated things in one file: a bug fix and a logging tweak. What does the staging area let you do that committing straight from the working tree would not?",
+      "options": [
+        "Commit only the bug fix now by staging just those lines, and commit the logging tweak separately",
+        "Keep the logging tweak out of the repository permanently",
+        "Run the tests against the staged version automatically",
+        "Share the staged changes with teammates before committing"
+      ],
+      "answer": 0,
+      "why": "The index holds exactly what the next commit will contain, independent of what the file currently looks like, so one file's edits can be split into two focused commits. It is not an ignore mechanism, it runs nothing by itself, and it is local to your clone."
+    },
+    {
+      "concept": "Bisect is a binary search over history",
+      "q": "A model's accuracy was fine at a commit 1,000 commits ago and is broken now. With `git bisect` and a script that reports good or bad, about how many commits must be tested?",
+      "options": [
+        "About 500",
+        "About 100",
+        "About 32",
+        "About 10"
+      ],
+      "answer": 3,
+      "why": "Each test halves the remaining range, so the count is about log2 of 1,000, which is 10. Five hundred is the average for a linear walk. Thirty-two is the square root, which is not how halving behaves."
+    },
+    {
+      "concept": "Bisect is a binary search over history",
+      "q": "Which condition makes a `git bisect` result untrustworthy?",
+      "options": [
+        "The history contains merge commits",
+        "The test is flaky, so the same commit can be reported good on one run and bad on another",
+        "The range holds more than a few hundred commits",
+        "The bad commit changed more than one file"
+      ],
+      "answer": 1,
+      "why": "Binary search assumes every answer is correct: one wrong verdict sends the search into the wrong half and it never returns. A nondeterministic accuracy check has to be made deterministic or repeated first. Merges, long ranges and multi-file commits are all handled."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Merge against rebase",
+      "q": "Explain, in terms of what each does to the commit graph, the difference between merging `main` into your feature branch and rebasing your feature branch onto `main`. State one situation where rebasing is the wrong choice.",
+      "reference": "Merging creates one new commit with two parents, your branch tip and the tip of `main`. Every existing commit keeps its hash and the history records that two lines of work joined. Rebasing replays your commits one by one on top of `main`, producing new commits with new hashes and a linear history; the originals become unreferenced. Rebasing is wrong when the commits have already been shared and someone else may have built on them, because their work still refers to the old commits.",
+      "rubric": [
+        "Merge adds a commit with two parents and leaves existing commits unchanged",
+        "Rebase creates new commits with new hashes on a new base",
+        "Names shared or already-pushed history as the case where rebase is wrong, with the reason"
+      ]
+    },
+    {
+      "concept": "Nothing is lost until garbage collection",
+      "q": "A colleague says they are afraid to use `git reset` and `git rebase` because they might destroy work. Using Git's data model, explain what is and is not at risk.",
+      "reference": "Commits are immutable, and reset and rebase only move branch labels or create new commits. The old commits stay in the object store, unreferenced, and the reflog records where each label pointed, so committed work can be recovered until garbage collection removes unreachable objects, which takes weeks by default. What is genuinely at risk is work that was never committed: a hard reset overwrites uncommitted changes in the working tree and index, and those have no object to recover.",
+      "rubric": [
+        "These commands move labels or make new commits; they do not alter or delete existing commits",
+        "Committed work stays recoverable through the reflog until garbage collection",
+        "Uncommitted changes are the real exposure"
+      ]
+    },
+    {
+      "concept": "Bisect as a debugging method",
+      "q": "A detection model's validation accuracy dropped at some point over the last 300 commits. Describe how you would find the responsible commit with `git bisect`, and what the check you run at each step must satisfy.",
+      "reference": "Mark the current commit as bad and a commit known to be correct as good. Git checks out the midpoint; run the check, report good or bad, and repeat. Each answer halves the range, so about eight or nine steps cover 300 commits. The check must be deterministic and automatable: a fixed seed, fixed data and a clear threshold, ideally a script whose exit code `git bisect run` can use. It must also be fast enough to run nine times, which usually means a reduced evaluation that still shows the drop.",
+      "rubric": [
+        "Starts from one known-good and one known-bad commit and halves the range each step",
+        "Gives a step count near log2 of the range, about eight or nine",
+        "Requires a deterministic check with a clear pass or fail",
+        "Notes the check should be scripted or quick enough to repeat"
+      ]
+    },
+    {
+      "concept": "The staging area",
+      "q": "What is the staging area, and why is it a deliberate part of the design and not an extra step to skip with `git commit -a`?",
+      "reference": "The staging area, or index, is the proposed content of the next commit, held separately from both the working tree and the history. Because it is separate, a commit can contain a chosen subset of what has changed: some files, or some lines within a file. That is what makes commits small and single-purpose, and single-purpose commits are what make review, revert and bisect useful. Committing everything at once throws that control away and produces commits mixing unrelated changes.",
+      "rubric": [
+        "Defines it as the content of the next commit, separate from working tree and history",
+        "Says it allows committing a chosen subset of the changes",
+        "Connects focused commits to review, revert or bisect"
+      ]
+    }
+  ]
+}

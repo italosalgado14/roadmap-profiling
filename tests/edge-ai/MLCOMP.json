@@ -1,0 +1,161 @@
+{
+  "course": "MLCOMP",
+  "label": "ML compilers & runtimes",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What to compute against how to compute it",
+      "q": "Two builds of the same convolution produce identical outputs on the same processor, yet one runs ten times faster. What differs between them?",
+      "options": [
+        "The numerical precision: the faster build computes with fewer bits",
+        "The model graph: the faster build contains fewer operators",
+        "The schedule: loop order, tiling, vectorisation and memory layout",
+        "The input data: the faster build was given a smaller tensor"
+      ],
+      "answer": 2,
+      "why": "The same mathematical result can be reached by many concrete loop programs. Which loops are outermost, how the iteration space is cut into cache-sized tiles, what is vectorised or run in parallel and how data is laid out decide how well the hardware is used, and none of this changes the answer. Different precision, graphs or inputs would not give identical outputs for the same task."
+    },
+    {
+      "concept": "A graph does not contain a schedule",
+      "q": "Which of the following is actually determined by a model graph, before any compiler has worked on it?",
+      "options": [
+        "Which operators are applied to which tensors, and how the results feed one another",
+        "The nesting order of the loops that will implement each operator",
+        "The sizes of the tiles into which each operator's loops will be split",
+        "The hardware unit, such as CPU or GPU, on which each operator will eventually be executed"
+      ],
+      "answer": 0,
+      "why": "A graph is a statement of the computation: operators, their attributes and the data flowing between them. Loop order, tiling and device placement are implementation decisions that are open until a compiler or runtime makes them. That is the separation on which the field rests, and it is why one graph can be compiled well or badly for the same machine."
+    },
+    {
+      "concept": "The lowering pipeline",
+      "q": "Why does an ML compiler pass a model through several intermediate representations, from graph down to machine code, when it could translate the graph in one step?",
+      "options": [
+        "Each representation targets a different programming language, which the hardware vendors require",
+        "Several levels let the compiler check the numerical result once per level for added safety",
+        "One step would be faster to compile, but splitting it makes compiler errors easier to read",
+        "Each optimisation needs information visible only at one level, and lowering discards high-level structure"
+      ],
+      "answer": 3,
+      "why": "At graph level the compiler still knows that something is a convolution followed by a normalisation, so it can merge or reorder them. Once lowered to loops that knowledge is gone, but loop bounds and memory accesses are explicit, which tiling and vectorisation need. Closer to hardware, instruction selection becomes possible. Each level exists because some decisions can only be made there."
+    },
+    {
+      "concept": "The lowering pipeline",
+      "q": "A pass is meant to fold a batch normalisation into the preceding convolution by adjusting the convolution's weights. At which stage of the pipeline does it belong?",
+      "options": [
+        "After lowering to loops, where the scalar arithmetic of both operators can be compared line by line",
+        "At the graph level, where the two are still recognisable as operators with known algebra",
+        "During instruction selection, where the hardware's fused multiply-add can absorb it",
+        "At run time, where the actual input values are available for the folding"
+      ],
+      "answer": 1,
+      "why": "Folding uses an algebraic fact about two named operators: a convolution followed by a per-channel scale and shift is another convolution. That is trivial to see in the graph and very hard to rediscover from nests of scalar loops. It needs only the weights and normalisation constants, which are known at compile time, so nothing has to wait for run time or for instruction selection."
+    },
+    {
+      "concept": "Operator fusion",
+      "q": "On a large tensor, a convolution, a bias addition and an activation run either as three separate kernels or as one fused kernel. The arithmetic is the same. Why is the fused version faster?",
+      "options": [
+        "It performs fewer multiplications, since fusion cancels terms shared by the operators",
+        "It allows the activation to be skipped for the elements that are already positive",
+        "It does not write intermediate tensors to memory and read them back; each element is finished while still in cache",
+        "It runs the three operators on three processor cores at once instead of one after another"
+      ],
+      "answer": 2,
+      "why": "Unfused, each kernel streams a whole tensor out to memory and the next streams it in again, and for tensors larger than the cache that traffic costs more than the arithmetic. Fusion computes bias and activation on each value immediately after the convolution produces it. The number of arithmetic operations is unchanged, nothing is skipped, and the gain is not from parallelism."
+    },
+    {
+      "concept": "Layout transformation",
+      "q": "A model stored in channels-first layout is compiled for a backend whose fast kernels expect channels-last. What does a layout transformation pass prevent?",
+      "options": [
+        "A loss of accuracy caused by reading the channels in the wrong order",
+        "A transpose before and after each operator, or a fallback to slow kernels",
+        "A growth in the number of weights caused by storing each of them in both layouts",
+        "A failure to compile, since a backend accepts only one layout as input"
+      ],
+      "answer": 1,
+      "why": "Without the pass, the runtime either uses kernels that are slow for the given layout or converts the tensor around every operator, moving all the data twice each time. The pass rewrites the whole graph into the preferred layout once and cancels the conversions between adjacent operators. Layout changes how values are arranged in memory, not their meaning, so accuracy and weight count are unaffected."
+    },
+    {
+      "concept": "Autotuning measures on real hardware",
+      "q": "An autotuner compiles candidate schedules and times them on the target device. Why does it measure, when it could choose the best candidate from an analytical formula of the cost?",
+      "options": [
+        "Running a candidate on the device is quicker than evaluating a formula for it",
+        "Different schedules give different numerical results, so each one must be validated by running it",
+        "A compiler has no means of counting the arithmetic operations in a schedule",
+        "Speed depends on cache sizes and memory behaviour that formulas predict poorly"
+      ],
+      "answer": 3,
+      "why": "Operation counts are easy to compute and nearly useless for ranking schedules, because the same count can run at very different speeds depending on cache misses, memory bandwidth, prefetching and vector units. No simple model captures these, so the measurement is the ground truth; learned cost models only help decide what to measure next. Measuring is slow, which is the price, and schedules do not change results."
+    },
+    {
+      "concept": "Autotuning measures on real hardware",
+      "q": "A schedule tuned on a server processor is reused unchanged on an embedded processor with much smaller caches. What should you expect?",
+      "options": [
+        "Correct results, but possibly far from the best speed, since the tiling was chosen for other caches",
+        "Wrong numerical results, since the tile sizes no longer match the layout of the tensors in the smaller memory",
+        "The same relative speedup as on the server, since the graph being run has not changed",
+        "A failure to compile, since a schedule is tied to the instruction set it was tuned on"
+      ],
+      "answer": 0,
+      "why": "A schedule changes how the work is organised, not what is computed, so the result stays correct wherever it runs. Its speed, however, came from fitting one machine's cache hierarchy and core count; tiles sized for a large cache overflow a small one. Tuning therefore has to be repeated on, or for, each target. Loop structure itself does not depend on an instruction set."
+    },
+    {
+      "concept": "Handwritten kernels against compilers",
+      "q": "A vendor library's 3x3 convolution is faster than your compiler's. For a dilated 5x7 convolution in the same model, the library is far slower than the compiler. What does this illustrate?",
+      "options": [
+        "The compiler is defective, since a correct compiler would at least match the vendor's library on every single operator shape",
+        "A hand-tuned kernel wins on the shapes it was written for and a compiler covers the rest, so stacks use both",
+        "The library should be used for every operator, since mixing two sources of kernels is unsafe",
+        "The compiler should be used for every operator, since the library's one win is within noise"
+      ],
+      "answer": 1,
+      "why": "An engineer can spend weeks on one common shape and exploit details no general search finds, but only for the shapes someone chose to optimise. A compiler generates reasonable code for any shape, including rare ones the library handles with a generic slow path. Neither result is a defect. Production runtimes therefore dispatch to library kernels where they exist and to compiled code elsewhere."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Computation and schedule",
+      "q": "Explain the difference between a computation and a schedule, using a matrix multiplication or a convolution as the example, and why the same computation can differ in speed by an order of magnitude.",
+      "reference": "The computation states which values are produced from which: for matrix multiplication, each output element is the sum of products of a row and a column. It says nothing about execution. The schedule is the set of execution choices: the order in which the three loops are nested, whether the iteration space is split into tiles that fit in cache, which loop is vectorised, which runs in parallel, how the data is laid out in memory. All schedules give the same result. They differ in how often the processor has to wait for memory: a naive order walks one matrix against its storage order and misses the cache constantly, while a tiled, vectorised version keeps its working data in cache and uses the vector units.",
+      "rubric": [
+        "Computation: what each output is in terms of inputs, with no execution order",
+        "Schedule: loop order, tiling, vectorisation or parallelism, memory layout",
+        "States that all schedules give the same result",
+        "Attributes the speed difference to memory and cache behaviour and use of hardware units"
+      ]
+    },
+    {
+      "concept": "The lowering pipeline",
+      "q": "Describe the lowering pipeline of an ML compiler: what the levels are, in general terms, and why specific optimisations are tied to specific levels. Give one example of an optimisation at a high level and one at a low level.",
+      "reference": "A model enters as a graph of tensor operators. The compiler rewrites it step by step into representations that are closer to the hardware: first the operator graph, then loop nests over tensor elements with explicit memory accesses, then a low-level form near the target's instructions, and finally machine code. Each step removes abstraction and adds detail, and information lost on the way down cannot be recovered. So each optimisation runs at the level that still has, or already has, what it needs. Folding constants, merging a normalisation into a convolution or fusing neighbouring operators needs operator identity and belongs to the graph level. Tiling, loop reordering and vectorisation need explicit loops. Choosing particular instructions or registers needs knowledge of the target.",
+      "rubric": [
+        "Describes successive representations from operator graph through loops to machine code",
+        "Says each level exposes information the others lack, and lowering discards high-level structure",
+        "Gives a graph-level example such as fusion, constant folding or normalisation folding",
+        "Gives a loop-level or hardware-level example such as tiling, vectorisation or instruction selection"
+      ]
+    },
+    {
+      "concept": "Why autotuning exists",
+      "q": "Explain what autotuning is, why compilers resort to it instead of computing the best schedule directly, and two practical costs or limits it brings.",
+      "reference": "Autotuning is a search: the compiler generates many candidate schedules for an operator, with different tile sizes, loop orders and parallelisation, runs them on the target hardware, measures the time and keeps the fastest. It exists because the speed of a schedule depends on cache sizes, memory bandwidth, prefetching and other behaviour of the real machine that no simple analytical model predicts well enough to rank candidates; the space of schedules is also far too large to reason through by hand. The costs: tuning takes time, often hours for a whole model, and needs access to the actual device; and the result is specific to that hardware and to the tensor shapes tuned, so a new device or a new input shape means tuning again.",
+      "rubric": [
+        "Defines autotuning as searching over schedules and measuring them on real hardware",
+        "Explains that performance depends on cache and memory behaviour that models do not capture",
+        "Names a cost such as long tuning time or the need for the target device",
+        "Notes results are specific to the hardware and shapes tuned"
+      ]
+    },
+    {
+      "concept": "Fusion, layout and measurement",
+      "q": "Operator fusion and layout transformation are called the passes that matter most in practice. Explain what each does, what the two have in common, and how you would decide whether a given pass was worth enabling for your model.",
+      "reference": "Operator fusion merges neighbouring operators, such as a convolution with its bias and activation, into one kernel, so that intermediate results are consumed immediately and never written out as full tensors. Layout transformation rewrites the graph so that tensors are stored in the arrangement the target's kernels are fast with, and removes the conversions that would otherwise sit around each operator. Neither reduces the arithmetic. Both reduce memory traffic: fewer passes over large tensors, fewer copies, better use of cache. Since memory traffic and not arithmetic limits most inference, these give the large gains. Whether a pass is worth it for a particular model is an empirical question: profile with and without it on the target device and compare latency. A pass that saves nothing measurable is worth nothing here.",
+      "rubric": [
+        "Fusion: combines adjacent operators so intermediates are not written to and read from memory",
+        "Layout transformation: converts tensors to the backend's preferred layout and removes repeated conversions",
+        "Common point: both cut memory traffic, not arithmetic",
+        "Decides by profiling on the target with and without the pass"
+      ]
+    }
+  ]
+}

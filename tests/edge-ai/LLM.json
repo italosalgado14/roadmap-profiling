@@ -1,0 +1,161 @@
+{
+  "course": "LLM",
+  "label": "LLM fundamentals",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Tokenization explains the oddities",
+      "q": "A language model is asked how many times the letter 'r' appears in a long, uncommon word and answers wrongly, although it defines the word correctly. Which explanation fits how the model receives text?",
+      "options": [
+        "It reads the characters one at a time and loses count when a word is long",
+        "It reads each word as one indivisible unit, so spelling does not exist for it",
+        "It receives a few multi-character tokens, so single letters are not directly visible",
+        "Its context window is too short to hold every character of a long word"
+      ],
+      "answer": 2,
+      "why": "Text reaches the model as token identifiers, each standing for a chunk of several characters. The letters inside a chunk are not separate inputs, so counting them relies on whatever the model has memorised about that token's spelling. It does not read characters, and it does not read whole words either: an uncommon word is typically split into several pieces."
+    },
+    {
+      "concept": "Token cost depends on the text",
+      "q": "The same paragraph is written in English and in Finnish with a similar number of words. With a tokenizer whose vocabulary was built mostly from English text, the Finnish version uses about twice as many tokens. Why?",
+      "options": [
+        "Strings that were rare in the tokenizer's training text are split into many small pieces",
+        "The tokenizer translates the text into English first, and the translation comes out longer",
+        "Each letter outside the English alphabet is counted by the tokenizer as a separate word",
+        "The model assigns a larger share of its context window to languages it knows less well"
+      ],
+      "answer": 0,
+      "why": "A subword vocabulary gives single tokens to character sequences that were frequent in the text it was built from. Frequent English words become one token; words from a less represented language, or rare technical terms, fall back to many short fragments. The consequence is practical: the same content costs more and reaches the context limit sooner. Nothing is translated, and the limit itself does not change."
+    },
+    {
+      "concept": "Self-attention as learned retrieval",
+      "q": "In 'The robot dropped the cup because it was slippery', the representation at 'it' ends up drawing mostly from 'cup'. What in self-attention produces that weighting?",
+      "options": [
+        "A fixed table that links each pronoun to the nearest noun that comes before it",
+        "The distance between the two positions, with nearer tokens always weighted higher",
+        "The size of the value vector at 'cup', which is larger than at the other positions",
+        "The match between the query formed at 'it' and the key formed at 'cup'"
+      ],
+      "answer": 3,
+      "why": "Each position produces a query, a key and a value. The query at one position is compared with the key at every position; the scores are normalised into weights, and the output is the weighted mix of values. The weighting is therefore learned and depends on content, which is why it can pick 'cup' over the nearer 'robot'. Nothing is a fixed table or a distance rule."
+    },
+    {
+      "concept": "Attention is quadratic in sequence length",
+      "q": "You extend a prompt from 2,000 to 8,000 tokens and the model processes the whole sequence. Roughly how does the amount of pairwise attention computation in each layer change?",
+      "options": [
+        "It grows about 4 times",
+        "It grows about 16 times",
+        "It grows about 8 times",
+        "It grows about 2 times"
+      ],
+      "answer": 1,
+      "why": "Every position is compared with every other, so the number of comparisons goes with the square of the length. Four times the tokens gives sixteen times the pairs. Four times would hold only if cost were proportional to length. This growth is why context length is the main cost driver when a model is served."
+    },
+    {
+      "concept": "Positional encoding",
+      "q": "An encoder is built from self-attention layers, with no mask and no positional information of any kind. Which pair of inputs can it no longer tell apart?",
+      "options": [
+        "'dog bites man' and 'man bites dog'",
+        "'dog bites man' and 'dog bit man'",
+        "'dog bites man' and 'dog bites men'",
+        "'dog bites man' and 'a dog bites a man'"
+      ],
+      "answer": 0,
+      "why": "Attention compares contents, and nothing in it records where a token sits, so the same tokens in another order give the same set of results. The first pair contains identical tokens reordered. The other pairs differ in at least one token, which attention does see. Positional encoding exists to add the missing order information to each token."
+    },
+    {
+      "concept": "The causal mask",
+      "q": "While training a next-token model you accidentally disable the causal mask. The training loss falls almost to zero within a few hundred steps, yet text generated afterwards is nonsense. What happened?",
+      "options": [
+        "The model overfitted, memorising the training set in those few hundred steps",
+        "The learning rate was too high, so the weights diverged while the loss kept falling",
+        "Each position could see the token it had to predict, so the model learned to copy it",
+        "The positions lost their order, so the model emitted tokens in a shuffled sequence"
+      ],
+      "answer": 2,
+      "why": "Training predicts every position's next token in one pass. The causal mask stops a position attending to later positions; without it the answer is in plain view and copying it gives near-zero loss. At generation time the future does not exist yet, so the copying skill is useless. Memorising a corpus takes far longer, and a diverging model shows rising loss."
+    },
+    {
+      "concept": "What each training stage buys",
+      "q": "A model that has only been pretrained on raw text is given the prompt 'What is the capital of France?'. It replies with three more geography questions. What does this show?",
+      "options": [
+        "The model is too small to have learned basic facts such as the capitals of countries",
+        "The sampling temperature is set too high for a prompt that has one factual answer",
+        "The model lacks preference tuning, which is the stage that teaches it which answers are true",
+        "The model continues text plausibly; it was not yet tuned to treat a prompt as a request"
+      ],
+      "answer": 3,
+      "why": "Pretraining teaches one thing: continue the text. A question in a document is often followed by more questions, so a list of them is a reasonable continuation. Instruction tuning, on examples of requests paired with responses, is what makes a model answer. Preference tuning then shapes which of several acceptable answers people prefer; it does not teach truth."
+    },
+    {
+      "concept": "Sampling with top-p",
+      "q": "For the next token the model assigns probability 0.95 to one token and spreads the remaining 0.05 over thousands of others. Sampling uses top-p with p = 0.9 at temperature 1. What can be sampled?",
+      "options": [
+        "Any token in the vocabulary, with the 0.95 token chosen about 90 percent of the time",
+        "Only the 0.95 token, since it alone already covers the required probability mass",
+        "The most probable 90 percent of the tokens in the vocabulary, ranked by probability",
+        "The 0.95 token and the runner-up, since two candidates at least are always kept"
+      ],
+      "answer": 1,
+      "why": "Top-p keeps the smallest set of most likely tokens whose probabilities add up to at least p and samples only from that set. Here one token exceeds 0.9 alone, so the set has one member. The cut-off is on cumulative probability, not on a share of the vocabulary. When the model is unsure, the same setting admits many tokens, which is the point of it."
+    },
+    {
+      "concept": "Hallucination follows from the objective",
+      "q": "Asked for a reference supporting a claim, a model returns a well-formatted citation to a paper that does not exist. Which explanation matches how the model works?",
+      "options": [
+        "It searched its stored copy of the literature and retrieved the wrong record",
+        "Its temperature was above zero; at zero it can only produce true statements",
+        "It produces likely-looking continuations, and nothing in it checks them against fact",
+        "Its context window was too short for the real citation, so the text was cut off"
+      ],
+      "answer": 2,
+      "why": "The model was trained to produce the probable next token, and a plausible author list, title and year is exactly what a citation looks like. It holds no database to look things up in and no step that verifies an output. Temperature zero only makes it pick the most likely token every time, and the most likely continuation can be false."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Tokenization",
+      "q": "Explain what tokenization does, and use it to account for three practical facts: models are unreliable at counting letters, the same content costs more in some languages than in others, and a context limit is stated in tokens and not in words.",
+      "reference": "A tokenizer splits text into pieces from a fixed vocabulary and maps each piece to a number; the model only ever sees those numbers. The vocabulary is built from a corpus by repeatedly merging the most frequent character sequences, so common words become one token and rare strings break into several fragments. Letters inside a token are not visible as separate inputs, which is why counting or spelling is unreliable. Languages and jargon that were scarce in that corpus split into more fragments, so the same meaning takes more tokens and costs more. And because the model's positions, its attention and its compute are all per token, the limit on what it can read is a number of tokens; the word count it corresponds to varies with the text.",
+      "rubric": [
+        "Says text is split into subword pieces from a fixed vocabulary, and the model sees only their identifiers",
+        "Explains letter counting: characters inside a token are not separate inputs",
+        "Explains language cost: strings rare in the vocabulary's source text split into more tokens",
+        "Explains the limit: the model processes a sequence of tokens, so capacity is counted in tokens"
+      ]
+    },
+    {
+      "concept": "Positional encoding and the causal mask",
+      "q": "Self-attention by itself has no sense of token order, and nothing in it prevents a position from looking at later tokens. Explain what positional encoding and the causal mask each add, and what goes wrong without each.",
+      "reference": "Attention scores a query against keys by content alone, so shuffling the tokens gives the same results shuffled: the model could not distinguish 'dog bites man' from 'man bites dog'. Positional encoding fixes this by combining each token with information about where it sits, so order becomes part of what queries and keys can match on. The causal mask addresses training. A next-token model predicts every position's successor in one pass, and without a mask each position could attend to the very token it must predict, reach near-zero loss by copying and learn nothing useful for generation, where the future does not exist. The mask blocks attention to later positions so training matches the conditions of use.",
+      "rubric": [
+        "Says attention compares content only, so without position information word order is lost",
+        "Says positional encoding adds each token's position to its representation",
+        "Says the causal mask stops a position attending to later tokens during training",
+        "Says that without the mask the model copies the answer, giving low loss and useless generation"
+      ]
+    },
+    {
+      "concept": "Training stages",
+      "q": "Describe the three stages that turn a freshly initialised network into an assistant: pretraining, instruction tuning and preference tuning. For each, say what kind of data it uses and what behaviour it adds. How would a model with only the first stage behave?",
+      "reference": "Pretraining uses very large amounts of raw text and the next-token objective. It gives the model its knowledge of language and of the world as reflected in text, and one behaviour: continuing a document. Instruction tuning uses a much smaller set of requests paired with good responses; it teaches the model to treat its input as something to answer or carry out. Preference tuning uses human judgements of which of several responses is better, and shifts the model toward answers people prefer in tone, helpfulness and caution. A model with only pretraining is knowledgeable but not cooperative: given a question it may continue with more questions, or write the rest of a page that happens to contain one.",
+      "rubric": [
+        "Pretraining: raw text, next-token prediction, yields a model that continues text",
+        "Instruction tuning: request and response examples, yields a model that follows requests",
+        "Preference tuning: human comparisons or ratings of responses, yields answers people prefer",
+        "Says a pretrained-only model continues the prompt instead of answering it"
+      ]
+    },
+    {
+      "concept": "Hallucination and the sampling controls",
+      "q": "A product manager asks you to fix the bug that makes the model invent facts, and suggests setting the temperature to zero. Explain why invented facts follow from how the model is trained, what temperature and top-p actually control, and why a temperature of zero does not solve the problem.",
+      "reference": "The model is trained to assign high probability to the token that would plausibly come next. Fluent, well-formed text is what that objective rewards; nothing in it compares a statement with the world, and the model has no separate signal telling it that it is wrong. So a confident falsehood is produced by the same mechanism as a correct answer, which makes it a property of the objective and not a defect in one component. Temperature rescales the next-token distribution, sharpening it when low and flattening it when high; top-p restricts sampling to the most likely tokens that together reach a probability mass. Both control randomness. At temperature zero the model deterministically emits its most likely continuation, and that continuation can be false. Real mitigation supplies sources or checks outputs.",
+      "rubric": [
+        "Says the objective rewards plausible continuation and contains no check against fact",
+        "Says the model has no mechanism for knowing when it is wrong",
+        "Describes temperature and top-p as controls over the randomness of sampling",
+        "Says zero temperature gives the most likely output, which can still be false"
+      ]
+    }
+  ]
+}

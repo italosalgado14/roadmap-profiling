@@ -1,0 +1,161 @@
+{
+  "course": "RL",
+  "label": "RL & imitation learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The Markov decision process",
+      "q": "An agent must swing up a pendulum and is given only the current camera frame as its state. It fails to learn, while an agent given the last two frames succeeds. What was wrong with the single frame?",
+      "options": [
+        "It contained too many pixels for a value function to be learned from it",
+        "It carried no reward signal, since a reward needs two frames to be computed",
+        "It turned the action space from a discrete one into a continuous one",
+        "It lacked velocity, so the state did not determine what happens next"
+      ],
+      "answer": 3,
+      "why": "A Markov decision process assumes that the current state and action determine the distribution of the next state. One frame shows the pendulum's angle but not whether it is swinging up or down, so the same frame calls for different actions and the frame alone is not a state. Two frames carry velocity. Pixel count, reward and the action space are the same in both cases."
+    },
+    {
+      "concept": "A value function is expected future reward",
+      "q": "The discount factor is 0.9. From state A the policy receives a reward of 1 at once and the episode ends. From state B it receives 0, then 0, then 10, and the episode ends. Which state has the higher value?",
+      "options": [
+        "A: its value is 1 and the value of B is 0",
+        "B: its value is 8.1 and the value of A is 1",
+        "B: its value is 10 and the value of A is 1",
+        "Neither: discounting makes the two values equal"
+      ],
+      "answer": 1,
+      "why": "Value is the expected sum of future rewards, each discounted by how late it arrives. For B that is 0 + 0.9 x 0 + 0.81 x 10 = 8.1; for A it is 1. A state with no immediate reward can be far more valuable than one that pays now, which is the reason value functions exist. Ten ignores the discount, and zero confuses value with immediate reward."
+    },
+    {
+      "concept": "Value-based against policy-gradient methods",
+      "q": "A value-based method learns a value for each action and acts by taking the best one. It works well on a game with four buttons. Why is it awkward to apply directly to a robot arm with continuous joint torques?",
+      "options": [
+        "Continuous actions make the reward impossible to differentiate",
+        "Neural networks cannot represent values over continuous inputs",
+        "Taking the best action needs a maximum over infinitely many actions",
+        "Continuous actions stop the environment from being Markov"
+      ],
+      "answer": 2,
+      "why": "With four actions the method evaluates four values and picks the largest. With real-valued torques there is no list to enumerate, so choosing the best action becomes an optimization problem at every step. Policy-gradient methods avoid this by having the policy output the action directly and adjusting it toward higher return. Networks handle continuous inputs without difficulty, and the Markov property is unaffected."
+    },
+    {
+      "concept": "Actor-critic",
+      "q": "In an actor-critic method, what does the critic contribute to learning?",
+      "options": [
+        "A value estimate to compare each outcome against, which steadies the actor's updates",
+        "The exploration noise that is added to the actions which the actor has chosen",
+        "A frozen copy of the policy that supplies stable targets while the actor is trained",
+        "The reward signal itself, which it computes from the state of the environment"
+      ],
+      "answer": 0,
+      "why": "The actor is the policy; the critic learns a value function. Knowing what return to expect from a state lets the update ask whether an action turned out better or worse than expected, instead of using the raw, noisy return. That lowers the variance of the policy gradient. The reward comes from the environment, and exploration from the policy's own randomness."
+    },
+    {
+      "concept": "Exploration against exploitation",
+      "q": "An agent faces two levers. Lever A always pays 1. Lever B pays 5 on average. All value estimates start at 0, the agent happens to pull A first, and from then on it always picks the action with the highest estimate. What happens?",
+      "options": [
+        "It alternates between the two levers until their estimates agree",
+        "It switches to B as soon as A's estimate has stopped changing",
+        "It finds B quickly, because untried actions carry the most uncertainty",
+        "It pulls A forever, because nothing ever makes it try B"
+      ],
+      "answer": 3,
+      "why": "After one pull A's estimate is 1 and B's is still 0, so a purely greedy agent picks A again, and the estimate for B never changes because B is never tried. Exploiting what is known prevents learning what is not. The rule as stated takes no account of uncertainty; that has to be added on purpose, for instance through random actions or optimistic starting estimates."
+    },
+    {
+      "concept": "On-policy against off-policy",
+      "q": "Why can an off-policy algorithm keep learning from transitions collected weeks ago by an earlier policy, while an on-policy algorithm discards its data after each update?",
+      "options": [
+        "Off-policy algorithms store each transition in less memory, so they keep more",
+        "The on-policy update is valid only for data generated by the current policy",
+        "On-policy algorithms learn from demonstrations, which never become stale",
+        "Off-policy algorithms need no reward, so old transitions remain usable"
+      ],
+      "answer": 1,
+      "why": "An on-policy method estimates how to improve the current policy from samples of that policy's own behaviour; once the policy changes, the old samples describe a different policy. An off-policy method learns about a target policy from data produced by any behaviour, so it can replay old experience many times. This reuse is the main reason off-policy methods need fewer environment samples."
+    },
+    {
+      "concept": "Reward shaping",
+      "q": "A simulated cleaning robot is rewarded each time it deposits dirt in the bin. After training it tips the bin over, picks the same dirt up and deposits it again, endlessly. What is the correct reading?",
+      "options": [
+        "The agent maximised the reward as written, which pays for depositing and not for a clean room",
+        "The optimiser has not converged and would arrive at the cleaning behaviour with more training",
+        "The agent explored too little, so it never found out that cleaning the room would pay more",
+        "The value function overestimates, so the agent misjudges what a single deposit is worth"
+      ],
+      "answer": 0,
+      "why": "An agent optimises the reward it is given, not the intention behind it. Depositing was meant as a sign of cleaning, but recycling the same dirt earns more deposits than a clean room ever could, so this is the optimum of the stated objective. More training or more exploration would only reinforce it. The defect is in the reward, and the fix is to reward the outcome wanted."
+    },
+    {
+      "concept": "Compounding error in behaviour cloning",
+      "q": "A driving policy trained by behaviour cloning imitates each expert frame with small error, yet on the road it drifts out of its lane within a minute. What explains this?",
+      "options": [
+        "The expert's demonstrations contained mistakes, which the policy reproduced",
+        "The policy overfitted, memorising the frames of the demonstrations",
+        "Small errors lead to states the expert never visited, where errors grow",
+        "Behaviour cloning uses no reward, so staying in lane has no value to it"
+      ],
+      "answer": 2,
+      "why": "The demonstrations only show states an expert reaches, which are near the lane centre. Each small error moves the policy slightly away, into situations with fewer or no examples, where it errs more, which moves it further. Its own actions decide its future inputs, so errors compound over time instead of averaging out. Per-frame accuracy on expert data does not reveal this."
+    },
+    {
+      "concept": "Multimodal action distributions",
+      "q": "Demonstrators steer around an obstacle, half of them passing on the left and half on the right. A policy trained to minimise squared error to the demonstrated action drives straight into the obstacle. Why?",
+      "options": [
+        "It had too few demonstrations of each side to learn either one of them",
+        "The output with the least error is the average of the two motions, which is neither",
+        "A squared-error loss penalises turning, so the policy prefers a straight line",
+        "The obstacle did not appear in the observations that the demonstrations recorded"
+      ],
+      "answer": 1,
+      "why": "For one observation there are two correct actions. A model that outputs one action and is scored by squared error does best, on average, at the mean of the two: steer left and steer right average to straight ahead. More data would give the same mean. The remedy is a policy that represents a distribution with several peaks and commits to one, which is what a diffusion policy does."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Credit assignment",
+      "q": "A robot receives a single reward at the end of a 200-step episode. Explain the credit-assignment problem in this setting, and how a value function helps with it.",
+      "reference": "The reward says the episode as a whole went well or badly, but not which of the 200 actions were responsible. Some were essential, many were irrelevant and a few may have been harmful, and they all receive the same signal. Learning from that alone means comparing many episodes until the contribution of each decision separates from the noise, which is slow and has high variance. A value function estimates the expected future reward from each state. Once learned, it gives feedback at every step: an action that leads to a state of higher value than expected was good, long before the final reward arrives. In effect it carries information about the delayed reward backward to the decisions that led to it.",
+      "rubric": [
+        "States the problem: a late reward does not say which earlier actions deserved it",
+        "Says learning from episode outcomes alone is slow or noisy because all actions share one signal",
+        "Defines the value function as expected future reward from a state",
+        "Says value estimates give per-step feedback by propagating the delayed reward back to earlier states"
+      ]
+    },
+    {
+      "concept": "On-policy against off-policy",
+      "q": "Explain the difference between on-policy and off-policy learning and why it leads to large differences in sample efficiency. What does the less sample-efficient family offer in return, and when does sample efficiency decide the choice?",
+      "reference": "An on-policy algorithm improves a policy using data that this same policy has just generated. After each update the policy is different, so the data no longer describes it and has to be thrown away and collected again. An off-policy algorithm can learn about its target policy from data gathered by any behaviour, so every transition goes into a replay buffer and is reused many times. The second therefore needs far fewer interactions with the environment. On-policy methods are usually simpler and more stable to train, and when a fast simulator makes samples nearly free their appetite does not matter. When samples are expensive, as on a real robot where each one takes real time and causes wear, the ability to reuse old experience decides the choice.",
+      "rubric": [
+        "On-policy: learns only from data produced by the current policy, so data is discarded after an update",
+        "Off-policy: can learn from data produced by other or older policies, typically through a replay buffer",
+        "Links reuse of experience to needing fewer environment samples",
+        "Gives the trade: on-policy stability or simplicity, and sample cost on real hardware against cheap simulation"
+      ]
+    },
+    {
+      "concept": "Why robotics moved to imitation",
+      "q": "Explain why much of robot learning moved from reinforcement learning on the robot to imitation from demonstrations. Then explain the main weakness of behaviour cloning and one way to reduce it.",
+      "reference": "Reinforcement learning discovers behaviour by trying actions, including bad ones, and typically needs a very large number of trials. On real hardware random exploration breaks the robot or its surroundings, every sample takes real time, and a reward function for a manipulation task is hard to write without it being exploited. Behaviour cloning avoids all three: a person demonstrates the task and the policy is trained by supervised learning to map observations to the demonstrated actions. Its weakness is compounding error. The data covers only states an expert visits, so a small mistake takes the policy somewhere unfamiliar, where it makes larger mistakes. Remedies include collecting corrective data from the states the policy itself reaches, more varied demonstrations, and predicting short sequences of actions instead of one.",
+      "rubric": [
+        "Says exploration on hardware is unsafe and samples are slow or expensive",
+        "Describes behaviour cloning as supervised learning from observations to demonstrated actions",
+        "Explains compounding error: mistakes lead to states outside the demonstrations, where mistakes grow",
+        "Gives a mitigation, such as corrective data from the policy's own states or broader demonstrations"
+      ]
+    },
+    {
+      "concept": "Multimodal actions and diffusion policies",
+      "q": "In many manipulation tasks several different motions are equally correct for the same observation. Explain why this defeats a policy that predicts one action by regression, and how modelling the action distribution with a diffusion process deals with it.",
+      "reference": "When demonstrations contain several valid motions for one situation, say grasping a cup from the left or from the right, the correct output is a distribution with several separate peaks. A regression policy outputs one action and is trained to minimise the average error over all demonstrations, and the minimiser is the mean of the peaks: a motion between the two grasps that nobody demonstrated. A diffusion policy does not output the action directly. It learns to turn random noise into an action through a series of denoising steps conditioned on the observation, which amounts to sampling from the learned distribution. Each sample ends up in one peak, so the robot commits to one of the valid motions, and predicting a short action sequence keeps it consistent.",
+      "rubric": [
+        "Says the set of correct actions forms a distribution with more than one peak",
+        "Explains that regression to a single action gives the average of the modes, which can be invalid",
+        "Describes a diffusion policy as generating an action by iterative denoising from noise, conditioned on the observation",
+        "Says sampling yields one coherent mode instead of an average"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "EVAL",
+  "label": "AI evaluation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An aggregate hides slices",
+      "q": "A test set holds 9,000 daytime and 1,000 night images. The old model scores 90 percent on day and 80 percent on night. The new one scores 93 percent on day and 60 percent on night. What does overall accuracy do, and what does that show?",
+      "options": [
+        "It falls from 89.0 to 76.5 percent, so the aggregate exposes the night problem",
+        "It stays at 89.0 percent, so the two models are equivalent for release purposes",
+        "It rises from 89.0 to 89.7 percent, so the aggregate hides a collapse at night",
+        "It rises from 89.0 to 89.7 percent, so the new model is the safer one to ship"
+      ],
+      "answer": 2,
+      "why": "Old: 8,100 + 800 correct of 10,000, or 89.0 percent. New: 8,370 + 600, or 89.7 percent. The aggregate weights each slice by its size, so a three-point gain on the large slice outweighs a twenty-point loss on the small one. The figure 76.5 averages the two slice scores without weights. A better aggregate here says nothing about safety at night."
+    },
+    {
+      "concept": "Slices need enough samples",
+      "q": "A fog slice of the test set holds 12 images. Between two model versions its accuracy moves from 92 to 83 percent. What is the sound reading?",
+      "options": [
+        "A serious regression in fog, which should block the release without more work",
+        "One image changed outcome; the slice is too small to support a conclusion",
+        "Noise to be ignored, because a slice matters less than the aggregate metric",
+        "A sign that the fog images are mislabelled and should be taken out of the set"
+      ],
+      "answer": 1,
+      "why": "Eleven of twelve is 92 percent and ten of twelve is 83 percent, so the nine-point move is a single image. That can be chance. It is not proof of a regression, and it is not safe to dismiss either, because fog may be exactly the condition that matters. The honest conclusion is that the slice cannot answer the question until it holds more images."
+    },
+    {
+      "concept": "Frozen against moving evaluation sets",
+      "q": "A team adds 2,000 newly collected, harder images to its test set every month. Version 5 scores 84 percent today; version 3 scored 88 percent two months ago. What can be concluded?",
+      "options": [
+        "Version 5 is worse than version 3 by about four points of accuracy",
+        "Version 5 is better, since it reached 84 percent on harder data",
+        "The two are equal once the difficulty of the new images is allowed for",
+        "Nothing yet: the two scores were measured on different test sets"
+      ],
+      "answer": 3,
+      "why": "A score is only comparable with another score on the same data. The test set changed between the two measurements, so the four points mix a change of model with a change of test. Any of the first three readings could be true. To find out, run both versions on one fixed set, which is the reason for freezing and versioning evaluation sets."
+    },
+    {
+      "concept": "The metric encodes what a mistake costs",
+      "q": "A vision system scraps every part it flags as defective, and each part is expensive. Defects it misses are caught later by a pressure test at little cost. Which property of the detector matters most here?",
+      "options": [
+        "Precision on the defect class, since each false alarm destroys a good part",
+        "Recall on the defect class, since each missed defect would reach the customer",
+        "Overall accuracy, since it weighs both kinds of mistake equally",
+        "Mean average precision, since it summarises every threshold at once"
+      ],
+      "answer": 0,
+      "why": "The two errors have different prices: a false alarm scraps a good, expensive part, while a miss is caught cheaply downstream. So the fraction of flagged parts that are truly defective, precision, is what to protect, accepting lower recall. In a system with no later check the answer would reverse. Accuracy and mAP ignore which error is the costly one."
+    },
+    {
+      "concept": "The metric encodes what a mistake costs",
+      "q": "On a line where 1 part in 100 is defective, a classifier reports 99 percent accuracy. What must be checked before this number means anything?",
+      "options": [
+        "Whether the test set is at least as large as the training set was",
+        "Whether it finds any defects, since always answering 'good' scores the same",
+        "Whether the accuracy was computed with the model in evaluation mode",
+        "Whether the defective parts were removed as outliers before testing"
+      ],
+      "answer": 1,
+      "why": "With 99 percent of parts good, a classifier that never reports a defect is right 99 percent of the time and useless. Accuracy treats every sample alike, so the rare class that is the reason for the system barely moves it. Recall and precision on the defect class are the numbers that say whether it works."
+    },
+    {
+      "concept": "Regression testing with a tolerance per slice",
+      "q": "A release gate, written down in advance, says no slice may lose more than 1.0 point against the current model. An INT8 build gains 0.2 points overall, loses about 0.3 on most slices and loses 4.0 in fog. What is the outcome?",
+      "options": [
+        "It passes, because the overall metric improved against the current model",
+        "It passes, because the average loss over the slices is below 1.0 point",
+        "It fails, because one slice exceeds the tolerance whatever the aggregate says",
+        "It is open until the team agrees on whether fog matters for this release"
+      ],
+      "answer": 2,
+      "why": "The gate is per slice, so one slice over the limit fails the build, and neither the aggregate nor the average of slices can rescue it. That is the purpose of writing the tolerance down beforehand: the decision is automatic. Debating whether fog matters after seeing the result is exactly the argument the gate exists to prevent."
+    },
+    {
+      "concept": "Any change is a change to test",
+      "q": "The weights and the numerical precision are unchanged, but the inference runtime is upgraded to a new major version. Does the model need to go through the regression suite again?",
+      "options": [
+        "Yes: different kernels and operator implementations can change the outputs",
+        "No: with identical weights the outputs are identical by construction",
+        "No: a runtime change can affect the latency but never the predictions",
+        "Yes, but only the latency checks, since accuracy depends on the weights alone"
+      ],
+      "answer": 0,
+      "why": "The predictions come from the weights executed by particular operator implementations, with particular fusions, resizing and rounding behaviour. A new runtime can change any of these, usually by a negligible amount and occasionally not. The suite exists so that this is measured and approved or rejected against the tolerance, instead of being assumed. Accuracy does not depend on weights alone."
+    },
+    {
+      "concept": "A model used as judge",
+      "q": "A model used as judge scores a new prompt version 8 points higher than the old one on answer quality. What has to be known before acting on that difference?",
+      "options": [
+        "Whether the judge is a larger model than the one whose answers it scores",
+        "Whether the judge explains each of its scores in fluent, confident language",
+        "Whether the judge was trained more recently than the model that it scores",
+        "How often the judge agrees with human labels on a sample from this task"
+      ],
+      "answer": 3,
+      "why": "A judge model is a proxy for human judgement, and a proxy is worth as much as its measured agreement with the thing it stands for. Until that agreement has been checked on labelled examples of this task, an 8-point move may reflect the judge's preferences and not quality. Size, recency and a confident explanation are not evidence of agreement."
+    },
+    {
+      "concept": "A judge is a correlated proxy",
+      "q": "A team uses the same model both to generate answers and to judge them, and the judge reports 96 percent correct. Human review of a sample finds 81 percent. What best explains the gap?",
+      "options": [
+        "Human reviewers are inconsistent, so theirs is the less reliable of the two figures",
+        "The judge shares the generator's blind spots, so it passes the same mistakes",
+        "The judge saw too few answers for its percentage to have settled",
+        "The judge is stricter than people about style, which inflates its score"
+      ],
+      "answer": 1,
+      "why": "A judge's errors are not independent of the errors of the system it judges, least of all when they are the same model: what the generator wrongly believes, the judge tends to accept. The result is a score biased upward. Human labels are the reference the judge must be measured against. A stricter judge would report a lower figure, not a higher one."
+    }
+  ],
+  "open": [
+    {
+      "concept": "An aggregate hides slices",
+      "q": "A new model version improves the overall test metric by two points. Explain why that does not establish that the system got better, how slicing the test set addresses the problem, and how you would decide which slices to define.",
+      "reference": "An aggregate metric is an average over the test population, weighted by how often each kind of sample occurs. A gain on the common cases can outweigh a collapse on a rare condition, such as night images, or on a rare class, such as the one whose errors carry the liability, so the total rises while the system becomes worse where it matters. Slicing computes the metric separately for each such subset and compares versions slice by slice, which makes the collapse visible. Slices should come from the deployment: operating conditions like lighting, weather, distance and sensor, and the classes with the highest cost of error. They are defined before looking at results, and each needs enough samples for its metric to be stable.",
+      "rubric": [
+        "Says the aggregate is an average in which common cases outweigh rare ones",
+        "Says a regression on a rare condition or critical class can hide inside an overall gain",
+        "Says slicing reports the metric per subset so versions are compared slice by slice",
+        "Chooses slices from deployment conditions and costly classes, or notes each slice needs enough samples"
+      ]
+    },
+    {
+      "concept": "Frozen against moving evaluation sets",
+      "q": "Explain the difference between a frozen evaluation set and one that keeps absorbing new data, and why the difference matters. New field data keeps arriving and reveals conditions the old set lacks: how do you use it without losing what the frozen set gives you?",
+      "reference": "A frozen set is a fixed, versioned collection of samples: the same images and labels every time. Its value is comparability, since a difference between two scores on it can only come from the models. A set that quietly absorbs new data changes its own difficulty and composition, so a score from March and one from May measure different things, and trends across versions become meaningless. New data is still needed, because a frozen set ages as the deployment changes. The way to use it is to add it deliberately: create a new named version of the evaluation set, or a new slice, and re-run the earlier models that you want to compare on it. Scores are always reported together with the set version.",
+      "rubric": [
+        "Defines a frozen set as fixed and versioned, giving scores that are comparable across model versions",
+        "Says a moving set changes what is measured, so scores across time cannot be compared",
+        "Adds new data as a new named version or slice instead of silently modifying the existing set",
+        "Re-evaluates earlier models on the new version, or reports scores with the set version"
+      ]
+    },
+    {
+      "concept": "Regression testing applied to models",
+      "q": "Explain what it means to apply regression testing to a model, and why the tolerance for each slice has to be written down before a change is evaluated. Which kinds of change should go through it?",
+      "reference": "Regression testing for a model means that every candidate build is evaluated on the same frozen, sliced test set and compared with the accepted baseline, and that a rule decides the outcome: the build is rejected if any slice loses more than its stated tolerance. With the rule in place, changes that are supposed to preserve behaviour, such as quantization, pruning, a new export, a different runtime or new hardware, become automatic approve or reject decisions that a CI job can make. The tolerance has to be fixed in advance because afterwards people reason from the result they want: a loss on one slice gets explained away against a gain elsewhere. The tolerance should also sit above the run-to-run noise of the measurement.",
+      "rubric": [
+        "Describes comparing each candidate with a baseline on the same frozen, sliced set",
+        "States a pass or fail rule based on a tolerance for every slice, which can be automated",
+        "Names changes it covers, such as quantization, pruning or a runtime change",
+        "Explains that fixing the tolerance beforehand prevents arguing from the result"
+      ]
+    },
+    {
+      "concept": "A model used as judge",
+      "q": "For open-ended text outputs, a team proposes scoring every answer with a second model acting as judge. Explain what that judge is and is not, how you would establish whether it can be trusted for this task, and one way it can mislead even after that.",
+      "reference": "A judge model is a cheap, scalable proxy for human assessment: it applies a rubric to each output and returns a score. It is not ground truth. Its verdicts are correlated with human judgement to a degree that has to be measured, and it has biases of its own, such as favouring fluent or long answers and outputs that resemble its own. To establish trust, have people label a sample of outputs for this task with the same rubric, run the judge on the same sample and measure agreement, looking separately at the cases where they differ. Use the judge only where agreement is adequate, and repeat the check when the task, the prompt or the judge changes. It can still mislead when the system learns to please the judge.",
+      "rubric": [
+        "Describes the judge as a cheap proxy for human judgement, not as ground truth",
+        "Measures the judge's agreement with human labels on a sample of the same task",
+        "Names a bias or a correlated-error risk, such as preferring fluent answers or its own style",
+        "Says the check must be repeated when the task, prompt or judge model changes, or examines disagreements"
+      ]
+    }
+  ]
+}

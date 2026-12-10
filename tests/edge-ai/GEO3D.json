@@ -1,0 +1,161 @@
+{
+  "course": "GEO3D",
+  "label": "3D geometry & SLAM",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Intrinsics turn pixels into rays",
+      "q": "You know a camera's intrinsic parameters exactly. Given one pixel coordinate and nothing else, what can you compute about the scene point that produced it?",
+      "options": [
+        "Its full 3D position in the camera frame, because the focal length fixes the depth",
+        "The direction of the ray from the camera centre on which the point must lie",
+        "The pose of the camera in the world at the moment the image was taken",
+        "Its distance from the camera, but not the direction in which it lies"
+      ],
+      "answer": 1,
+      "why": "Intrinsics invert the projection only up to depth: a pixel maps to a ray through the camera centre, and every point along that ray lands on the same pixel. The focal length relates angles to pixels and says nothing about distance. Camera pose is extrinsic information and needs correspondences with the world or with another view."
+    },
+    {
+      "concept": "Lens distortion must be corrected",
+      "q": "A wide-angle camera feeds a visual SLAM system. The focal length and principal point are right, but the distortion model was left out. What should you expect in the result?",
+      "options": [
+        "Errors that grow toward the image borders, where points are displaced most, so the map and trajectory come out warped",
+        "Small random noise on every feature position, which the optimiser averages away once enough frames and features have been seen",
+        "Nothing measurable, since feature matching does not depend on where in the image a feature sits",
+        "A pure scale error in the map, since distortion behaves exactly like a wrong focal length"
+      ],
+      "answer": 0,
+      "why": "Radial distortion displaces points by an amount that grows with distance from the image centre, so rays computed with a pure pinhole model are wrong in a systematic, position-dependent way. A bias does not average out as noise does. Matching may still succeed, but the geometry built from the matched pixels is bent. A focal length error is uniform over the image; distortion is not."
+    },
+    {
+      "concept": "A single image cannot give depth",
+      "q": "In one calibrated image an unknown object spans 100 pixels. No other view and no knowledge of the object's real size are available. Which statement is correct?",
+      "options": [
+        "Its depth follows from the focal length and the 100-pixel width alone",
+        "Its depth follows once the principal point and the distortion coefficients are known to sub-pixel accuracy",
+        "It may be small and near or proportionally larger and farther; the image cannot tell these apart",
+        "Its depth is fixed, because each pixel corresponds to exactly one point in space"
+      ],
+      "answer": 2,
+      "why": "Projection divides by depth, so an object twice as large at twice the distance produces the same image. Focal length converts pixel width into an angle, not a distance, and better intrinsics only sharpen the ray. A pixel corresponds to a whole ray of possible points, which is exactly why a second view or outside metric knowledge is needed."
+    },
+    {
+      "concept": "Epipolar geometry",
+      "q": "Two calibrated cameras with known relative pose observe a static scene. For a point seen at a given pixel in the first image, where can its match lie in the second image?",
+      "options": [
+        "Anywhere in the second image, so the whole image has to be searched for it",
+        "At the same pixel coordinates as in the first image, shifted by one constant offset for the whole image",
+        "Inside a circle whose radius is proportional to the baseline between the cameras",
+        "On one specific line in the second image, determined by the pixel and the relative pose"
+      ],
+      "answer": 3,
+      "why": "The pixel defines a ray in the first camera. Seen from the second camera, that ray projects to a line, the epipolar line, and the match must be on it whatever the depth. This reduces the search from two dimensions to one. A constant offset would hold only for a single depth, and no circle arises from the geometry."
+    },
+    {
+      "concept": "Epipolar geometry",
+      "q": "A feature matcher proposes 500 correspondences between two views of a static scene, and a fair share of them are wrong. How does the epipolar constraint help?",
+      "options": [
+        "It recomputes the descriptors of both images so that the wrong matches turn into right ones",
+        "Matches lying far from their epipolar line fit no single camera motion and can be rejected",
+        "It shows that any two features with similar descriptors must be the same 3D point",
+        "It replaces matching altogether by giving every correspondence in closed form"
+      ],
+      "answer": 1,
+      "why": "All correct matches of a rigid scene obey the same epipolar relation, so a robust estimator finds the relation most matches agree on and discards those that violate it. The constraint tests geometric consistency; it does not alter descriptors, cannot prove appearance-based matches right, and gives a line per point, not the point itself, so matching is still needed."
+    },
+    {
+      "concept": "Monocular scale ambiguity",
+      "q": "A monocular visual odometry system, using only one calibrated camera, reports that a drone flew a path of length 12. The shape of the path looks right. What can be said about the unit?",
+      "options": [
+        "It is arbitrary: the path could be 12 m or 120 m, since scaling scene and motion together leaves the images unchanged",
+        "It is metres, because a calibrated camera measures angles and angles fix all distances in the scene",
+        "It is metres once the sequence is long enough, because the scale error averages out over many frames",
+        "It is pixels, and dividing by the focal length converts the whole trajectory to metres"
+      ],
+      "answer": 0,
+      "why": "If the whole scene and the camera translation are multiplied by the same factor, every image is identical, so no amount of monocular data can fix the size. Calibration gives directions, not lengths. More frames do not help because the ambiguity is exact, not noise; in practice the scale even drifts along the run. A known baseline, an inertial sensor or a known object size is required."
+    },
+    {
+      "concept": "Pose is an element of a group",
+      "q": "Two estimators report a robot's heading as +179 degrees and -179 degrees. Averaging the two numbers gives 0 degrees, the opposite direction. What does this show?",
+      "options": [
+        "The estimators disagree by 358 degrees, so one of them must be faulty and should be discarded",
+        "Headings should be stored as rotation matrices, whose entries can then be averaged element by element",
+        "Rotations are not vectors: their parameters cannot be averaged like ordinary numbers, and the mean must be taken on the rotation group",
+        "Headings should be stored in radians, where the wrap-around between the two values no longer occurs"
+      ],
+      "answer": 2,
+      "why": "The two headings differ by only 2 degrees; the numbers differ by 358 because angles wrap. Rotations form a curved group, not a vector space, so linear operations on their coordinates are meaningless. Radians wrap in the same way. Averaging matrix entries generally gives a matrix that is not a rotation at all. This is the reason Lie-group tools are used for pose."
+    },
+    {
+      "concept": "Drift and loop closure",
+      "q": "A robot drives a 500 m loop back to its starting point. Its frame-to-frame estimate places it 6 m away from the start. What does a loop closure do about this?",
+      "options": [
+        "It sets the current pose back to the start pose and leaves all earlier poses as they were",
+        "It discards the frames gathered along the loop and begins the map again from the start",
+        "It improves the tracking of features between frames from then on, so that drift stops building up after the loop",
+        "It recognises the place and adds a constraint that the back end uses to correct the whole trajectory"
+      ],
+      "answer": 3,
+      "why": "The 6 m gap is the sum of many small errors spread along the loop. Recognising the place gives a constraint between two distant poses, and global optimisation distributes the correction over all poses and the map. Snapping only the latest pose would leave the map inconsistent. Loop closure corrects accumulated error; it does not change how fast new error accumulates."
+    },
+    {
+      "concept": "Absolute and relative trajectory error",
+      "q": "On a long sequence with no revisited places, a system shows low relative error over one-second windows but a high absolute trajectory error. What is the most reasonable reading?",
+      "options": [
+        "Tracking is failing from frame to frame, and the global optimisation in the back end is hiding the failures",
+        "The two metrics contradict each other, so the evaluation script must contain a mistake",
+        "Local motion estimates are accurate, but their small errors have accumulated into global drift",
+        "Loop closures are happening too often and are pulling the trajectory away from the truth"
+      ],
+      "answer": 2,
+      "why": "Relative error measures accuracy over short intervals, absolute error measures how well the whole trajectory matches the truth. Good local accuracy with poor global consistency is the signature of uncorrected drift, which is expected when nothing is revisited. Frame-to-frame failure would show in the relative error. The metrics measure different things, so they do not contradict each other."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Two views, epipolar geometry and triangulation",
+      "q": "Explain why one image cannot give the depth of a point, and how a second view makes depth recoverable. Include what the epipolar constraint is and the two things it makes possible.",
+      "reference": "A pixel fixes only a ray from the camera centre: every point on that ray projects to the same pixel, so depth is lost in projection. A second camera at a different position sees that ray from the side, as a line in its image called the epipolar line. The match of the pixel must lie on that line, which turns the search for correspondences from a search over the image into a search along a line and lets wrong matches be rejected. Once the match is found, the two rays, one from each camera, intersect at the 3D point. That intersection is triangulation, and it needs a non-zero baseline between the views.",
+      "rubric": [
+        "Says a pixel defines a ray and all depths along it give the same pixel",
+        "States the epipolar constraint: the match lies on a known line in the other image",
+        "Says the constraint makes matching tractable or lets wrong matches be rejected",
+        "Describes triangulation as intersecting the two rays, needing a baseline between views"
+      ]
+    },
+    {
+      "concept": "Monocular scale ambiguity and its cures",
+      "q": "A single moving camera recovers the shape of its trajectory but not its size. Explain why, and explain how a stereo pair and an inertial sensor each restore metric scale.",
+      "reference": "If the scene and the camera's translations are all multiplied by the same factor, every image stays exactly the same, so nothing in the images can determine that factor. The reconstruction is correct up to an unknown scale, and in practice the scale also drifts over a long run. A stereo pair cures this because the distance between its two cameras is a known length in metres: depths triangulated across that baseline are metric, and so is the motion computed from them. An inertial sensor cures it because an accelerometer measures acceleration in metres per second squared; integrating it gives metric displacement, and only one scale makes the visual motion agree with it.",
+      "rubric": [
+        "Explains that scaling scene and translation together leaves the images unchanged",
+        "Says stereo gives scale through the known metric baseline between the cameras",
+        "Says inertial measurements give scale because acceleration is measured in metric units",
+        "Notes the ambiguity is exact, so more monocular frames alone do not resolve it"
+      ]
+    },
+    {
+      "concept": "Drift, front end, back end and loop closure",
+      "q": "Describe why drift is unavoidable in a system that estimates motion frame by frame, and how the split into a front end and a back end, together with loop closure, deals with it.",
+      "reference": "Each frame-to-frame motion estimate has a small error, and the pose is the composition of all of them, so the errors compound: position uncertainty grows without bound with distance travelled, and a small rotation error turns into a large position error later. The front end works locally and fast: it tracks features or pixels between recent frames and produces relative motion and candidate constraints. The back end optimises globally: it adjusts many poses and map points together so that all constraints are satisfied as well as possible. Loop closure is the recognition that the current place was visited before. It adds a constraint between two poses far apart in time, and the back end uses it to spread the accumulated error over the whole loop.",
+      "rubric": [
+        "Says small per-frame errors compound because each pose builds on the previous one",
+        "Front end: local tracking between nearby frames, producing relative motion",
+        "Back end: global optimisation over many poses and map points together",
+        "Loop closure: recognising a revisited place adds a constraint that corrects accumulated error across the trajectory"
+      ]
+    },
+    {
+      "concept": "Absolute and relative trajectory error",
+      "q": "What do absolute trajectory error and relative pose error each measure? Describe a system that scores well on one and badly on the other, and say why both are reported.",
+      "reference": "Absolute trajectory error aligns the estimated trajectory with the ground truth as a whole and measures the remaining distance between corresponding poses, so it reflects global consistency. Relative pose error compares the estimated motion over a fixed short interval with the true motion over the same interval, so it reflects local accuracy and drift rate. An odometry system with no loop closure can have a small relative error and a large absolute error after a long run, because small errors accumulate. A system with strong loop closing but jittery tracking can show the opposite. A map user needs global consistency; a controller needs smooth, accurate local motion. One number hides the other, so both are reported.",
+      "rubric": [
+        "Absolute error: distance between aligned estimated and true trajectories, a measure of global consistency",
+        "Relative error: error of motion over short intervals, a measure of local accuracy or drift",
+        "Gives a plausible case where the two disagree, such as odometry without loop closure",
+        "Says each answers a different need, so one alone would mislead"
+      ]
+    }
+  ]
+}

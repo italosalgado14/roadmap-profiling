@@ -1,0 +1,161 @@
+{
+  "course": "JET",
+  "label": "Jetson & edge deploy",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "One memory pool shared by CPU and GPU",
+      "q": "On a workstation a model uses 6 GB of GPU memory, and the video pipeline with the operating system uses 5 GB of system memory. The application is moved unchanged to a Jetson with 8 GB. What happens?",
+      "options": [
+        "It fits, because the board has 8 GB for the GPU and a further 8 GB for the CPU",
+        "It fits, because with shared memory the same bytes count for both sides at once",
+        "It fits, because the GPU can spill into swap space without any loss of speed",
+        "It does not fit, because both demands are taken from the same 8 GB"
+      ],
+      "answer": 3,
+      "why": "A Jetson has one physical memory used by CPU and GPU alike, so the two budgets that were separate on the workstation now add up: 11 GB against 8 GB. Sharing removes copies of the same buffer; it does not make different data occupy the same bytes. GPU allocations cannot be served from swap, and swapping the rest would wreck latency anyway."
+    },
+    {
+      "concept": "One memory pool shared by CPU and GPU",
+      "q": "What does the shared memory of a Jetson make possible that a workstation with a discrete GPU does not offer?",
+      "options": [
+        "A decoded frame can be handed to the GPU without being copied, since both see the same physical memory",
+        "The GPU can address more memory than is physically installed on the board",
+        "Model weights can stay in their file on storage and need not be loaded into memory before inference begins on the board",
+        "Code written for the CPU can be executed by the GPU without being changed"
+      ],
+      "answer": 0,
+      "why": "With a discrete GPU, data produced on the CPU side has to cross a bus into separate GPU memory. On a shared-memory board a buffer can be mapped for both, so a pipeline written for it passes frames from decode to inference without that transfer. Sharing adds no capacity, weights must still be in memory, and the two processors still run different code."
+    },
+    {
+      "concept": "Thermal throttling",
+      "q": "A 30-second benchmark on the bench gives 22 ms per frame against a 33 ms target. Deployed in a sealed enclosure, the same software measures 41 ms per frame after fifteen minutes. Memory use is flat and nothing else changed. What is the most likely cause?",
+      "options": [
+        "The inference engine loses accuracy as it runs and compensates with slower, more careful kernels",
+        "Fragmentation of GPU memory builds up over the minutes of operation and slows every allocation in the pipeline",
+        "Heat built up until the board lowered its clock frequencies, a state the short run never reached",
+        "The camera gradually lowers its frame rate as its sensor warms up inside the enclosure"
+      ],
+      "answer": 2,
+      "why": "A board protects itself by reducing CPU and GPU frequency when it gets hot, and in a sealed box the temperature keeps rising for many minutes. A 30-second run on an open bench finishes before that. Engines do not adapt their kernels over time, flat memory speaks against an allocation problem, and a slower camera would lower the frame rate, not lengthen processing time per frame."
+    },
+    {
+      "concept": "Benchmark to thermal equilibrium",
+      "q": "Which measurement supports a latency claim for a device that will run all day inside its enclosure?",
+      "options": [
+        "The best of five short runs on an open bench with the fan forced to full speed",
+        "A run in the enclosure, at the deployment power mode, continued until temperature and latency stop changing",
+        "The average over the first thousand frames after a cold boot at room temperature",
+        "A run on a desktop GPU, scaled by the ratio of the two devices' published performance"
+      ],
+      "answer": 1,
+      "why": "The claim is about steady state, so the measurement has to reach it: same cooling, same power mode, realistic ambient temperature, and long enough for the temperature to settle. A cold or fan-assisted run measures a condition the device leaves within minutes. Scaling from another machine ignores memory bandwidth, the pipeline and throttling, which are what differ."
+    },
+    {
+      "concept": "Power modes trade watts for throughput",
+      "q": "A battery-powered robot can spare 15 W for compute. In its maximum power mode the board draws 25 W and just meets the required frame rate. What is the sound way to proceed?",
+      "options": [
+        "Select a mode within 15 W, measure throughput there, and fit the model and pipeline to what that mode delivers",
+        "Keep the maximum mode, since lower modes change only the fan curve and not the power drawn",
+        "Select the 15 W mode and keep the model as it is, since power modes limit the CPU cores but leave the GPU untouched",
+        "Keep the maximum mode and treat 15 W as an average that short peaks of 25 W will not affect"
+      ],
+      "answer": 0,
+      "why": "A power mode caps core counts and CPU and GPU frequencies to hold a power envelope, so fewer watts means less throughput. The budget comes from the battery and the enclosure and is the fixed constraint; the model has to be made to fit it. Lower modes do reduce power and do slow the GPU, and a board that draws 25 W continuously is not averaging 15 W."
+    },
+    {
+      "concept": "The software stack is versioned as a whole",
+      "q": "A TensorRT engine is built on a workstation with a desktop GPU and copied to a Jetson, where it fails to load. What is the reason?",
+      "options": [
+        "The file contains x86 processor instructions from the workstation, which the ARM processor on the board cannot execute",
+        "The engine is licensed to the machine that built it and must be activated again on the board",
+        "The board lacks the memory to hold an engine that was built on a larger machine",
+        "An engine is compiled for one GPU and library version, so it must be built on the target's stack"
+      ],
+      "answer": 3,
+      "why": "Building an engine selects and tunes kernels for the GPU and the TensorRT version present at build time; the result is not a portable format. The portable artefact is the exported model, which is compiled again on the device or on an identical stack. The failure is a compatibility check, not a matter of CPU instructions, licences or memory size."
+    },
+    {
+      "concept": "Containers keep the pinned stack sane",
+      "q": "An application needs a newer CUDA version than the one on a Jetson. A developer proposes copying in just that CUDA version by hand, leaving the driver and TensorRT as they are. Why is this a poor plan, and what is the usual route?",
+      "options": [
+        "CUDA cannot run on ARM processors at all; the usual route is to run the application on the CPU cores instead",
+        "It works but voids the warranty of the board; the usual route is to ask the vendor for a signed build of that version",
+        "CUDA, driver and TensorRT are tested as one matching set; the route is a matching container or a supported upgrade",
+        "Each CUDA version needs a GPU of its own; the usual route is to add a second board that is dedicated to the new version"
+      ],
+      "answer": 2,
+      "why": "On this platform the GPU driver is part of the system image, and the libraries above it are built and tested against it as one release. Replacing one layer breaks the match. A container based on an image for the installed release packages the application with matching user-space libraries and makes the dependency explicit; when a newer stack is truly needed, it is upgraded through a path the platform release supports, as a set and not one library at a time."
+    },
+    {
+      "concept": "Remote devices need rollback",
+      "q": "An update goes out to 200 devices on remote sites with unreliable links. On some of them the new version crashes at start. Which design property matters most at this moment?",
+      "options": [
+        "The update was downloaded over the fastest connection that each site had available",
+        "Each device keeps the previous working version and reverts to it by itself when the new one fails a health check",
+        "Technicians have remote shell access to every device in the fleet, so they can log in and repair each failed one by hand",
+        "All devices installed the update at the same moment, so that the fleet stays on one version"
+      ],
+      "answer": 1,
+      "why": "A device that fails after an update may also be unreachable, and nobody is on site. Recovery therefore has to be local and automatic: keep the known-good version, check health after the switch, and fall back without outside help. Remote shell access depends on the very thing that may be broken. Updating everything at once is what turns one bad release into a fleet-wide outage."
+    },
+    {
+      "concept": "Profile the pipeline before the model",
+      "q": "A camera application reaches 20 frames per second against a target of 30. Inference alone takes 8 ms per frame. What should be done first?",
+      "options": [
+        "Quantize the model to 8-bit integers, since lower precision shortens inference",
+        "Replace the model with a smaller architecture",
+        "Rebuild the engine with a larger batch size",
+        "Time each stage: capture, decode, conversion, inference, post-processing"
+      ],
+      "answer": 3,
+      "why": "At 20 frames per second each frame takes 50 ms, and inference accounts for 8 of them. Even making inference free would not reach the 33 ms needed, so the time is elsewhere, typically in decoding, colour conversion, resizing or copies between stages. Quantizing, shrinking or re-batching the model all optimise the part already known to be small."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Thermal throttling and valid benchmarks",
+      "q": "Explain what thermal throttling is, why it makes short benchmarks misleading on an edge device, and what a latency measurement must include before you would trust it for a deployment.",
+      "reference": "A board's processors turn power into heat, and when the temperature nears its limit the system lowers CPU and GPU clock frequencies to protect the hardware. Throughput then falls, with no error raised. Temperature rises slowly, over minutes, and faster in a closed enclosure or a hot room, so a run of a few seconds measures a cold board that will not exist in service. A trustworthy measurement uses the real enclosure and cooling, the power mode that will be deployed, a realistic ambient temperature and the full pipeline, and runs until temperature and latency have both stopped changing. The number reported is the steady-state latency, with the temperature and clock frequencies logged alongside.",
+      "rubric": [
+        "Says the board lowers clock frequencies when hot, silently reducing throughput",
+        "Says heat builds over minutes, so a short run measures a cold state",
+        "Requires real enclosure or cooling, deployment power mode and realistic ambient temperature",
+        "Requires running until temperature and latency are stable, reporting the steady-state figure"
+      ]
+    },
+    {
+      "concept": "One memory pool shared by CPU and GPU",
+      "q": "A Jetson has a single memory shared by CPU and GPU. Explain the advantage and the constraint this creates compared with a workstation, and what it means for planning a camera inference application.",
+      "reference": "On a workstation the GPU has its own memory, so data must be copied from system memory to the GPU, and the two budgets are separate. On a Jetson both processors address the same physical memory. The advantage is that a buffer, such as a decoded frame, can be used by the GPU without a copy, which saves time and memory if the pipeline is built for it. The constraint is that there is one ceiling: model weights and activations, decoded frames and queues, the application and the operating system all come out of the same pool. Planning therefore means a single memory budget for the whole pipeline, measured together under load, with headroom left so that the system does not start swapping or kill the process.",
+      "rubric": [
+        "Says CPU and GPU share the same physical memory, unlike a discrete GPU",
+        "Advantage: buffers can be passed to the GPU without a copy",
+        "Constraint: model, video pipeline and system all compete for one hard limit",
+        "Concludes the whole pipeline needs one memory budget, measured together"
+      ]
+    },
+    {
+      "concept": "Remote, sometimes unreachable devices",
+      "q": "An inference device sits at a remote site with a network link that fails for hours at a time. Describe what the design must provide for software updates and for the data the device produces, and why each cannot be left for later.",
+      "reference": "Updates must arrive over the air, because nobody will visit the site. The update has to be atomic and reversible: the new version is installed beside the old one, the device switches, checks its own health, and returns to the previous version automatically if the check fails or the device does not come back, since a broken device may be impossible to reach. A download interrupted by the link must resume or be discarded cleanly. For data, the device must keep working during an outage: inference continues locally, results are buffered on local storage with a bounded size and a rule for what to drop, and they are sent when the link returns. These properties shape partitioning, storage and the application's structure, so adding them afterwards means a redesign.",
+      "rubric": [
+        "Over-the-air updates, since physical access is not available",
+        "Automatic rollback to a known-good version after a failed health check, without outside help",
+        "Local operation and bounded buffering of results during a network outage, with later upload",
+        "Explains these affect the system's structure, so they belong in the initial design"
+      ]
+    },
+    {
+      "concept": "The software stack is versioned as a whole",
+      "q": "Explain what it means that a Jetson's software stack is versioned as a whole, two practical problems that follow from it, and how containers help.",
+      "reference": "A platform release fixes the system image with its GPU driver and, on top of it, specific versions of CUDA, TensorRT and related libraries that were built and tested together. They cannot be upgraded one at a time as on a desktop. Two problems follow. An inference engine compiled against another GPU or library version will not load, so engines must be built on the device or on an identical stack. And an application that needs different library versions than the installed release cannot simply install them. Containers help by packaging the application with user-space libraries that match a given platform release, on a base image made for it, so the dependency is explicit, the same image runs on every device with that release, and the host stays clean.",
+      "rubric": [
+        "Says one platform release pins driver, CUDA and TensorRT versions together",
+        "Problem: engines built on another stack or GPU do not load and must be built on the target",
+        "Problem: individual libraries cannot be upgraded independently of the release",
+        "Containers: package the application with libraries matched to the release, giving a reproducible deployment"
+      ]
+    }
+  ]
+}

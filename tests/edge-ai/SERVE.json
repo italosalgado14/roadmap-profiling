@@ -1,0 +1,161 @@
+{
+  "course": "SERVE",
+  "label": "LLM serving & inference",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Prefill and decode are distinct phases",
+      "q": "Requests to a served model carry a 4,000-token prompt and receive about 50 tokens of output. Users report a long pause before anything appears; once text starts, it streams quickly. Which phase is responsible for the pause?",
+      "options": [
+        "Decoding, because each output token must attend to all 4,000 prompt tokens before it can be emitted",
+        "Prefill, the pass over the whole prompt that has to finish before the first token exists",
+        "Tokenization of the prompt, which dominates for inputs of this length",
+        "Detokenization, which buffers the output until a full sentence is ready"
+      ],
+      "answer": 1,
+      "why": "Nothing can be emitted until the model has processed the entire prompt, and that pass costs compute in proportion to prompt length. This sets the time to first token. Decoding is what happens afterwards and is observed here to be fast. Tokenizing a few thousand tokens takes negligible time next to the model's forward pass, and streaming servers do not hold back whole sentences."
+    },
+    {
+      "concept": "Time to first token and tokens per second respond to different fixes",
+      "q": "Every request to an assistant starts with the same 3,000-token system prompt. Which change mainly shortens time to first token while leaving tokens per second about as it was?",
+      "options": [
+        "Lowering the sampling temperature used during generation",
+        "Reducing the maximum number of output tokens allowed",
+        "Reusing the cached state of the shared prompt prefix across requests",
+        "Moving to a GPU with the same compute capacity but a higher memory bandwidth"
+      ],
+      "answer": 2,
+      "why": "The system prompt's contribution to prefill is identical for every request, so its key-value state can be computed once and reused; only the differing suffix is then processed, which cuts the wait before the first token. Decoding speed is untouched. Temperature changes which token is chosen, not how fast. A cap on output affects total time, and memory bandwidth mainly helps decoding."
+    },
+    {
+      "concept": "Decoding is bound by memory bandwidth",
+      "q": "For a single request, why is token-by-token decoding limited by memory bandwidth and not by the GPU's arithmetic capacity?",
+      "options": [
+        "Each step reads essentially all the weights to produce one token, so moving data dominates the little arithmetic done",
+        "Each step recompiles the GPU kernels for the new sequence length, which is a memory-heavy operation",
+        "Each step recomputes attention among all earlier tokens, and that quadratic cost saturates the memory",
+        "Each step waits for the sampled token to travel from the CPU back to the GPU before continuing"
+      ],
+      "answer": 0,
+      "why": "Generating one token means passing one position through every layer: all the weights are read, but they multiply only a single vector. The GPU's arithmetic units sit mostly idle while memory is streamed, so bandwidth sets the pace. With a key-value cache earlier tokens are not recomputed, kernels are not recompiled per step, and the token hand-off is tiny by comparison."
+    },
+    {
+      "concept": "The key-value cache decides concurrency",
+      "q": "A model with 14 GB of weights runs on a 24 GB GPU. An engineer reasons that since the weights fit, hundreds of long conversations can be served at once. What has been overlooked?",
+      "options": [
+        "Each concurrent request needs its own copy of the weights in GPU memory",
+        "The tokenizer's vocabulary table grows with every active conversation",
+        "The raw text of every prompt and answer is held in GPU memory for the whole life of each conversation",
+        "Each request holds a key-value cache that grows with its length, all inside the remaining 10 GB"
+      ],
+      "answer": 3,
+      "why": "The weights are loaded once and shared. What is per request is the cache of attention keys and values for every token processed so far, in every layer. It grows with sequence length and is multiplied by the number of active requests, so the memory left after the weights, not the weights, fixes how many users fit. Text and vocabulary cost almost nothing."
+    },
+    {
+      "concept": "Paged attention",
+      "q": "A simple server reserves, for every request, one contiguous cache region sized for the maximum sequence length. Most requests turn out short. Which problem does managing the cache in fixed-size blocks solve?",
+      "options": [
+        "Contiguous regions make attention slower to compute; blocks speed up each decoding step",
+        "Blocks compress the cached keys and values, so that each token occupies fewer bytes",
+        "Reserved but unused memory cannot serve other requests; blocks handed out on demand let memory follow real length",
+        "Blocks let the cache be moved to system memory, so that it no longer needs to fit on the GPU"
+      ],
+      "answer": 2,
+      "why": "Reserving for the worst case leaves most of each region empty, and that space is unavailable to anyone else, so the GPU holds far fewer requests than its memory could. Allocating small blocks as a sequence grows, and mapping them through a table as virtual memory does, wastes at most part of one block per sequence. It neither compresses the data nor moves it off the GPU."
+    },
+    {
+      "concept": "Continuous batching",
+      "q": "Eight requests start decoding together in one batch. Seven need 20 tokens each and one needs 1,000. Compared with a batch that must finish together, what does continuous batching change?",
+      "options": [
+        "It truncates the long request so that the batch can finish at the same step",
+        "As each short request finishes, its slot is given to a waiting request at the next decoding step",
+        "It decodes the long request first and alone, so that the seven short ones do not have to wait behind it",
+        "It splits the long request across several GPUs so that it finishes with the others"
+      ],
+      "answer": 1,
+      "why": "With a fixed batch, seven slots do no useful work for 980 steps while new arrivals wait outside. Continuous batching treats the batch as a set that changes at every step: finished sequences leave and queued ones join, so the GPU stays full. Nothing is truncated or reordered, and a single sequence's decoding cannot be parallelised over devices because each token depends on the previous one."
+    },
+    {
+      "concept": "Throughput against tail latency",
+      "q": "An operator raises the limit on how many requests are decoded concurrently. Total tokens per second across all users goes up. What is the cost to expect?",
+      "options": [
+        "None, since batching more requests is free until GPU memory is exhausted",
+        "Answers become less accurate, since sequences decoded in one batch influence each other",
+        "Memory use falls, since requests in a batch share a single key-value cache",
+        "Each request streams more slowly and the slowest responses get slower, since every step is shared by more sequences"
+      ],
+      "answer": 3,
+      "why": "A larger batch makes each decoding step take longer, though less than proportionally, so the system produces more tokens in total while each user receives theirs at a lower rate, and newcomers' prefill work interrupts ongoing streams. That is the trade between throughput and tail latency. Sequences in a batch are computed independently, and each still needs its own cache, so memory rises."
+    },
+    {
+      "concept": "Quantization is a memory decision",
+      "q": "A served model is quantized from 16-bit to 4-bit weights. On this GPU, tokens per second for a single stream barely changes. What did the change achieve for the service?",
+      "options": [
+        "It freed GPU memory that can hold more key-value cache, so more requests or longer contexts fit",
+        "Nothing; quantization exists to raise speed, so without a speedup it should be reverted",
+        "It improved answer quality, since rounding the weights acts as a regulariser",
+        "It shortened time to first token, since each prompt token is now represented with a quarter of the bits"
+      ],
+      "answer": 0,
+      "why": "In serving, the scarce resource is usually the memory left for per-request cache. Smaller weights enlarge that space directly, which raises the number of concurrent users one GPU can carry. Quality does not improve with lower precision; it holds or degrades slightly and should be checked. Prompt tokens are not stored in the weights' precision, so prefill is not shortened by this."
+    },
+    {
+      "concept": "Every tuning choice moves a named metric",
+      "q": "After changing a server setting, a colleague reports that GPU utilisation rose from 70 to 95 percent and calls it an improvement. What is the right response?",
+      "options": [
+        "Agree, because utilisation is the direct measure of how well a GPU is being served",
+        "Ask whether time to first token, tokens per second or memory under concurrency changed, and judge by those",
+        "Disagree, because utilisation that high always means the GPU is overloaded and the latency of every request has suffered",
+        "Agree, provided the utilisation stays at that level for at least an hour of traffic"
+      ],
+      "answer": 1,
+      "why": "Utilisation says the GPU is busy, not that users are better served: it can rise because of wasted work as easily as useful work. The outcomes that matter are how soon the first token arrives, how fast tokens flow, and how much memory is left under load. A change that moves none of them did nothing; one that moves them is judged by the direction, whatever utilisation shows."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Prefill and decode",
+      "q": "Describe the two phases of generating a response from a language model, what limits the speed of each, and which user-visible metric each one determines. Give one fix that helps one metric and not the other.",
+      "reference": "In prefill the model processes the whole prompt in one pass. All prompt positions are computed in parallel, so the GPU's arithmetic capacity is the limit and the cost grows with prompt length. Prefill has to finish before any output exists, so it determines time to first token. Decoding then produces one token at a time, each depending on the previous one. Every step reads all the weights and the cache to compute a single position, so it is limited by memory bandwidth, and it determines tokens per second. Caching a shared prompt prefix shortens time to first token and leaves decoding speed alone; conversely, limiting concurrency raises each stream's tokens per second without shortening prefill.",
+      "rubric": [
+        "Prefill: whole prompt in parallel, compute-bound, cost grows with prompt length",
+        "Decode: one token per step, bound by memory bandwidth",
+        "Maps prefill to time to first token and decode to tokens per second",
+        "Gives a fix that moves one metric and not the other, such as prefix caching for time to first token"
+      ]
+    },
+    {
+      "concept": "The key-value cache and concurrency",
+      "q": "Explain what the key-value cache stores and why it exists, why it and not the weights usually limits how many users one GPU can serve, and how quantizing the weights changes that limit.",
+      "reference": "For every token already processed, each attention layer has computed a key and a value vector. The cache keeps them, so that generating the next token needs only the new position's computation and not a pass over the whole sequence again. It trades memory for time. Its size grows with the number of tokens in the sequence and with the number of layers, and each active request has its own. The weights are loaded once and shared by all requests, so after they are placed, the remaining memory divided by the cache per request gives the concurrency. Quantizing the weights shrinks the fixed part and leaves more room for cache, so more requests or longer contexts fit on the same GPU.",
+      "rubric": [
+        "Says the cache holds per-token attention keys and values so earlier tokens are not recomputed",
+        "Says it grows with sequence length and exists once per concurrent request",
+        "Says weights are a fixed shared cost, so remaining memory for cache sets concurrency",
+        "Says quantization frees memory for cache, raising concurrency or context length"
+      ]
+    },
+    {
+      "concept": "Paged attention",
+      "q": "Explain the memory problem that naive cache allocation creates in a server with many requests of unpredictable length, and how managing the cache in fixed blocks, as virtual memory does, removes it.",
+      "reference": "A server does not know in advance how long each sequence will become. If it reserves one contiguous region per request, it must size it for the maximum length; most requests are far shorter, so most reserved memory is never used and cannot be lent to others. Regions of different sizes that are freed at different times also leave gaps that are too small to reuse. The fix is to divide cache memory into small fixed-size blocks and give a sequence a new block only when it fills the previous one, with a table mapping the sequence's logical positions to physical blocks. Blocks need not be adjacent, any free block fits any request, and waste is limited to the unfilled part of each sequence's last block.",
+      "rubric": [
+        "Says contiguous worst-case reservation leaves most memory reserved but unused",
+        "Mentions fragmentation: freed regions leave gaps that cannot be reused well",
+        "Describes fixed-size blocks allocated on demand with a mapping table, like pages",
+        "Says the result is that memory use follows actual sequence length, so more requests fit"
+      ]
+    },
+    {
+      "concept": "Continuous batching and its trade",
+      "q": "Compare serving with fixed batches against continuous batching. Explain why continuous batching raises throughput, and what it costs individual users as load increases.",
+      "reference": "With fixed batches a group of requests starts together and the batch ends when its longest member finishes. Slots of requests that finished early stay empty, and new arrivals wait for the whole batch. Continuous batching makes the decision at every decoding step: sequences that have finished are removed and waiting requests are admitted, so the batch stays full and queueing time drops. Throughput rises because the weights are read once per step whatever the batch size, so more sequences per step means more tokens for nearly the same memory traffic. The cost is that each step takes longer as the batch grows and newcomers' prefill competes with ongoing decoding, so each user's token rate falls and the slowest responses get slower.",
+      "rubric": [
+        "Fixed batches: finished slots idle and new requests wait until the longest sequence ends",
+        "Continuous batching: requests join and leave at each decoding step",
+        "Explains the throughput gain: the batch stays full, sharing each pass over the weights",
+        "States the cost: lower per-request token rate and worse tail latency under load"
+      ]
+    }
+  ]
+}

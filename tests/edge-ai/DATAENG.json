@@ -1,0 +1,161 @@
+{
+  "course": "DATAENG",
+  "label": "Data engine & synthetic data",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Active learning",
+      "q": "There is budget to label 1,000 of 100,000 unlabeled images in order to improve a detector that is already fairly good. Which selection uses the budget best?",
+      "options": [
+        "The images the model predicts with the highest confidence, to reinforce what it knows",
+        "The images most similar to those already in the training set, to keep the data consistent",
+        "The first 1,000 images in the order they were collected, to avoid any selection bias",
+        "The images on which the model is least confident or on which an ensemble disagrees"
+      ],
+      "answer": 3,
+      "why": "A label teaches the model something only where the model does not already produce it. On confident, familiar images the new labels mostly repeat current predictions and the gradient is near zero. Uncertain or disputed images sit where the decision is not yet settled, so labeling them changes the model. Collection order is arbitrary, and unbiased sampling matters for test sets, not for choosing training labels."
+    },
+    {
+      "concept": "Active learning",
+      "q": "Five copies of a model, trained with different random seeds, all give the same confident answer on image A and split three against two on image B. For choosing what to label, what does this tell you?",
+      "options": [
+        "B is the better candidate: the training data does not settle its answer, so its label adds information",
+        "A is the better candidate: agreement shows the image is representative, so its label is the most reusable",
+        "Neither is useful: differences between seeds are noise and carry no information about the data",
+        "B should be removed from the pool: an image that models disagree on is probably corrupted"
+      ],
+      "answer": 0,
+      "why": "Models that differ only by seed agree where the data constrains the answer and diverge where it does not. Disagreement is therefore a practical measure of what the dataset has failed to teach. Labeling A would most likely confirm five identical predictions. Disagreement can come from a bad image, but that is found by looking at it, not by discarding all disputed samples."
+    },
+    {
+      "concept": "Label quality is a ceiling",
+      "q": "Accuracy has stalled at 89 percent across three different architectures. An audit of 200 samples finds about one label in ten wrong between two similar classes, in training and test data alike. What is the most productive next step?",
+      "options": [
+        "Train a fourth, considerably larger architecture, since capacity is evidently what limits the three tried so far",
+        "Train the current model for more epochs, so that it can fit the difficult samples",
+        "Fix the labeling rules and relabel the confused classes, since the labels cap the measurable accuracy",
+        "Add stronger augmentation, so that the model becomes robust to the wrong labels"
+      ],
+      "answer": 2,
+      "why": "If a tenth of the test labels are wrong, a perfect model is marked wrong on those samples, and the noisy training labels push every model toward the same confusion. Three architectures stalling at the same value points at the data. More capacity or epochs mainly help memorise the errors. Augmentation changes inputs and leaves the wrong targets in place."
+    },
+    {
+      "concept": "Label quality is a ceiling",
+      "q": "Two annotators label the same detection dataset. One draws each box around the whole object including hidden parts, the other only around the visible part. What is the effect on the trained detector?",
+      "options": [
+        "It benefits, because averaging over two labeling styles works as a regulariser on the predicted boxes",
+        "It receives contradictory targets for the same situation, which limits how well it can localise",
+        "It has no effect, because networks are robust to label noise of any kind and amount",
+        "It only slows down convergence, and the final accuracy matches that of consistent labels"
+      ],
+      "answer": 1,
+      "why": "For an occluded object the model is told two different right answers with nothing in the image to say which applies. It settles on something in between, which is wrong under both conventions, and the evaluation, labeled in the same mixed way, cannot score better than the inconsistency allows. This is systematic disagreement, not random noise, and only a written guideline with relabeling removes it."
+    },
+    {
+      "concept": "Near-duplicates and redundancy",
+      "q": "A dataset holds 50,000 frames taken from 20 video clips of fixed cameras. Why does it teach much less than 50,000 independently collected images would?",
+      "options": [
+        "Frames from video have lower resolution than photographs, so each one carries less detail",
+        "Networks cannot be trained properly on consecutive video frames, because their temporal order confuses the optimiser",
+        "Fifty thousand images are too few for any modern architecture, whatever their source",
+        "Neighbouring frames are nearly identical, so the variety is closer to 20 scenes than to 50,000 images"
+      ],
+      "answer": 3,
+      "why": "What a model learns from is variation: different scenes, objects, lighting and viewpoints. A fixed camera delivers the same background and often the same objects in thousands of frames, and each added frame repeats what the previous one showed. Counting files overstates the dataset. Resolution is not the issue, and frame order is irrelevant because training shuffles samples."
+    },
+    {
+      "concept": "Near-duplicates and redundancy",
+      "q": "Those 50,000 frames are split at random into training and test sets. The test accuracy is 99 percent; at a new site the same model reaches 70 percent. What explains the gap?",
+      "options": [
+        "The random split made the test set too small to give a stable accuracy estimate",
+        "Near-identical frames of the same clips sit on both sides of the split, so the test measured recall of known scenes",
+        "The new site uses a camera with more megapixels, which the model cannot process",
+        "The model was trained for too few epochs to generalise beyond its own test set"
+      ],
+      "answer": 1,
+      "why": "With a random split, almost every test frame has a neighbour from the same clip, a fraction of a second away, in the training set. Scoring well on them shows the model remembers those scenes, not that it handles new ones. The split has to be made by clip or by site, so that test scenes are unseen. Test size and training length do not produce this pattern."
+    },
+    {
+      "concept": "Domain randomization",
+      "q": "A model is trained in simulation with textures, lighting and camera poses varied far beyond anything realistic. Why does this help it work on real images?",
+      "options": [
+        "The random variation makes the rendered images photorealistic, which removes the gap",
+        "The variation multiplies the number of images, and dataset size is what closes the gap",
+        "Appearance cues that vary cannot be relied on, so the model learns features, such as shape, that also hold in reality",
+        "With enough samples, the variation eventually reproduces the exact textures and lighting found at the real deployment site"
+      ],
+      "answer": 2,
+      "why": "A model trained on one rendering style learns shortcuts tied to that style, and those fail on real images. If texture and lighting change arbitrarily from sample to sample, only cues that persist across all of them remain predictive, and those tend to persist in reality as well: the real world becomes one more variation. Randomized images look less realistic, not more, and size alone does not help."
+    },
+    {
+      "concept": "Synthetic data: advantage and limitation",
+      "q": "For which of these needs does synthetic data offer its particular advantage?",
+      "options": [
+        "Per-pixel depth and object poses for training, which people cannot annotate accurately but a simulator knows exactly",
+        "Discovering failure modes at the deployment site that nobody on the team has yet thought of",
+        "Measuring the accuracy that the model will finally reach at the deployment site",
+        "Replacing the audit of human labels on the real images already collected"
+      ],
+      "answer": 0,
+      "why": "A simulator built the scene, so it can output exact depth, masks and poses for every pixel at no cost, where a human could only estimate. That is its real strength. Its weakness is the mirror image: it contains only what someone decided to model, so it cannot reveal unanticipated failures, and it cannot stand in for real data when measuring deployed accuracy or checking real labels."
+    },
+    {
+      "concept": "Measure on a held-out real test slice",
+      "q": "Adding 20,000 synthetic images to the training set raises accuracy on a synthetic validation set by six points. What can be concluded about the deployed model?",
+      "options": [
+        "It will improve by about six points, since the validation set was strictly held out from the training process",
+        "It will improve by less than six points, but certainly by some positive amount",
+        "It will get worse, since synthetic images always pull a model away from reality",
+        "Nothing yet; only a held-out set of real images shows whether the addition helps, and often it does not"
+      ],
+      "answer": 3,
+      "why": "A synthetic validation set shares the generator's look with the synthetic training data, so it measures how well the model learned the simulator. The question is performance on reality, which only real held-out data answers. Synthetic additions frequently change nothing there, sometimes help and sometimes hurt, so no direction can be assumed in advance. Being held out does not make a set representative."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Active learning",
+      "q": "Describe an active learning loop for a deployed detector with a large stream of unlabeled images and a small labeling budget. Explain how samples are chosen and why this beats labeling a uniform random sample.",
+      "reference": "The loop is: run the current model over the unlabeled pool, score each image by how unsure the model is, send the highest-scoring images to labeling, add them to the training set, retrain, and repeat. Uncertainty can be measured by low or closely competing confidence scores, or by disagreement between several models trained differently, which shows where the data does not determine the answer. Most images in a stream resemble ones the model already handles, so a uniform sample spends most of the budget on labels the model would have predicted anyway. Selecting by uncertainty concentrates labels on rare and hard cases, where each label changes the model. The test set must still be sampled without this selection, so that measured accuracy stays representative.",
+      "rubric": [
+        "Describes the cycle: score the pool with the current model, label the selected samples, retrain, repeat",
+        "Selects by model uncertainty or ensemble disagreement",
+        "Explains that uniform sampling mostly yields labels the model already predicts, so they change little",
+        "Notes the selection is for training data and the test set must stay representative"
+      ]
+    },
+    {
+      "concept": "Label quality is a ceiling",
+      "q": "Explain why label quality puts a ceiling on achievable accuracy that no architecture can lift, and why auditing a sample of labels can be worth more than another training run.",
+      "reference": "A model is trained to reproduce its labels and is measured against labels. If some training labels are wrong or annotators follow different conventions, the model is pulled toward contradictory targets, and what it learns is a compromise. If test labels have the same faults, even a perfect model is scored as wrong on them, so the reported accuracy cannot exceed the labels' own consistency. A different architecture changes how well the targets are fitted, not whether the targets are right. An audit, in which a few hundred samples are checked carefully, estimates the error rate, shows which classes or cases are confused, and usually points to an unclear guideline. Fixing that removes the limit itself, where another training run only measures it again.",
+      "rubric": [
+        "Says wrong or inconsistent training labels give the model contradictory targets",
+        "Says faulty test labels cap the accuracy that can be measured",
+        "Says architecture changes cannot correct the targets themselves",
+        "Says an audit reveals the error rate and its causes, so the limit can be removed"
+      ]
+    },
+    {
+      "concept": "Sim-to-real gap and domain randomization",
+      "q": "What is the sim-to-real gap, and how does domain randomization address it? Explain the reasoning, not just the procedure.",
+      "reference": "A model trained on simulated images learns whatever predicts the labels in those images, including regularities that exist only in the simulator: its rendering of textures, its lighting, its noise-free sensor, its fixed camera placement. Real images lack those regularities, so performance drops on transfer; that drop is the sim-to-real gap. Domain randomization does not try to make the simulation more realistic. It varies textures, colours, lighting, camera pose and distractor objects widely and at random during training. A cue that changes arbitrarily from sample to sample stops being predictive, so the model is pushed toward features that stay constant across all the variations, such as object geometry. If the variation is wide enough, the real world looks to the model like one more variant.",
+      "rubric": [
+        "Defines the gap: a model trained in simulation performs worse on real data because it relied on simulator-specific cues",
+        "Describes randomizing appearance and viewpoint widely during training",
+        "Explains the mechanism: varied cues stop being predictive, forcing reliance on features that survive in reality",
+        "Says the aim is variety wide enough to include reality, not realism"
+      ]
+    },
+    {
+      "concept": "Synthetic data: advantage, limitation and measurement",
+      "q": "A team plans to add synthetic images to a real training set. State the real advantage of synthetic data, its real limitation, and how the team should decide whether the addition is kept.",
+      "reference": "The advantage is ground truth that is exact and free. Because the simulator constructs the scene, it can output per-pixel depth, segmentation masks and object poses that a human could label only slowly and imprecisely, or not at all, and it can produce rare situations on demand. The limitation is that synthetic data contains only what its authors modelled. Failure modes nobody thought to simulate are absent, so it cannot uncover the unknown problems of the real site, and it carries a simulator-specific look. The decision is made by measurement: keep a test slice of real images, never used for training or tuning, and compare the model with and without the synthetic data on it. No improvement is the common result, and then the addition is dropped.",
+      "rubric": [
+        "Advantage: exact, free ground truth for quantities people cannot label well, such as depth, masks or poses",
+        "Limitation: it contains only the conditions and failures someone chose to simulate",
+        "Decision: compare with and without the addition on a held-out real test slice",
+        "Acknowledges that no gain on real data is a normal outcome"
+      ]
+    }
+  ]
+}

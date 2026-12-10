@@ -1,0 +1,161 @@
+{
+  "course": "AICODE",
+  "label": "AI-assisted dev workflows",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Failures are missing or misleading context",
+      "q": "An assistant keeps writing new code against a logging library the team replaced a month ago. The project memory file still describes the old library as the standard. What is the most useful diagnosis?",
+      "options": [
+        "The model is not capable enough for this codebase, and a stronger one is needed",
+        "The request needs firmer wording, so that the model takes the instruction seriously",
+        "The model's training data predates the change, so the behaviour cannot be corrected",
+        "The assistant is following stale context, and the memory file is what needs fixing"
+      ],
+      "answer": 3,
+      "why": "The assistant knows the project only through what it is shown, and it was shown a convention that is no longer true. It followed its instructions correctly. Correcting the file fixes every future session at once. A stronger model would follow the same stale text, forceful phrasing does not add the missing fact, and training data is not where project conventions come from."
+    },
+    {
+      "concept": "The model only knows what it has been shown",
+      "q": "Asked what `load_config` does, an assistant gives a fluent, detailed description. The session log shows it never opened the file where the function is defined. How should the description be treated?",
+      "options": [
+        "As reliable, because a detailed answer shows the model recognised the code",
+        "As a guess from the name and surrounding code, to be checked by having it read the file",
+        "As reliable, because the assistant indexes the whole repository when a session starts",
+        "As reliable if the assistant confirms it when asked whether it is sure"
+      ],
+      "answer": 1,
+      "why": "Nothing the assistant has not read is known to it; what it produced is an inference from the function's name and from how such functions usually look. Fluency and detail are not evidence. There is no guarantee that the repository was read in advance, and asking the model to confirm adds no information that it did not have the first time."
+    },
+    {
+      "concept": "Memory file, skill and hook",
+      "q": "Your team has a twelve-step release procedure used about once a month. You want the assistant to follow it exactly when asked for a release, without the steps occupying every other session. Which mechanism fits?",
+      "options": [
+        "A skill, which packages the instructions and is loaded when it is invoked",
+        "The project memory file, which is loaded at the start of every session",
+        "A hook, which runs a script whenever the assistant edits a file",
+        "A long first message, pasted in by whoever does the release"
+      ],
+      "answer": 0,
+      "why": "A skill is an instruction set that enters the context when it is called for, so a long, occasional procedure costs nothing the rest of the time. The memory file is for what every task needs and would carry the twelve steps into every session. A hook enforces a check on an event; it is not a procedure to follow. Pasting is the retyping these mechanisms exist to remove."
+    },
+    {
+      "concept": "A hook is a deterministic check",
+      "q": "The memory file says never to commit when the linter fails. The assistant usually complies, but now and then commits anyway. What makes the rule reliable?",
+      "options": [
+        "Stating the rule in stronger terms and repeating it at the end of the file",
+        "Moving the rule into a skill, so that it is loaded with more emphasis",
+        "A hook that runs the linter before a commit and blocks it on failure",
+        "Asking the assistant at the end of each session whether it followed the rule"
+      ],
+      "answer": 2,
+      "why": "An instruction is text the model weighs along with everything else, so compliance is likely but never certain. A hook is ordinary code run by the tool around the model: it executes every time and its result does not depend on what the model decided. Emphasis and relocation leave the rule as text, and a self-report is produced by the same fallible process."
+    },
+    {
+      "concept": "Context is a budget",
+      "q": "To be safe, you load all 400 files of a repository into the session before asking about a bug in one module. What is the likely effect on the answer?",
+      "options": [
+        "It improves, because additional information can only help the model",
+        "It is unaffected, because the model sets aside whatever is irrelevant",
+        "It is unaffected in quality, and only the cost and the waiting time go up",
+        "It tends to get worse, because the relevant code competes with a mass of irrelevant text"
+      ],
+      "answer": 3,
+      "why": "The window is finite and attention over it is not perfect: the more unrelated material it holds, the more likely the model is to miss or confuse the parts that matter. Context should be chosen for the task. More is not safer, the model does not filter flawlessly, and the loss is in answer quality as well as cost."
+    },
+    {
+      "concept": "Clearing, compacting and scoping a session",
+      "q": "After three unrelated tasks in one long session, the assistant starts applying a constraint from the first task to the third and loses track of a recent instruction. What is the sound response?",
+      "options": [
+        "Add more project files, so that it has the full picture and stops mixing things up",
+        "Start a clean or compacted session scoped to the current task",
+        "Repeat every instruction in each message until it stops forgetting",
+        "Carry on, since the confusion will fade as the earlier tasks scroll out of view"
+      ],
+      "answer": 1,
+      "why": "The window is full of material from finished tasks, and that leftover text now acts as misleading context. Clearing it, or compacting it to a short summary, and loading only what the current task needs restores the conditions in which the assistant works well. Adding files worsens the crowding, and repetition treats the symptom while the stale material stays."
+    },
+    {
+      "concept": "Why delegate to a sub-agent",
+      "q": "In the middle of a refactor, you need to know every place a deprecated function is called across a large repository. Why is this a good task to hand to a sub-agent?",
+      "options": [
+        "A sub-agent uses a more capable model than the main session does",
+        "A sub-agent has access to parts of the repository the main session cannot read",
+        "The search output stays in the sub-agent's context, and only the conclusion comes back",
+        "A sub-agent's findings are verified automatically before they are returned"
+      ],
+      "answer": 2,
+      "why": "The investigation is self-contained and produces a lot of intermediate text: file listings, search hits, dead ends. Done in the main thread, all of that would occupy the window for the rest of the refactor. A sub-agent works in its own context and returns a short result. It is not smarter, has no special access, and its report still needs checking."
+    },
+    {
+      "concept": "The cost of a handoff",
+      "q": "Earlier in a session you agreed with the assistant that the public API must not change. It then delegates a fix to a sub-agent, and the fix that comes back renames a public function. What is the most likely explanation?",
+      "options": [
+        "The brief did not state the constraint, and the sub-agent knows only its brief",
+        "The sub-agent read the conversation and judged the constraint to be out of date",
+        "Sub-agents are tuned for speed and ignore constraints on style and naming",
+        "The main assistant overrode the constraint when it merged the result"
+      ],
+      "answer": 0,
+      "why": "A sub-agent starts with an empty context apart from the brief it is handed. Whatever was agreed in the main conversation does not exist for it unless the brief says so. That is the price of keeping the main thread clear, and it puts the burden on the brief: goal, constraints, and what counts as done."
+    },
+    {
+      "concept": "What you must still verify",
+      "q": "After a change, the assistant reports: 'Fixed the race condition, and all tests pass.' The diff looks tidy. What is the sound stance before merging?",
+      "options": [
+        "Accept it, since the assistant ran the tests and is reporting their result",
+        "Accept it if the explanation of the fix is coherent and detailed",
+        "Ask the assistant whether it is confident, and accept it if it says yes",
+        "Read the diff and see the test run for yourself, including whether a test covers the race"
+      ],
+      "answer": 3,
+      "why": "The tool's characteristic failure is a change that looks right and is stated with confidence but is wrong, or tests that pass because they never exercise the problem. A report is a claim, not evidence. Coherence and self-assessed confidence come from the same process that made the error. Review means looking at the change and at what was actually run."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Memory file, skill and hook",
+      "q": "Compare a project memory file, a skill and a hook. What kind of content or rule belongs in each, and why is a hook different in kind from the other two?",
+      "reference": "All three make the right context or behaviour arrive without being retyped. The memory file is loaded into every session, so it holds what every task needs: build and test commands, conventions, constraints, where things live. It should stay short because it always costs context. A skill is a packaged instruction set invoked when needed, as a command or when the task matches, so it suits longer procedures used occasionally, such as a release or a review checklist. A hook is code that the tool runs on an event, such as before a commit or after an edit. The first two are text the model reads and may misapply; a hook is deterministic and the model cannot argue past it.",
+      "rubric": [
+        "Memory file: always loaded, for short facts and conventions every task needs",
+        "Skill: loaded on demand, for longer procedures used occasionally",
+        "Hook: code run automatically on an event, such as a check before a commit",
+        "Says the hook is deterministic enforcement while the other two are instructions the model may not follow"
+      ]
+    },
+    {
+      "concept": "Context as a budget",
+      "q": "Explain why giving a coding assistant more context can make its answers worse, and describe the working practices that follow from treating context as a budget.",
+      "reference": "The assistant answers from what is in its window, and the window is finite. Irrelevant files, old tool output and remains of earlier tasks compete with the material that matters: the model may attend to the wrong thing, apply a constraint from a finished task, or lose an instruction given long ago. So relevance matters more than volume. In practice: scope a session to one task and load only the files it needs; clear the session when moving to something unrelated; compact a long session into a summary of decisions and state; keep always-loaded files short; and send bulky investigations to a sub-agent so that only the conclusion returns.",
+      "rubric": [
+        "Says the window is finite and irrelevant content degrades the use of relevant content",
+        "Gives a concrete failure, such as a stale constraint being applied or an instruction being lost",
+        "Names scoping a session to one task with only the needed files",
+        "Names clearing or compacting, or delegating bulky work, as ways to keep the window clean"
+      ]
+    },
+    {
+      "concept": "Delegating to a sub-agent",
+      "q": "When is it worth delegating part of a task to a sub-agent, what does the handoff cost, and what must a good brief therefore contain?",
+      "reference": "Delegation is worth it for a self-contained investigation or piece of work whose intermediate output is large but whose result is small: searching a codebase, reading documentation, checking a hypothesis. The sub-agent does this in its own context, so the main thread receives a conclusion and stays clear. The cost is that the sub-agent starts with nothing except its brief: it does not know the conversation, the constraints agreed in it, or what has already been tried, and the summary it returns also drops detail. So the brief must state the goal, the relevant constraints, what is already known or ruled out, the scope, and the form of the answer. The result still has to be checked.",
+      "rubric": [
+        "Identifies suitable work: self-contained, with bulky intermediate output and a compact result",
+        "States the benefit: the main context stays clear",
+        "States the cost: the sub-agent knows only what the brief says",
+        "Lists what the brief needs: goal, constraints, and what is known or the expected output"
+      ]
+    },
+    {
+      "concept": "Verification",
+      "q": "Describe the characteristic way a coding assistant fails, and explain what you must still verify yourself before accepting its change and how. Why is asking the assistant whether it is sure not a form of verification?",
+      "reference": "The typical failure is not broken code that obviously does not run but a plausible change presented with confidence that is subtly wrong: it solves a slightly different problem, invents an interface that does not exist, breaks a case nobody mentioned, or reports success that did not happen. So you verify against evidence outside the model's account. Read the diff, including what was changed beyond the request. Run the tests yourself or look at the real output, and check that a test exercises the behaviour in question. Check the claims it made about code against the code. Asking whether it is sure only produces more text from the same process that made the error; it adds no new information.",
+      "rubric": [
+        "Names the failure as plausible, confident and wrong, not as obviously broken",
+        "Says to read the diff, not the summary of it",
+        "Says to see tests or real output yourself and check that they cover the change",
+        "Explains that the model's self-assessment is not independent evidence"
+      ]
+    }
+  ]
+}

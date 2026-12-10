@@ -1,0 +1,161 @@
+{
+  "course": "ROS2",
+  "label": "ROS2",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Publish and subscribe decouples nodes",
+      "q": "A camera driver publishes images on a topic, and a detector subscribes to it. You now want a second node to record the same images to disk. What has to change in the camera driver?",
+      "options": [
+        "It must be given the recorder's name so that it can send each image to both nodes",
+        "It must publish a second copy of each image on a new topic for the recorder",
+        "It must be restarted so that it rebuilds its list of receivers",
+        "Nothing; the recorder subscribes to the topic and the driver is unaware of it"
+      ],
+      "answer": 3,
+      "why": "A publisher writes to a named topic and does not know who is listening, or whether anyone is. Subscribers attach to the topic by name, and discovery connects them while the system runs. That is the decoupling: consumers are added, removed or replaced without touching the producer. No receiver list exists in the driver to edit or rebuild."
+    },
+    {
+      "concept": "A mixed C++ and Python ecosystem",
+      "q": "A camera driver written in C++ must send images to a detector written in Python. What is required for the two nodes to communicate?",
+      "options": [
+        "A bridge node that converts C++ messages into Python messages",
+        "Agreement on the topic name, the message type and compatible quality-of-service settings",
+        "Both nodes loaded into one process so that they can share memory",
+        "A rewrite of one node, since a topic carries messages of one language only"
+      ],
+      "answer": 1,
+      "why": "Message types are defined in a language-neutral interface format, and each client library generates its own code for them. On the wire a message is the same whichever language produced it. Nodes only have to agree on the topic, the type and compatible quality of service. This is why the ecosystem can be mixed and why you have to read both languages."
+    },
+    {
+      "concept": "A service is for a request that needs an answer",
+      "q": "A node publishes a 'close gripper' command on a topic and then proceeds as if the gripper were closed. Sometimes it is not. What does a topic fail to provide here, and what fits better?",
+      "options": [
+        "Topics are too slow for commands; a higher publishing rate fits better",
+        "Topics cannot carry commands, only sensor data; a parameter fits better",
+        "A topic gives the sender no reply saying the request was received and handled; a service fits better",
+        "Topics deliver messages out of order; a larger queue depth fits better"
+      ],
+      "answer": 2,
+      "why": "Publishing is one-way: the publisher learns nothing about whether any node received the message or what it did with it. When the caller needs an answer before continuing, the pattern is request and response, which is a service. Topics can carry any message type, and neither speed nor ordering is the issue here."
+    },
+    {
+      "concept": "An action is for a long-running goal",
+      "q": "A robot is asked to drive to a pose twenty metres away. The caller wants progress reports during the minute it takes and must be able to abort it. Which communication pattern fits?",
+      "options": [
+        "An action, because it has a goal, feedback while it runs, a result and cancellation",
+        "A service, because the caller needs a result when the motion is finished",
+        "A topic, because the goal pose can be published once and progress read from odometry",
+        "A parameter, because the target pose is a setting of the navigation node"
+      ],
+      "answer": 0,
+      "why": "An action is the pattern built for work that takes time: the client sends a goal, receives feedback while it executes, can cancel it, and gets a result at the end. A service gives one reply and offers no feedback or cancellation during the wait. A topic gives no acknowledgement that the goal was accepted, and a parameter is configuration, not a task."
+    },
+    {
+      "concept": "Mismatched quality of service",
+      "q": "A lidar driver publishes with best-effort reliability. Your node subscribes to the same topic with the same message type but requests reliable delivery. Both nodes run without errors, and your callback never fires. Why?",
+      "options": [
+        "The subscriber started after the publisher and missed the connection handshake",
+        "Best-effort data is delivered only to nodes on the same machine as the publisher",
+        "The subscriber's queue filled up, and it stopped accepting messages",
+        "The subscriber demands a guarantee the publisher does not offer, so no connection is made"
+      ],
+      "answer": 3,
+      "why": "A connection is formed only when the publisher offers at least what the subscriber requests. A best-effort publisher cannot satisfy a subscriber that requires reliable delivery, so the two are never matched and no data flows, usually without any error in either node. Start order does not matter, and best-effort delivery is not limited to one machine."
+    },
+    {
+      "concept": "Quality of service says what happens when a subscriber is slow",
+      "q": "A camera publishes at 30 Hz. A detector subscribes with best-effort reliability and a history that keeps only the latest message, and it can process 5 frames per second. What does the detector receive?",
+      "options": [
+        "Every frame in order, falling further and further behind real time",
+        "Recent frames at the rate it can handle, with the frames in between dropped",
+        "Every frame, because the camera slows down to the detector's rate",
+        "Nothing, because a subscriber slower than the publisher is disconnected"
+      ],
+      "answer": 1,
+      "why": "This profile says that when the subscriber cannot keep up, old data is discarded in favour of new. The detector works on fresh frames and skips the rest, which is what perception wants: a current image is worth more than a complete backlog. The publisher is not slowed down, and being slow never disconnects a subscriber."
+    },
+    {
+      "concept": "Coordinate frames",
+      "q": "A lidar is mounted 0.5 m ahead of the robot's base frame along its x axis, with the same orientation. It reports an obstacle at (2.0, 0, 0) in the lidar frame. Where is the obstacle in the base frame?",
+      "options": [
+        "(2.5, 0, 0)",
+        "(2.0, 0, 0)",
+        "(1.5, 0, 0)",
+        "(2.0, 0.5, 0)"
+      ],
+      "answer": 0,
+      "why": "The obstacle is 2.0 m in front of a sensor that is itself 0.5 m in front of the base, so it is 2.5 m from the base. Using the lidar coordinates unchanged is the classic frame bug: the planner believes the obstacle is half a metre closer than it is. Coordinates mean nothing without the frame they are expressed in."
+    },
+    {
+      "concept": "Transforms change over time",
+      "q": "A robot is turning quickly. A node receives a lidar scan stamped 100 ms ago and converts its points to the map frame using the most recent transform available. What is the result?",
+      "options": [
+        "The points are placed correctly, because the latest transform is the most accurate one",
+        "The conversion fails, because a transform can only be applied to data with the same stamp",
+        "The points are misplaced, because the robot's pose has changed since the scan was taken",
+        "The points are placed correctly, because the lidar's mounting transform is fixed"
+      ],
+      "answer": 2,
+      "why": "The transform from sensor to map depends on where the robot was, and that changes while it moves. Points measured at one instant must be converted with the transform that held at that instant, which is why transforms are stored over time and looked up by the message's stamp. The mounting is fixed, but the robot's pose in the map is not."
+    },
+    {
+      "concept": "Messages carry timestamps",
+      "q": "A detector receives an image, spends 80 ms on it, and publishes the detections. Which time should the header of the detection message carry?",
+      "options": [
+        "The time at which the detector finished computing",
+        "The time at which the detection message is published",
+        "The time at which the next node receives the detections",
+        "The time at which the image was captured, copied from the image's header"
+      ],
+      "answer": 3,
+      "why": "The stamp states when the measurement describes the world, not when some computation ended. Downstream nodes use it to look up the right transform and to pair the detections with other sensors. Stamping with completion or publication time would shift the data 80 ms into the future, and a moving robot would place the objects wrongly."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Topics, services and actions",
+      "q": "For each of the following, choose a topic, a service or an action and justify the choice: (a) a stream of IMU readings at 200 Hz, (b) asking a node for its current calibration values, (c) commanding an arm to move to a pose over ten seconds.",
+      "reference": "The IMU stream is a topic: continuous data, possibly many consumers, and the publisher should not know or wait for any of them. A lost sample is simply replaced by the next. The calibration query is a service: one request that needs one answer, soon, and the caller needs to know it was handled. The arm motion is an action: it is a goal that takes time, so the caller needs to know it was accepted, receive feedback while it runs, be able to cancel it, and get a final result. A service would leave the caller with no progress and no way to stop the motion.",
+      "rubric": [
+        "IMU stream is a topic, justified by continuous data and decoupling from consumers",
+        "Calibration query is a service, justified by needing a reply to a single request",
+        "Arm motion is an action, justified by duration with feedback and cancellation",
+        "Explains why a service is a poor fit for the long motion"
+      ]
+    },
+    {
+      "concept": "Quality of service",
+      "q": "Two nodes use the same topic name and message type, each works when tested alone, and yet the subscriber receives nothing. Explain how quality-of-service settings can cause this, and what reliable and best-effort delivery each say about a slow or lossy subscriber.",
+      "reference": "Quality of service is declared on both sides: the publisher states what it offers and the subscriber what it requires. A connection forms only if the offer meets the requirement. A subscriber requiring reliable delivery does not match a publisher offering best effort, so nothing flows and neither node reports an error. Reliable means messages are retransmitted until received, which preserves every message but can delay or hold back the sender. Best effort means a message that is lost or arrives when the subscriber is busy is gone, which suits high-rate sensor data where the newest sample matters. The fix is to make the two profiles compatible.",
+      "rubric": [
+        "Says both sides declare a profile and a connection needs the offer to satisfy the request",
+        "Gives the incompatible case: reliable subscriber with best-effort publisher",
+        "Notes the failure is silent: both nodes run and no data flows",
+        "Contrasts reliable (retransmit, keep everything) with best effort (drop, stay current)"
+      ]
+    },
+    {
+      "concept": "Coordinate frames and tf2",
+      "q": "Explain what tf2 maintains and why a robot needs it. Then describe the two classic transform bugs, a wrong frame and a wrong time, with an example of each.",
+      "reference": "Every sensor reports in its own coordinate frame, and a point's coordinates mean nothing without that frame. tf2 keeps a tree of frames, such as map, odometry, base and each sensor, with the transform between each parent and child, stored over a window of time. Any node can ask for the transform between two frames at a given time. A wrong-frame bug is using data in a frame other than the one it is expressed in, for example treating a lidar point as if it were in the base frame, so every obstacle is offset by the mounting position. A wrong-time bug is using the current transform for data captured earlier, so points smear while the robot moves.",
+      "rubric": [
+        "Says tf2 maintains a tree of frames and the transforms between them",
+        "Says transforms are kept over time and can be queried for a specific time",
+        "Gives a wrong-frame example where data is used without converting it",
+        "Gives a wrong-time example where a transform from a different instant is used"
+      ]
+    },
+    {
+      "concept": "Timestamps and aligning sensors",
+      "q": "A camera publishes at 30 Hz and a lidar at 10 Hz, and a fusion node must combine them. Explain why messages carry timestamps, how the node should pair the data, and what goes wrong if it pairs messages by the order in which they arrive.",
+      "reference": "The stamp in a message header records when the measurement was taken. Sensors run at different rates and their data passes through drivers, networks and processing stages with different delays, so arrival order and arrival time say little about when each measurement describes the world. The fusion node should pair a lidar scan with the image whose stamp is closest, within a tolerance, or interpolate, and should use the same stamps to look up transforms. Pairing by arrival combines measurements taken at different moments: on a moving robot or with moving objects, the lidar points land on the wrong pixels, and the error varies with system load, which makes it hard to reproduce.",
+      "rubric": [
+        "Says the stamp records the time of measurement, not of arrival or processing",
+        "Explains that rates and delays differ, so arrival order is not capture order",
+        "Pairs data by closest stamps within a tolerance, or by interpolation",
+        "Describes the failure: data from different instants is combined and is misaligned under motion"
+      ]
+    }
+  ]
+}

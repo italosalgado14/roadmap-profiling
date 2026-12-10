@@ -1,0 +1,161 @@
+{
+  "course": "DOC",
+  "label": "Docker & CI/CD",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A container is a process on the host kernel",
+      "q": "On a Linux host, a container is running your inference server. What does the host's own process list show?",
+      "options": [
+        "The server itself, as an ordinary process of the host",
+        "A single hypervisor process, with the server hidden inside its guest",
+        "Nothing for the container, since its processes exist only inside it",
+        "A second kernel process, which in turn runs the server"
+      ],
+      "answer": 0,
+      "why": "A container is not a machine. Its programs are normal processes of the host kernel that have been given a restricted view of the filesystem, network and process table. From the host they are visible and can be signalled like any other process. There is no hypervisor, no guest and no second kernel, which is what separates a container from a virtual machine."
+    },
+    {
+      "concept": "A container is a process on the host kernel",
+      "q": "Your application needs a kernel feature that the board's kernel is too old to provide. You build the image from the newest release of a Linux distribution. Will the application get the feature?",
+      "options": [
+        "Yes, because the image ships that distribution's kernel along with its libraries",
+        "Yes, because the container runtime translates new kernel calls into old ones",
+        "No, because the image holds only files; the processes still use the host's kernel",
+        "No, because containers are not permitted to make kernel calls at all"
+      ],
+      "answer": 2,
+      "why": "An image supplies a filesystem: libraries, tools, your program. It contains no kernel, and a containerized process makes its system calls straight to the kernel of the host. The base image changes the userland, not the kernel version. Containers make system calls all the time, and no layer translates between kernel versions."
+    },
+    {
+      "concept": "Why containers start in milliseconds",
+      "q": "A virtual machine takes tens of seconds to become ready, while a container from an image of similar size is ready almost at once. What is the main reason?",
+      "options": [
+        "The container's image is loaded entirely into RAM in advance, so nothing is read from disk at start",
+        "Container runtimes are written in faster languages than hypervisors",
+        "The container skips security checks that a virtual machine has to perform",
+        "Starting a container is starting a process; no hardware is emulated and no system boots"
+      ],
+      "answer": 3,
+      "why": "A virtual machine has to bring up virtual hardware and boot a whole operating system before your program starts. A container only asks the already running kernel to start a process with isolated views, which costs about as much as starting any process. Preloading, implementation language and skipped checks are not what makes the difference."
+    },
+    {
+      "concept": "Devices must be passed through",
+      "q": "On a board, a program on the host can open the camera at `/dev/video0`. The same program inside a container reports that the device does not exist. Why?",
+      "options": [
+        "Containers are unable to use hardware devices, so capture has to run on the host",
+        "The container has its own view of the filesystem, and the device was not passed into it",
+        "The image lacks the camera's kernel driver, which must be installed inside the image",
+        "The camera can be opened by one process at a time, and the host is holding it"
+      ],
+      "answer": 1,
+      "why": "Isolation means the container sees only what it was given, and by default that excludes the host's device files. The device has to be passed through explicitly when the container is started; the same applies to a GPU. Kernel drivers live in the host kernel, not in an image, and containers use hardware routinely once it is exposed."
+    },
+    {
+      "concept": "Images are built for a CPU architecture",
+      "q": "An image built on an x86 laptop is pulled onto an ARM board, and the container exits at once with an `exec format error`. What is the cause?",
+      "options": [
+        "The board's container runtime is an older version than the laptop's and cannot read the newer image format",
+        "The image was corrupted during the pull and should be downloaded again",
+        "The image contains binaries compiled for x86, and a container does not translate instructions",
+        "The board's kernel is older than the one the image expects"
+      ],
+      "answer": 2,
+      "why": "Because a container is a process on the host, its binaries run directly on the host's CPU. Machine code compiled for x86 means nothing to an ARM processor, and nothing in the container model emulates one. The image has to be built for the target architecture. Version differences or a damaged download would not produce this error."
+    },
+    {
+      "concept": "Layer order determines build time",
+      "q": "A Dockerfile has `COPY . .` followed by `RUN pip install -r requirements.txt`. Every one-line code change triggers a ten-minute reinstall of unchanged dependencies. Why, and what is the change?",
+      "options": [
+        "The build cache only works for base images, so nothing in the Dockerfile can avoid the reinstall and it must be accepted",
+        "pip ignores its own cache inside containers; add a cache flag to the install",
+        "The image is too large to cache; split the project into several images",
+        "A changed layer invalidates all later ones; copy the requirements file and install before copying the code"
+      ],
+      "answer": 3,
+      "why": "Each instruction produces a layer that is reused only if it and everything before it are unchanged. Copying the whole source first means any edit changes that layer, so the install after it must rerun. Putting the rarely changing dependency step ahead of the frequently changing code lets the expensive layer stay cached."
+    },
+    {
+      "concept": "Layers are immutable",
+      "q": "One Dockerfile instruction downloads a 2 GB archive and unpacks it. A later instruction deletes the archive. What effect does the deletion have on the size of the final image?",
+      "options": [
+        "None: the archive remains in the earlier layer, and the later layer only hides it",
+        "It removes the 2 GB, since the final filesystem no longer has the file",
+        "It removes the 2 GB once the image is pushed, because registries compact layers",
+        "It removes about half, since layers are compressed against each other"
+      ],
+      "answer": 0,
+      "why": "A layer, once written, never changes. Deleting a file in a later layer records that the file is hidden, but the layer that added it is still part of the image and still shipped. To keep the archive out, download, use and delete it within one instruction, or do the work in a separate build stage."
+    },
+    {
+      "concept": "Multi-stage builds",
+      "q": "A C++ inference service needs a compiler and development headers to build, and its image is 3 GB. After switching to a multi-stage build the image is 200 MB and behaves the same. What changed?",
+      "options": [
+        "The layers were compressed more aggressively in the final stage",
+        "The final image starts from a small base and copies in only the built artifact",
+        "The compiler is now downloaded when the container starts, not when the image is built",
+        "The build tools were deleted by an instruction at the end of the Dockerfile"
+      ],
+      "answer": 1,
+      "why": "A multi-stage build compiles in one stage and then begins a fresh final stage that copies only what is needed to run. The build stage's layers, with compiler and headers, are simply not part of the shipped image. Deleting tools in a later instruction would not shrink anything, since earlier layers persist, and nothing is fetched at start-up."
+    },
+    {
+      "concept": "CI is a claim of reproducibility",
+      "q": "The tests pass on your laptop. On a fresh CI runner, the same commit fails with a missing module. What is the sound conclusion?",
+      "options": [
+        "The runner is misconfigured, and the job should be retried until it passes",
+        "CI environments differ too much from real machines for the result to mean anything",
+        "The project depends on something that is present on your laptop but not declared",
+        "The test is flaky and should be marked as allowed to fail"
+      ],
+      "answer": 2,
+      "why": "CI exists to check that the build and tests work on a machine that is not yours, from the repository alone. A failure on a clean runner means the repository does not describe everything the project needs: a package you installed by hand, for instance. That is the information CI is for. Retrying or silencing the job throws it away."
+    }
+  ],
+  "open": [
+    {
+      "concept": "A container is not a small virtual machine",
+      "q": "Explain the difference between a container and a virtual machine, and derive three practical consequences from it that matter when deploying to an edge board.",
+      "reference": "A virtual machine emulates hardware and boots its own operating system with its own kernel. A container is an ordinary process on the host's kernel that has been given an isolated view of the filesystem, the network and other processes. Consequences: it starts in about the time a process takes to start, because nothing boots. It sees only what it is given, so a camera, a GPU or any other device must be passed through explicitly. And its binaries run directly on the host CPU and kernel, so an image built for x86 will not run on an ARM board; it has to be built for that architecture.",
+      "rubric": [
+        "Says a virtual machine has its own kernel on emulated hardware, while a container is a process on the host kernel with isolated views",
+        "Derives fast start-up from there being nothing to boot",
+        "Derives that devices such as a GPU or camera must be passed through explicitly",
+        "Derives that the image must be built for the host's CPU architecture"
+      ]
+    },
+    {
+      "concept": "Images as ordered immutable layers",
+      "q": "Explain what an image layer is and how the build cache uses layers. Then say how you would order the instructions of a Dockerfile for a Python service, and why.",
+      "reference": "An image is an ordered stack of layers, each the filesystem change made by one instruction, and each immutable once built. When rebuilding, a layer is reused from the cache only if its instruction and inputs are unchanged and every layer before it was also reused; the first change invalidates everything after it. So order instructions from least to most frequently changing: base image and system packages first, then copy only the dependency list and install the dependencies, and copy the application source last. A code edit then rebuilds only the final cheap layer, while the slow dependency install stays cached.",
+      "rubric": [
+        "Describes a layer as the immutable result of one instruction, stacked in order",
+        "Says a change invalidates the cache for that layer and all later ones",
+        "Orders the file as base and system packages, then dependencies, then source code",
+        "Justifies the order by how often each part changes"
+      ]
+    },
+    {
+      "concept": "Image size and multi-stage builds",
+      "q": "A teammate's image for a small inference service is 4 GB. Explain the likely reasons, why deleting files at the end of the Dockerfile does not help, and how a multi-stage build addresses the problem.",
+      "reference": "The usual causes are a heavy base image, build tools such as compilers and headers left in, package caches and downloaded archives, and data or the whole repository copied in. Deleting them in a final instruction does not shrink the image, because layers are immutable: the files remain in the earlier layers and the last layer only hides them. A multi-stage build uses one stage with the full toolchain to build, then starts a second stage from a minimal runtime base and copies in only the built artifact and what it needs to run. The build stage is discarded, so the shipped image is smaller, quicker to pull onto a board and exposes less software.",
+      "rubric": [
+        "Names plausible causes: large base, build tools, caches or archives, unneeded files",
+        "Explains that deletion in a later layer does not remove data from earlier layers",
+        "Describes multi-stage: build in one stage, copy only the artifact into a minimal final stage",
+        "States a benefit beyond size, such as faster pulls or less installed software to attack"
+      ]
+    },
+    {
+      "concept": "Continuous integration",
+      "q": "What does a passing CI pipeline claim about a project, and why must it run automatically and not when someone remembers? Say what a pipeline for a containerized service should do on each change.",
+      "reference": "A green pipeline claims that the project builds and its tests pass on a clean machine that is not the author's, starting from the repository alone. That is a claim of reproducibility: nothing depends on tools, files or settings that happen to exist on one laptop. It must be automatic because a check that depends on memory is skipped exactly when people are in a hurry, and because running on every change ties a failure to the change that caused it. For a containerized service the pipeline should lint the code, run the tests, build the image and, for changes that are accepted, publish the image so that what is deployed is what was tested.",
+      "rubric": [
+        "States the claim: builds and passes tests on a clean machine from the repository alone",
+        "Explains why automation matters: manual checks get skipped, or failures are tied to the change that caused them",
+        "Lists lint, tests and image build as pipeline steps",
+        "Includes publishing the tested image as part of the pipeline"
+      ]
+    }
+  ]
+}

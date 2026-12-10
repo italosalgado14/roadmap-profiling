@@ -1,0 +1,161 @@
+{
+  "course": "BIOAI",
+  "label": "Bio-digital / medical AI",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Accuracy is close to meaningless at low prevalence",
+      "q": "A screening model for a disease with 1% prevalence reports 99% accuracy on a representative test set. What does that figure establish?",
+      "options": [
+        "That the model detects 99% of the patients who have the disease",
+        "That 99% of the patients the model flags do have the disease",
+        "Very little: a model that calls every patient healthy scores the same",
+        "That the model is ready for clinical use, since it exceeds 95%"
+      ],
+      "answer": 2,
+      "why": "With 1% prevalence, answering 'healthy' for everyone is right 99% of the time while finding no disease at all. Accuracy is dominated by the large healthy group and cannot tell that useless model from a good one. The share of diseased patients detected is sensitivity, and the share of flagged patients who are diseased is the positive predictive value; accuracy is neither."
+    },
+    {
+      "concept": "Prevalence and the meaning of a positive result",
+      "q": "A test has 90% sensitivity and 90% specificity and is used to screen a population in which 1% have the disease. Of the people it flags as positive, about what share have the disease?",
+      "options": [
+        "About 90%",
+        "About 50%",
+        "About 1%",
+        "About 8%"
+      ],
+      "answer": 3,
+      "why": "Take 1,000 people. Ten have the disease and 9 of them are flagged. Of the 990 healthy people, 10% are flagged too, which is 99. So 9 of 108 positives are real, about 8%. The 90% answer confuses sensitivity with the chance that a positive is true. At low prevalence false alarms from the large healthy group outnumber true cases even for a good test."
+    },
+    {
+      "concept": "Sensitivity at a fixed specificity",
+      "q": "A clinic can afford to follow up at most 5% of its healthy patients as false alarms. Two models are being compared for it. Which number should decide between them?",
+      "options": [
+        "Overall accuracy at the default threshold of 0.5 on each model's output",
+        "Sensitivity at the threshold that gives each model 95% specificity",
+        "The F1 score, since it balances precision and recall in a single figure",
+        "The area under the whole ROC curve, since it covers every threshold"
+      ],
+      "answer": 1,
+      "why": "The clinic's constraint fixes the operating point: a false alarm rate of 5%, which is 95% specificity. The useful question is how many diseased patients each model finds there. The area under the curve averages over thresholds the clinic will never use, so the model with the larger area can be the worse one at this point. Accuracy and F1 weigh the two errors in ways nobody chose."
+    },
+    {
+      "concept": "Calibration",
+      "q": "A risk model ranks patients very well: its area under the ROC curve is 0.95. But among patients given a predicted risk of about 80%, only 40% turn out to have the disease. What is the problem?",
+      "options": [
+        "It is miscalibrated: the ranking is good, but its probabilities cannot be relied on for decisions",
+        "It is overfitted: a ranking score that high cannot be genuine, so the test data must have leaked",
+        "There is no problem: a model that ranks patients well gives probabilities that are correct as well",
+        "It is underpowered: any group of patients at 80% risk is too small for its observed rate to count"
+      ],
+      "answer": 0,
+      "why": "Ranking and calibration are separate properties. The ROC curve depends only on the order of the scores, so a model can order patients perfectly while every probability it states is twice too high. When a stated risk is used to decide who is treated or sent home, the number itself has to be right. Nothing here indicates leakage, and a gap from 80% to 40% is not a sampling quirk."
+    },
+    {
+      "concept": "Learning the scanner instead of the disease",
+      "q": "A pneumonia classifier is trained on positive cases that came mostly from one hospital's portable scanners and negative cases mostly from another hospital. It scores very well on a held-out split of the same data and poorly at a third hospital. What is the most likely explanation?",
+      "options": [
+        "The patients at the third hospital have a different and more severe form of the disease",
+        "The model is too small, and a larger network would generalise to the third hospital",
+        "The model learned to recognise the source scanner or site, which coincided with the label",
+        "The held-out split was too small to give a reliable estimate of the performance"
+      ],
+      "answer": 2,
+      "why": "When the label lines up with where an image was taken, telling the sites apart is easier than finding disease and predicts the label just as well, so that is what gets learned. A held-out split from the same sources contains the same shortcut, which is why it looked excellent. At a new hospital the shortcut means nothing. A larger network would learn it even more readily."
+    },
+    {
+      "concept": "Labels from reports, not confirmed outcomes",
+      "q": "Training and test labels were extracted automatically from the text of radiology reports, and the model agrees with those labels 95% of the time. What does that agreement measure?",
+      "options": [
+        "Agreement with what the reports said, which carries the errors and hedging of those reports",
+        "Accuracy against confirmed disease, since a radiology report is the definitive diagnosis",
+        "Accuracy against confirmed disease, provided the extraction software itself made no mistakes",
+        "Nothing whatever, since labels taken from free text are too unreliable to compare against"
+      ],
+      "answer": 0,
+      "why": "A report records one reader's impression, often hedged, sometimes wrong, and then filtered through text extraction. A model trained and scored on such labels is measured on reproducing them. Whether it finds disease needs a reference confirmed by biopsy, follow-up or expert consensus. Even perfect extraction leaves the reader's errors in place. The labels are not worthless, though: they are a weaker reference that must be named as such."
+    },
+    {
+      "concept": "Subgroup performance and stratified reporting",
+      "q": "A skin lesion classifier has 92% sensitivity overall. Patients with dark skin make up 5% of the test set, and for them sensitivity is 70%. What does this show about reporting?",
+      "options": [
+        "The overall figure is the right one to report, since it reflects the population the model serves",
+        "The subgroup figure should be set aside, since a 5% subgroup is too small to estimate anything",
+        "The overall figure should be recomputed with all subgroups weighted equally, and only that reported",
+        "An aggregate conceals subgroup failure, so performance has to be reported for each subgroup"
+      ],
+      "answer": 3,
+      "why": "A group that is 5% of the data moves the overall figure by about a point even when the model fails it badly. Only a breakdown by subgroup shows that these patients receive a much worse test. A small group calls for collecting more of its cases, not for ignoring its result, and any single reweighted number hides the breakdown again."
+    },
+    {
+      "concept": "Medical images are volumes with physical metadata",
+      "q": "A CT scan with voxels of 0.7 by 0.7 by 5 mm is fed to a standard image pipeline: each slice is saved as an 8-bit picture, resized to 224 by 224 and classified by itself. What has been discarded?",
+      "options": [
+        "Nothing that matters, since a network learns scale and context from the pixels it receives",
+        "Physical spacing, the calibrated intensity range and the context between adjacent slices",
+        "Only the identity of the patient, which had to be removed for privacy in any case",
+        "Only the colour channels, which a CT scan does not have in the first place"
+      ],
+      "answer": 1,
+      "why": "A scan is a volume in which each voxel has a physical size and a calibrated intensity, with acquisition metadata attached. Resizing without the spacing loses how large anything is in millimetres, conversion to 8 bits squeezes or clips the intensity range, and treating slices alone removes the third dimension that shows whether a finding continues. A network cannot recover what was never passed to it."
+    },
+    {
+      "concept": "A self-updating model is a regulatory problem",
+      "q": "A cleared diagnostic model is set to keep learning from each hospital's new cases and to update its own weights weekly. Why is this a regulatory problem?",
+      "options": [
+        "Because continued learning needs a permanent internet connection, which hospitals may not allow",
+        "Because a model that keeps learning always ends up less accurate than the one that was cleared",
+        "Because what was validated was one fixed model; after each update an unvalidated one is in use",
+        "Because regulators forbid any change at all to a medical device once it has been cleared"
+      ],
+      "answer": 2,
+      "why": "Clearance rests on evidence about a specific model. Once the weights change, that evidence describes something no longer running, and nobody has shown the new version is safe; it may also have drifted differently at each hospital. Changes are possible, but under control: validated before release or covered by a plan agreed in advance. Continued learning does not always harm accuracy, which is exactly why it has to be checked."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Evaluating a clinical model",
+      "q": "Explain why overall accuracy is close to meaningless for a clinical screening model, what should be reported in its place and why, and why calibration matters.",
+      "reference": "When a disease is rare almost every case is negative, so a model that never finds the disease still scores a high accuracy. Accuracy also treats the two kinds of error as equal, and clinically they are not: a missed cancer and a false alarm have very different consequences. The meaningful figures separate them. Sensitivity is the share of diseased patients the model finds, and specificity the share of healthy patients it clears. Because they trade off through the threshold, the honest report is sensitivity at a fixed, clinically chosen specificity. Calibration is a separate property: whether a predicted 20% risk corresponds to disease in about 20% of such patients. It matters because the probability itself is used to decide what happens to a person.",
+      "rubric": [
+        "Says low prevalence lets a model that finds nothing score a high accuracy",
+        "Says the two kinds of error have unequal clinical consequences",
+        "Says to report sensitivity at a fixed, clinically chosen specificity",
+        "Defines calibration as predicted probabilities matching observed frequencies, and says decisions use the probability"
+      ]
+    },
+    {
+      "concept": "The characteristic data traps",
+      "q": "Describe the three characteristic data traps in medical AI and, for each, how you would detect it or guard against it.",
+      "reference": "First, shortcut learning: the model learns the scanner, hospital or acquisition protocol because it happens to correlate with the label, as when sick patients are imaged on portable machines. Guard against it by checking how labels are distributed across sites and devices and by testing on data from sites the model never saw. Second, weak labels: a label taken from a report records what someone wrote, with its errors and hedging, not a confirmed outcome. Guard against it by evaluating against labels confirmed by biopsy, follow-up or expert consensus. Third, hidden subgroup failure: performance varies by age, sex or skin tone and the aggregate metric conceals it. Guard against it with stratified reporting, which needs enough test cases from each group.",
+      "rubric": [
+        "Names the model learning scanner or site instead of disease, with a check such as testing on unseen sites",
+        "Names labels derived from reports instead of confirmed outcomes, with a remedy such as a confirmed reference set",
+        "Names subgroup performance that the aggregate conceals",
+        "Says stratified reporting by subgroup is the guard"
+      ]
+    },
+    {
+      "concept": "The regulatory frame",
+      "q": "Explain three elements of the regulatory frame for a medical AI product: intended use, the kind of validation required, and the treatment of a model that updates itself.",
+      "reference": "Intended use is a formal statement of what the product is for: which condition, which patients, which kind of data, which user, and what the output is used for. It bounds the claim: the evidence must support exactly that use, and use outside it is not covered. Validation must show the model works where it will be used, not where it was built. That means prospective evaluation, on cases collected after the model was fixed, and on data from sites the model never saw, because retrospective results from the development hospitals are inflated by shared scanners, protocols and populations. A model that updates itself is a problem because, after the update, the validated model is no longer the one in use. Changes have to be controlled and each version validated.",
+      "rubric": [
+        "Says intended use formally states condition, population and purpose, and bounds the claim",
+        "Says validation must be prospective",
+        "Says validation must use data from sites the model never saw",
+        "Says a self-updating model is no longer the validated one, so changes need control or revalidation"
+      ]
+    },
+    {
+      "concept": "What clinical adoption turns on",
+      "q": "A model outperforms radiologists on a public benchmark, yet six months after installation in a hospital almost nobody uses it. Give the likely reasons and say what clinical adoption actually turns on.",
+      "reference": "A benchmark score shows performance on a curated dataset and little about use in a hospital. Adoption turns first on workflow. If the output arrives after the report is written, lives in a separate application, adds clicks or raises many false alarms, it costs the clinician time and is ignored. It has to appear inside the tools already in use, at the moment the decision is made. Second, it turns on whether the clinician can see why the output is what it is: the region of the image that drove it, the measurement, a calibrated confidence. A bare label cannot be checked, and a clinician who remains responsible for the decision will not act on what cannot be checked.",
+      "rubric": [
+        "Says a benchmark score does not determine use in practice",
+        "Says the tool must fit the clinical workflow: the right moment and place, without extra burden",
+        "Says the clinician must be able to see why the output is what it is",
+        "Links this to the clinician remaining responsible for the decision, or to trust lost through false alarms"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "KERNEL",
+  "label": "GPU kernels & profiling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Tiling",
+      "q": "A naive matrix-multiply kernel reads every operand from global memory each time it is used. A tiled version first copies a block of each matrix into shared memory. Why is the tiled version faster?",
+      "options": [
+        "Shared memory keeps values at higher precision, so fewer iterations are needed",
+        "Each value is used many times, and after one load those uses hit fast memory",
+        "Copying into shared memory lets the kernel skip the multiplications by zero",
+        "Tiling lowers the number of multiply-add operations that the product requires"
+      ],
+      "answer": 1,
+      "why": "In a matrix product every element of one operand is combined with a whole row or column of the other, so it is needed many times. Tiling pays the slow global-memory access once per value and serves the repeats from shared memory. The arithmetic is exactly the same: same operations, same precision. Only where the operands are fetched from has changed."
+    },
+    {
+      "concept": "Operator fusion",
+      "q": "On a large tensor, `relu(a * x + b)` is run as three separate elementwise kernels. A fused kernel computes the same result in one pass and is about three times faster. Where does the gain come from?",
+      "options": [
+        "The fused kernel performs fewer arithmetic operations for each element",
+        "The fused kernel runs at a higher occupancy than the separate kernels",
+        "The fused kernel avoids the cost of launching its threads three times",
+        "The tensor passes through global memory once instead of three times"
+      ],
+      "answer": 3,
+      "why": "An elementwise operation does almost no arithmetic per byte moved, so its speed is set by memory bandwidth. Three kernels read and write the whole tensor three times; one fused kernel reads it once and writes it once, doing the same multiply, add and clamp in between. Launch overhead is negligible on a large tensor, and occupancy is not what limits a bandwidth-bound kernel."
+    },
+    {
+      "concept": "Why a kernel language exists",
+      "q": "In a kernel written in a language such as Triton, which responsibilities stay with the programmer and which pass to the compiler?",
+      "options": [
+        "The programmer states block sizes and what is loaded and stored; the compiler does thread indexing",
+        "The programmer writes the thread indexing; the compiler picks block sizes and what is loaded",
+        "The programmer states only the mathematical result; the compiler decides all memory movement",
+        "The programmer writes the vectorized inner loop; the compiler handles the choice of algorithm"
+      ],
+      "answer": 0,
+      "why": "The decisions that determine performance, how the data is blocked and when it moves between memory levels, are the ones a compiler cannot guess, so the language keeps them in the programmer's hands as operations on whole blocks. Per-thread index arithmetic and vectorization are mechanical and error-prone, so the compiler generates them. It is not a fully automatic system: the tiling is still yours."
+    },
+    {
+      "concept": "Occupancy is not the goal",
+      "q": "Kernel A runs at 100 percent occupancy. Kernel B, a rewrite that keeps more values in registers, runs at 50 percent occupancy and finishes sooner. How should this be read?",
+      "options": [
+        "As a profiler error, since a kernel at lower occupancy cannot be the faster one",
+        "As a sign that B must cut its register use, since 100 percent would be faster still",
+        "As plausible: each thread in B does more useful work for each memory access",
+        "As plausible: lower occupancy always means less contention for global memory"
+      ],
+      "answer": 2,
+      "why": "Occupancy measures how many threads are resident, which helps hide memory latency; it is a means and not the objective. A kernel that keeps more data in registers needs fewer slow accesses per unit of work, and that can outweigh running fewer threads at once. Neither higher nor lower occupancy is automatically better, which is why the two versions have to be timed."
+    },
+    {
+      "concept": "What limits occupancy",
+      "q": "You change a kernel so that each thread needs twice as many registers. What can happen to the number of threads resident on a multiprocessor at once, and why?",
+      "options": [
+        "It can fall, because the register file is finite and shared among resident threads",
+        "It rises, because threads with more registers finish sooner and free their slots",
+        "It is unchanged, because registers are allocated per kernel and not per thread",
+        "It can fall, because registers are carved out of each block's shared memory"
+      ],
+      "answer": 0,
+      "why": "Each multiprocessor has a fixed pool of registers and a fixed amount of shared memory, divided among the threads and blocks it hosts. If each thread claims more registers, fewer threads fit. Registers and shared memory are separate resources, each of which can be the limiting one. This is the mechanism behind the trade between per-thread resources and occupancy."
+    },
+    {
+      "concept": "Reading the roofline",
+      "q": "A profile places a kernel firmly on the bandwidth-limited part of the roofline. Which kind of change could speed it up?",
+      "options": [
+        "Replacing its arithmetic with cheaper instruction sequences",
+        "Unrolling its inner loop to raise the compute throughput",
+        "Launching more threads so the arithmetic is spread wider",
+        "Moving fewer bytes per result, such as by fusing kernels"
+      ],
+      "answer": 3,
+      "why": "On the bandwidth-limited side the processor is waiting for memory, so speed is the bandwidth times the work done per byte. Only raising the work per byte helps: fusing passes, reusing loaded data, or narrower data types. Cheaper instructions, unrolling and more threads all add compute capacity that is already idle. The roofline tells you this before any effort is spent."
+    },
+    {
+      "concept": "The roofline model",
+      "q": "A GPU sustains 500 GB/s of memory bandwidth and, at peak, 10 trillion floating-point operations per second. A kernel performs 2 floating-point operations for every byte it moves. What upper bound does the roofline model give for this kernel?",
+      "options": [
+        "10 trillion operations per second, which is the compute peak",
+        "1 trillion operations per second, set by the memory bandwidth",
+        "5.5 trillion operations per second, midway between the two limits",
+        "20 trillion operations per second, which is twice the compute peak"
+      ],
+      "answer": 1,
+      "why": "The bound is the lower of two ceilings: the compute peak, and the bandwidth multiplied by the operations done per byte. Here 500 billion bytes per second times 2 gives 1 trillion operations per second, well under the peak of 10 trillion, so memory sets the limit. The kernel would need 20 operations per byte before compute became the constraint."
+    },
+    {
+      "concept": "Measure, do not reason",
+      "q": "You time a GPU kernel by reading a clock before and after the call that launches it. The result is about 20 microseconds whether the input has a thousand elements or a hundred million. What is the sound reading?",
+      "options": [
+        "The kernel is bandwidth-bound, so its run time does not depend on the input size",
+        "The kernel is so well optimized that launch overhead is all that is left to measure",
+        "The clock was read before the GPU had finished, so only the launch was timed",
+        "The GPU cached the first result and returned it again for the later inputs"
+      ],
+      "answer": 2,
+      "why": "GPU work is launched asynchronously: the call returns as soon as the work is queued. A time that does not grow with a hundred-thousand-fold increase in data is the launch, not the kernel. The measurement must wait for the device to finish before reading the clock. A bandwidth-bound kernel takes time proportional to the bytes moved, and GPUs do not cache results."
+    },
+    {
+      "concept": "Tile size is a trade",
+      "q": "You double the tile that a kernel holds in shared memory. Data reuse per load improves, yet the kernel runs slower. Which explanation is consistent with how the hardware works?",
+      "options": [
+        "Larger tiles are fetched from global memory at a lower bandwidth",
+        "Larger tiles force the compiler to switch vectorization off",
+        "Shared memory gets slower to access the more of it a block uses",
+        "Each block needs more shared memory, so fewer blocks run at once"
+      ],
+      "answer": 3,
+      "why": "Shared memory per multiprocessor is finite. A block that claims twice as much leaves room for fewer blocks, and with fewer threads resident there is less other work to run while some wait on memory. Bigger tiles help reuse and hurt occupancy, so the best size is in between and has to be found by measuring. Access speed does not depend on how much a block reserves."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Tiling",
+      "q": "Explain tiling, using matrix multiplication as the example: what the untiled kernel pays for, what the tiled kernel does instead, and why the idea is described as a decision about the memory hierarchy.",
+      "reference": "In a matrix product each element of one operand is multiplied with a whole row or column of the other, so every value is needed many times. An untiled kernel fetches operands from global memory at each use and pays that latency and bandwidth again and again for the same values. A tiled kernel splits the matrices into blocks: it loads one block of each operand into shared memory once, lets all threads of the block do every multiply-add that involves those values from the fast copy, and only then moves to the next block. The arithmetic is unchanged; the traffic to slow memory falls sharply. It is a memory-hierarchy decision because the programmer chooses which data sits in registers, in shared memory or in global memory at each moment.",
+      "rubric": [
+        "Says each operand value is reused many times in a matrix product",
+        "Says the untiled kernel pays slow global-memory access for every use",
+        "Says the tiled kernel loads a block into shared memory once and does all the work on it before moving on",
+        "Says the arithmetic is the same and the gain is fewer global-memory accesses"
+      ]
+    },
+    {
+      "concept": "The roofline model",
+      "q": "Explain the roofline model and how you would use it before starting to optimize a kernel. Give one example of a kernel on each side of it and the kind of change that could help each.",
+      "reference": "The roofline bounds a kernel's speed by two ceilings: the processor's peak arithmetic rate, and the memory bandwidth multiplied by the kernel's arithmetic intensity, meaning operations performed per byte moved. Low intensity puts a kernel under the sloped, bandwidth-limited part; high intensity puts it under the flat, compute-limited part. Before optimizing, measure where the kernel sits and how far below the ceiling it is, because that says which changes can possibly help. An elementwise add over a large tensor is bandwidth-bound: only moving fewer bytes per result helps, by fusing it with neighbouring operations or using a narrower type. A well-tiled matrix multiply is compute-bound: there, better use of the arithmetic units helps, such as tensor-core instructions or keeping more threads busy.",
+      "rubric": [
+        "Describes the two limits: peak compute, and bandwidth times operations per byte",
+        "Says the kernel's position tells which class of optimization can help before effort is spent",
+        "Gives a bandwidth-bound example with a fix that reduces memory traffic",
+        "Gives a compute-bound example with a fix that raises arithmetic throughput"
+      ]
+    },
+    {
+      "concept": "Occupancy",
+      "q": "Define occupancy, explain what limits it, and explain why raising it is not automatically an improvement. How do you decide in a concrete case?",
+      "reference": "Occupancy is the fraction of a multiprocessor's thread slots that a kernel actually fills. Having many threads resident lets the hardware switch to another thread while one waits for memory, which hides latency. It is limited by finite resources: each multiprocessor has a fixed number of registers and a fixed amount of shared memory, so the more of either a thread or block uses, the fewer fit. That makes it a trade. A kernel that keeps more values in registers or a bigger tile in shared memory does more work per slow memory access, and may be faster at half the occupancy; cutting those resources to raise occupancy can make it slower. You decide by profiling and timing both versions on the real shapes, not by the occupancy figure.",
+      "rubric": [
+        "Defines occupancy as resident threads relative to the maximum a multiprocessor supports",
+        "Names registers per thread and shared memory per block as the finite resources that limit it",
+        "Explains the trade: more resources per thread means more work per memory access but fewer threads",
+        "Says the choice is settled by measurement, not by maximizing the figure"
+      ]
+    },
+    {
+      "concept": "Measure, do not reason",
+      "q": "You have written a kernel that you believe is faster than the library routine for one specific shape. Describe how you would establish that honestly, and name the measurement mistakes that most often produce a false result.",
+      "reference": "First check that the kernel gives the same result as the library within a floating-point tolerance, since a fast wrong kernel proves nothing. Then time both under identical conditions: the same device, shape, data type and input data. GPU calls return before the work is done, so synchronize with the device before reading the clock at the start and at the end; otherwise only the launch is timed. Discard the first runs, which include compilation and cache warm-up, and take many repetitions, reporting a median or distribution. State the shape, because a win on one shape often does not hold on another. Finally use a profiler to confirm that the reason for the speedup is the one you intended, and remeasure after every change.",
+      "rubric": [
+        "Verifies correctness against the library before comparing speed",
+        "Synchronizes with the GPU before reading the clock, because launches are asynchronous",
+        "Uses warm-up runs and many repetitions under identical shape, type and device",
+        "Limits the claim to the measured shape, or confirms the cause with a profiler"
+      ]
+    }
+  ]
+}
