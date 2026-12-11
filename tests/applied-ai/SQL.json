@@ -1,0 +1,161 @@
+{
+  "course": "SQL",
+  "label": "SQL & data access",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A join can silently multiply rows",
+      "q": "One order has `total = 100`, 3 rows in `order_items` and 2 rows in `payments`. A query joins `orders` to both tables on `order_id` in a single statement and computes `SUM(orders.total)`. What does it return for this order?",
+      "options": [
+        "600, because the order row appears once for each of the 6 item and payment pairs",
+        "100, because the engine counts each row of `orders` once however it is joined",
+        "500, because the order row appears once per item and once more per payment",
+        "300, because only the first join can add rows and the second one filters them"
+      ],
+      "answer": 0,
+      "why": "Joining one order to 3 items and 2 payments produces every combination: 3 times 2 is 6 rows, each carrying `total = 100`, so the sum is 600. No error is raised, which is why this bug is quiet. The engine does not remember which table a value came from, and the two joins multiply, they do not add."
+    },
+    {
+      "concept": "Know what one row represents",
+      "q": "A table `documents` is joined to `chunks`, where each document has many chunks. A dashboard shows `COUNT(*)` of the result as 'number of documents', and the figure is far too high. Which habit would have prevented this?",
+      "options": [
+        "Adding an index on the join column before counting, so that the engine removes the duplicates",
+        "Using an outer join in place of an inner join, so that every document appears exactly once",
+        "Stating what one result row stands for, here a chunk, and counting distinct documents",
+        "Running the query inside a transaction, so that the count is taken from a consistent state"
+      ],
+      "answer": 2,
+      "why": "After the join, a row is one chunk with its document attached, so counting rows counts chunks. Asking what one row represents at every step exposes this before it reaches a dashboard. Indexes change speed, never results. An outer join keeps unmatched documents but still repeats matched ones, and transactions do not alter row counts."
+    },
+    {
+      "concept": "An index helps some predicates and not others",
+      "q": "A table has an ordered index on `last_name`. Which search can the engine not answer by seeking to a position in that index, and why?",
+      "options": [
+        "`last_name = 'Soto'`, because an equality test needs a separate kind of index built for exact matches",
+        "`last_name LIKE '%son'`, because the matching values are scattered through the order, not adjacent",
+        "`last_name >= 'M'`, because a range has no single position and always forces a read of every row",
+        "`last_name LIKE 'So%'`, because a pattern of any kind makes the engine ignore the sort order"
+      ],
+      "answer": 1,
+      "why": "An ordered index works like a phone book: you can jump to a value, a range or a prefix because those entries sit together. Names ending in 'son' are spread across the whole order, so there is no place to jump to and every entry must be examined. Equality, ranges and prefixes are exactly what ordering serves."
+    },
+    {
+      "concept": "An index costs write throughput",
+      "q": "A table records every model call and receives thousands of inserts per second. A developer adds eight indexes 'in case they are useful later'. What is the predictable effect?",
+      "options": [
+        "Reads and writes both get faster, since the engine can pick the best index for every statement",
+        "Nothing changes until a query uses them, since an unused index is only updated when it is read",
+        "Inserts fail when two indexes cover the same column, since the engine cannot order a row twice",
+        "Inserts get slower, since every new row must also be placed in each of the eight structures"
+      ],
+      "answer": 3,
+      "why": "An index is a second ordered structure that must stay in step with the table, so each insert, update or delete pays to maintain every index. On a write-heavy table that cost is direct lost throughput, plus storage. Indexes are maintained at write time whether or not any query reads them, and overlapping indexes are allowed."
+    },
+    {
+      "concept": "A query plan shows what the engine decided",
+      "q": "A query filters on a column that has an index, yet it is slow. Its query plan shows a sequential scan of the whole table. What is the correct reading?",
+      "options": [
+        "The plan is a rough illustration, and the engine almost certainly used the index when it ran the query",
+        "The index is corrupted, since an engine always uses an index whenever one exists on a filtered column",
+        "The engine is reading every row for this query as written, and the next step is to find out why",
+        "The scan is the reason the query is correct, since results read through an index can miss rows"
+      ],
+      "answer": 2,
+      "why": "The plan reports the strategy the engine chose, which may differ from what you assumed when you created the index. A scan means the index is not being used here, perhaps because the predicate hides the column inside an expression or because most rows match. An existing index is never a guarantee of use, and index reads do not lose rows."
+    },
+    {
+      "concept": "Selectivity decides whether an index is worth using",
+      "q": "A table of 10 million rows has an index on `status`. 95% of rows have `status = 'done'`. For a query selecting all 'done' rows, the engine ignores the index and scans the table. Why is that a sound decision?",
+      "options": [
+        "Fetching nearly every row through the index costs more than reading the table straight through",
+        "Indexes cannot be used on text columns, so the engine had no alternative to a full scan",
+        "The index stores only the rarer values, so the rows marked 'done' are simply not in it",
+        "A scan returns rows in insertion order, which the engine must preserve for this kind of query"
+      ],
+      "answer": 0,
+      "why": "An index pays off by letting the engine avoid reading most of the table. When the predicate matches almost everything, there is nothing to avoid, and hopping from index entries to rows is slower than one sequential pass. The same index would be used for a rare status. Text columns index normally, and an ordinary index holds every row."
+    },
+    {
+      "concept": "Isolation: what another request sees halfway",
+      "q": "Request A opens a transaction, subtracts 50 credits from one account and adds 50 to another, and has not yet committed. The database keeps row versions, as PostgreSQL does, so readers are not blocked by writers, and it is configured so that no request can read uncommitted data. Request B now reads both balances. What does B see?",
+      "options": [
+        "The first account already reduced and the second not yet increased, since B reads between the two writes",
+        "Both accounts with their new balances, since writes become visible to everyone as soon as they are made",
+        "An error, since a row that has been changed inside an open transaction cannot be read by anyone else",
+        "Both accounts with their old balances, since none of A's changes exist for B until A commits"
+      ],
+      "answer": 3,
+      "why": "With uncommitted reads excluded, other requests see a transaction's changes all at once at commit or not at all. B therefore sees the state before A began, and the total of the two balances is consistent. Seeing half of the transfer is exactly what isolation prevents. Engines differ on blocking, but not on this visibility."
+    },
+    {
+      "concept": "Read, check and write is not atomic",
+      "q": "Two requests for the same user arrive together. Each runs a `SELECT` that returns `remaining = 1`, checks in application code that it is above zero, then runs an `UPDATE` setting `remaining = 0`. Both succeed, and the user has made two calls on one credit. What is the flaw?",
+      "options": [
+        "The `UPDATE` statement is not durable, so one of the two writes was lost before it reached the disk",
+        "The read and the write are separate steps, so the other request can read the old value in between",
+        "The table lacks an index on the user column, so the two requests were looking at different rows",
+        "The database let two connections open at once, which a correct configuration would never allow"
+      ],
+      "answer": 1,
+      "why": "Between one request's read and its write, nothing stops the other from reading the same old value, so both pass the check. The decision must happen inside the database as one step, for example a single conditional update that decrements only where the value is above zero, or a row lock held across the read and write. Concurrent connections are normal."
+    },
+    {
+      "concept": "An approximate index trades recall for latency",
+      "q": "A vector search uses an approximate nearest-neighbour index. You change a parameter so that each query examines far fewer candidates, and latency drops from 80 ms to 10 ms. What should you expect to have paid?",
+      "options": [
+        "Nothing, since like an ordered index it returns the same rows an exhaustive search would return",
+        "Write throughput, since examining fewer candidates on read moves the work to insert time",
+        "Recall, since some of the true nearest neighbours are now more likely to be missed",
+        "Storage, since the index has to keep a second copy of every vector it no longer examines"
+      ],
+      "answer": 2,
+      "why": "An approximate index is fast because it does not look everywhere, so it can miss items an exhaustive search would find. Examining fewer candidates makes that more likely: latency improves and recall falls. This is the key difference from an ordered index on a column, which is exact. A search-time parameter does not change write cost or storage."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The many-to-many join",
+      "q": "A revenue report that joins `orders` to `order_items` and to `shipments` shows about twice the true revenue, and no query raised an error. Explain how this happens and describe how you would confirm and fix it.",
+      "reference": "An order can have several items and several shipments. Joining `orders` to both in one statement produces, for each order, every combination of an item with a shipment, so the order's row, and any amount on it, is repeated once per combination. Summing after the join counts the same money several times, and nothing fails because the result is valid SQL. To confirm, state what one result row represents and compare the row count per order with what you expect, or check one order by hand. To fix, aggregate each many-side table to one row per order before joining, or compute the sum from a query whose rows are orders and nothing finer.",
+      "rubric": [
+        "Says the two many-side tables combine, so each order's row repeats once per pair",
+        "Says summing after the join counts the same amount several times, without any error",
+        "Confirms by asking what one row represents or by counting rows per order",
+        "Fixes by aggregating to one row per order before joining, or by summing at the order grain"
+      ]
+    },
+    {
+      "concept": "What an index is",
+      "q": "Explain what an index is, why it speeds up some predicates and not others, and why you should not simply index every column. Use an example of a predicate that benefits and one that does not.",
+      "reference": "An index is an additional structure that keeps the values of one or more columns in order, with a pointer to each row. Because it is ordered, the engine can jump to a value or the start of a range and read only the matching entries, avoiding a read of the whole table. That helps equality, ranges and prefixes on the indexed column, for example `created_at >= '2025-01-01'`. It does not help a predicate whose matches are not adjacent in that order, such as a pattern with a leading wildcard, or one that matches most of the table. Every index must be updated on each insert, update and delete, so each one costs write throughput and storage.",
+      "rubric": [
+        "Defines an index as an ordered structure that lets the engine avoid reading every row",
+        "Gives a predicate that benefits, such as equality, range or prefix, because matches are adjacent",
+        "Gives a predicate that does not benefit, with the reason",
+        "Says each index slows writes because it must be maintained on every change"
+      ]
+    },
+    {
+      "concept": "Reading a query plan",
+      "q": "An endpoint that looks up a user's recent conversations takes two seconds. Explain what a query plan is, why you would read it before changing anything, and what you would look for in it.",
+      "reference": "A query plan is the engine's own description of how it will execute, or did execute, a statement: which tables it reads, by scanning or through which index, in what order it joins them and how many rows it expects at each step. SQL states what result is wanted, not how to get it, so the plan is the only place that shows what the engine actually decided, which may differ from what you assumed. Look for a full scan of a large table where a selective filter exists, an index that is present but unused, a step producing far more rows than expected, and estimated row counts that are far from the actual ones. Then change one thing and read the plan again.",
+      "rubric": [
+        "Defines the plan as the engine's chosen execution strategy for the statement",
+        "Says SQL describes the result, so only the plan shows what actually happens",
+        "Looks for full scans or an unused index on a filtered column",
+        "Looks at row counts per step, or estimates against actual values"
+      ]
+    },
+    {
+      "concept": "Transactions and isolation",
+      "q": "A request must deduct credits from a user and insert a usage record. Explain what wrapping both statements in a transaction guarantees, what another request can see while it is in progress, and one concurrency bug a transaction alone does not remove.",
+      "reference": "A transaction makes the two statements one unit: either both take effect or, if anything fails, neither does, so credits are never deducted without a usage record. Under the usual isolation, other requests do not see its uncommitted changes; they see the state before it until it commits, then all of it at once. A transaction alone does not prevent every race. If two requests each read the balance, decide in application code that it is sufficient and then write, both can read the same old value and both spend it. That needs the check and the change to be one atomic statement, a row lock taken before reading, or a stricter isolation level that rejects one of them.",
+      "rubric": [
+        "Says both statements take effect together or not at all",
+        "Says other requests do not see the uncommitted changes, then see them all at commit",
+        "Describes a race such as two requests reading the same balance and both spending it",
+        "Gives a remedy: atomic conditional update, row lock or stricter isolation"
+      ]
+    }
+  ]
+}

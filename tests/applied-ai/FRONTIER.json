@@ -1,0 +1,161 @@
+{
+  "course": "FRONTIER",
+  "label": "Reasoning & long-horizon agents",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Reasoning effort is a design decision",
+      "q": "A pipeline extracts the invoice number from invoices that all share one fixed layout. An engineer sets the reasoning model to its highest effort level 'to be safe'. What is the most likely result?",
+      "options": [
+        "Accuracy rises sharply, because extra thinking improves every task by about the same amount",
+        "Cost falls, because a model that thinks longer needs fewer output tokens for its final answer",
+        "The model refuses the task, because high effort is reserved for problems that it judges hard",
+        "Cost and latency rise for each invoice with little or no gain, because the task was already easy"
+      ],
+      "answer": 3,
+      "why": "Thinking tokens buy accuracy on problems that need multi-step reasoning. A fixed-layout lookup does not, so the extra tokens are paid for and waited for with nothing in return. How much thinking a task deserves is chosen per task from measurements. Maximum effort everywhere is a budget decision made by default, and usually a poor one."
+    },
+    {
+      "concept": "Test-time compute is a budget line",
+      "q": "In this scenario input costs $3 per million tokens and output $15 per million, and thinking tokens are billed as output. A request has 1,000 input tokens and a 500-token answer. With reasoning enabled the model also produces 4,000 thinking tokens. About how many times more does the request cost with reasoning than without?",
+      "options": [
+        "About 2 times",
+        "About 4 times",
+        "About 7 times",
+        "About 9 times"
+      ],
+      "answer": 2,
+      "why": "Without reasoning: `1,000 * 3 + 500 * 15 = 10,500` millionths of a dollar. With it, output is 4,500 tokens: `3,000 + 4,500 * 15 = 70,500`. The ratio is about 6.7. Nine is the ratio of output tokens alone and ignores the input, and 4 compares raw token counts without prices. Thinking is paid at the expensive rate."
+    },
+    {
+      "concept": "Continuity is the binding constraint",
+      "q": "An agent works on a large code migration for six hours. Partway through, its context fills and a fresh session continues. The new session redoes finished modules and reverses an earlier design choice. What is the fault in the design?",
+      "options": [
+        "Progress and decisions lived only in the context, with nothing on disk for a new session to read",
+        "The model was not capable enough, and a stronger model would have remembered the earlier work",
+        "The task was too long for any agent, and tasks of this length cannot be split across sessions",
+        "The reasoning effort was set too low, so the model did not think hard enough about its own history"
+      ],
+      "answer": 0,
+      "why": "A context window ends, whatever the model's ability. Anything that exists only inside it is gone when a new session starts. Long tasks survive by keeping state outside: a progress file, a record of decisions with their reasons, tests, and commits that a fresh session reads first. The constraint is continuity, and neither a stronger model nor more thinking supplies it."
+    },
+    {
+      "concept": "External state a fresh session can trust",
+      "q": "A fresh agent session picks up a long task. The notes file left by the previous session says 'payment module complete', but the module's test suite fails. Which should the session treat as the record of what works?",
+      "options": [
+        "The notes file, because it was written by the session that actually did the work on the module",
+        "The test results, because they are checked against the code while a note only records a claim",
+        "Neither one, so the session should discard the module and rebuild it from the beginning",
+        "Whichever of the two is more recent, because the latest record always reflects the true state"
+      ],
+      "answer": 1,
+      "why": "A note is a summary written by a model that may have been wrong or optimistic. A test is executed against the code as it is. When they disagree, the executable evidence wins, and the session's job is to find out why the tests fail. This is why tests and version control are part of the harness for long tasks, alongside notes."
+    },
+    {
+      "concept": "The harness matters as much as the model",
+      "q": "A team swaps in a more capable model and expects its agent to finish multi-hour tasks. The agent still loses track after each context reset and declares tasks done when they are not. What does this indicate?",
+      "options": [
+        "The new model is not really more capable, since a better model would not behave in this way at all",
+        "Multi-hour tasks are beyond current models, so no change to the system could help here",
+        "The limiting factor is the harness: how state is kept, handed over and verified between sessions",
+        "The context window is too large, and the model is being distracted by too much history"
+      ],
+      "answer": 2,
+      "why": "On long tasks the surrounding system does work the model cannot: persisting progress, giving a fresh session what it needs, and checking claims of completion against tests. A stronger model inside a harness with no memory and no verification fails in the same places. Model and harness both set the result, and here the harness is the weak one."
+    },
+    {
+      "concept": "What the time horizon measures",
+      "q": "A report says a model has a '50% time horizon of 4 hours'. What does that statement mean?",
+      "options": [
+        "It completes, about half the time, tasks that take a skilled human about 4 hours",
+        "It can run autonomously for 4 hours before its context window is exhausted",
+        "It takes the model about 4 hours of compute to finish half of a typical task",
+        "It finishes any task of up to 4 hours of human time with only a 50% slowdown overall"
+      ],
+      "answer": 0,
+      "why": "The time horizon is the length of task, measured in human working time, that the model completes with a given probability, here 50%. It describes task difficulty through how long a person would need. It is not the model's running time, not its context lifetime, and not a speed comparison. The model may finish such a task in minutes, or fail it."
+    },
+    {
+      "concept": "A 50% horizon is not reliability",
+      "q": "A manager reads that a model's 50% time horizon is 4 hours and plans to hand it 4-hour tasks unattended, expecting them to be done. What should the manager understand?",
+      "options": [
+        "The plan is sound, since a 4-hour horizon means that 4-hour tasks are within the model's ability",
+        "The plan is sound as long as each task is given at least 4 hours of wall-clock time to run",
+        "The plan fails only for tasks outside software, and software tasks of 4 hours will be dependable",
+        "About half of such tasks will fail, so dependable use needs shorter tasks or checking of results"
+      ],
+      "answer": 3,
+      "why": "The figure is defined at 50% success, so a task at the horizon is a coin flip. The task length the model handles at a high success rate is much shorter. Planning unattended work at the 50% horizon builds in a failure for every success. Either scope tasks well below it or verify every outcome."
+    },
+    {
+      "concept": "Limits of the time-horizon metric",
+      "q": "Time-horizon measurements are made on well-specified software tasks with clear success criteria. A team wants to use the figure to predict how an agent will handle a months-long product redesign with shifting requirements and many stakeholders. What is the right caution?",
+      "options": [
+        "None is needed, since a task's length in human hours is all that determines its difficulty",
+        "The figure says less here, because messy work with unclear goals differs from the tasks measured",
+        "The figure will underestimate the agent, because real work is easier than benchmark tasks",
+        "The figure applies once it is multiplied by the number of stakeholders involved in the work"
+      ],
+      "answer": 1,
+      "why": "A metric speaks for the kind of task it was measured on. Benchmark tasks state the goal and can be scored automatically. Real work often requires discovering what the goal is, negotiating it and judging quality without a test. Length in human hours does not capture that, so the figure transfers poorly, and there is no correction factor to apply."
+    },
+    {
+      "concept": "Grade the outcome, not the path",
+      "q": "An evaluation for a long agent task marks a run as passed only if the agent called its tools in the same order as a reference solution. A run that reaches a fully correct final state by a different route is marked failed. What is wrong?",
+      "options": [
+        "Nothing, since following the reference order is the only way to be sure the result is correct",
+        "The grader penalises valid routes; it should check the final state, such as tests passing",
+        "The grader is too lenient; it should also require matching the reference's token count",
+        "The task has several solutions, so it cannot be evaluated and should be removed entirely"
+      ],
+      "answer": 1,
+      "why": "A long task usually has several valid routes, and a capable agent may find a better one than the reference. Grading the path measures imitation and fails good runs. Grading the outcome, for example the tests pass or the records are in the required state, measures what matters. Having several solutions makes evaluation harder, not impossible."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Reasoning effort and test-time compute",
+      "q": "Explain what a reasoning model trades when it thinks before answering, and how you would decide how much reasoning effort to give a particular task in a product.",
+      "reference": "A reasoning model spends extra tokens working through a problem before it answers. Those tokens are billed and take time to generate, so accuracy on hard problems is bought with cost and latency, and the builder sets the amount through an effort control. That makes thinking a budget line and a design decision per task. To decide, run the task's evaluation set at several effort levels and compare accuracy, cost and latency. Easy tasks such as extraction or simple classification usually gain nothing and should run with little or no reasoning. Hard multi-step tasks may justify high effort. A user-facing step also has a latency limit that caps what is acceptable.",
+      "rubric": [
+        "Says reasoning spends extra tokens before the answer, which costs money and latency",
+        "Says the gain is accuracy on hard problems, with little or none on easy ones",
+        "Says the effort level is a per-task choice the builder makes, a budget decision",
+        "Proposes measuring accuracy against cost and latency at different effort levels on an evaluation set"
+      ]
+    },
+    {
+      "concept": "Continuity across sessions",
+      "q": "You are designing an agent that must work on one software task for many hours, across several context windows. Explain why continuity is the binding constraint and what the harness must provide so that a fresh session can carry on correctly.",
+      "reference": "A context window is finite, so over hours the agent's working memory is truncated, summarised or replaced by a new session that knows nothing of what was done. Whatever lives only in the context is lost, which leads to repeated work, reversed decisions and false claims of completion. Progress therefore has to live outside the model: a plan and progress file saying what is done and what is next, notes recording decisions and their reasons, a test suite that shows objectively what works, and version control holding the work in small commits. The harness makes a new session start by reading these and running the tests, and has it update them before it stops.",
+      "rubric": [
+        "Says the context window ends, so anything held only there is lost to a later session",
+        "Names external state such as progress files or notes that record what is done and decided",
+        "Names tests or another executable check as the objective record of what works",
+        "Says the harness must make each session read that state at the start and update it before ending"
+      ]
+    },
+    {
+      "concept": "The time horizon and its limits",
+      "q": "Define the time-horizon metric for agents, explain why it made progress easier to follow, and state two limits on what it tells you.",
+      "reference": "The time horizon is the length of task, measured by how long a skilled human would take, that a model completes with a stated probability, commonly 50%. It turns many benchmark results into one number on a meaningful scale, human working time, which can be tracked from model to model, so progress becomes legible. Its limits: it is measured on well-specified software tasks with clear, checkable success criteria, so it says less about messy real work where goals are unclear and context is spread across people. And the stated probability matters: a 50% horizon means failing half the time at that length, so dependable performance holds only for much shorter tasks.",
+      "rubric": [
+        "Defines it as the task length in human working time that the model completes with a given probability",
+        "Says it gives a single interpretable scale on which models can be compared over time",
+        "Says it is measured on well-specified software tasks and transfers less to messy real work",
+        "Says the probability level matters: at the 50% horizon half the attempts fail"
+      ]
+    },
+    {
+      "concept": "Evaluating long tasks",
+      "q": "Explain why evaluating an agent on long tasks is harder than evaluating single model answers, and describe the working methods that make it possible.",
+      "reference": "A long task has no single correct answer and several valid routes to a good result, so comparing against a reference transcript fails good runs. Results can be partly right, so pass or fail loses information. Each trial is slow and expensive, so few can be run, and with few trials one lucky or unlucky run distorts the picture. The methods follow from this. Grade the outcome and not the path: check the final state, for example with tests, allowing partial credit by component. Run repeated trials per task and report the success rate with its spread. And read transcripts, because the score does not say why a run failed or whether a pass was legitimate.",
+      "rubric": [
+        "Says there are several valid routes and no single correct answer, so the outcome is graded and not the path",
+        "Says results can be partially correct, so partial credit or component checks are needed",
+        "Says trials are costly so few are run, and repeated trials are needed because single runs vary",
+        "Says transcripts must be read to learn why runs failed or whether passes were genuine"
+      ]
+    }
+  ]
+}

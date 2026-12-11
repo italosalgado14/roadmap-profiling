@@ -1,0 +1,161 @@
+{
+  "course": "GIT",
+  "label": "Git & version control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A commit is a snapshot with parent pointers",
+      "q": "You change one line of a prompt file in a project of 400 files and commit. In Git's data model, what does that new commit represent?",
+      "options": [
+        "A patch holding only the changed line, which Git replays over earlier patches to rebuild files",
+        "A copy of the one changed file, stored next to a list of the files that were left untouched",
+        "The state of the whole project at that moment, plus a pointer to the commit it came from",
+        "An entry in a central log on the server that numbers the changes of all users in sequence"
+      ],
+      "answer": 2,
+      "why": "A commit records the complete project state and points to its parent or parents. A diff is something Git computes by comparing two snapshots, not what it stores as the commit's meaning. Unchanged files are shared between snapshots internally, so this is cheap. There is no central numbered log; history is the graph of parent pointers."
+    },
+    {
+      "concept": "Commits are immutable",
+      "q": "An API key was committed five commits ago on a local branch. You rewrite that commit to remove the key. What happens to the four commits that came after it?",
+      "options": [
+        "They are replaced by new commits with new hashes, since each one's identity includes its parent",
+        "They keep their hashes, because their own content and messages were not touched by the rewrite",
+        "They are merged into the rewritten commit, because Git cannot keep commits after an edited one",
+        "They keep their hashes, and Git stores a correction record that redirects them to the new parent"
+      ],
+      "answer": 0,
+      "why": "A commit cannot be edited; its hash covers its content and its parent pointers. Changing one commit means creating a new one, and every descendant must be recreated to point at its new parent, so all of them get new hashes. Unchanged content does not preserve identity, and no redirect mechanism exists."
+    },
+    {
+      "concept": "A branch is a movable label",
+      "q": "A feature branch has been merged into `main` with a merge commit. You then delete the feature branch. What is removed from the repository?",
+      "options": [
+        "The commits made on the feature branch, which leaves only the merge commit on `main` behind",
+        "The files that were added on the feature branch, which are taken out of the working tree",
+        "The record that the work happened on a separate line, since history is flattened on deletion",
+        "Only the name, because the commits are still reachable from `main` through the merge commit"
+      ],
+      "answer": 3,
+      "why": "A branch is a label on one commit and owns nothing. Deleting it removes that label; the commits stay because `main` reaches them through the merge commit's second parent. The graph is not altered by deletion, so the shape of history, including the fact that two lines joined, is still there."
+    },
+    {
+      "concept": "The index is a deliberate staging area",
+      "q": "You edit a prompt file and run `git add` on it. You then edit the same file again and run `git commit` with no further options. Which version of the file is in the commit?",
+      "options": [
+        "The latest version in the working tree, because a commit always reads files directly from disk",
+        "The version as it was when you ran `git add`, because the commit is built from the index",
+        "Neither version, because Git refuses to commit a file that was changed after it was staged",
+        "Both versions, recorded as two commits so that the intermediate state is not lost by accident"
+      ],
+      "answer": 1,
+      "why": "The index holds the proposed content of the next commit, separately from the files on disk. Staging copies the file's state into the index, and later edits stay in the working tree until staged. That separation is the design, not a quirk: it is what allows a commit to contain a chosen part of your changes."
+    },
+    {
+      "concept": "Merge records that two lines of work joined",
+      "q": "Your branch and `main` have both gained commits. You merge `main` into your branch. Which description of the resulting history is correct?",
+      "options": [
+        "Your commits now sit after the commits of `main` in a single line, each with a new hash",
+        "The commits of `main` are copied onto your branch, so both branches hold separate duplicates",
+        "One new commit with two parents joins the two lines, and every earlier commit is unchanged",
+        "Your branch label moves to the tip of `main`, and your own commits are left unreferenced"
+      ],
+      "answer": 2,
+      "why": "A merge of two diverged lines adds a single commit whose two parents are the two tips. Nothing existing is rewritten, and the history states truthfully that work happened in parallel and was joined. A single line with new hashes describes a rebase. Commits are never duplicated by a merge, and no work is orphaned."
+    },
+    {
+      "concept": "Rebase rewrites your work on a new base",
+      "q": "Your feature branch passed all tests yesterday. Today you rebase it onto the updated `main` with no conflicts. What can you say about the commits now on your branch?",
+      "options": [
+        "They are new commits that combine your changes with a base they were never tested against",
+        "They are the commits tested yesterday, moved to a new position with their hashes preserved",
+        "They are guaranteed to pass, because a rebase without conflicts cannot change any behaviour",
+        "They are yesterday's commits plus one extra commit recording that the base was changed"
+      ],
+      "answer": 0,
+      "why": "Rebasing replays your changes on a different parent, producing new commits whose snapshots include the new work from `main`. Those exact states never existed before, so yesterday's test run does not cover them. Absence of textual conflicts says nothing about behaviour: two compatible-looking edits can still break each other. No marker commit is added."
+    },
+    {
+      "concept": "Rewriting shared history is the destructive operation",
+      "q": "Which of these actions can damage the work of teammates, as opposed to affecting only your own clone?",
+      "options": [
+        "Amending the message of a commit that exists only on your machine and was never pushed",
+        "Deleting a local branch whose commits were already merged into the shared main branch",
+        "Rebasing a local branch that nobody else has ever fetched onto the latest shared commit",
+        "Force-pushing a rebased version of a branch that teammates have pulled and built on"
+      ],
+      "answer": 3,
+      "why": "Rewriting is harmless while the old commits exist only in your clone. Once others have pulled them, their work has those commits as ancestors; replacing them on the remote leaves their branches based on history the remote no longer has, producing duplicates and conflicts or overwriting their pushes. The other three touch nothing anyone else depends on."
+    },
+    {
+      "concept": "Work arrives in reviewable increments",
+      "q": "A pull request of 3,000 lines contains a refactor, a reworded system prompt and a new retry policy in a single commit. Compared with three separate small changes, what is the main loss?",
+      "options": [
+        "Git stores it less efficiently, because one very large commit cannot share data with earlier ones",
+        "The prompt change is unlikely to be examined alone, and it cannot be reverted without the rest",
+        "The merge is more likely to be rejected by Git, since large commits conflict by construction",
+        "The history becomes non-linear, because a commit touching many files creates several parents"
+      ],
+      "answer": 1,
+      "why": "Review works on increments a person can hold in mind. Buried in a large mixed change, a prompt edit that alters product behaviour passes unquestioned, and if it proves wrong it cannot be undone alone because it shares a commit with unrelated work. Storage, conflict rules and the number of parents do not depend on commit size."
+    },
+    {
+      "concept": "Review is where a threshold gets questioned",
+      "q": "A commit titled 'fix failing pipeline' changes an evaluation pass threshold from 0.85 to 0.80 in a configuration file, among other edits. Why does this deserve its own small change and an explicit review?",
+      "options": [
+        "It makes the pipeline pass without the system improving, and only a reviewer who sees it can ask why",
+        "Configuration files cannot be merged by Git, so each edit to one has to be committed separately",
+        "A threshold stored in the repository cannot be changed again once the commit has been pushed",
+        "Numeric edits are stored as binary data, so they are invisible in a diff unless isolated"
+      ],
+      "answer": 0,
+      "why": "Lowering a threshold changes what counts as acceptable quality while looking like a routine fix. Review is the checkpoint where someone asks for the justification, and it only works if the change is visible and separate. Configuration is ordinary text: it merges, diffs and can be changed again like any other file."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Merge and rebase as two outcomes",
+      "q": "Your feature branch and `main` have diverged. Explain what the commit graph looks like after a merge and after a rebase, what each history tells a later reader, and which one requires care about who else has the branch.",
+      "reference": "After a merge there is one new commit with two parents, the tip of your branch and the tip of `main`. All earlier commits keep their hashes, and the history records that two lines of work existed and were joined at that point. After a rebase your commits have been recreated on top of `main` as new commits with new hashes, and the history reads as a single line, as if you had started from the latest `main`. The originals are left unreferenced. Rebase is the one that needs care: because it replaces commits, it must not be applied to commits that others have already pulled and may have built on.",
+      "rubric": [
+        "Merge adds one commit with two parents and leaves existing commits unchanged",
+        "Rebase recreates your commits on the new base with new hashes, giving a linear history",
+        "Says merge records that lines joined while rebase presents the work as written on top of the other",
+        "Names rebase as the one requiring care because it replaces commits others may hold"
+      ]
+    },
+    {
+      "concept": "Why rewriting pulled history is destructive",
+      "q": "Using the facts that commits are immutable and that a branch is a label, explain why rewriting commits is safe on a branch only you have, and destructive once others have pulled it.",
+      "reference": "A commit cannot be changed, so any rewrite, whether amend or rebase, creates new commits and moves the branch label to them. The old commits remain in your clone, unreferenced. If the branch is only yours, nothing else points at the old commits and nobody notices. If others have pulled it, their clones still hold the old commits and their new work has them as ancestors. Force-pushing moves the remote label to commits unrelated to theirs, so when they integrate, the old and new versions of the same changes meet as duplicates and conflicts, and a careless force-push from either side can discard commits the other pushed.",
+      "rubric": [
+        "Says a rewrite creates new commits and moves the label, since commits are immutable",
+        "Says a private branch is safe because nothing else refers to the old commits",
+        "Says teammates' work descends from the old commits, which the remote no longer has",
+        "Names a consequence: duplicated commits, conflicts or overwritten pushes"
+      ]
+    },
+    {
+      "concept": "Reviewable increments in an LLM application",
+      "q": "In an application built on a language model, a change to a prompt or to an evaluation threshold can be a one-line diff. Explain why such changes should arrive as their own small commits through review, and what a reviewer should ask about each.",
+      "reference": "A prompt edit changes the behaviour of the product for every request, and a threshold edit changes what quality is accepted, yet both look trivial in a diff. As separate small changes they are visible, can be discussed alone and can be reverted alone if results get worse. Hidden in a large commit they pass unexamined and cannot be undone without the unrelated work. For a prompt change the reviewer should ask what behaviour it is meant to change and what evidence, such as evaluation results before and after, shows it did. For a threshold change the reviewer should ask why the bar moved and whether the system got better or only the pass mark got lower.",
+      "rubric": [
+        "Says small diffs of this kind have large effects on behaviour or on accepted quality",
+        "Says a separate commit makes the change visible and revertible alone",
+        "Reviewer asks for the intent and the evidence behind a prompt change",
+        "Reviewer asks whether a threshold change reflects real improvement or only a lower bar"
+      ]
+    },
+    {
+      "concept": "The index",
+      "q": "What is the index, and how does it make small, single-purpose commits possible when one working session has produced several unrelated edits?",
+      "reference": "The index, or staging area, is the proposed content of the next commit. It sits between the working tree, which is the files as they are on disk, and the history, which is the commits already made. `git add` copies a chosen state into the index, and a commit is built from the index, not from the disk. Because of that separation, a session that touched a prompt, a bug and some formatting can be split: stage only the files or lines belonging to one purpose, commit, and repeat. Each commit is then one reviewable, revertible change, which is what later review depends on.",
+      "rubric": [
+        "Defines the index as the content of the next commit, separate from working tree and history",
+        "Says a commit is built from what was staged, not from the files on disk",
+        "Explains splitting unrelated edits by staging a chosen subset at a time",
+        "Connects single-purpose commits to review or to reverting one change alone"
+      ]
+    }
+  ]
+}

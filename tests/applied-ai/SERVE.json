@@ -1,0 +1,159 @@
+{
+  "course": "SERVE",
+  "label": "LLM serving & inference",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What the key-value cache is for",
+      "q": "A model generates text one token at a time. What does the key-value cache hold, and what would generation cost without it?",
+      "options": [
+        "The attention keys and values of earlier tokens; without it each step would recompute them for the whole sequence",
+        "The finished answers to earlier requests; without it every repeated question would be generated again from the start",
+        "The weights of the model's attention layers; without it they would be loaded from disk before each new token",
+        "The probabilities of the next token; without it the sampler would have to draw every token several times over"
+      ],
+      "answer": 0,
+      "why": "Each new token attends to every earlier one, and the keys and values of those earlier tokens do not change. Storing them means a step computes only the new token's part. Without the cache every step would reprocess the whole sequence. It is not a cache of answers, and the weights stay in memory regardless."
+    },
+    {
+      "concept": "Each in-flight request holds memory that grows with its length",
+      "q": "A GPU comfortably serves 40 concurrent short chat requests. The workload changes to long document analysis, still 40 at a time, and the server starts running out of memory. The model is unchanged. What explains it?",
+      "options": [
+        "Long prompts force the server to load a second copy of the model weights for each request",
+        "Long documents are tokenised on the GPU, and the tokeniser's tables grow with the input size",
+        "Each request's cache grows with its token count, so the same number of requests needs more memory",
+        "The GPU's memory fragments over time, and long requests simply reveal a leak in the server"
+      ],
+      "answer": 2,
+      "why": "Every request in progress keeps keys and values for all its tokens, prompt and output, so its memory grows with length. Forty long requests can need many times the cache of forty short ones while the weights take the same space as before. Weights are shared between requests, and tokenisation does not use meaningful GPU memory."
+    },
+    {
+      "concept": "Paged allocation of the cache",
+      "q": "A server has room for 80,000 tokens of key-value cache. Scheme A reserves one contiguous region for the maximum length, 4,000 tokens, per request. Scheme B allocates small blocks on demand as each request grows. Requests actually use 500 tokens on average. Ignoring rounding to block size, about how many concurrent requests fit under A and under B?",
+      "options": [
+        "20 under A and 40 under B",
+        "20 under A and 160 under B",
+        "160 under A and 20 under B",
+        "160 under A and 160 under B"
+      ],
+      "answer": 1,
+      "why": "Under A each request takes 4,000 tokens of space whatever it uses: 80,000 / 4,000 is 20. Under B each takes what it uses: 80,000 / 500 is 160. The difference is memory that was reserved and never filled, which is the waste paged allocation removes and why it made high concurrency practical."
+    },
+    {
+      "concept": "Continuous batching",
+      "q": "With static batching, a server groups eight requests and runs them until all eight are finished. One needs 20 output tokens and another 2,000. What does continuous batching change?",
+      "options": [
+        "It sorts the requests by expected length, so that every batch holds requests of the same size",
+        "It runs each request on its own, so that no request ever shares a step with any other request",
+        "It gives the long request a larger share of the GPU, so that it finishes at the same time as the short one",
+        "It lets a finished request leave and a waiting one join at each token step, so the batch stays full"
+      ],
+      "answer": 3,
+      "why": "Membership of the batch is revised at every token step. The 20-token request returns as soon as it is done and its slot goes to a waiting request, so short requests do not wait for long ones and the GPU does not run half-empty. Output length is not known in advance, and running requests alone would throw the batching gain away."
+    },
+    {
+      "concept": "A larger batch raises throughput and latency",
+      "q": "An operator raises the maximum number of requests processed together from 8 to 64 on the same GPU, and traffic is high enough to fill it. Which outcome should be expected?",
+      "options": [
+        "Total tokens per second rise, and each individual request receives its tokens more slowly",
+        "Total tokens per second rise, and each individual request receives its tokens more quickly",
+        "Total tokens per second stay the same, and each individual request becomes slower",
+        "Total tokens per second fall, and each individual request receives its tokens more quickly"
+      ],
+      "answer": 0,
+      "why": "A step over 64 requests produces 64 tokens and takes longer than a step over 8, but not eight times longer, so the total output rises while each request waits longer between its own tokens. That is the central trade of serving. Gaining on both at once would mean the GPU had been idle before."
+    },
+    {
+      "concept": "Time to first token and time per output token",
+      "q": "Users of a streaming chat product complain that nothing appears for several seconds, after which the text flows quickly. Which measurement describes their complaint, and where should the operator look?",
+      "options": [
+        "Time per output token: look at the speed of each decoding step once generation has started",
+        "Total throughput: look at how many tokens per second the whole server produces under load",
+        "Time to first token: look at queueing and at the processing of the prompt before output starts",
+        "Tail latency: look at the slowest one percent of complete responses over the last day"
+      ],
+      "answer": 2,
+      "why": "The wait before anything appears is time to first token, which is made of time in the queue plus processing the prompt. Fast flow afterwards shows time per output token is fine. Throughput is a server-wide figure that can be excellent while users wait, and the complaint is about the start of a typical response, not the rare slowest one."
+    },
+    {
+      "concept": "Tail latency under load",
+      "q": "A self-hosted model answers a single test request with the first token in 0.3 seconds. In production, the 99th percentile of time to first token is 6 seconds. Why did the test not predict this?",
+      "options": [
+        "A single request never waits in a queue or shares the GPU, so it shows the best case only",
+        "A single request uses a colder cache, so it is in fact slower than requests in production",
+        "The 99th percentile measures the average user, which a single request cannot represent",
+        "Production requests are routed to a different model, so the two figures are not comparable"
+      ],
+      "answer": 0,
+      "why": "With one request there is no queue and no batch to share, so the figure is the floor. Under load, requests arrive in bursts, wait for memory and for a slot, and the unluckiest one in a hundred waits far longer than the typical one. Only a load test at realistic concurrency, reported in percentiles, reveals that. The 99th percentile describes the tail, not the average."
+    },
+    {
+      "concept": "Prefix caching",
+      "q": "Every request to an assistant starts with the same 5,000-token instructions. A developer adds the current time, to the second, as the very first line of the prompt. The share of requests that reuse cached computation drops to nearly zero. Why?",
+      "options": [
+        "Timestamps are excluded from caching by design, and their presence disables it for the request",
+        "The prompt became longer than the cache's capacity, so the server stopped storing any of it",
+        "The cache is keyed on the user, and adding a time makes every user look like a new one",
+        "Reuse covers a shared prefix only, and now every request differs from the first tokens on"
+      ],
+      "answer": 3,
+      "why": "The stored keys and values of a token depend on everything before it, so they can be reused only up to the first point where two prompts differ. A changing first line makes that point the start. Moving the time after the stable instructions restores the reuse. The cause is the position of the changing text, not timestamps as such or the length."
+    },
+    {
+      "concept": "Quantization",
+      "q": "A model's weights take 28 GB at 16 bits per weight, which does not fit the available GPU. The team quantizes the weights to 4 bits. Which expectation is sound?",
+      "options": [
+        "About 14 GB of weights, with identical outputs, since quantization only compresses the storage",
+        "About 7 GB of weights, with identical outputs, since the lower precision is restored at run time",
+        "About 7 GB of weights, with a small loss of quality that has to be measured on the team's own task",
+        "About 28 GB of weights as before, since quantization changes the speed and not the memory"
+      ],
+      "answer": 2,
+      "why": "Four bits is a quarter of sixteen, so the weights take about 28 / 4 = 7 GB. The precision removed is not restored, so outputs change slightly, and how much that matters depends on the task, which is why it is measured and not assumed. Quantization trades a little quality for memory and speed. It is not lossless compression."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Serving as memory management",
+      "q": "Explain why serving a language model is described as a memory-management problem. Cover what the key-value cache is, why it limits how many requests a GPU can serve, and what paged allocation changes.",
+      "reference": "Generation produces one token at a time, and each step attends to all earlier tokens. The key-value cache stores the attention keys and values of those tokens so that they are not recomputed at every step. The price is memory: each in-flight request holds a cache that grows with its length, so GPU memory left after the weights decides how many requests can run together. If the server reserves one contiguous region sized for the maximum length per request, most of it stays empty. Paged allocation hands out small blocks on demand as a request grows, which removes most of that waste and lets far more requests share one GPU.",
+      "rubric": [
+        "Says the cache stores keys and values of earlier tokens so each step avoids recomputing them",
+        "Says each in-flight request holds memory that grows with its length, which limits concurrency",
+        "Says contiguous reservation for the maximum length wastes memory",
+        "Says paged allocation gives small blocks on demand, so more requests fit"
+      ]
+    },
+    {
+      "concept": "Batching, throughput and latency",
+      "q": "Explain continuous batching and the trade it leaves between throughput and latency. Name the three latency figures an operator tracks separately and say why a system that looks fine with one request can fail in production.",
+      "reference": "Continuous batching revises the batch at every token step: a finished request leaves and a waiting one joins, so the GPU stays full and short requests do not wait for long ones. A larger batch produces more tokens per second in total, but each step takes longer, so every request receives its tokens more slowly. The operator therefore tracks time to first token, which covers queueing and prompt processing; time per output token, the speed of the stream; and tail latency under load, such as the 99th percentile. A single request sees no queue and no competition, so it shows the best case, while under load the slowest requests wait many times longer.",
+      "rubric": [
+        "Describes requests joining and leaving the running batch at each token step",
+        "Says a larger batch raises total throughput and also raises each request's latency",
+        "Names time to first token, time per output token and tail latency under load",
+        "Says a single-request test has no queueing or sharing, so it hides the tail"
+      ]
+    },
+    {
+      "concept": "Prefix caching",
+      "q": "Explain what prefix caching is on the server, how it relates to the discount that hosted APIs give for cached prompt tokens, and what it implies for how you order the parts of a prompt.",
+      "reference": "When many requests begin with the same tokens, such as long instructions or a shared document, the server can keep the key-value cache computed for that prefix and reuse it, so those tokens are not processed again. That saves the provider compute and time, which is the origin of the lower price and faster start that hosted APIs offer for cached prompt tokens. Since a token's cached state depends on everything before it, reuse stops at the first token that differs. So the stable content goes first, with instructions, tool definitions and fixed documents ahead of anything that varies, and the user's question, the date or other per-request details go last.",
+      "rubric": [
+        "Says the server reuses the key-value cache computed for a prefix shared between requests",
+        "Says this saved computation is why hosted APIs discount cached prompt tokens",
+        "Says reuse ends at the first differing token, so stable content goes first and variable content last"
+      ]
+    },
+    {
+      "concept": "Why hosted APIs behave as they do",
+      "q": "A developer who only ever calls hosted APIs asks why any of this matters to them. Give three behaviours of a hosted API that serving mechanics explain, with the mechanism behind each.",
+      "reference": "First, limits and prices are stated in tokens and not only in requests, because what a request costs the provider is GPU memory and compute that grow with its length: a long request occupies cache that could have served several short ones. Second, cached prompt tokens are cheaper and start faster, because the server reuses the stored cache for a shared prefix. Third, latency varies with the time of day and the tail is much worse than the median, because requests share batches and queues, so the provider trades each request's speed against total throughput. Knowing this, a developer keeps prompts stable at the front, bounds output length and measures percentiles.",
+      "rubric": [
+        "Explains token-based limits or pricing by per-request memory and compute growing with length",
+        "Explains the cached-prompt discount by reuse of the cache for a shared prefix",
+        "Explains variable or tail latency by batching and queueing under load"
+      ]
+    }
+  ]
+}

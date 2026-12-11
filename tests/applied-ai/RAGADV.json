@@ -1,0 +1,160 @@
+{
+  "course": "RAGADV",
+  "label": "Advanced retrieval",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Basic retrieval assumes the question resembles the answer",
+      "q": "A basic pipeline embeds the user's question, finds the nearest passages and hands them to a model. Which assumption is this design relying on, and failing whenever it does not hold?",
+      "options": [
+        "That every answer is contained in exactly one chunk, so that a single nearest neighbour is always enough",
+        "That the question, as typed, is close to the passage that answers it in wording or in meaning",
+        "That the documents are short enough for the whole corpus to be read by the model on every request",
+        "That users phrase questions as keywords, since embeddings cannot represent a complete sentence"
+      ],
+      "answer": 1,
+      "why": "Similarity search can only return what resembles the query. When the question is terse, depends on earlier turns, or needs a passage that shares nothing with it, the right text is never retrieved, however good the model is. The one-chunk claim is a separate limit, the corpus is not read in full, and embeddings represent sentences well."
+    },
+    {
+      "concept": "Query rewriting for conversational questions",
+      "q": "In a chat about leave policy, the user's third message is \"and for contractors?\". The system searches with that message alone and returns passages about contractor invoicing. Which change addresses the cause?",
+      "options": [
+        "Retrieve fifty passages instead of five, so that the leave policy has more chances to be among them",
+        "Split the documents into smaller chunks, so that each passage is about a single narrower topic",
+        "Rewrite the message into a standalone question using the conversation, and search with that",
+        "Add a second scoring pass that reorders the passages returned for the same three-word message"
+      ],
+      "answer": 2,
+      "why": "The message does not contain the topic: leave is only in the earlier turns. Rewriting it as \"what is the leave policy for contractors\" gives the search text that can match. A larger result set, smaller chunks and reordering all still run on a query that never mentions leave, so they rank the wrong material more carefully."
+    },
+    {
+      "concept": "Searching with a hypothetical answer",
+      "q": "One technique asks a model to write a plausible answer to the question without any documents, embeds that answer, and searches with it. The invented answer may contain wrong facts. Why can the technique still help?",
+      "options": [
+        "The invented answer is shaped like a document, so it lands near real passages; its facts are then thrown away",
+        "The invented answer is usually right, so it can be shown to the user whenever the search returns nothing useful",
+        "The invented answer is stored in the index, so that the next user who asks the same thing retrieves it directly",
+        "The invented answer is shorter than the question, so that embedding it costs less and the search runs faster"
+      ],
+      "answer": 0,
+      "why": "A question and its answer are often written differently, while a made-up answer uses the vocabulary and form of the documents. It serves only as a probe to find real passages, and the final answer is generated from those. Showing or indexing the invention would put unsupported text in front of users, and it is normally longer than the question."
+    },
+    {
+      "concept": "Multi-hop questions",
+      "q": "A user asks: \"Which office is the lead of the team that owns the billing service based in?\" One document says the Ledger team owns billing. Another says the Ledger lead, R. Okafor, works in Lisbon. A single search returns the first and never the second. Why?",
+      "options": [
+        "The second document is too short to be embedded reliably, so it sits far from every query in the index",
+        "The embedding model was not trained on names of people, so it cannot place a staff record near any query",
+        "The second document does not mention billing at all, and the term that finds it is only known after reading the first",
+        "The index returns one document per query by construction, so a second document needs a second index"
+      ],
+      "answer": 2,
+      "why": "The staff record is about the Ledger team, a name the question does not contain. Nothing in the question resembles it, so no single search finds it. That is the defining difficulty of multi-hop questions. Document length and names of people are not the obstacle, and an index returns as many results as requested."
+    },
+    {
+      "concept": "Interleaving retrieval with reasoning",
+      "q": "For the same kind of question, where the answer combines two documents and the second is not similar to the question, which design is the appropriate remedy?",
+      "options": [
+        "Retrieve many more passages in the single search, and trust the model to find both among them",
+        "Retrieve, read off the partial answer, build the next query from it, and retrieve again before answering",
+        "Embed the question with a larger model, so that it can sit close to both of the documents at once",
+        "Merge all of the documents into much larger chunks, so that related facts tend to fall together"
+      ],
+      "answer": 1,
+      "why": "The second query can only be written once the first hop has produced its fact, so retrieval has to alternate with reasoning. A larger result set does not help when the second document is not similar to the question at all, a better embedding cannot invent the missing link, and large chunks only help when the two facts happen to be adjacent."
+    },
+    {
+      "concept": "Metadata and freshness are constraints similarity cannot express",
+      "q": "An index holds three versions of a travel policy. Asked for the reimbursement limit, the system returns a passage from the oldest version, because its wording is closest to the question. What is the right correction?",
+      "options": [
+        "Fine-tune the embedding model on the newest version, so that current text scores higher than old text",
+        "Append the word \"latest\" to each query, so that the search leans towards the most recent documents",
+        "Raise the number of passages retrieved, and let the model work out which of the versions is current",
+        "Record version status as metadata and restrict the search to current documents before ranking"
+      ],
+      "answer": 3,
+      "why": "Being current is a fact about the document, not about how its text reads, so no similarity score can capture it. A filter on recorded metadata expresses the constraint exactly. Tuning embeddings or adding \"latest\" changes similarity, which is the wrong instrument, and passing all versions to the model invites it to quote the superseded one."
+    },
+    {
+      "concept": "Permission filtering inside the query",
+      "q": "A system retrieves the ten most similar passages from the whole corpus and then removes those the user may not see. A user with access to forty relevant documents gets a single passage back. What went wrong?",
+      "options": [
+        "The filter ran after the search, so the ten slots were spent mostly on documents that were then discarded",
+        "The embedding of the query was computed without the user's identity, so it matched the wrong documents",
+        "The user's forty documents were less relevant than the restricted ones, so one passage is the correct result",
+        "The permission list was too long to evaluate, so the system fell back to returning one passage only"
+      ],
+      "answer": 0,
+      "why": "The search ranked everything, restricted documents took nine of the ten places, and the filter then deleted them. Applying the permission inside the query makes the search rank only what the user may see, so all ten results are usable. Identity does not belong in the embedding, and the permitted documents were never competing fairly."
+    },
+    {
+      "concept": "Permission-aware retrieval is a security property",
+      "q": "To save engineering time, a team proposes retrieving from all documents, placing the passages in the context, and instructing the model not to reveal anything marked restricted. Why is this unsound?",
+      "options": [
+        "The instruction uses up context space, which lowers the quality of the answer for permitted users",
+        "The model cannot read markings such as \"restricted\", since they are not part of the passage text",
+        "Text that reaches the context can be quoted or paraphrased, and an instruction is not an access control",
+        "The approach is sound in principle, and it fails only when the instruction happens to be worded in a vague way"
+      ],
+      "answer": 2,
+      "why": "Access control has to be enforced by code where the search runs. Once a restricted passage is in the context, a rephrased request, an injected instruction or an ordinary summary can carry it to a user who must not see it. No wording of the instruction changes that, and context space is a minor cost by comparison."
+    },
+    {
+      "concept": "Each technique must earn its place on the metrics",
+      "q": "A team adds query expansion, hypothetical answers and multi-step retrieval in one release. Latency triples and cost doubles. Users seem neither happier nor unhappier. What is the sound way to decide what stays?",
+      "options": [
+        "Keep all three, since each is an established technique and removing any one of them can only lower the quality",
+        "Remove all three, since a change that users did not notice has by definition not improved the system",
+        "Keep whichever one is cheapest to run, since the three are interchangeable ways to improve recall",
+        "Measure each one separately on retrieval and faithfulness metrics, and keep those that improve them"
+      ],
+      "answer": 3,
+      "why": "Each technique addresses a different failure and each costs latency and money, so each needs its own evidence on a fixed evaluation set. Keeping everything pays for steps that may do nothing, removing everything on an impression discards a possible real gain, and the three are not interchangeable: they fix different mismatches between question and passage."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Multi-hop retrieval",
+      "q": "Give an example of a question that a single similarity search cannot answer even though the corpus contains everything needed. Explain why it fails, and describe the retrieval design that handles it and what that design costs.",
+      "reference": "Take \"what is the notice period in the contract of our largest supplier?\". One document names the largest supplier, another is that supplier's contract. The contract is not similar to the question, because the question does not contain the supplier's name, so a single search returns the first document at best. The design that works interleaves retrieval with reasoning: search, extract the partial answer (the supplier's name), write a new query from it, search again, then answer from both. The cost is extra model calls and searches, so more latency and money, and an error in the first hop sends the second one to the wrong place.",
+      "rubric": [
+        "Gives a question whose answer needs two documents, where the second is not similar to the question",
+        "Explains that the term needed to find the second document is only known after the first is read",
+        "Describes alternating retrieval and reasoning, with each partial answer shaping the next query",
+        "Names a cost: added latency or calls, or errors carried from one hop to the next"
+      ]
+    },
+    {
+      "concept": "Permission-aware retrieval",
+      "q": "An enterprise assistant searches documents with different access rights. Explain where the permission check must run, give the two separate reasons that checking after retrieval is wrong, and say why this is hard to add later.",
+      "reference": "The permission must be part of the search query itself, so that only documents the user may read are candidates. Filtering afterwards fails in two ways. First, quality: the top results are computed over everything and many are then removed, so the user gets too few results even when plenty of permitted ones exist. Second, security: if the filter is skipped, late or left to the model, a restricted passage reaches the context and can be quoted to someone who should never see it. Retrofitting is hard because the index must carry access metadata for every chunk and keep it in step with the source systems, which shapes ingestion from the start.",
+      "rubric": [
+        "Says the filter must be enforced inside the query, where the search runs",
+        "Says filtering after retrieval returns too few results because slots were spent on removed documents",
+        "Says a document that reaches the context can be disclosed, so this is a security property",
+        "Says retrofitting is hard because access metadata must be indexed and kept in step with the sources"
+      ]
+    },
+    {
+      "concept": "Query transformation",
+      "q": "Describe three ways of transforming a user's question before searching, and for each say which mismatch between question and document it is meant to repair.",
+      "reference": "Rewriting turns a short or conversational message into a standalone question, repairing the case where the topic sits in earlier turns and not in the message. Expansion generates several differently worded versions of the question and merges the results, repairing the case where the user's vocabulary differs from the documents' and one phrasing misses relevant passages. A hypothetical answer asks a model to write what an answer might look like and searches with that, repairing the case where questions and documents are written in different forms; the invented text is only a probe and is discarded. All three run the search on text that looks more like a document, and all add a model call.",
+      "rubric": [
+        "Describes rewriting into a standalone question and ties it to short or context-dependent messages",
+        "Describes expansion into several queries and ties it to wording or vocabulary mismatch",
+        "Describes searching with a hypothetical answer and says the invented text is used only to find real passages"
+      ]
+    },
+    {
+      "concept": "Metadata, freshness and earning a place",
+      "q": "A colleague says: \"Our answers sometimes quote an outdated policy. Let us add graph-based retrieval to fix it.\" Explain what the actual problem is, what fixes it, and how you would decide whether any further retrieval technique is worth adding.",
+      "reference": "The problem is freshness: the outdated version is retrieved because its text is similar to the question, and similarity has no notion of which version is in force. The fix is metadata, a recorded status or effective date for each document, applied as a filter so that only current documents are searched. Graph-based retrieval addresses a different need and is a specialised branch. Any technique adds latency and cost, so it is adopted only when retrieval and faithfulness metrics on an evaluation set show a failure that it measurably reduces, and it is kept only if the gain justifies what it costs.",
+      "rubric": [
+        "Identifies the problem as freshness, a constraint that similarity cannot express",
+        "Proposes version or date metadata applied as a filter on the search",
+        "Says a technique is adopted only when retrieval and faithfulness metrics show it improves a measured failure",
+        "Notes that each technique adds latency and cost, or that graph retrieval can wait for evidence of need"
+      ]
+    }
+  ]
+}

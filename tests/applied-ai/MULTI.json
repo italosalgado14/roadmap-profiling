@@ -1,0 +1,160 @@
+{
+  "course": "MULTI",
+  "label": "Multimodal applications",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Image cost follows pixel area",
+      "q": "Assume a model charges image tokens in proportion to pixel area. A 2000 by 1000 pixel scan costs 2,000 tokens. You downscale it to 1000 by 500 pixels before sending. About how many tokens does it cost now?",
+      "options": [
+        "About 2,000 tokens",
+        "About 1,000 tokens",
+        "About 500 tokens",
+        "About 250 tokens"
+      ],
+      "answer": 2,
+      "why": "Halving both the width and the height divides the area by four: 2,000,000 pixels become 500,000. With cost proportional to area, 2,000 tokens become 500. The tempting answer of 1,000 treats the image as if only one dimension had been halved, and the cost does not stay flat because the charge depends on the pixels sent."
+    },
+    {
+      "concept": "Resolution trades accuracy on small print against price",
+      "q": "To cut cost, a team downscales all scanned invoices to a third of their width and height. Totals and supplier names are still read correctly, but tax identifiers printed in the footer now come back wrong. What is the correct reading of this result?",
+      "options": [
+        "The model has a specific weakness with tax identifiers, which a better prompt would be expected to repair",
+        "The image tokens were truncated, so the bottom of each page was never passed to the model at all",
+        "The downscaling introduced colour changes, which affect small text much more than they affect large text",
+        "Resolution is a setting: the cheaper image no longer holds enough pixels for the smallest print"
+      ],
+      "answer": 3,
+      "why": "Large print survives downscaling and small print does not, because each small character is left with too few pixels to be distinguished. Resolution therefore buys accuracy on fine detail at a price. A prompt cannot restore detail that is absent from the image, the page was not truncated since other fields are read, and colour is not the cause."
+    },
+    {
+      "concept": "A PDF page is sent as text and as an image",
+      "q": "A provider processes each PDF page as its extracted text plus an image of the page. A team budgets for a 300-page report by counting the tokens of the extracted text alone. How does the real cost compare with the estimate?",
+      "options": [
+        "It is higher: every page also carries image tokens, including pages that hold almost no text",
+        "It is lower: the page image replaces the extracted text wherever both describe the same content",
+        "It is equal: page images are a rendering aid for the model and are not counted as input tokens",
+        "It is equal for pages of text, and lower for pages of charts, which contain no words to count"
+      ],
+      "answer": 0,
+      "why": "Both representations of each page enter the request, so the image tokens are added to the text tokens. A page with one chart and no words costs almost nothing by text count and a full image by the real count. Images are input like any other and are charged, and they do not replace the text in this arrangement."
+    },
+    {
+      "concept": "Audio is charged by duration",
+      "q": "A provider charges audio input by duration. A team summarises recorded support calls, a large share of which is hold music and silence. Which change reduces the cost of the audio input?",
+      "options": [
+        "Asking for a summary of three sentences in place of a full page, so that less is generated",
+        "Re-encoding every call at a lower bitrate, so that each file sent is smaller in megabytes",
+        "Removing the hold music and the silent stretches from each recording before sending it",
+        "Lowering the sampling temperature, so that the model spends less effort on each second"
+      ],
+      "answer": 2,
+      "why": "With a charge per second of audio, only making the clip shorter reduces the input cost, and cutting silence and hold music does that without losing speech. A shorter summary reduces output, not the audio input. A lower bitrate shrinks the file but not its duration, and temperature has no effect on what the input costs."
+    },
+    {
+      "concept": "What OCR flattens",
+      "q": "A pipeline runs OCR on annual reports and gives the resulting text to a model. On pages with multi-column tables the model attributes figures to the wrong year. The OCR characters themselves are correct. What is the most likely cause?",
+      "options": [
+        "The model cannot do arithmetic on figures it receives as text, so it guesses which year each belongs to",
+        "The text was correct but too long, so the model lost the middle of the table while it was reading it",
+        "The OCR output lost the row and column structure, so the link between a figure and its header is gone",
+        "The report used a typeface the OCR engine was not trained on, which shifts every number by one column"
+      ],
+      "answer": 2,
+      "why": "A table's meaning lives in its layout: which column a number sits in. Plain OCR text keeps the characters and drops that position, so the model receives numbers without their headers. No arithmetic is involved, the page is short, and the characters were stated to be correct, which rules out a recognition problem with the typeface."
+    },
+    {
+      "concept": "The failure of the OCR-free route",
+      "q": "A vision-language model reads page images directly and extracts an amount as 1,230.50 where the page says 1,280.50. How does this kind of error typically present itself in the output?",
+      "options": [
+        "As a visibly garbled value, such as a mix of letters and symbols where the digits should be",
+        "As a well-formed, confident value that looks exactly like a correct one, with no sign of doubt",
+        "As a refusal to extract that field, with a note that the image was not clear enough to read",
+        "As an empty field, because the model omits any value that it could not read with certainty"
+      ],
+      "answer": 1,
+      "why": "The model generates the most plausible text for what it sees, and a wrong digit is as fluent as a right one. Nothing in the output marks it, which is why it has to be caught by comparison with known values. Garbled characters are the typical signature of classical OCR, and a model does not reliably refuse or leave blanks when unsure."
+    },
+    {
+      "concept": "Accuracy is measured per field against labelled documents",
+      "q": "A team scores an invoice extractor by the text similarity between its output and a reference output, and gets 98%. Accounting then reports frequent wrong totals. Which evaluation would have exposed the problem?",
+      "options": [
+        "Exact comparison of each extracted field with hand-labelled values, reported per field",
+        "The same similarity score computed on a much larger and more varied set of invoices",
+        "A reading of twenty outputs by an engineer, to confirm that they look plausible overall",
+        "A count of how many outputs are valid against the schema and contain every field"
+      ],
+      "answer": 0,
+      "why": "One wrong digit in a total changes the similarity score by almost nothing and the business outcome completely. Only a field-by-field comparison with hand-labelled truth shows that the total field is at, say, 90% while names are at 99%. More data keeps the blind metric, plausibility is what fluent errors have, and a valid schema says nothing about values."
+    },
+    {
+      "concept": "Per-field accuracy and whole documents",
+      "q": "An extractor reads each field correctly 98% of the time, and errors in different fields are independent. A form has 20 fields. About what share of forms come out with every field correct?",
+      "options": [
+        "About 98%",
+        "About 90%",
+        "About 67%",
+        "About 33%"
+      ],
+      "answer": 2,
+      "why": "All twenty fields must be right, so the share is `0.98^20`, which is about 0.67. A per-field figure that sounds excellent leaves a third of documents with at least one error. 98% confuses the field rate with the document rate, and the other values do not follow from multiplying twenty independent probabilities."
+    },
+    {
+      "concept": "Limits are design inputs",
+      "q": "A provider accepts at most 100 pages per request. A product must answer questions about contracts of up to 400 pages. Which approach treats the limit correctly?",
+      "options": [
+        "Lower the resolution of the page images until the whole contract fits in one request",
+        "Send the first 100 pages only, since the important clauses of a contract come first",
+        "Send the whole contract and rely on the provider to pick the pages that are relevant",
+        "Design the pipeline around it: split into ranges under the limit and combine the results"
+      ],
+      "answer": 3,
+      "why": "A page limit is a fixed property of the system, so the architecture has to plan for it: split, process each part, then combine, with care for clauses that cross a boundary. Lower resolution reduces tokens, not the page count. Sending only the first part silently ignores most of the document, and an oversized request is rejected, not trimmed intelligently."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Every modality becomes tokens",
+      "q": "A team budgeted a document assistant from the length of the text it would read. The first invoice is several times higher. Explain how images, PDF pages and audio are charged, and why resolution is a setting with consequences in both directions.",
+      "reference": "Every input is converted to tokens. An image costs tokens roughly in proportion to its pixel area, so a large scan costs far more than the words on it would as text. A PDF page is typically sent as both its extracted text and an image of the page, so each page costs both. Audio is charged by duration, whatever is said in it. A text-based budget misses all three. Resolution is the lever: lowering it cuts cost and latency sharply, since area falls with the square of the scale, but small print, footnotes and dense tables become unreadable, so it trades accuracy on fine detail against price.",
+      "rubric": [
+        "Says image cost grows with pixel area, not with the amount of text shown",
+        "Says a PDF page is typically sent as extracted text plus a page image, and audio is charged by duration",
+        "Says lowering resolution reduces cost and latency",
+        "Says lower resolution loses accuracy on small print or fine detail, so it is a trade"
+      ]
+    },
+    {
+      "concept": "Two routes to document understanding",
+      "q": "Compare the two routes to document understanding: an OCR and layout pipeline that feeds text to a model, and a vision-language model that reads the page image directly. Say what each keeps, what each loses, and how each fails.",
+      "reference": "The pipeline route recognises characters, analyses layout and passes text to a model. It is cheap in tokens and its output can be inspected, but it flattens the page: table structure, charts, and the position that gives a number its meaning are reduced or lost, and its errors tend to be visible, such as garbled characters or scrambled reading order. The OCR-free route gives the page image to a vision-language model, which keeps tables, charts and layout and needs fewer components. It costs more tokens and fails differently: it can misread a digit while producing a perfectly fluent, well-formed value that nothing marks as wrong.",
+      "rubric": [
+        "Describes the pipeline route as OCR plus layout analysis handing text to a model",
+        "Says that route flattens or loses tables, charts or layout",
+        "Says the vision route reads the page image and keeps that structure",
+        "Says the vision route fails by fluent, confident misreading that gives no visible sign"
+      ]
+    },
+    {
+      "concept": "Evaluating extraction",
+      "q": "You are responsible for a system that extracts fields from scanned purchase orders. Describe how you would measure its accuracy, and explain why this is harder than checking a model's written answers.",
+      "reference": "Build a set of real documents with every field labelled by hand, covering the layouts and scan qualities seen in production. Run the extractor and compare field by field, with exact match for identifiers and amounts, and report accuracy per field, since a strong average can hide one weak field such as the total. It is harder than checking prose because a wrong cell is a correct-looking number in the right format: it does not read as an error, a judge or similarity score barely notices it, and only the labelled truth shows it. A whole-document rate also matters, since many fields multiply small error rates.",
+      "rubric": [
+        "Uses hand-labelled documents as the reference",
+        "Measures accuracy per field, with exact comparison for values such as amounts and identifiers",
+        "Explains that a wrong value looks well-formed, so automatic or overall checks miss it"
+      ]
+    },
+    {
+      "concept": "Screenshots as input for agents that act",
+      "q": "A computer-use agent works by receiving a screenshot at each step and deciding where to click or what to type. Using what you know about image input, explain what this implies for its cost, for the choice of screenshot resolution, and for the kind of mistakes it makes.",
+      "reference": "Each screenshot is an image charged roughly by pixel area, and the agent takes one at every step, so a task of many steps costs many images and each adds latency. Resolution is a trade: a smaller screenshot is cheaper and faster, but small interface text, icons and form values become hard to read, and the agent acts on what it reads. Its mistakes are those of a vision-language model: it can misread a label or a number with full confidence and then act on it, without any error being raised. That argues for limits such as size and step count as design inputs, and for checking consequential actions.",
+      "rubric": [
+        "Says each screenshot costs tokens by area and the cost repeats at every step",
+        "Says lower resolution saves cost but makes small interface text unreliable to read",
+        "Says the agent can misread the screen confidently and act on the misreading",
+        "Draws a design consequence: step or size limits, or verification before consequential actions"
+      ]
+    }
+  ]
+}

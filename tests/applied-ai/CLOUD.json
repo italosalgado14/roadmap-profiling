@@ -1,0 +1,161 @@
+{
+  "course": "CLOUD",
+  "label": "Cloud ML platforms",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "GPU capacity is scarce and quota-bound",
+      "q": "A launch plan says: run 2 GPU instances normally and let autoscaling add up to 20 on launch day. Nobody has checked the account's GPU quota or the region's supply. What is the main risk?",
+      "options": [
+        "The extra instances will start but run slowly, because GPUs added by an autoscaler share memory with the first two",
+        "The scale-up requests are refused or left waiting, so the service stays at 2 instances while the traffic arrives",
+        "The autoscaler will add all 20 at once and the only consequence is a higher bill than the team planned for",
+        "The risk is small, since a cloud provider always holds spare GPUs back for customers that already run some"
+      ],
+      "answer": 1,
+      "why": "GPU capacity is not elastic in the way CPU capacity usually is. An account has a quota per region and instance type, and even inside quota the region may have none free. A design that assumes instant scale-up fails precisely under peak demand. The check, a quota increase and a reservation or fallback belong in the design, before launch."
+    },
+    {
+      "concept": "Quota is not a reservation",
+      "q": "An account has an approved quota of 16 GPUs of one type in a region. A request for 8 of them fails with an insufficient-capacity error. What explains it?",
+      "options": [
+        "A quota caps what you may request; it does not hold physical machines aside for you",
+        "The quota was approved for a different account, because an approved quota can never fail in this way",
+        "The quota must be used within a fixed period after approval, and it has now quietly run out",
+        "The request exceeded a hidden per-request limit that equals half of the approved quota"
+      ],
+      "answer": 0,
+      "why": "Quota is permission and capacity is supply. The provider lets the account ask for up to 16, and whether 8 machines are free in that region at that moment is a separate fact. Guaranteed supply needs a capacity reservation or a commitment, or a design that can fall back to another region or instance size."
+    },
+    {
+      "concept": "Least privilege for a service identity",
+      "q": "An inference service must read model weights from one storage bucket and write its own logs. Which permission grant fits?",
+      "options": [
+        "The project-wide editor role, so the service keeps working when new buckets or resources are added later",
+        "Read and write on all storage in the project, since weights and logs are both storage operations in the end",
+        "The deploying engineer's own credentials, mounted as a file, so that access matches what was tested by hand",
+        "A dedicated identity with read access to that bucket and permission to write logs, and nothing beyond that"
+      ],
+      "answer": 3,
+      "why": "A service should run as its own identity holding exactly the actions it performs on exactly the resources it touches. Broad roles are convenient until the service is compromised, when they define what the attacker can reach. A person's credentials are worse still: they are broader, long-lived and tied to someone who may leave."
+    },
+    {
+      "concept": "Over-privilege sets the blast radius",
+      "q": "An attacker gains code execution inside an inference container through a vulnerable dependency. The container runs under an identity with an administrator role on the whole project. What bounds the damage?",
+      "options": [
+        "The container boundary, because code that runs inside a container cannot call the cloud provider's control APIs",
+        "The network firewall, because it blocks any request that the service was not originally written to make",
+        "The permissions of that identity, so here the attacker can read data and change resources across the project",
+        "The model itself, because an inference service can only return predictions whatever its role may allow"
+      ],
+      "answer": 2,
+      "why": "Code inside the workload can obtain the workload's credentials and call cloud APIs as that identity. The blast radius is therefore whatever the identity may do, which with an administrator role is everything in the project. A container does not stop API calls, and a firewall does not distinguish legitimate from malicious calls to the provider's own endpoints."
+    },
+    {
+      "concept": "Data residency follows the request",
+      "q": "A hospital requires that patient text never leaves its jurisdiction. The application servers and database are hosted in-region. The app sends prompts containing patient text to a model endpoint that the provider may route to any of its regions worldwide. Is the requirement met?",
+      "options": [
+        "Yes, because residency is decided by where the application and its database are hosted",
+        "Yes, because the prompt is encrypted in transit and so does not count as leaving",
+        "No, because the prompt carries the data to wherever the inference actually runs",
+        "No, because any use of a third-party model breaks residency rules by definition"
+      ],
+      "answer": 2,
+      "why": "Residency is about where data travels and is processed, and a prompt is data. If inference may run outside the jurisdiction, the patient text goes there, wherever the app is hosted. Encryption protects the path and does not change the destination. A third-party model can comply when it offers in-region processing under suitable terms."
+    },
+    {
+      "concept": "Private networking does not settle retention",
+      "q": "A team reaches a model API over a private network link, with no traffic on the public internet. A compliance officer asks whether the provider may keep the prompts or train on them. Where is the answer?",
+      "options": [
+        "In the network design, since a private link means the provider cannot store anything that it receives",
+        "In the provider's public product page, which states the commitments that apply to every customer",
+        "In the encryption settings, since data encrypted at rest cannot be used by the provider for training",
+        "In the data processing terms that govern the service and tier the team has actually signed up for"
+      ],
+      "answer": 3,
+      "why": "Private networking controls the route a request takes. What the provider does with the content once it arrives, how long it is kept, and whether it may be used for training are set by the contractual processing terms for that specific service and tier. Marketing pages are not binding, and encryption at rest is done with keys the provider usually operates."
+    },
+    {
+      "concept": "Reserved time against pay per use",
+      "q": "In this scenario a dedicated endpoint costs $4 per hour and runs all 720 hours of the month. The same model through a per-token API averages $0.002 per request. Above roughly what monthly volume is the dedicated endpoint the cheaper option, assuming it can serve that volume?",
+      "options": [
+        "About 144,000 requests",
+        "About 720,000 requests",
+        "About 1,440,000 requests",
+        "About 2,880,000 requests"
+      ],
+      "answer": 2,
+      "why": "The endpoint costs `720 * 4 = 2,880` dollars a month whatever the traffic. The API costs `0.002` dollars per request, so the two are equal at `2,880 / 0.002 = 1,440,000` requests. Below that the reserved endpoint is paying for idle time. The general point: reserved capacity only wins when utilisation is high and steady."
+    },
+    {
+      "concept": "Scale-to-zero is a real decision",
+      "q": "An internal tool on a dedicated GPU endpoint is used only on weekdays between 9 and 5. Someone proposes scaling the endpoint to zero when idle. What is the honest description of that choice?",
+      "options": [
+        "It removes the idle charge, and the first request after an idle period waits for an instance and weights to load",
+        "It removes the idle charge at no cost, because a stopped endpoint keeps its weights loaded in GPU memory",
+        "It saves nothing, because a dedicated endpoint is billed per token whether or not any instance is running",
+        "It saves money and makes the first request faster, because a fresh instance starts with empty queues"
+      ],
+      "answer": 0,
+      "why": "A dedicated endpoint bills for reserved time, so nights and weekends are pure cost and scaling to zero removes it. The price is a cold start: getting a GPU, starting the container and loading the weights can take minutes. Whether that wait is acceptable, or a scheduled warm-up is needed, is a product decision."
+    },
+    {
+      "concept": "The lock-in gradient",
+      "q": "A team uses two services from one cloud: a hosted model reached through a thin interface in its own code, and the cloud's managed feature store with its managed training pipeline. Which is harder to leave, and why?",
+      "options": [
+        "The hosted model, because prompts written for one model cannot be made to work on another model at all",
+        "Both equally, because every managed service is replaced by changing one endpoint address in configuration",
+        "Neither is hard, because the data in a feature store is exported in a single step to any other platform",
+        "The feature store and pipeline, because data, definitions and orchestration live in that platform's formats"
+      ],
+      "answer": 3,
+      "why": "A model API is a request and a response; behind your own interface it can be swapped, with prompts re-tuned and re-evaluated. A managed pipeline and feature store hold state, feature definitions, schedules and integrations in the platform's own shapes, so leaving means rebuilding and migrating, not redirecting a call. Lock-in grows with how much state and workflow the service owns."
+    }
+  ],
+  "open": [
+    {
+      "concept": "GPU availability as an architectural input",
+      "q": "A design document for a self-hosted model says: 'GPU instances will autoscale with demand.' Explain why this sentence is not safe to rely on, and what the design should contain instead.",
+      "reference": "GPUs are scarce. An account can only request up to its quota for a given instance type and region, and a request inside quota still fails when the region has no free machines, which is most likely when demand is high everywhere. So scale-up can be refused at the moment it is needed. The design should treat availability as an input: check and raise quota in advance, reserve or commit capacity for the expected peak, and decide what happens when no GPU can be had, such as queueing, a smaller model, another region or instance size, or falling back to a hosted model API.",
+      "rubric": [
+        "Says GPU requests are bounded by a quota per region and instance type",
+        "Says capacity can be unavailable even inside quota, so scale-up may fail at peak demand",
+        "Proposes securing capacity ahead of time, through a quota increase, a reservation or a commitment",
+        "Proposes a defined fallback for when no GPU is available"
+      ]
+    },
+    {
+      "concept": "Private networking, residency and processing terms",
+      "q": "A bank wants to send customer messages to a hosted model. List the questions that decide whether the architecture is acceptable, and say where the evidence for each answer comes from.",
+      "reference": "Three questions decide it. Where does the request travel: over the public internet or a private link, and through which intermediaries? Does it leave the jurisdiction: in which region is inference performed, and can the provider route it elsewhere? And what may the provider do with it: is the content retained, for how long, who can access it, and may it be used to train models? The first two are answered by the network design and the provider's documented regional processing options for that service. The third is answered only by the contractual data processing terms for the exact service and tier, not by a marketing page or a general statement.",
+      "rubric": [
+        "Asks where the request travels, including whether it uses a private path",
+        "Asks whether processing stays inside the required jurisdiction or region",
+        "Asks whether the provider may retain the content or train on it",
+        "Says the binding evidence is the processing terms for the specific service, not marketing material"
+      ]
+    },
+    {
+      "concept": "Cost structure: per-token against reserved",
+      "q": "Compare the cost behaviour of a per-token model API with that of a dedicated endpoint or provisioned throughput. Say when each is the better fit and what the usual expensive mistake is.",
+      "reference": "A per-token API bills for use: cost is proportional to traffic and falls to zero when nobody calls it. A dedicated endpoint or provisioned throughput bills for reserved time: the charge is the same whether it is busy or idle. Per-token fits low, spiky or uncertain traffic. Reserved capacity fits high, steady traffic where utilisation stays high, or cases that need guaranteed throughput or a custom model. The usual mistake is an endpoint left running with little traffic, which is a recurring charge for nothing. Scale-to-zero removes it at the price of a cold start, so it suits workloads where the first request can wait.",
+      "rubric": [
+        "Says a per-token API bills in proportion to use, while a dedicated endpoint bills for time reserved",
+        "Says reserved capacity pays off only at high, steady utilisation, and per-token suits low or variable traffic",
+        "Names the idle endpoint as a recurring charge",
+        "Says scale-to-zero trades the idle cost for cold-start delay"
+      ]
+    },
+    {
+      "concept": "Identity and least privilege",
+      "q": "Describe how you would set up permissions for an inference service that reads model weights, calls one external model API using a stored secret, and writes logs. Explain what goes wrong if it is simply given a broad role.",
+      "reference": "Give the service its own identity, not a shared one or a person's. Grant it read access to the specific bucket or path that holds the weights, read access to the one secret it needs, and permission to write logs, each scoped to the named resource. It gets no write access to the weights, no access to other secrets and no administrative actions. With a broad role, any flaw that lets an attacker run code or steer the service, such as a vulnerable dependency, becomes access to everything the role covers: other teams' data, every secret, the ability to create or delete resources. The permissions define the blast radius.",
+      "rubric": [
+        "Uses a dedicated service identity instead of a shared or personal one",
+        "Scopes each grant to the specific resource and action needed: read weights, read one secret, write logs",
+        "Says a compromise of the service gives the attacker whatever its identity is allowed to do",
+        "Gives a concrete consequence of the broad role, such as reading other data or secrets, or changing resources"
+      ]
+    }
+  ]
+}

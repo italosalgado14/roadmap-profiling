@@ -1,0 +1,161 @@
+{
+  "course": "CTX",
+  "label": "Context engineering",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Recall is weakest in the middle of a long context",
+      "q": "A request includes twenty retrieved passages. The one that contains the answer is tenth. The model answers as if it were absent. The passages cannot be reduced for now. Which change is most likely to help?",
+      "options": [
+        "Placing the most relevant passages first or last instead of in the middle of the list",
+        "Raising the temperature so that the model samples from more of the passages it was given",
+        "Repeating all twenty of the passages twice so that each of them is read a second time",
+        "Writing the passages in capital letters so that the model gives them more of its attention"
+      ],
+      "answer": 0,
+      "why": "Models recall the start and the end of a long input better than its middle, so ordering by relevance toward the edges puts the best material where it is used. Temperature changes how output tokens are drawn, not how input is read. Duplicating everything makes the context longer, which lowers accuracy further."
+    },
+    {
+      "concept": "More context is not automatically better",
+      "q": "A model's window is large, so a team raises the number of retrieved passages per question from 5 to 50. Answer accuracy drops. What is the best explanation?",
+      "options": [
+        "The window overflowed without warning, and the model received none of the passages at all",
+        "A model reads only the first five passages in its input and discards whatever follows them",
+        "The extra passages lengthen the input and compete for attention, and accuracy falls as input grows",
+        "The retriever is broken, since adding more passages can only ever add useful information for the model to draw on"
+      ],
+      "answer": 2,
+      "why": "Fitting in the window is not the same as being used well. Accuracy degrades as input grows, and each added passage is something the model may attend to instead of the right one. The stem says the window is large, so nothing overflowed, and a model does not stop reading at a fixed count."
+    },
+    {
+      "concept": "An irrelevant passage is a distractor",
+      "q": "Alongside this year's travel policy, a system includes last year's version \"just in case\". Users ask about the current limits. What is the realistic effect of the extra document?",
+      "options": [
+        "None, since a model ignores material that is not relevant to the question it was asked",
+        "A benefit, since the model can cross-check the two versions against each other and so be more accurate",
+        "A small cost in tokens only, with no effect on the content of the answers it produces",
+        "Some answers will quote last year's limits, since a similar passage competes with the right one"
+      ],
+      "answer": 3,
+      "why": "Material that resembles the answer but is wrong is the most harmful kind of extra context: the model has no reliable way to know which version to prefer unless told. Irrelevant content is not neutral. The token cost is real but the larger cost is wrong answers delivered with confidence."
+    },
+    {
+      "concept": "Everything in the window competes for one budget",
+      "q": "An agent has 40 tools, and all 40 definitions are sent on every call. A typical request uses two of them. What is the consequence for the context?",
+      "options": [
+        "None, since tool definitions are stored by the provider and do not occupy the window",
+        "The definitions take budget and attention on every call, and add ways to choose wrongly",
+        "The model becomes more capable on every request, since unused tools still add knowledge",
+        "The answer gets longer, since the model must mention each tool that it decided not to use"
+      ],
+      "answer": 1,
+      "why": "Tool definitions are text in the window like everything else. Sending all of them spends budget on every call and gives the model many near-miss options to pick by mistake. Selecting the relevant tools per request treats definitions as part of the budget. Unused definitions add no capability."
+    },
+    {
+      "concept": "What trimming loses",
+      "q": "A chat keeps its history within budget by dropping the oldest turns. In the first minutes the user said \"never contact the client directly\". Two hours later the assistant drafts an email to the client. What happened?",
+      "options": [
+        "The model decided the early instruction had expired because of the time that had passed",
+        "The model still had the instruction but judged the later request to be more important",
+        "The instruction was trimmed out of the window, so for the model it no longer exists",
+        "The instruction was summarized too briefly, which made it too vague for the model to apply"
+      ],
+      "answer": 2,
+      "why": "Trimming removes old turns entirely, and a model knows only what is in its window on the current call. A constraint stated early is exactly what trimming deletes. Nothing was summarized under this policy, and the model has no sense of elapsed time. Durable constraints must be kept somewhere that is not trimmed."
+    },
+    {
+      "concept": "What compaction loses",
+      "q": "Instead of dropping old turns, a system replaces them with a summary written by a model. Compared with trimming, what is the characteristic loss?",
+      "options": [
+        "Nothing is lost, since a summary is a compressed form from which the turns can be rebuilt",
+        "Detail is lost: exact figures, wording and whatever the summarizer judged unimportant",
+        "The most recent turns are lost, since a summary always replaces the end of the conversation",
+        "The system prompt is lost, since compaction rewrites every part of the window in one pass"
+      ],
+      "answer": 1,
+      "why": "A summary keeps the gist and drops specifics, and the choice of what to keep is made by a model that cannot know what will matter later. An exact number or a precise phrase may be gone or subtly altered. It is lossy and cannot be reversed from within the window. Recent turns are normally kept verbatim."
+    },
+    {
+      "concept": "What external notes cost",
+      "q": "An agent writes its decisions to a notes file and removes them from the window, reading the file back when needed. What is the characteristic risk of this approach?",
+      "options": [
+        "The notes are billed on every call even when they are not read back into the window",
+        "The notes are altered by the provider between calls, so they cannot be trusted afterwards",
+        "The window fills up faster than before, since each note counts twice against the budget",
+        "A note that is not fetched at the right moment is absent, so the agent may act without it"
+      ],
+      "answer": 3,
+      "why": "State outside the window costs nothing until it is read, which is the benefit. The price is a retrieval step: the agent, or the code around it, must know the note exists and fetch it when relevant. What is not fetched does not influence the answer. Notes held outside the window are not billed until read."
+    },
+    {
+      "concept": "Prompt caching needs an identical prefix",
+      "q": "A system prompt starts with the current time to the second, followed by 8,000 tokens of fixed instructions. The provider caches repeated prefixes, yet no request ever gets a cache hit. Why?",
+      "options": [
+        "A cache matches from the first token on, and the changing timestamp makes every prefix different",
+        "A cache only stores user messages, so a system prompt can never be served from the cache",
+        "A cache only works for prompts under a thousand tokens, and this prompt is too long for it",
+        "A cache is matched on meaning, and the model judges each request to be about a different moment in time"
+      ],
+      "answer": 0,
+      "why": "Caching reuses work for a prefix that is exactly the same as one seen before. A value that changes on every request at the very top means no two requests share a prefix, so the fixed 8,000 tokens after it are never reused. Moving the timestamp to the end restores the cache."
+    },
+    {
+      "concept": "Prompt caching as the economic side of layout",
+      "q": "Each request has a stable 10,000-token prefix followed by 1,000 tokens that change. Assume cached input is billed at 10% of the normal input price and ignore any charge for writing the cache. On a cache hit, about what share of the uncached input cost is paid?",
+      "options": [
+        "About 10%",
+        "About 91%",
+        "About 18%",
+        "About 50%"
+      ],
+      "answer": 2,
+      "why": "The prefix costs 10% of 10,000, which is the price of 1,000 normal tokens, and the changing part costs 1,000 at full price. That is 2,000 against 11,000 uncached, about 18%. Ten percent would require the whole request to be cached; 91% is the share of tokens that is cached, not the cost."
+    }
+  ],
+  "open": [
+    {
+      "concept": "A long context is not used evenly",
+      "q": "State what is known about how a model uses a long context, and derive two concrete design rules from it for a system that puts retrieved documents in front of a model.",
+      "reference": "A model does not treat its input uniformly. It recalls material at the start and the end best and material in the middle worst, and its accuracy drops as the input gets longer, even on simple tasks. An irrelevant passage is therefore not harmless: it competes for attention and can be picked up as if it were the answer. Design rules follow. Include less: retrieve widely if needed, but pass on only the few passages that are most relevant, and leave out near-duplicates and outdated versions. Order deliberately: put the strongest material and the instructions at the start or the end, not in the middle. And measure accuracy as the context grows instead of assuming more is better.",
+      "rubric": [
+        "States recall is best at the start and end and weakest in the middle",
+        "States accuracy degrades as input grows, or that irrelevant passages act as distractors",
+        "Derives a rule about quantity: pass fewer, more relevant passages",
+        "Derives a rule about placement: key material and instructions at the edges"
+      ]
+    },
+    {
+      "concept": "Three ways of keeping history within budget",
+      "q": "Compare trimming, compaction and moving state out of the window as ways to keep a long conversation within budget. For each, say what it does and what it loses.",
+      "reference": "Trimming drops the oldest turns. It is simple and exact about what remains, but everything dropped is gone, including early constraints and decisions. Compaction replaces older turns with a summary. It keeps the gist in few tokens, but loses detail such as exact figures and wording, and what survives depends on a summarizer that cannot know what will matter later; errors in a summary persist. Moving state out means writing facts, decisions or progress to notes or files and fetching them back on demand. Nothing is lost in storage and the window stays small, but a note influences the model only if it is fetched at the right time, so it adds a retrieval step that can fail.",
+      "rubric": [
+        "Trimming: drops old turns, and whatever was dropped is entirely lost",
+        "Compaction: summarizes old turns, losing detail and depending on the summarizer's judgement",
+        "External state: stored outside and fetched on demand, at the risk of not being fetched when needed",
+        "Makes a comparison or fit judgement, such as keeping durable constraints in notes or the system prompt"
+      ]
+    },
+    {
+      "concept": "Prompt caching and prompt layout",
+      "q": "Explain how prompt caching works at the level needed to lay out a prompt, what order the parts of a request should go in, and why a timestamp at the top of the system prompt is costly.",
+      "reference": "Providers can reuse the processing of a prefix they have seen before and bill those tokens at a fraction of the normal input price. The match is exact and runs from the first token: as soon as one token differs, nothing after it is served from the cache. So content should be ordered from most stable to most variable: fixed system instructions and tool definitions first, then material that changes rarely, then the conversation, with per-request values such as the user's question, the date or retrieved passages last. A timestamp at the top changes the first tokens on every request, so the whole prompt is billed at full price every time, which disables the largest cost lever available.",
+      "rubric": [
+        "Says a repeated prefix is billed at a reduced price",
+        "Says the prefix must be identical from the start, so a difference invalidates everything after it",
+        "Orders content stable first and per-request content last",
+        "Explains the timestamp case: a changing value at the top means no request shares a prefix"
+      ]
+    },
+    {
+      "concept": "Budgeting the window over a long session",
+      "q": "An agent performs well in a ten-minute demo and badly in the third hour of a real session: it forgets earlier decisions, repeats work and misuses tools. Explain the likely cause in terms of the context budget and describe what you would change.",
+      "reference": "In a demo the window is nearly empty. Over hours it fills with conversation turns and tool results, all competing with the system prompt, tool definitions and the answer for the same finite attention. As the input grows, accuracy falls and material in the middle is poorly recalled, so early decisions are effectively lost even before any limit is reached; if history is being trimmed they are lost outright. The fix is a deliberate allowance for each part: cap or shorten tool results, compact or trim old turns on purpose, write decisions and progress to notes that are re-read, keep only the tool definitions needed, and test with long sessions instead of short ones.",
+      "rubric": [
+        "Identifies accumulated history and tool output filling a finite, shared budget",
+        "Says long input degrades accuracy or recall, or that trimming removed the early decisions",
+        "Proposes managing history deliberately: compaction, trimming or external notes for durable state",
+        "Proposes budgeting other parts, such as tool results or tool definitions, or testing on long sessions"
+      ]
+    }
+  ]
+}

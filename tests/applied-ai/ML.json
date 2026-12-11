@@ -1,0 +1,161 @@
+{
+  "course": "ML",
+  "label": "Machine learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A held-out split estimates performance on unseen data",
+      "q": "A team trains a ticket classifier, tries thirty configurations and keeps the one with the best score on the test split: 94%. In production it scores about 86%. What best explains the gap?",
+      "options": [
+        "The test split was too large, which left too little data for training and made the measured score unstable",
+        "The test split was used to choose the configuration, so its score is no longer an estimate on unseen data",
+        "Production data is always harder than any held-out split, so a drop of this size is normal and expected",
+        "Thirty configurations is too few to find the real optimum, so the chosen model is simply under-tuned"
+      ],
+      "answer": 1,
+      "why": "Picking the best of thirty by test score fits the choice to that particular split, including its luck. The reported 94% is the maximum of thirty noisy measurements, so it is optimistic. A separate validation split for choosing, and a test split touched once, keeps the estimate honest. A larger test split makes a score more stable, not less."
+    },
+    {
+      "concept": "A leaked feature",
+      "q": "A churn model reaches 99% on a held-out split. Its strongest feature is `exit_survey_score`, a field that is only filled in when a customer cancels. What should you conclude?",
+      "options": [
+        "The model has found the real driver of churn, and the feature should be given more weight in the next version",
+        "The held-out split is too small, and a larger split of the same data would bring the score down to an honest level",
+        "The model is overfitting to noise, and stronger regularization would bring the score down to an honest one",
+        "The feature leaks the outcome and will not exist at prediction time, so the score says nothing about production"
+      ],
+      "answer": 3,
+      "why": "The field exists only because the customer already cancelled, so it encodes the label. At prediction time, before anyone cancels, it is empty, and the model has learned nothing usable. This is leakage, not noise: regularization would not remove it, and a larger split drawn from the same data would repeat the same flattering score."
+    },
+    {
+      "concept": "Overlap between training and test sets",
+      "q": "A dataset of support emails contains many near-identical copies of the same message, forwarded several times. Rows are split at random into training and test. What does this do to the test score?",
+      "options": [
+        "It inflates it, because the model is tested on messages it has in effect already seen in training",
+        "It deflates it, because duplicated rows confuse the model and add label noise to both of the splits",
+        "It has no effect, because a random split guarantees the two sets are statistically independent",
+        "It makes it noisier but unbiased, because the duplicates are spread evenly across the two splits"
+      ],
+      "answer": 0,
+      "why": "A random split sends copies of the same message to both sides, so part of the test set measures recall of training rows and not generalization. The score rises without the model getting better. Random splitting only gives independence when rows are independent; duplicates must be removed or kept together in one split."
+    },
+    {
+      "concept": "Overfitting is memorizing noise",
+      "q": "A model scores 99% on its training data and 71% on held-out data. A colleague proposes making the model larger so that it can learn the task better. What is the sound reading?",
+      "options": [
+        "The proposal is right: the held-out score is low, so the model lacks the capacity to learn the pattern",
+        "The held-out data must be mislabelled, since a model that reaches 99% has clearly learned the task well",
+        "The model has memorized particulars of its training set, and capacity is not what it is missing",
+        "The gap is harmless while the training score stays high, since that is the score being optimized"
+      ],
+      "answer": 2,
+      "why": "A near-perfect training score shows the model already has enough capacity to fit what it was given. The large gap shows that much of what it fitted is particular to the training sample and does not carry over. The useful levers are more data, regularization or a simpler model. The training score is never the goal; unseen data is."
+    },
+    {
+      "concept": "Bias and variance",
+      "q": "A model scores 70% on training data and 69% on held-out data, on a task where 90% is known to be achievable. What does this pattern indicate?",
+      "options": [
+        "High variance: the model is too sensitive to its particular training sample and needs more regularization",
+        "High bias: the model is too simple or too constrained to capture the pattern, even on data it has seen",
+        "Leakage: two scores can only be this close when test rows have slipped into the training set",
+        "Good generalization: the small gap shows the model is finished and that the 90% target is unrealistic"
+      ],
+      "answer": 1,
+      "why": "The model fails even on its own training data, so the limit is in what it can represent or was allowed to learn, which is bias. A small gap only says the two scores agree, not that either is good. Variance would show as a large gap, and regularization would make an underfitting model worse."
+    },
+    {
+      "concept": "Precision and recall",
+      "q": "A fraud model is run on 10,000 transactions, of which 100 are fraud. It flags 200 transactions, and 80 of those are truly fraud. What are its precision and recall?",
+      "options": [
+        "Precision 0.80 and recall 0.40",
+        "Precision 0.80 and recall 0.98",
+        "Precision 0.40 and recall 0.80",
+        "Precision 0.98 and recall 0.80"
+      ],
+      "answer": 2,
+      "why": "Precision is the share of flagged items that are truly positive: 80 of 200, so 0.40. Recall is the share of true positives that were found: 80 of 100, so 0.80. The accuracy is 98.6%, yet a model that never flags anything would score 99%, which is why accuracy is useless at this imbalance."
+    },
+    {
+      "concept": "Precision and recall move in opposite directions with the threshold",
+      "q": "A classifier flags a message as spam when its score exceeds 0.5. The threshold is raised to 0.9 without retraining. What is the expected effect?",
+      "options": [
+        "Fewer messages are flagged: recall cannot rise and typically falls, while precision typically rises",
+        "Fewer messages are flagged: precision and recall both rise, since only confident predictions remain",
+        "The same messages are flagged, because a threshold only changes the confidence value that is reported",
+        "More messages are flagged: recall rises and precision falls, since the model is now a stricter one"
+      ],
+      "answer": 0,
+      "why": "A higher threshold flags a subset of what was flagged before. No new spam can be caught, so recall can only stay or fall. The messages that remain are the highest scoring, so a larger share of them is usually truly spam. The threshold is a choice about which mistake to make more of, not a quality setting."
+    },
+    {
+      "concept": "F1 hides which direction you chose",
+      "q": "Two screening models have the same F1 of 0.67. Model A has precision 0.5 and recall 1.0; model B has precision 1.0 and recall 0.5. A missed case costs far more than a false alarm. What follows?",
+      "options": [
+        "Either model can be used, because equal F1 means the two make mistakes of the same total cost",
+        "Model B is the better choice, because every case it flags is real and none of its alerts is wasted",
+        "Neither can be chosen until accuracy is computed, since accuracy breaks ties between equal F1 scores",
+        "Model A is the better choice, because it misses no cases; F1 hid which trade each model had made"
+      ],
+      "answer": 3,
+      "why": "F1 treats precision and recall as interchangeable, so two opposite trade-offs collapse to one number. Here the cost is in missed cases, which is recall, and model B misses half of them. Equal F1 says nothing about equal cost, and accuracy on a rare condition would mostly count the easy negatives."
+    },
+    {
+      "concept": "Calibration is separate from accuracy",
+      "q": "A classifier is right on 80% of the cases where it reports a confidence of 0.99. A workflow auto-approves anything above 0.95 without review. What is the problem?",
+      "options": [
+        "None: 80% accuracy is acceptable, and a confidence value is only a ranking with no meaning of its own",
+        "The model is miscalibrated: one in five cases approved at that confidence is wrong, far more than 0.99 implies",
+        "The model is overfitted: high confidence with lower accuracy always means it memorized its training data",
+        "The threshold is too low: raising it to 0.999 would guarantee that only correct cases pass unreviewed"
+      ],
+      "answer": 1,
+      "why": "A calibrated 0.99 means about one error in a hundred. Here it is one in five, and the workflow was designed on the stated number. Accuracy alone does not reveal this. Raising the threshold guarantees nothing when the confidence values themselves are untrustworthy, and miscalibration can occur without overfitting in the usual sense."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Held-out data and leakage",
+      "q": "A model that predicts whether a loan will default scores far better on its test split than any previous attempt. Describe two distinct ways the evaluation could be flattering the model, and how you would check for each.",
+      "reference": "First, a feature may leak the outcome: something recorded after or because of the default, such as a collections flag, which will not exist when the prediction is needed. Check by asking, for each strong feature, at what moment its value becomes known, and retrain without the suspects. Second, the test set may overlap the training set: duplicate rows, several loans of the same borrower on both sides, or a random split of data that is ordered in time. Check by deduplicating and splitting by borrower or by date. In both cases the test no longer measures performance on unseen data, which is the only thing it is for.",
+      "rubric": [
+        "Names feature leakage: a feature that encodes the outcome or is not available at prediction time",
+        "Names overlap between training and test: duplicates, the same entity on both sides, or future data",
+        "Gives a concrete check for each, such as when a feature becomes known and splitting by entity or time",
+        "Says both break the premise that the test score estimates performance on unseen data"
+      ]
+    },
+    {
+      "concept": "Overfitting, bias and variance",
+      "q": "Explain why a model's training score and its held-out score differ, using the ideas of bias and variance. Say what a large gap tells you, and what two equally low scores tell you.",
+      "reference": "A model is fitted to one sample, which contains the real pattern plus noise particular to that sample. A flexible model fits both, so it scores higher on the data it saw than on new data; that sensitivity to the particular sample is variance, and fitting the noise is overfitting. A large gap with a high training score therefore says the model memorized, and the remedies are more data, regularization or a simpler model. Two equally low scores say the model cannot capture the pattern even on seen data, which is bias: it needs more capacity or better features, and more data alone will not help.",
+      "rubric": [
+        "Says the training sample holds pattern plus sample-specific noise, and fitting the noise does not carry over",
+        "Links a large gap to variance or overfitting and names a fitting remedy",
+        "Links two equally low scores to bias or underfitting and names a fitting remedy",
+        "Says a small gap alone does not mean the model is good"
+      ]
+    },
+    {
+      "concept": "Metrics as statements about cost",
+      "q": "A classifier detects a rare condition present in 1% of cases. Explain why accuracy is a poor measure here, what precision and recall each measure, and how the cost of each kind of mistake should decide the threshold.",
+      "reference": "A model that always answers negative is 99% accurate and finds nothing, so accuracy mostly counts easy negatives. Precision is the share of flagged cases that truly have the condition; recall is the share of true cases that were flagged. Lowering the threshold flags more cases, which raises recall and lowers precision, and raising it does the opposite. The threshold is therefore a decision about cost: if a missed case is expensive and a false alarm is cheap, accept low precision for high recall; if every alarm triggers costly action, favour precision. F1 averages the two and hides which was chosen.",
+      "rubric": [
+        "Shows accuracy is high for a useless always-negative model at 1% prevalence",
+        "Defines precision as correct among flagged and recall as found among true cases",
+        "Says moving the threshold trades one for the other",
+        "Ties the threshold choice to the relative cost of a missed case and a false alarm"
+      ]
+    },
+    {
+      "concept": "Calibration",
+      "q": "Explain the difference between accuracy and calibration, why a model with good accuracy can still be dangerous if badly calibrated, and how you would check calibration on held-out data.",
+      "reference": "Accuracy is how often the predictions are right. Calibration is whether the reported confidence matches the observed frequency: of all cases given 0.9, about 90% should be correct. The two are independent: a model can be right 80% of the time while reporting 0.99 on everything. That is dangerous when confidence drives decisions, such as skipping human review above a cutoff, because the cutoff was chosen believing the numbers. To check, group held-out predictions into confidence bands and compare each band's average confidence with its actual share of correct answers; large differences show over- or under-confidence.",
+      "rubric": [
+        "Defines calibration as agreement between stated confidence and observed frequency of being right",
+        "Says accuracy and calibration are independent, with an example or explanation of overconfidence",
+        "Explains the danger: decisions or automation thresholds rely on the confidence value",
+        "Describes the check: bin held-out predictions by confidence and compare with the observed correct rate"
+      ]
+    }
+  ]
+}

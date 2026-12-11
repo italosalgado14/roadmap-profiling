@@ -1,0 +1,160 @@
+{
+  "course": "OBS",
+  "label": "LLM observability & tracing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A trace is a tree of timed spans",
+      "q": "One user request causes a retrieval, then a model call that asks for a tool, then the tool call, then a final model call. How is this recorded in a tracing system?",
+      "options": [
+        "As four traces, one for each operation, which are matched up afterwards by comparing timestamps",
+        "As one span for the request, with the four operations written inside it as lines of log text",
+        "As one trace for the request, holding a tree of spans in which each operation is a timed span",
+        "As one trace for each model call, with the retrieval and the tool call stored as its attributes"
+      ],
+      "answer": 2,
+      "why": "A trace is the record of one request, and its spans are the timed operations inside it, nested by which one caused which. That structure is what lets you see order, duration and inputs per step. Separate traces lose the link between steps, log lines inside one span lose timing and structure, and retrievals and tool calls are spans in their own right."
+    },
+    {
+      "concept": "Why tracing replaces logging here",
+      "q": "A support assistant told a customer the refund window is 60 days. It is 30. Every service returned success and the error log for that hour is empty. Which record lets you find out why the answer was wrong?",
+      "options": [
+        "The request's trace, showing the passages retrieved and the exact prompt the model received",
+        "The error log at a more verbose level, since a wrong answer is raised as a warning internally",
+        "The latency dashboard for that hour, since slow responses and wrong responses share causes",
+        "The model provider's status page, since an incident there is what produces wrong answers"
+      ],
+      "answer": 0,
+      "why": "A wrong answer is usually not an error that anything threw: every component worked as built. The cause is in what the model was shown, for example an outdated passage, and only a record of the inputs and outputs of each step reveals it. More verbose error logs, latency charts and status pages describe failures of a different kind."
+    },
+    {
+      "concept": "Reading a trace to locate the fault",
+      "q": "In the trace of a wrong answer, the retrieval span returned the correct, current policy passage, and the model span's input contains that passage in full. The model span's output contradicts it. Where does the fault lie?",
+      "options": [
+        "In the indexing of the documents, since a correctly indexed policy cannot be contradicted",
+        "In the retrieval step, since the answer was wrong and retrieval decides what the answer says",
+        "In the tracing system, since a span whose output contradicts its input was recorded wrongly",
+        "In the generation step: the model had what it needed, so look at the prompt and the model"
+      ],
+      "answer": 3,
+      "why": "The trace separates the stages. Retrieval delivered the right text and it reached the model, so both are cleared. What remains is how the model used it: instructions that conflict, a passage buried among others, or a model too weak for the task. Blaming retrieval or indexing ignores what the spans show, and a contradiction between input and output is exactly the finding."
+    },
+    {
+      "concept": "Spans carry latency per step",
+      "q": "A request took 9.0 seconds. Its trace shows sequential spans: retrieval 0.3 s, first model call 2.1 s with 6,000 input tokens, tool call 6.0 s, second model call 0.6 s. Where should work on latency start?",
+      "options": [
+        "At the first model call, because it carries the most tokens and tokens are what takes time",
+        "At the tool call, because it accounts for two thirds of the total time of the request",
+        "At the retrieval, because it runs first and everything after it is delayed by its duration",
+        "At the second model call, because the final step is the one the user is waiting to see"
+      ],
+      "answer": 1,
+      "why": "The spans sum to 9.0 seconds and the tool call is 6.0 of them. Halving it saves three seconds, while removing the retrieval entirely saves 0.3. Token counts suggest where cost is, not where this request's time went. Without the per-span timing the natural guess would be the model, which is the reason to record it."
+    },
+    {
+      "concept": "Context propagation",
+      "q": "An application calls a separate retrieval service over the network. Both are instrumented, yet the retrieval spans show up as unrelated traces and never appear inside the request that caused them. What is missing?",
+      "options": [
+        "Synchronised clocks, since spans are attached to a trace by comparing their start and end times",
+        "A shared database, since two services can only contribute to one trace if they write to one store",
+        "Propagation of the trace context, so that the called service continues the caller's trace",
+        "Identical attribute names, since spans with different attribute sets cannot be joined together"
+      ],
+      "answer": 2,
+      "why": "Spans from different processes are joined by an identifier passed along with the call. If the caller does not send it or the callee does not read it, the callee starts a fresh trace. Clocks affect how timings look, not membership. Storage and attribute names are irrelevant to which trace a span belongs to."
+    },
+    {
+      "concept": "A shared vocabulary outlives a vendor",
+      "q": "A team records model name, token usage and tool calls using the attribute names of an open standard, not the fields of their current tracing vendor. What does this choice buy them?",
+      "options": [
+        "The ability to change the tracing backend later without rewriting the instrumentation in the code",
+        "A guarantee that those attribute names are final, so dashboards built on them never need changes",
+        "Lower token usage, because standard attribute names are shorter than those a vendor would choose",
+        "Automatic redaction of user data, because the standard defines which attributes are private"
+      ],
+      "answer": 0,
+      "why": "A shared vocabulary means any backend that understands it can receive the same data, so the instrumentation is not tied to one product. It is not a promise of stability: conventions for generative AI are still developing and names can move. Attribute names have nothing to do with model tokens, and a naming standard does not redact anything."
+    },
+    {
+      "concept": "A score is attached to a trace",
+      "q": "Users can press a thumbs-down button on an answer. One design stores each press in a table with a timestamp. Another attaches it as a score to the trace of the request that produced the answer. Why is the second design the useful one?",
+      "options": [
+        "It makes the count of thumbs-down presses more accurate, since the table could count some twice",
+        "It lets the model see the score at the next request, so that it corrects itself without retraining",
+        "It removes the need for human review, since a score attached to a trace is already a diagnosis",
+        "It ties the judgement to the exact inputs and outputs of that request, so each bad score can be examined"
+      ],
+      "answer": 3,
+      "why": "A score on its own says something was bad. Attached to a trace it says what was bad: this prompt, these passages, this output. That link is what connects observing to evaluating, since scored traces can be filtered, studied and turned into test cases. Counting is not the issue, the model does not read scores, and a score still needs someone to interpret it."
+    },
+    {
+      "concept": "Traces contain user data",
+      "q": "A clinic's assistant is instrumented in an afternoon. By default the full text of every prompt and answer is sent to a hosted tracing service and kept indefinitely. What was overlooked?",
+      "options": [
+        "Nothing important, since traces are technical metadata and do not fall under rules about personal data",
+        "That traces hold what users wrote, so redaction, retention and where they are stored needed deciding",
+        "That the trace identifiers must be hashed, which is the step that makes stored traces anonymous",
+        "That prompts must be compressed before sending, since full text makes the tracing service too slow"
+      ],
+      "answer": 1,
+      "why": "The value of a trace is that it contains exactly what the model saw, which here includes patients' messages. That makes what is recorded, how long it is kept and whether it leaves your own infrastructure design decisions with legal weight. Traces are not mere metadata, hashing an identifier leaves the text readable, and compression is a performance matter."
+    },
+    {
+      "concept": "Production feeds the evaluation set",
+      "q": "Over a month, reviewers mark forty production traces as wrong answers. The cause of each has been fixed in the prompt. What should happen to those forty traces?",
+      "options": [
+        "They are deleted, since keeping failures that are already fixed distorts the quality figures",
+        "They are archived untouched, since production data must never be mixed with evaluation data",
+        "They become cases in the evaluation set, so that every later change is tested against them",
+        "They are appended to the system prompt as examples, so that the model sees all of its mistakes"
+      ],
+      "answer": 2,
+      "why": "Real failures are the most valuable test cases, because they show what users actually ask and where the system actually broke. Adding them, redacted where needed, means a later change that reintroduces the problem is caught before release. Deleting or archiving them wastes that, and forty examples in the prompt adds cost and noise without testing anything."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why tracing replaces logging",
+      "q": "A backend engineer says: \"We already log errors and request times. Why do we need tracing for the assistant?\" Answer by explaining what a trace and a span are for an LLM system, what a span carries, and what kind of failure logging cannot explain.",
+      "reference": "A trace is the record of one request as a tree of timed spans. In an LLM system the spans are the model calls, retrievals and tool calls that produced the answer, and each carries its inputs, outputs, token counts, latency and cost. Error logs record what was thrown, but a wrong answer is rarely an error: every call succeeds and the answer is still false. The only way to learn why is to see exactly what the model was shown at each step, such as which passages were retrieved and what the tool returned. The trace also shows where the time and the money of that request went.",
+      "rubric": [
+        "Defines a trace as one request recorded as a tree of timed spans for model calls, retrievals and tool calls",
+        "Says spans carry inputs and outputs together with tokens, latency or cost",
+        "Says a wrong answer usually raises no error, so error logs show nothing",
+        "Says the cause is found by seeing what the model was shown at each step"
+      ]
+    },
+    {
+      "concept": "Diagnosing a wrong answer from a trace",
+      "q": "An assistant that retrieves documents and can call a pricing tool gave a customer a wrong price. You have the trace. Describe how you walk through it and what each possible finding tells you about where to fix the system.",
+      "reference": "Walk the spans in order and check each one's input against its output. If the retrieval span returned irrelevant or outdated passages, the fault is in retrieval or the index. If the model's tool call had wrong arguments, the fault is in the tool description or the prompt. If the tool span received correct arguments and returned a wrong or empty result, the tool or its data is at fault. If everything shown to the final model call was correct and the output still contradicts it, the fault is in generation: the instructions, the amount of context or the model. The point is that the same visible symptom has different causes, and the trace distinguishes them.",
+      "rubric": [
+        "Checks each span's inputs and outputs in order, not only the final answer",
+        "Distinguishes a retrieval fault from a tool fault with what each looks like in the spans",
+        "Identifies a generation fault as correct inputs with a wrong output",
+        "Says the same symptom has several causes and the trace is what separates them"
+      ]
+    },
+    {
+      "concept": "Scores link observing to evaluating",
+      "q": "Explain what it means to attach a score to a trace, who or what can produce such scores, and how this turns production from a place where problems are reported into the source of the next evaluation set.",
+      "reference": "A score is a judgement recorded against a specific trace: a pass or fail, a rating or a label. It can come from the user, through feedback in the product, from a human reviewer reading the trace, or from an automated judge. Because it is attached to the trace, it points at the exact inputs and outputs that earned it. Low-scored traces can then be filtered and examined, their failure modes named, and the cases added to the evaluation set, so that the next prompt or model change is tested against real requests that went wrong. Observation supplies the cases, evaluation keeps them fixed.",
+      "rubric": [
+        "Says a score is a judgement recorded against a specific trace",
+        "Names users, human reviewers and automated judges as sources",
+        "Says scored traces are selected and added to the evaluation set so later changes are tested against real failures"
+      ]
+    },
+    {
+      "concept": "User data in traces",
+      "q": "You are introducing tracing for an assistant used by a bank's customers. Explain why privacy cannot be handled after the fact, and describe the design decisions you would make and the tension each involves.",
+      "reference": "Traces are useful because they contain the real prompts, retrieved documents and outputs, and those include customers' names, account details and questions. Once recorded and shipped, that data exists in another system, so the decisions come first. Redaction: mask or drop sensitive fields before a span leaves the application, which protects users but can remove what is needed to debug. Retention: keep traces for a limited period, which limits exposure but shortens the history available for evaluation. Location: a hosted service is quick to adopt, while self-hosting keeps the data inside the bank at the cost of running it. Access to traces is restricted like access to the data itself.",
+      "rubric": [
+        "Says traces contain users' data because they record real inputs and outputs",
+        "Describes redaction before data leaves the application, and its cost to debugging",
+        "Describes a retention limit as a deliberate choice",
+        "Treats hosted versus self-hosted storage, or who may access traces, as a design decision"
+      ]
+    }
+  ]
+}

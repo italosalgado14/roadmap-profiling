@@ -1,0 +1,161 @@
+{
+  "course": "TEST",
+  "label": "Testing & code quality",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The model call sits behind one narrow interface",
+      "q": "In a codebase, fifteen functions each build a request and call the model provider's client directly. The team finds the code nearly impossible to test. What structural change addresses the cause?",
+      "options": [
+        "Add a retry around each of the fifteen calls, so that the tests fail less often when the provider is slow",
+        "Raise the test timeout and run the suite at night, so that the slow provider calls have time to finish",
+        "Record the provider's uptime, and skip the tests automatically on days when it is below a threshold",
+        "Route every model call through one small interface at the edge, which tests can replace with a fake"
+      ],
+      "answer": 3,
+      "why": "The difficulty is structural: the slow, costly, variable dependency is woven through the logic, so every test must either reach the network or intercept fifteen separate calls. With one narrow interface at the edge, everything inside receives the dependency from outside and can be run against a fake. Retries, timeouts and skipping only manage the symptom."
+    },
+    {
+      "concept": "What a test with a fake verifies",
+      "q": "A test replaces the model client with a fake that returns a recorded response, then checks the function's result. What does a passing test establish?",
+      "options": [
+        "That your code handles this response correctly: parsing it and returning the right result",
+        "That the live model will give this same response whenever it receives the same prompt in production",
+        "That the prompt is well written, since a poor prompt would have made the recorded response fail",
+        "That the provider's service is reachable, since the fake forwards one request to confirm the connection"
+      ],
+      "answer": 0,
+      "why": "A fake fixes the dependency's behaviour so that the test isolates your own logic: given this reply, does the code do the right thing? It says nothing about what the live model will produce or whether the prompt is good, which are questions for evaluation. A fake makes no network call, which is exactly why the test is fast and offline."
+    },
+    {
+      "concept": "Testing around a nondeterministic dependency",
+      "q": "A unit test calls the live model and asserts that the output equals an exact expected string. It passes on some runs and fails on others. What is the sound correction?",
+      "options": [
+        "Rerun the test up to five times and accept it as passing if any single run produces the string",
+        "Keep the live call, and loosen the assertion until the test no longer fails on any observed output",
+        "Test the code's logic against a fake with a fixed response, and assess live output quality separately",
+        "Delete the test, since code that depends on a model cannot be tested in any meaningful way"
+      ],
+      "answer": 2,
+      "why": "The test mixes two questions. Whether your code handles a reply correctly is deterministic once the reply is fixed, so it belongs in a unit test with a fake. Whether the live model's output is good varies from run to run and is measured over many cases by evaluation, not by exact match. Retrying or loosening only hides the confusion."
+    },
+    {
+      "concept": "A fixture declares what a test needs",
+      "q": "Twenty tests each begin with the same twelve lines that create a temporary database and end with lines that remove it. When a test fails midway, the database is left behind. What does a fixture change?",
+      "options": [
+        "It runs the twenty tests in a fixed order, so that one database can be passed from test to test",
+        "Each test names what it needs and receives it ready, and teardown runs even after a failure",
+        "It converts the twenty tests into one large test, so that setup and cleanup happen a single time",
+        "It replaces the database with assertions, so that the tests no longer need any setup at all"
+      ],
+      "answer": 1,
+      "why": "A fixture moves setup and teardown out of the test body into one definition. A test declares the dependency by name and gets it prepared; the framework guarantees cleanup afterwards, including after a failure. The tests stay separate and independent of order, which merging them or chaining state between them would destroy."
+    },
+    {
+      "concept": "Fixture scope controls how often setup runs",
+      "q": "A fixture loads a read-only reference dataset in 3 seconds and is set up once per test. The suite has 200 tests that use it. It is changed to be set up once for the whole run. What is the effect, and what must hold?",
+      "options": [
+        "Setup time is unchanged, because a fixture's scope affects only the order in which tests run",
+        "Setup falls from about 600 seconds to about 300, because scope can at best halve the repetitions",
+        "Setup falls from about 600 seconds to about 3, and this is safe under any conditions at all",
+        "Setup falls from about 600 seconds to about 3, provided no test modifies the shared object"
+      ],
+      "answer": 3,
+      "why": "200 tests times 3 seconds is 600 seconds of setup; one shared setup costs 3. Scope is the control over how often a fixture is built, and it is what keeps a suite fast. The price of sharing is that one test's changes would be seen by the next, so a wide scope suits objects that tests only read."
+    },
+    {
+      "concept": "Parametrization: one body, a table of cases",
+      "q": "A parser for model replies must be checked against 30 malformed inputs. Design X writes one test containing a loop over the 30 cases. Design Y parametrizes one test body with the 30 cases. What is the practical difference?",
+      "options": [
+        "X is faster, because a parametrized test starts a new process for each case that it runs",
+        "X and Y behave identically, because parametrization is only a different way to write a loop",
+        "Y reports each case as its own result, while X stops at the first failure and reports one",
+        "Y checks only the first and last cases, because the cases in between are assumed to pass"
+      ],
+      "answer": 2,
+      "why": "Parametrization turns a table of cases into separate test runs sharing one body. Each case passes or fails on its own and is named in the report, so three broken inputs show as three failures. A loop inside one test ends at the first failed assertion and hides the rest. Every case runs, and no separate process is needed."
+    },
+    {
+      "concept": "Parametrized cases and evaluation sets share a shape",
+      "q": "Why is a parametrized test described as having the same shape as an evaluation set for a model feature?",
+      "options": [
+        "Both are a table of inputs with expectations, pushed through a single procedure case by case",
+        "Both require every case to pass, since one failure in an evaluation set blocks a release",
+        "Both must call the live model, since a table of cases has no meaning without real outputs",
+        "Both are written by the model itself, since the cases are generated from the prompt text"
+      ],
+      "answer": 0,
+      "why": "In each, the body is fixed and the data varies: rows of input and expected outcome go through one procedure. That is why the habit transfers. The differences lie elsewhere: an evaluation usually aggregates a score and tolerates some failures, and parametrized unit tests typically run against a fake, not the live model."
+    },
+    {
+      "concept": "A fake you own against patching someone else's library",
+      "q": "Test A passes a fake object that implements the project's own `ModelClient` interface. Test B patches a private function inside the provider's library. The library is upgraded: its internals are reorganised and its public behaviour is unchanged. What happens?",
+      "options": [
+        "Both tests break, because any change to a library invalidates every test of code that uses it",
+        "B breaks though the application is still correct, while A is unaffected by the upgrade",
+        "A breaks because the fake no longer matches the library, while B adapts to the new internals",
+        "Neither test breaks, because a patch always follows a function to wherever it has been moved"
+      ],
+      "answer": 1,
+      "why": "Test B depends on how someone else's code is arranged inside, which its authors may change freely, so it fails on upgrades that alter nothing you rely on. Test A depends only on an interface the project owns and controls. Patching ties tests to implementation details; a fake at your own boundary ties them to behaviour."
+    },
+    {
+      "concept": "Real-provider tests live in a separate suite",
+      "q": "A team puts tests that call the real model provider into the default suite, which runs on every commit. What is the predictable result over the following months?",
+      "options": [
+        "The suite becomes more trustworthy, because every commit is now verified against the real system",
+        "The provider tests replace the need for fakes, because real responses are always the better check",
+        "The suite gets slow and costly and fails for outside reasons, so people stop running or trusting it",
+        "Nothing changes, because a test framework stores a provider's responses and reuses them between runs by default"
+      ],
+      "answer": 2,
+      "why": "Live calls cost money on every run, take seconds each and fail on rate limits, outages and output variation that have nothing to do with the commit. A suite that is red for reasons that are not yours teaches people to ignore red. Such tests have value, but in a separate suite that is run deliberately."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Structuring an LLM feature for testing",
+      "q": "You are asked to make a feature that summarises support tickets with a language model testable. Describe the structure you would give the code, what the fast tests then cover, and what they deliberately do not cover.",
+      "reference": "Put the model call behind one narrow interface that the project owns, for example a client with a single method taking a prompt and returning text, and have the rest of the code receive that client from outside. The real implementation calls the provider; a fake implementation returns recorded responses. With the fake, tests run offline in milliseconds and cover everything inside: building the prompt from a ticket, parsing and validating the reply, handling a malformed or empty reply, retries and error paths. They do not cover whether the live model writes good summaries or whether the provider is reachable. Those belong to evaluation and to a small separate suite that calls the real provider and is run on purpose.",
+      "rubric": [
+        "Places the model call behind one narrow interface owned by the project",
+        "Uses a fake returning recorded responses so tests run fast and offline",
+        "Lists what is covered: prompt construction, parsing, error or malformed-reply handling",
+        "Says output quality and the live provider are not covered and are checked separately"
+      ]
+    },
+    {
+      "concept": "Fixtures and scope",
+      "q": "Explain what a fixture is and what its scope controls. Give an example of a resource that should be created for every test and one that can be shared across the whole run, with the reasoning for each.",
+      "reference": "A fixture is a named piece of setup and teardown that a test requests by declaring it. The framework prepares the resource, hands it to the test and cleans it up afterwards, even if the test fails, so tests state what they need without repeating how to build it. Scope decides how often that happens: once per test, per file or per run. A resource that tests modify, such as a temporary database with rows inserted, should be created per test, so that no test sees another's leftovers. An expensive read-only resource, such as a loaded reference dataset or a set of recorded model responses, can be created once per run, which is what keeps a large suite fast.",
+      "rubric": [
+        "Defines a fixture as declared setup and teardown that the framework provides to the test",
+        "Says scope controls how often the fixture is set up and torn down",
+        "Gives a mutable resource as per-test because shared state would leak between tests",
+        "Gives an expensive read-only resource as shared because that saves time safely"
+      ]
+    },
+    {
+      "concept": "Fake against patch",
+      "q": "Compare replacing a dependency you own with a fake against patching a third-party library in place. Explain what each test ends up depending on and why the second kind tends to break on upgrades.",
+      "reference": "With a fake, the project defines its own interface for the dependency, and the test supplies an alternative implementation of that interface. The test depends on a contract the project controls: what goes in and what comes back. With patching, the test reaches into someone else's library and replaces a function or attribute there, so it depends on that library's internal names, call paths and argument shapes. Those are implementation details the maintainers may change in any release without changing public behaviour. After an upgrade the patch no longer intercepts what it was meant to, and tests fail, or worse, pass without exercising anything, although the application is unchanged. The fake keeps working because the project's interface did not move.",
+      "rubric": [
+        "Says a fake implements an interface the project itself defines",
+        "Says a patch replaces internals of a library the project does not control",
+        "Says patched tests are coupled to implementation details, not to behaviour",
+        "Says upgrades can change those internals, breaking tests while the application is still correct"
+      ]
+    },
+    {
+      "concept": "The separate real-provider suite and offline harnesses",
+      "q": "Explain why tests that call the real provider are kept in a separate, deliberately run suite, and what tends to happen to an evaluation harness written by someone who never separated the model call from the rest of the code.",
+      "reference": "Tests against the real provider cost money per run, are slow, and fail for reasons outside the codebase: rate limits, outages, changes in output. In the default suite they make every commit expensive and make failures ambiguous, so people stop trusting or running the suite. Kept apart and run on purpose, for example before a release, they still confirm that the integration works. An evaluation harness built without a separable model call inherits the same problem at a larger scale. It cannot run offline, so it cannot run in CI, on a plane or cheaply during development; each run needs credentials, budget and patience. A harness that is expensive and awkward to run is run rarely, and then not at all.",
+      "rubric": [
+        "Says real-provider tests cost money and time on each run",
+        "Says they fail for external reasons, which makes a default suite untrustworthy",
+        "Says they keep value when run deliberately as a separate suite",
+        "Says a harness that cannot run offline is costly to run and so stops being run"
+      ]
+    }
+  ]
+}

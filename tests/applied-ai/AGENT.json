@@ -1,0 +1,159 @@
+{
+  "course": "AGENT",
+  "label": "Multi-agent systems",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Workflow against agent",
+      "q": "System A: code calls a model to classify a ticket, then to draft a reply, then to check the tone, always in that order. System B: a model is given a goal and tools and loops, choosing each next tool call and deciding when it is finished. Which statement is correct?",
+      "options": [
+        "Both are agents, since any system that calls a model more than once per request is an agent",
+        "A is an agent and B is a workflow, since A has more distinct steps written into its design",
+        "A is a workflow and B is an agent; A is the more predictable and the easier one to debug",
+        "A is a workflow and B is an agent; B is the more predictable since the model corrects itself"
+      ],
+      "answer": 2,
+      "why": "What defines an agent is that the model controls the loop: which step comes next and when to stop. In A the code fixes the sequence, so its cost, duration and failure points are known in advance. B's path differs per run, which is the price of its flexibility. Several model calls do not make an agent, and self-direction lowers predictability."
+    },
+    {
+      "concept": "When not to build an agent",
+      "q": "A task is to read a supplier email and fill five fields of a database record. A team proposes a planner agent, an extractor agent and a verifier agent. What is the sound first step?",
+      "options": [
+        "Build the three agents as proposed, since splitting roles between agents always raises accuracy",
+        "Build one agent with all the tools, and let it decide how many extraction passes it needs",
+        "Add a fourth agent that supervises the other three, so that their disagreements are resolved",
+        "Try one well-prompted call with good context and a fixed output format, and measure it"
+      ],
+      "answer": 3,
+      "why": "The task has a fixed shape and no decisions about what to do next, so a single call is the natural fit, and it is cheaper, faster and easier to debug. More structure is justified only when a measurement shows the simpler version failing. Extra agents add tokens and new failure points without any evidence that they are needed here."
+    },
+    {
+      "concept": "The patterns between the extremes: routing",
+      "q": "A support system receives billing questions, technical faults and sales enquiries. One general prompt handles all three poorly, because instructions that help one kind hurt the others. Which pattern fits this problem most directly?",
+      "options": [
+        "Routing: classify the request first, then send it to a prompt specialised for that kind",
+        "An evaluator loop: generate a reply, have a second call criticise it, and repeat until it passes",
+        "Parallel calls: send every request to three copies of the general prompt and take a vote",
+        "An orchestrator: let a lead model split every request into subtasks for worker agents"
+      ],
+      "answer": 0,
+      "why": "The inputs fall into distinct categories that need different handling, which is what routing is for: a classification step, then a specialised path. An evaluator loop polishes output from the same unfocused prompt, voting repeats its weakness three times, and an orchestrator adds planning to a problem whose structure is already known."
+    },
+    {
+      "concept": "The patterns between the extremes: orchestrator and workers",
+      "q": "Which task justifies an orchestrator that delegates to workers, in preference to a fixed set of parallel calls written into the code?",
+      "options": [
+        "Translating a document into four named languages, one translation per language",
+        "Checking a comment against three fixed moderation rules, one check for each rule",
+        "Applying a code change where the files that need editing are only known after reading the code",
+        "Summarising each of the twelve chapters of a book whose table of contents is given"
+      ],
+      "answer": 2,
+      "why": "An orchestrator earns its cost when the subtasks cannot be listed in advance and depend on the input. In the code change, the number and identity of files emerge during the work. The other three have subtasks known before any model runs, so code can fan them out directly, which is cheaper and more predictable."
+    },
+    {
+      "concept": "What several agents buy",
+      "q": "A research task needs six long sources read in depth. A single agent's context fills up after three. A design with one sub-agent per source is proposed. What is the accurate statement of the trade?",
+      "options": [
+        "Each sub-agent is a stronger model than the single agent, at roughly the same total token cost",
+        "Each sub-agent reads in its own context and returns a summary, at several times the total tokens",
+        "The sub-agents share one context window, so they see each other's work with no added tokens",
+        "The sub-agents remove the need for a final synthesis step, since each of them answers the question"
+      ],
+      "answer": 1,
+      "why": "The benefit of several agents is separate context windows: each source is explored without crowding the others, possibly in parallel, and only a condensed result returns. The price is that every agent consumes its own tokens. They are the same model, they do not share a context, which is the point, and someone still has to combine the six summaries."
+    },
+    {
+      "concept": "Agents that do not share context make conflicting assumptions",
+      "q": "Two sub-agents are asked in parallel to build the server and the client of one feature. Each works well alone. Together they fail: one sends dates as text, the other expects numbers, and the field names differ. What is the root cause?",
+      "options": [
+        "The two agents ran with different random seeds, so that their outputs could not be consistent",
+        "The model is not capable of building both a server and a client inside one single project",
+        "The agents ran at the same time, and running them one after the other always removes such conflicts",
+        "Neither saw the other's decisions, so each filled the unspecified details with its own choice"
+      ],
+      "answer": 3,
+      "why": "Separate contexts mean each agent makes implicit decisions the other never sees. On tightly coupled work those decisions must agree, so the interface has to be fixed in the briefs, or the work should not be split. Seeds and capability are not the issue, and running them in sequence helps only if the second is actually shown the first one's output."
+    },
+    {
+      "concept": "The brief handed to a sub-agent",
+      "q": "An orchestrator tells three sub-agents: \"Research the chip shortage.\" All three return much the same overview, and none covers pricing, which the user asked about. What should change?",
+      "options": [
+        "The number of sub-agents, since nine workers will cover more ground than three will",
+        "The temperature of the sub-agents, since higher randomness makes their results diverge",
+        "The brief: give each an objective, its own scope, what to leave out and the output wanted",
+        "The model used for the sub-agents, since a larger one infers what the orchestrator really meant to ask"
+      ],
+      "answer": 2,
+      "why": "A sub-agent knows only what its brief says. A vague brief leaves all three to make the same obvious interpretation, so they duplicate work and miss what was not mentioned. A brief that divides the ground and states the goal fixes both. More workers multiply the duplication, randomness is not coverage, and no model can infer an unstated requirement."
+    },
+    {
+      "concept": "Errors compound across steps",
+      "q": "An agent completes each step correctly 95% of the time, and steps succeed or fail independently. A task needs 20 steps, all of which must be right. About how often does the whole task succeed?",
+      "options": [
+        "About 95% of the time",
+        "About 75% of the time",
+        "About 36% of the time",
+        "About 5% of the time"
+      ],
+      "answer": 2,
+      "why": "Every step must succeed, so the probabilities multiply: `0.95^20` is about 0.36. A per-step figure that sounds reliable gives a task that fails nearly two times in three. 95% ignores the number of steps, and 5% is the chance that one single step fails. This is why shorter chains, verification and checkpoints matter."
+    },
+    {
+      "concept": "Termination is explicit design",
+      "q": "An agent left running overnight called the same search tool four thousand times and produced a large bill. Its instructions said to stop when the task was complete. Which control was missing?",
+      "options": [
+        "A stronger sentence in the instructions, stating that the agent must not repeat any search",
+        "Limits on steps and on spend enforced by the code that runs the loop, outside the model",
+        "A lower temperature, since a deterministic model cannot get stuck repeating one call",
+        "A larger context window, since an agent loops only when it has forgotten its earlier calls"
+      ],
+      "answer": 1,
+      "why": "In an agent the model decides when to stop, and that decision can fail. A hard limit in the surrounding code is the only control that holds regardless of what the model does. Stronger instructions rely on the faculty that already failed, a deterministic model repeats a loop faithfully, and a full record of earlier calls does not guarantee progress."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The ladder from a single call to an agent",
+      "q": "Explain the difference between a workflow and an agent, name the patterns that lie between a single call and a fully autonomous agent, and state the rule for deciding how far up that ladder to go.",
+      "reference": "In a workflow the code fixes the sequence and the model fills in each step. In an agent the model calls tools in a loop and decides for itself what to do next and when to stop. Between a single call and an agent lie chaining, where each call feeds the next; routing, where a classifier picks a specialised path; parallel calls; an orchestrator delegating to workers; and an evaluator looping with a generator. Workflows are more predictable, cheaper and easier to debug, and one well-prompted call with good context often beats a multi-step agent. So start at the bottom and climb only when the simpler rung measurably fails.",
+      "rubric": [
+        "Says a workflow has its sequence fixed by code, while an agent's model chooses the next step and when to stop",
+        "Names at least three of: chaining, routing, parallel calls, orchestrator with workers, evaluator with generator",
+        "Says simpler designs are more predictable, cheaper or easier to debug",
+        "States that one moves to a more complex pattern only when the simpler one measurably fails"
+      ]
+    },
+    {
+      "concept": "What multiple agents buy and cost",
+      "q": "A colleague wants to split a task among five agents \"because five heads are better than one\". Explain what several agents really provide, what they cost, what the central risk is, and which kinds of task suit the design.",
+      "reference": "Several agents are the same model, so they add no intelligence. What they provide is separate context windows: each subtask is explored without crowding the others, and they can run in parallel. The cost is a multiple of the tokens, since every agent reads and reasons on its own. The central risk is that agents which do not share context make conflicting assumptions, so their outputs do not fit together. That is why the brief given to each sub-agent, with objective, scope and output format, is the real engineering. Tasks that split into independent parts, such as researching separate sources, suit the design. Tightly coupled tasks do not.",
+      "rubric": [
+        "Says the benefit is separate context windows and parallel work, not more capability",
+        "Says the cost is a multiple of the tokens",
+        "Names conflicting assumptions between agents without shared context as the central risk, or the brief as the remedy",
+        "Says independent, cleanly parallel tasks suit the design and tightly coupled ones do not"
+      ]
+    },
+    {
+      "concept": "State and termination",
+      "q": "You are designing an agent that processes insurance claims over runs of up to an hour, and can approve payments. Describe the explicit controls on state and termination you would build, and what each protects against.",
+      "reference": "A step limit stops the loop after a fixed number of iterations, protecting against an agent that never decides it is done. A spend limit stops it at a token or money budget, protecting against cost that a step count does not capture. Both are enforced by the code around the model, not by instructions. A checkpoint saves the state after each completed stage, so a run that fails at minute fifty resumes from there and does not repeat work or side effects. A human approval point pauses before a consequential action, here the payment, so a wrong decision is caught before it has an effect.",
+      "rubric": [
+        "Includes a step limit and a spend limit enforced outside the model, against runaway loops and cost",
+        "Includes checkpoints so that a failed run resumes without repeating finished work",
+        "Includes human approval before the consequential action, here the payment"
+      ]
+    },
+    {
+      "concept": "Compounding errors",
+      "q": "An agent is \"ninety-five percent reliable per step\". Explain why it is unreliable on a twenty-step task, state the assumption behind your figure, and give two design consequences.",
+      "reference": "If every step must be right and steps fail independently, the success rates multiply: `0.95^20` is about 0.36, so the task succeeds only about one time in three. Reliability over the whole task falls quickly with length even when each step looks good. Consequences: keep the number of model-decided steps small, for example by fixing parts of the sequence in code as a workflow; verify intermediate results so an error is caught at the step where it happens and does not propagate; checkpoint so a failure costs one step and not the run; and put a human in front of consequential actions. Raising per-step reliability also pays off more than it appears to.",
+      "rubric": [
+        "Computes or states that twenty steps at 95% give roughly 36%, or about one success in three",
+        "States the assumption that all steps must succeed and are independent",
+        "Gives two consequences such as fewer steps, fixed sequences, intermediate verification, checkpoints or human approval"
+      ]
+    }
+  ]
+}

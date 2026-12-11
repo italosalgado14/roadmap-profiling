@@ -1,0 +1,161 @@
+{
+  "course": "AICODE",
+  "label": "AI-assisted dev workflows",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Failures are mostly missing context",
+      "q": "A project handles all dates through one internal helper module. A coding assistant, asked to add a feature, writes correct-looking date code with a different library. The convention is not written in any file the assistant read. What is the most accurate diagnosis?",
+      "options": [
+        "The model is not capable enough for this codebase, so a larger model is the only real remedy",
+        "The assistant never saw the convention, so the remedy is to make it part of what the assistant is shown",
+        "The request was not phrased forcefully enough, so the remedy is to add emphasis and repeat it",
+        "The assistant chose at random, so the remedy is to regenerate until the helper happens to be used"
+      ],
+      "answer": 1,
+      "why": "An assistant knows only what is in front of it. A convention that lives in people's heads does not exist for it, and it fills the gap with something generally reasonable. The durable fix is to supply the missing context, ideally automatically. Emphasis and regeneration cannot conjure a fact that was never provided, and model size does not help either."
+    },
+    {
+      "concept": "Misleading context",
+      "q": "A repository contains a design document describing a storage module that was removed a year ago. An assistant reads the document and writes new code that calls the removed module. What kind of failure is this?",
+      "options": [
+        "A reasoning failure, because a capable model would have deduced that the document was out of date",
+        "A missing-context failure, because the assistant was not given any information about storage at all",
+        "A misleading-context failure, because the assistant treated a stale document as a true description",
+        "A prompting failure, because the request should have listed every module that no longer exists"
+      ],
+      "answer": 2,
+      "why": "The assistant did have context, and it was wrong. It has no independent way to know a document is stale, so false material in the repository is taken at face value. The fix is to correct or remove the source, which also helps human readers. Listing every removed module in each request does not scale."
+    },
+    {
+      "concept": "The assistant knows only what it has been shown",
+      "q": "Yesterday your team agreed in a meeting that a public function's signature must not change. Today you start a fresh assistant session and ask for a refactor, without mentioning this. The assistant changes the signature. Why?",
+      "options": [
+        "The constraint was never stated in anything this session could see, so for the assistant it did not exist",
+        "The assistant weighed the constraint against cleaner code and decided that the refactor mattered more",
+        "The assistant forgets constraints on purpose after a day, to avoid applying rules that have expired",
+        "The constraint was stored on the provider's servers, and the fresh session failed to download it"
+      ],
+      "answer": 0,
+      "why": "A session starts with what is loaded into it: the request, the files it reads and whatever is configured to arrive automatically. A decision made in a meeting is in none of those. The assistant did not overrule or forget the constraint; it never had it. Unstated constraints are one of the three classic gaps, with unseen conventions and unread files."
+    },
+    {
+      "concept": "A project memory file",
+      "q": "A project memory file is a file of instructions that the assistant loads at the start of every session in that project. You notice that you type the same three conventions into every session, and that results are worse when you forget. What is the right use of the file?",
+      "options": [
+        "Leave it empty, because conventions typed by hand carry more weight than those loaded from a file",
+        "Paste the whole codebase into it, so the assistant never needs to open a source file again",
+        "Record in it each mistake the assistant has ever made, in full, so that none can happen twice",
+        "Put the three conventions in it, so they arrive in every session without relying on your memory"
+      ],
+      "answer": 3,
+      "why": "The memory file exists to make stable, always-relevant context arrive automatically. Conventions that apply to every task are exactly that. Retyping depends on a human remembering, which is the failure you observed. The file should stay short and general: a dump of the codebase or a long history of mistakes buries what matters."
+    },
+    {
+      "concept": "A reusable skill or command",
+      "q": "A reusable command is a stored set of instructions that is loaded only when invoked. Your team has a ten-step procedure for adding a database migration, needed a few times a month. Where does that procedure belong?",
+      "options": [
+        "In the always-loaded memory file, so that the ten steps are present in every session of every kind",
+        "In a reusable command, so that the steps arrive exactly when a migration is being written",
+        "In nobody's files, since a capable assistant will infer the team's procedure from the schema",
+        "In a hook that runs after every edit, so that a migration is generated whenever a file changes"
+      ],
+      "answer": 1,
+      "why": "The procedure is needed occasionally and in full, so it should arrive on demand. Always-loaded memory would carry ten irrelevant steps into every unrelated task, crowding the context. A team's procedure cannot be inferred from a schema. A hook is for an automatic check or action on an event, not for a workflow someone chooses to start."
+    },
+    {
+      "concept": "A hook is a deterministic check",
+      "q": "A hook is a script that the assistant's tooling runs automatically at a fixed point, for example before a change is accepted. The memory file says 'always run the tests before finishing', yet the assistant sometimes reports success without running them. Why does a hook solve what a firmer sentence does not?",
+      "options": [
+        "A hook is written in capital letters by convention, which models are trained to weigh more heavily",
+        "A hook is read by the model later in the session than the memory file, so it is remembered better",
+        "A hook asks the model twice whether it ran the tests, and a second question is rarely answered wrongly",
+        "A hook is run by the tooling whatever the model decides, so its check cannot be skipped"
+      ],
+      "answer": 3,
+      "why": "An instruction is context: the model usually follows it, and sometimes does not. A hook is code run by the surrounding tool, outside the model's judgement, so the tests run and their result gates the change every time. That determinism is what makes the arrangement safe on real code. Stronger wording or repeated questions remain requests to the model."
+    },
+    {
+      "concept": "The invented package",
+      "q": "An assistant's change imports a third-party package you have never heard of. The name is plausible and the code using it reads well. What is the right response?",
+      "options": [
+        "Install it, because an assistant can only reference packages that it saw during its training",
+        "Ask the assistant whether the package is real, and proceed if it answers that it is",
+        "Check independently that the package exists and is what the code assumes before installing anything",
+        "Keep the import and delete the code that uses it, so that the build no longer depends on its behaviour"
+      ],
+      "answer": 2,
+      "why": "Assistants sometimes produce imports of packages that do not exist, with names that sound right. The assistant's own assurance is not evidence, since it produced the name with the same confidence. Verify against the package registry and documentation yourself. Installing an unverified name is also a security risk, because someone may have registered that name with harmful code."
+    },
+    {
+      "concept": "Confidence is not evidence",
+      "q": "An assistant finishes a task with: 'All edge cases are handled and the change is complete.' The explanation is fluent and specific. How much should this statement count as evidence that the change is correct?",
+      "options": [
+        "Not at all: it is a claim still to verify, because the tone is the same whether the change is right or wrong",
+        "Fully, because an assistant only makes specific claims when it has verified each one of them",
+        "Mostly, because fluent and detailed explanations are produced only for correct changes",
+        "Partly, because a claim of completeness is reliable for short changes and unreliable for long ones"
+      ],
+      "answer": 0,
+      "why": "The characteristic failure of generated code is a confident, plausible, wrong change. Fluency and specificity come with every answer and do not track correctness, so a summary cannot substitute for inspection. What counts is the diff itself and what happens when the code and its tests run. Length of the change does not make a claim self-verifying."
+    },
+    {
+      "concept": "The junior-engineer standard",
+      "q": "An assistant produces a 600-line change. The tests pass, but there are parts you do not understand. A colleague says: 'It works, merge it.' Which standard should decide?",
+      "options": [
+        "Passing tests are sufficient, because generated code has already been reviewed by the model itself",
+        "Generated code deserves a lower bar than human code, because it can be regenerated at no cost",
+        "The size settles it, because any change above a few hundred lines is too large to be wrong throughout",
+        "The standard you would apply to a junior engineer's change: you do not merge what you cannot explain"
+      ],
+      "answer": 3,
+      "why": "Whoever merges owns the code. From a junior engineer you would not accept 600 lines you could not follow on the strength of green tests, since tests cover only what they check and the change may include them. The same bar applies here: understand it, cut it into reviewable pieces or send it back. Cheap regeneration does not make wrong code safe."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Diagnosing a failure as a context problem",
+      "q": "An assistant's change ignores a project convention, breaks a constraint the team considers obvious, and duplicates a helper that already exists in another file. Explain these three faults in terms of what the assistant knew, and describe a fix that lasts longer than rewording the request.",
+      "reference": "A coding assistant works only from what it has been shown: the request, the files it read and whatever context is loaded automatically. Each fault is a gap in that. The convention was never visible to it, the constraint was never stated because the team thought it obvious, and the file with the existing helper was never read. None of them is a failure of intelligence, so a more forceful request changes little. The lasting fix is to make the context arrive without anyone retyping it: write the convention and the constraint into the project's memory file, point to where shared helpers live, and add an automated check for anything that must never be violated.",
+      "rubric": [
+        "Says the assistant knows only what is in its context",
+        "Maps the faults to an unseen convention, an unstated constraint and an unread file",
+        "Says rewording or emphasis does not supply missing information",
+        "Fixes it by making the context arrive automatically, such as a memory file or an automated check"
+      ]
+    },
+    {
+      "concept": "Memory file, reusable command and hook",
+      "q": "A project memory file, a reusable skill or command, and a hook are three ways to deliver context or control to a coding assistant. Explain what each one is for, and give one example of something that belongs in each.",
+      "reference": "All three make the right thing happen without retyping. A project memory file is loaded into every session, so it holds short, stable facts that apply to any task: how to run the tests, naming conventions, which directories must not be edited. A reusable skill or command is a stored procedure loaded only when invoked, so it suits occasional multi-step work such as adding a migration or preparing a release, without occupying every session. A hook is a script the tooling runs automatically at a fixed point, such as running the formatter and tests before a change is accepted. The first two are context the model reads; the hook is a check executed whatever the model decides.",
+      "rubric": [
+        "Memory file: always loaded, for stable project-wide facts, with an example",
+        "Skill or command: loaded on demand, for an occasional procedure, with an example",
+        "Hook: run automatically by the tooling at a fixed point, with an example",
+        "Distinguishes context the model reads from a check that runs regardless of the model"
+      ]
+    },
+    {
+      "concept": "Why a hook makes the arrangement safe",
+      "q": "Explain the difference between telling an assistant 'never commit code that fails the linter' and enforcing the same rule with a hook, and why that difference matters when the assistant works on real code.",
+      "reference": "The instruction is text in the model's context. The model usually complies, but compliance is a matter of its judgement on each occasion: it can overlook the rule in a long session, decide the case is an exception, or report that the linter passed when it did not run. A hook is ordinary code executed by the tooling at a defined moment, outside the model. The linter runs every time, and its exit status, not the model's account, decides whether the commit goes ahead. The model cannot talk its way past it. On real code this matters because the rules that protect the codebase must hold every time, including the times the model is confidently wrong.",
+      "rubric": [
+        "Says an instruction is context the model may or may not follow",
+        "Says a hook is code run by the tooling, independent of the model's judgement",
+        "Says the check's actual result, not the model's report, gates the action",
+        "Says protective rules need to hold every time, which only a deterministic check gives"
+      ]
+    },
+    {
+      "concept": "Reviewing the diff",
+      "q": "Describe the characteristic failure mode of generated code, and explain why reviewing the diff is called the actual skill of working with a coding assistant. Say what you would specifically check before merging.",
+      "reference": "The characteristic failure is a change that is confident, plausible and wrong: it reads well, comes with a fluent explanation and still contains a mistake, such as logic that misses a case, a call to a function that does not behave as assumed, or an import of a package that does not exist. Because the presentation is the same for right and wrong changes, the only defence is a person reading the diff. Check that every new import and API exists and does what the code assumes, that the change does what was asked and nothing extra, that tests exercise the behaviour and were not weakened to pass, and that you can explain each part. Apply the bar you would for a junior engineer's work.",
+      "rubric": [
+        "Describes the failure as a plausible, confidently presented but wrong change",
+        "Mentions a nonexistent package or misassumed API as an instance",
+        "Says presentation does not distinguish right from wrong, so the diff must be read",
+        "Lists concrete checks, or states the junior-engineer standard for merging"
+      ]
+    }
+  ]
+}

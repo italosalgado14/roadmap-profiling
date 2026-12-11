@@ -19,7 +19,7 @@ These were settled with the owner. Do not reopen them without being asked.
 - **Hidden from the roadmap.** The questions never appear in the roadmap document. The only way in is the box labelled "Take a test" on the course heading inside its Phase tab. It is not in the curriculum graph, and must not be added there. After a marked attempt the box shows the last result.
 - **Questions come from `Study approach`,** not from the details of any resource. A test must stay valid when a book or course is replaced.
 - **No test where there is no theory to examine:** capstones, language fluency, a domain vertical the reader chooses, technical leadership. Each such course is listed with its reason in `tests/<roadmap id>/_skipped.json`.
-- **One roadmap at a time.** Edge AI (44 tests, 6 skipped) and Control & Robotics (45 tests, 2 skipped) are complete. The other six roadmaps have none yet; add them only when asked.
+- **One roadmap at a time.** Edge AI (44 tests, 6 skipped), Control & Robotics (45 tests, 2 skipped) and Applied AI (36 tests, 4 skipped) are complete. The other five roadmaps have none yet; add them only when asked.
 - **A shared course gets its own test in each roadmap.** Python, Git, Linux and C++ appear in several roadmaps, each with a Study approach written from that path's angle, so each roadmap's test is written from its own paragraph and never copied from another roadmap's. This is how Control & Robotics was built after Edge AI. The owner was told and may still prefer a single shared test; if they say so, that replaces this rule.
 
 # Where Questions Come From

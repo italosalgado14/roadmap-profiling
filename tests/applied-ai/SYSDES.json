@@ -1,0 +1,160 @@
+{
+  "course": "SYSDES",
+  "label": "Distributed systems",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Partial failure: a timeout is ambiguous",
+      "q": "Your service calls a model provider and the call times out after 30 seconds with no response. What can the service conclude from the timeout alone?",
+      "options": [
+        "The provider is down, since a healthy service would have answered well inside the timeout window",
+        "Nothing about the outcome: the call may have failed, may still be running, or may have finished",
+        "The request never arrived, because a delivered request always produces some response or error",
+        "The call failed cleanly, so it is safe to send the same request again with no further checks"
+      ],
+      "answer": 1,
+      "why": "A timeout only says that no answer arrived in time. The request may have been lost, the work may be in progress, or the work may be done and the reply lost. A slow dependency and a dead one look identical from the caller's side. Treating the timeout as a clean failure is the mistake that produces duplicated side effects."
+    },
+    {
+      "concept": "Idempotency keys make retries safe",
+      "q": "An agent's `issue_refund` tool calls a payments service. The call times out and the harness retries it. Which design makes that retry safe?",
+      "options": [
+        "Retry only after waiting twice the timeout, since by then the first attempt has certainly ended one way or the other",
+        "Have the agent ask the model whether the first refund probably went through before it decides to retry",
+        "Lower the timeout so that the first attempt is cut off early and has less chance to complete",
+        "Send a unique key with the request, so the service recognises a repeat and returns the first result"
+      ],
+      "answer": 3,
+      "why": "With an idempotency key the service stores the outcome of the first attempt and answers any repeat with it, so two deliveries produce one refund. Waiting longer guarantees nothing, because the first attempt may already have succeeded. The model has no information about the payment system, and a shorter timeout does not cancel work already accepted."
+    },
+    {
+      "concept": "Idempotent operations",
+      "q": "Which of these operations can be retried blindly, with no idempotency key, because repeating it leaves the system in the same state?",
+      "options": [
+        "Setting a ticket's status to `closed`",
+        "Appending a note to a ticket's history",
+        "Adding 10 credits to a user's balance",
+        "Sending the user a confirmation email"
+      ],
+      "answer": 0,
+      "why": "An operation is idempotent when doing it twice has the same effect as doing it once. Writing an absolute value qualifies: the status is `closed` after one write or five. Appending, incrementing and sending each add something on every execution, so a duplicate leaves two notes, 20 credits or two emails. Those need a key or a rewrite into an absolute form."
+    },
+    {
+      "concept": "Exponential backoff needs jitter",
+      "q": "An overloaded provider rejects requests for a moment and then starts to recover. 5,000 clients were rejected at the same moment, and each retries after exactly 1, 2 and 4 seconds with no randomness. What happens, and what fixes it?",
+      "options": [
+        "Nothing harmful, since the growing delays already lower the total retry count enough to protect the provider",
+        "The clients drift apart naturally over time, so the load evens out after the first retry with no change",
+        "They retry in synchronised waves that hit the provider together; adding random jitter spreads them out",
+        "The retries arrive too slowly to matter; the fix is a shorter fixed delay so that the clients recover sooner"
+      ],
+      "answer": 2,
+      "why": "Clients that failed together and wait identical delays retry together, so the provider meets a spike of 5,000 requests at each interval, exactly when it is trying to recover. Backoff alone spaces the waves and does not flatten them. Random jitter on each delay spreads the retries across the interval. A shorter fixed delay makes the spikes more frequent."
+    },
+    {
+      "concept": "Naive retries amplify load",
+      "q": "A request passes through three layers: a gateway calls an orchestrator, which calls a provider client, which makes the HTTP call. Each layer makes up to 3 attempts in total, and every attempt at one layer triggers the full retry behaviour of the layer below. The provider is failing every call. How many HTTP calls reach it for one user request?",
+      "options": [
+        "9 calls",
+        "18 calls",
+        "27 calls",
+        "81 calls"
+      ],
+      "answer": 2,
+      "why": "Retries at stacked layers multiply. The client makes 3 calls per orchestrator attempt, the orchestrator makes 3 attempts per gateway attempt, and the gateway makes 3 attempts: `3 * 3 * 3 = 27`. Nine comes from adding the layers. This is how a struggling dependency receives many times its normal load at its worst moment, and why retries belong at one layer."
+    },
+    {
+      "concept": "Circuit breaker",
+      "q": "A circuit breaker in front of a model provider has opened after a run of failures. What does it do while open?",
+      "options": [
+        "It queues the calls and replays all of them to the provider in order once the provider has recovered",
+        "It fails calls at once without contacting the provider, then lets a few trial calls test recovery",
+        "It keeps sending every call but doubles the timeout, giving the slow provider more room to answer",
+        "It restarts the failing provider connection pool and holds the callers open until it is healthy"
+      ],
+      "answer": 1,
+      "why": "An open breaker stops sending traffic, so callers get a fast failure they can turn into a fallback and the dependency gets room to recover. After a pause it admits a few probes and closes if they succeed. Replaying a backlog would recreate the overload, and longer timeouts tie up the caller's own resources while adding load."
+    },
+    {
+      "concept": "Queues decouple and add eventual consistency",
+      "q": "Report generation takes 60 seconds, so it is moved out of the HTTP request into a queue with a worker. The API now returns a job id at once. What new thing must the design handle?",
+      "options": [
+        "The report does not exist yet when the request returns, so the client needs a pending state and a way to get it later",
+        "The model call itself becomes slower, because a queued job always runs at a lower priority than a direct call does",
+        "Nothing new: the queue only hides the wait, and the client can read the finished report right after it submits",
+        "The worker can no longer fail, so the error handling that surrounded the model call can be removed from the code"
+      ],
+      "answer": 0,
+      "why": "A queue trades a held connection for eventual consistency: for a while the system has accepted the work and has no result. The product needs a status, a delivery path such as polling or a notification, and handling for jobs that fail or are delivered twice. The call is not slower, and the worker fails as before, only out of the user's sight."
+    },
+    {
+      "concept": "A cached answer is a stale answer",
+      "q": "A support assistant caches answers keyed by the normalised question for 30 days. The return window changes from 30 to 14 days and the knowledge base is updated the same day. What do users who ask about returns see?",
+      "options": [
+        "The new policy, because a cache hit is always validated against the knowledge base before it is served",
+        "The new policy, because the model notices that the cached answer conflicts with what it currently knows",
+        "The old policy until the entry expires or is invalidated, since a hit never reaches retrieval or the model",
+        "An error, because a cached entry whose source documents have changed can no longer be read from the cache"
+      ],
+      "answer": 2,
+      "why": "A cache hit returns stored text and skips everything that could have noticed the change. That is the saving and the risk at once. Unless the design ties invalidation to knowledge base updates or keeps the lifetime short, users get a confidently wrong answer for up to 30 days. Nothing validates a hit by default, and the model is never called."
+    },
+    {
+      "concept": "A timeout is a product decision",
+      "q": "A chat feature's model call usually takes 3 seconds and occasionally takes 90. The team must choose a timeout. Which reasoning is sound?",
+      "options": [
+        "Use the largest value the HTTP client allows, since any timeout below the slowest response throws away answers",
+        "Start from how long a user will wait and what they see after that, then accept that some slow answers are cut",
+        "Use whatever the provider's client library ships with, since the provider knows its own latency profile best",
+        "Set it just above the average latency, because the average describes what almost every request experiences"
+      ],
+      "answer": 1,
+      "why": "The timeout is the longest a user stares at a spinner before the fallback appears, so it is chosen from the experience wanted, and the cost is the slow answers that get cut. A very large value means some users wait 90 seconds. A library default was not chosen for this product, and the average says nothing about the slow tail."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Partial failure and idempotency",
+      "q": "An agent calls a tool that charges a customer's card. The call times out. Explain why the agent cannot know whether the charge happened, why a plain retry is dangerous, and how the tool should be designed so that a retry is safe.",
+      "reference": "A timeout means no reply arrived, which covers three cases: the request was lost, the charge is still in progress, or the charge succeeded and the reply was lost. From the caller's side these are indistinguishable, and so are a slow service and a dead one. A plain retry in the third case charges the customer twice. The fix is an idempotency key: the caller generates one unique key per intended charge and sends the same key on every attempt. The service records the key with the outcome and returns that stored outcome for a repeat, so any number of deliveries produce exactly one charge.",
+      "rubric": [
+        "Says the timeout is ambiguous because the request may have been lost, be in progress, or have succeeded with the reply lost",
+        "Says a plain retry can perform the charge twice because the first attempt may have succeeded",
+        "Describes an idempotency key: same key on every attempt, service stores the result and returns it for a repeat"
+      ]
+    },
+    {
+      "concept": "Retries, backoff, circuit breaker, load shedding",
+      "q": "A model provider is overloaded and answering slowly. Explain why clients that retry immediately on every failure make the situation worse, and describe the mechanisms that prevent it.",
+      "reference": "An overloaded service fails because it has more work than capacity. Immediate retries turn each failed request into several, so load rises exactly when the service can least absorb it, and it may stay down after the original cause has passed. Exponential backoff lengthens the wait after each failure so retry pressure falls. Jitter randomises the waits so clients that failed together do not return in synchronised waves. A circuit breaker stops calling a dependency that keeps failing, returns a fast error or fallback, and probes occasionally for recovery. Load shedding is the server side: reject excess requests early and cheaply so the accepted ones still finish.",
+      "rubric": [
+        "Says immediate retries multiply load on a service that is already short of capacity",
+        "Explains exponential backoff as growing waits and jitter as randomising them to avoid synchronised waves",
+        "Explains a circuit breaker as stopping calls to a failing dependency and failing fast, with trial calls to detect recovery",
+        "Explains load shedding as rejecting excess work early so that accepted work can complete"
+      ]
+    },
+    {
+      "concept": "Queues: benefit and cost",
+      "q": "A feature summarises uploaded documents, and each summary takes 40 to 120 seconds of model time. Argue for putting the model call behind a queue instead of inside the user's HTTP request, and state what the queue costs.",
+      "reference": "Inside the request, the user's connection and a server worker are held for up to two minutes, any network blip loses the work, and a burst of uploads exhausts the workers. A queue decouples them: the request records the job and returns at once, workers pull jobs at the rate the provider allows, bursts wait in the queue, and a failed job can be retried without the user resubmitting. The cost is complexity and eventual consistency. The summary does not exist when the request returns, so the product needs job status and a way to deliver the result, and because a job may be delivered more than once the worker must be idempotent.",
+      "rubric": [
+        "Says the synchronous version ties the user's request and server capacity to a slow, unreliable call",
+        "Says the queue absorbs bursts and lets workers retry or pace work independently of the user's request",
+        "Names eventual consistency as a cost: the result is not there when the request returns, so status and delivery are needed",
+        "Names added complexity such as duplicate delivery, failed jobs or more moving parts to operate"
+      ]
+    },
+    {
+      "concept": "Caching as a cost and correctness decision",
+      "q": "You are asked to cache model responses to cut cost. Explain why this is a correctness decision as well as a cost decision, and what you would decide before turning it on.",
+      "reference": "A cache hit returns an answer computed earlier and skips retrieval and the model, which is where the saving comes from and why the answer can be stale: it reflects the documents, the prompt and the model as they were. So the design must say how stale is acceptable for this content. The decisions are what goes into the key, including anything that changes the right answer such as user, permissions, language and prompt version; how long an entry lives; and what invalidates it, for example a knowledge base update. Answers that depend on live or personal data should not be cached at all, or only per user.",
+      "rubric": [
+        "Says a hit skips the model and retrieval, so the answer reflects past state and can be stale",
+        "Says the cache key must include everything that changes the correct answer, such as user, permissions or prompt version",
+        "Says a lifetime or invalidation rule must be chosen from how fast the underlying content changes",
+        "Identifies content that should not be shared or cached, such as personal or live data"
+      ]
+    }
+  ]
+}

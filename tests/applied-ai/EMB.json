@@ -1,0 +1,161 @@
+{
+  "course": "EMB",
+  "label": "Embeddings & semantic search",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Query and passage are an asymmetric pair",
+      "q": "An embedding model scores very well at judging whether two sentences mean the same thing. Used to match five-word questions against 300-word passages, it retrieves poorly. What is the most likely reason?",
+      "options": [
+        "Its vectors have too few dimensions to represent a passage of three hundred words",
+        "It was trained on pairs of similar texts, not on short queries paired with long passages",
+        "It needs the questions padded to 300 words so that both sides have the same length",
+        "It cannot embed questions at all, since a question carries no content of its own"
+      ],
+      "answer": 1,
+      "why": "A model learns the kind of closeness it was trained on. Sentence similarity training teaches that paraphrases lie together; retrieval needs a short question to lie near a long passage that answers it, which is a different relation. Models trained on query and passage pairs learn it. Padding the query changes nothing useful."
+    },
+    {
+      "concept": "A public ranking is a shortlist, not an answer",
+      "q": "An embedding model is first on a public benchmark that averages many retrieval tasks. What is the sound use of that fact when choosing a model for a corpus of legal contracts?",
+      "options": [
+        "Adopt it, since first place on an average of many tasks implies first place on each of them",
+        "Ignore it, since public benchmarks contain no information about how any model behaves",
+        "Adopt it, provided that the benchmark includes at least one task with legal documents",
+        "Shortlist it, then compare candidates on your own queries with known relevant passages"
+      ],
+      "answer": 3,
+      "why": "An average over many tasks hides large differences between domains, and the best model overall is often not the best on a particular corpus. The ranking narrows the candidates; a small labelled set of real queries and their relevant passages decides. One loosely related task in the benchmark does not stand in for your own data."
+    },
+    {
+      "concept": "Exact nearest-neighbour search reads every vector",
+      "q": "A system finds the nearest vectors to each query by exact search. The corpus grows from 2 million to 20 million vectors on the same hardware. What happens to the work done per query?",
+      "options": [
+        "It grows about ten times, since the query is compared with every stored vector",
+        "It stays about the same, since only the nearest vectors are ever looked at",
+        "It grows about three times, since search time follows the logarithm of the size",
+        "It grows about a hundred times, since every pair of stored vectors is compared"
+      ],
+      "answer": 0,
+      "why": "Exact search has no way to know which vectors are near without measuring the distance to each, so the work is proportional to the number of vectors: ten times the corpus, ten times the work. Logarithmic growth is what an index offers, at the price of approximation. Pairs of stored vectors are never compared at query time."
+    },
+    {
+      "concept": "An approximate index is a dial",
+      "q": "An approximate index has a search-time parameter: the number of candidates explored in a graph index, or the number of lists probed in a partitioned one. What does raising it do?",
+      "options": [
+        "It raises recall and lowers latency, since a wider search finishes sooner",
+        "It lowers recall and lowers latency, since the index returns fewer results",
+        "It raises recall and raises latency, since more of the index is examined",
+        "It changes neither, since recall is fixed when the index is first built"
+      ],
+      "answer": 2,
+      "why": "Looking at more of the index finds more of the true neighbours and takes longer. That is the dial: each setting is a point on a curve between recall and latency. Build-time parameters matter as well, but search-time parameters shift the trade on every query, which is why the setting must be chosen by measurement."
+    },
+    {
+      "concept": "How IVF searches",
+      "q": "A partitioned index (IVF) has grouped the vectors into 1,000 lists around centroids. A query is set to probe 5 lists. How can a true nearest neighbour be missed?",
+      "options": [
+        "It cannot be missed, since probing the nearest lists is equivalent to an exact search",
+        "It was stored in two lists at once, and such duplicates are removed from the results",
+        "It was too similar to the query, and vectors that are near-identical are filtered out",
+        "It lies in a list whose centroid is not among the five nearest, so it is never examined"
+      ],
+      "answer": 3,
+      "why": "The query is compared with the centroids, and only vectors in the closest few lists are scanned. A neighbour that sits near the edge of a different list is simply not looked at. Probing more lists reduces the chance at the cost of time. Each vector belongs to one list, and nothing removes close matches."
+    },
+    {
+      "concept": "What HNSW costs",
+      "q": "A team chooses a layered graph index (HNSW) for a large collection on a small machine because it is fast and accurate at query time. Which cost is most likely to cause trouble?",
+      "options": [
+        "Query accuracy, since a graph index returns results in a random order",
+        "Memory and build time, since the graph stores many links per vector",
+        "Disk wear, since each query rewrites the graph that it has traversed",
+        "Vector size, since the graph cuts every vector to a few dimensions"
+      ],
+      "answer": 1,
+      "why": "A graph index keeps, for every vector, links to a number of neighbours across several layers, usually in memory, and constructing those links is slow. Query speed and recall are its strengths. A query reads the graph and does not rewrite it, and the stored vectors are not truncated by the graph structure."
+    },
+    {
+      "concept": "Recall has to be measured",
+      "q": "A new approximate index answers in a few milliseconds and its results look relevant. What do you still not know, and how do you find out?",
+      "options": [
+        "How many true nearest neighbours it misses; compare its results with exact search on sample queries",
+        "Whether the index is approximate; inspect whether the results are returned in sorted order",
+        "Whether the embeddings are good; check that every query returns the number of results requested",
+        "How many vectors are stored in it; count the results returned for one very broad query"
+      ],
+      "answer": 0,
+      "why": "An approximate index returns something plausible even when it has skipped better matches, so looking at the results cannot reveal what is absent. Recall is measured by running exact search for a sample of queries and counting how many of the true top results the index returned. Sorted order and result count show nothing about misses."
+    },
+    {
+      "concept": "Pure vector search fails on exact terms",
+      "q": "Users search a parts catalogue for the code `XK-4471-B`. Vector search returns pages for similar-looking parts but often not the page for that exact code. What is the best explanation and remedy?",
+      "options": [
+        "The index is corrupted and should be rebuilt, since an exact code must always match itself",
+        "The query is too short for any search method and users should be asked to type a full sentence",
+        "Embeddings capture meaning, not exact strings; add keyword scoring and fuse the two rankings",
+        "The embedding has too many dimensions, and reducing them would make codes match exactly"
+      ],
+      "answer": 2,
+      "why": "An identifier has little meaning for an embedding model to place, so codes that differ by a character land almost together. Keyword scoring matches the literal string and ranks the exact page first. Combining both rankings keeps semantic matching for descriptive queries and exact matching for codes, names and identifiers."
+    },
+    {
+      "concept": "A filter beside an approximate index silently drops results",
+      "q": "A search asks an approximate index for the 10 nearest vectors and then keeps only those belonging to one tenant. That tenant owns 0.5% of the vectors and has many relevant documents. What is the likely result?",
+      "options": [
+        "Ten results from that tenant, since an index applies any filter before it starts searching",
+        "An error, since a filter cannot be combined with an approximate index in a single search",
+        "Ten results, with other tenants' documents added to fill the positions that were left empty",
+        "Few or no results and no error, since most of the 10 nearest belong to other tenants"
+      ],
+      "answer": 3,
+      "why": "With the filter applied after the search, the 10 candidates are drawn from everyone, and on average far fewer than one belongs to a tenant holding 0.5% of the vectors. The query succeeds and returns little, which looks like having no matching documents. The filter must be part of the search, or the search much wider."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Choosing an embedding model",
+      "q": "Explain why a model that is excellent at sentence similarity can be poor at retrieval, and describe how you would choose an embedding model for search over your own documents.",
+      "reference": "An embedding model places texts close together according to the pairs it was trained on. Sentence similarity trains on two texts of the same kind that mean the same. Retrieval pairs a short query with a long passage that answers it: an asymmetric pair, different in length and form, and a model not trained on such pairs does not learn to put them together. To choose, use a public ranking only as a shortlist of retrieval-trained models. Then build a small test set from your own corpus: real queries, each with the passages that should be returned. Run each candidate, measure how often the right passages appear in the top results, and weigh that against cost, speed and vector size.",
+      "rubric": [
+        "Says closeness reflects the kind of pairs the model was trained on",
+        "Describes query and passage as an asymmetric pair that needs a model trained on such pairs",
+        "Treats a public ranking as a shortlist, not a decision",
+        "Tests candidates on own queries with known relevant passages and measures retrieval quality"
+      ]
+    },
+    {
+      "concept": "Approximate indexes: HNSW, IVF and measured recall",
+      "q": "Explain why real systems use an approximate nearest-neighbour index, how a layered graph index (HNSW) and a partitioned index (IVF) each work in outline, and why recall must be measured.",
+      "reference": "Exact search compares the query with every vector, so its cost grows linearly with the corpus and becomes too slow at scale. An approximate index examines only part of the data. HNSW builds a layered graph linking each vector to near neighbours; a search walks the graph toward the query. It is fast and accurate but holds many links in memory and is slow to build. IVF groups vectors into lists around centroids and scans only the few lists nearest the query; it is lighter but misses neighbours in unprobed lists. In both, parameters trade recall against latency, and a missed result gives no sign. So recall is measured by comparing against exact search on sample queries.",
+      "rubric": [
+        "Says exact search reads every vector, so cost grows with corpus size",
+        "Describes HNSW as a layered graph, fast and accurate but costly in memory and build time",
+        "Describes IVF as partitioning into lists and probing only a few",
+        "Says parameters trade recall against latency and recall is measured against exact search"
+      ]
+    },
+    {
+      "concept": "Hybrid search",
+      "q": "Explain what kinds of query pure vector search handles badly and what kinds pure keyword search handles badly, and why fusing the two rankings usually beats either alone.",
+      "reference": "Vector search matches meaning, so it finds a relevant passage that shares no words with the query. It is weak where the exact string matters: product codes, names, identifiers, rare technical terms. These carry little meaning for the model, so near-identical strings land together and the exact one is not ranked first. Keyword scoring matches literal terms and weights rare ones highly, so it finds the exact code at once, but it misses paraphrases and synonyms. The two fail on different queries. Hybrid search runs both and combines the two rankings into one, so a document ranked high by either method surfaces. Real corpora contain both kinds of query, which is why the combination usually wins.",
+      "rubric": [
+        "Says vector search matches meaning and is weak on exact terms such as codes, names and identifiers",
+        "Says keyword search matches literal terms and misses paraphrases or synonyms",
+        "Describes hybrid search as running both and fusing the rankings",
+        "Explains the gain by the two methods failing on different queries, both of which occur in practice"
+      ]
+    },
+    {
+      "concept": "Filters with an approximate index",
+      "q": "A multi-tenant search returns too few results for small tenants although their documents exist and no error is logged. Explain how a filter combined with an approximate index produces this, and how you would detect and address it.",
+      "reference": "If the index first finds the nearest k vectors and the filter is applied afterwards, the candidates come from all tenants. A small tenant owns a tiny share of the vectors, so few or none of the k survive the filter, and the search returns a short or empty list as if nothing matched. Filtering during the search can fail too, when the index stops exploring before finding enough matching vectors. Nothing fails loudly, so it has to be detected by measuring: compare filtered results with an exact filtered search for sample queries, per tenant size. Remedies are filter-aware search, fetching many more candidates before filtering, separate indexes or partitions per tenant, or exact search within small subsets.",
+      "rubric": [
+        "Explains that filtering after an approximate top-k search leaves few or no results for a selective filter",
+        "Says the failure is silent: the query succeeds with missing results",
+        "Detects it by comparing with exact filtered search, or by measuring recall under the filter",
+        "Names a remedy: filter-aware search, over-fetching, per-tenant partitions or exact search on small subsets"
+      ]
+    }
+  ]
+}

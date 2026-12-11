@@ -1,0 +1,161 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Annotations do nothing at runtime",
+      "q": "A function is declared as `def total(prices: list[float]) -> float` and its body sums the list. No type checker is used in the project. A caller passes a list of strings. What does Python do?",
+      "options": [
+        "It raises a `TypeError` at the moment of the call, because the argument does not match the annotation",
+        "It runs the body as written, and any failure comes only from an operation that strings do not support",
+        "It converts each string to a float before the body runs, because the annotation requests that type",
+        "It refuses to import the module, because the mismatch is detected when the file is first compiled"
+      ],
+      "answer": 1,
+      "why": "The interpreter stores annotations and otherwise ignores them. The call goes ahead, and an error appears only if the body does something strings cannot do, possibly far from the real mistake. Nothing checks the argument at the call, nothing converts it, and compiling a file does not compare callers with signatures."
+    },
+    {
+      "concept": "Annotations matter only when a checker runs",
+      "q": "A team annotates every function carefully but never runs a type checker, locally or in CI. Six months later, what is the most accurate description of those annotations?",
+      "options": [
+        "They are enforced by the interpreter in production, so wrong ones would already have raised errors",
+        "They make the code faster, because the interpreter uses declared types to skip its dynamic lookups",
+        "They are verified whenever the test suite runs, since the test runner compares values with annotations",
+        "They are unverified claims that may have drifted from what the code really accepts and returns"
+      ],
+      "answer": 3,
+      "why": "An annotation is a statement that only a type checker verifies. Without one, a signature can say `str` while the function returns `None` and nothing objects, so the annotations are comments that may be false. The interpreter neither enforces nor optimises with them, and an ordinary test runner does not compare values against them."
+    },
+    {
+      "concept": "A signature is a contract others rely on",
+      "q": "A function is annotated as returning `str | None`. A caller written by someone else immediately calls `.upper()` on the result. The project runs a type checker in CI. What happens?",
+      "options": [
+        "The checker reports an error at the caller, before the code runs, because the `None` case is not handled",
+        "The checker passes, because calling a method on the result is only an error when the value really is `None`",
+        "The checker rewrites the caller so that the `None` case is skipped, and reports the change as a warning",
+        "Nothing is reported until production, because union types can only be checked when real values exist"
+      ],
+      "answer": 0,
+      "why": "With a checker running, the signature is a contract: the return type says `None` is possible, and the checker rejects a caller that ignores that case without executing anything. This is the whole value of checked types. A checker reasons about declared types, not runtime values, and it never edits code."
+    },
+    {
+      "concept": "A schema is a typed class",
+      "q": "A service asks a model for JSON and reads the reply. Version A passes the parsed dictionary through the program. Version B first validates it into a typed class with required fields. The model omits a required field. How do the versions differ?",
+      "options": [
+        "A and B fail in the same place, because both must parse the JSON text before anything else happens",
+        "A fails at once with a clear message, while B hides the problem by filling the field with a default",
+        "B fails at the boundary with an error naming the field, while A fails later wherever the field is first used",
+        "B never fails, because a typed class forces the model to produce every field that the class declares"
+      ],
+      "answer": 2,
+      "why": "Validation into a typed class turns a malformed reply into one explicit error at the point of entry, naming what is wrong. A raw dictionary carries the defect onward until some distant line reads the missing key. Valid JSON can still be the wrong shape, and a class on your side cannot force the model's output."
+    },
+    {
+      "concept": "One blocking call stalls the event loop",
+      "q": "An `async` web handler calls a blocking function that waits 5 seconds on a network reply without an `await`. The service runs one event loop on one thread. While one request is inside that call, what happens to the other requests?",
+      "options": [
+        "They proceed normally, because each `async` handler is given its own thread by the event loop",
+        "They all wait, because the only thread is stuck in the call and the loop cannot run anything else",
+        "They proceed normally, because the loop interrupts any call that runs longer than its time slice",
+        "They are rejected with an error, because the loop detects the blocking call and sheds the load"
+      ],
+      "answer": 1,
+      "why": "Async code shares one thread. A blocking call holds that thread, so the loop cannot resume any other coroutine until it returns, and every request in the process stalls for the full 5 seconds. Handlers do not get their own threads, the loop cannot interrupt running code, and nothing detects or sheds the stall."
+    },
+    {
+      "concept": "A coroutine yields only at an await",
+      "q": "In single-threaded `async` code, at which points can the event loop switch from the running coroutine to another one?",
+      "options": [
+        "After a fixed time slice, in the same way an operating system switches between threads",
+        "At every function call, since each call returns control to the loop before it continues",
+        "Whenever data arrives on any socket, which interrupts the running coroutine at once",
+        "Only where the running coroutine reaches an `await` and gives up control itself"
+      ],
+      "answer": 3,
+      "why": "The concurrency is cooperative: a coroutine runs without interruption until it awaits something, and only then can the loop run another. There is no time slicing and no interruption when data arrives; the loop notices ready sockets only when it regains control. Ordinary function calls do not pass through the loop."
+    },
+    {
+      "concept": "Concurrency is for waiting, not computing",
+      "q": "A handler awaits a model call that takes 2 seconds, using a non-blocking client, and does almost no computation. 50 requests arrive at the same instant on one event loop, and the provider serves them all in parallel. Roughly when has the last one finished?",
+      "options": [
+        "After about 2 seconds, because the 50 waits overlap while the loop is free",
+        "After about 100 seconds, because one thread handles one request at a time",
+        "After about 50 seconds, because the loop adds a second of switching to each",
+        "After about 25 seconds, because on average half of the requests are queued"
+      ],
+      "answer": 0,
+      "why": "Each coroutine gives up control at its `await`, so the loop starts all 50 calls almost at once and the waits overlap: total time is about one wait, 2 seconds. The figure of 100 seconds is 50 times 2, which is what a blocking client would give. Switching between coroutines costs microseconds, not seconds."
+    },
+    {
+      "concept": "A virtual environment isolates dependencies",
+      "q": "Two projects on one machine need incompatible versions of the same library. Both install into the system-wide Python, and upgrading for one project keeps breaking the other. What does a virtual environment per project change?",
+      "options": [
+        "It pins the system-wide library to one version that the two projects must then agree to share",
+        "It runs each project in a separate operating system container with its own kernel and network",
+        "It gives each project its own set of installed packages, so the two versions no longer collide",
+        "It records which versions each project needs, but both still import from the shared system location"
+      ],
+      "answer": 2,
+      "why": "A virtual environment is a separate directory of installed packages with its own interpreter entry point, so each project resolves imports from its own set. It is not a container and involves no kernel or network isolation. It does not record anything by itself: declaring what is needed is the job of the project file."
+    },
+    {
+      "concept": "Declared dependencies make a program portable",
+      "q": "A script works on your laptop, where you have installed packages by hand for months. A colleague clones the repository, creates a fresh virtual environment and gets an import error. What is the root cause?",
+      "options": [
+        "Virtual environments block third-party imports until each package has been approved in the settings",
+        "The project never declared its dependencies, so it relied on whatever your machine happened to hold",
+        "The colleague's interpreter is a different build, and packages are compiled for one specific machine",
+        "The repository should have included your installed packages directory, which Git failed to copy over"
+      ],
+      "answer": 1,
+      "why": "The program depended on state that existed only on one machine. Declaring dependencies in `pyproject.toml` lets anyone rebuild the same environment from the repository. A fresh environment is empty by design, which is what exposed the gap. Committing an installed packages directory is not the fix: it is machine-specific and not a declaration."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Cooperative concurrency and the blocking call",
+      "q": "An `async` service that calls a language model becomes slow for every user whenever one particular endpoint is used. Explain, from how the event loop works, what kind of bug this points to and how you would fix it.",
+      "reference": "Async code runs on one thread in an event loop, and a coroutine hands control back only at an `await`. If the endpoint makes a blocking call, such as a synchronous HTTP client, a sleep or heavy computation, the thread is held for its whole duration and no other coroutine can advance, so every request in the process stalls, not just that one. The fix is to make the wait cooperative: use an async client and `await` it, or, when no async version exists or the work is CPU-bound, move it off the loop to a worker thread or process and await the result.",
+      "rubric": [
+        "Says all coroutines share one thread and switch only at an `await`",
+        "Identifies a blocking call as holding that thread, so every request stalls and not only one",
+        "Fixes it with an awaited non-blocking call because that returns control to the loop",
+        "Offers moving the work to a thread or process when it cannot be awaited"
+      ]
+    },
+    {
+      "concept": "The type system as a checked contract",
+      "q": "A colleague says type annotations are pointless in Python because the interpreter ignores them. Explain what is correct in that claim, what it misses, and what a signature becomes once a type checker runs on every change.",
+      "reference": "The claim is correct that annotations have no effect at runtime: a function annotated to take an `int` accepts a string without complaint. What it misses is that annotations are input for a type checker, a separate tool that reads the code without running it and reports where a call or a use of a result contradicts the declared types. Once that tool runs on every change, a signature becomes a contract the rest of the program can rely on: callers know what they must pass and what they may receive, including `None`, and breaking the contract is caught before the code ships. Without the checker, annotations are unverified comments that can drift.",
+      "rubric": [
+        "Agrees the interpreter does not enforce annotations at runtime",
+        "Says the value comes from a type checker that analyses the code without running it",
+        "Describes a checked signature as a contract that callers and other code can rely on",
+        "Notes that unchecked annotations can become false without anyone noticing"
+      ]
+    },
+    {
+      "concept": "Structured model output as a typed schema",
+      "q": "A service asks a model for JSON with fixed fields and uses the result in several later steps. Compare handling the reply as a plain dictionary with validating it into a typed class first. Where does a malformed reply surface in each design, and why does that matter?",
+      "reference": "With a plain dictionary, a reply that is valid JSON but has a missing field or a wrong type passes the parsing step and travels onward. It fails later, at whatever line first reads the field, as a key error or a wrong value, far from the cause and possibly after side effects. With a typed class, the schema is declared once, validation happens at the boundary, and a malformed reply becomes a single validation error that names the field. That error can be handled in one place, by retrying or rejecting, and all code after the boundary may rely on the declared types, which a type checker can then verify.",
+      "rubric": [
+        "Says a dictionary lets a wrong-shaped reply pass and fail later, away from the cause",
+        "Says the typed class fails at the boundary with an error that identifies the problem",
+        "Says one known failure point allows a single handling strategy such as retry or reject",
+        "Says code after the boundary can rely on the declared types"
+      ]
+    },
+    {
+      "concept": "Reproducible environments",
+      "q": "Explain the separate jobs of a virtual environment and of a `pyproject.toml` file, and describe what goes wrong in a project that has the first without the second.",
+      "reference": "A virtual environment isolates: it gives the project its own set of installed packages, so its versions do not collide with other projects or with the system Python. A `pyproject.toml` declares: it states which packages, and which versions, the program needs, in a file kept with the code. Isolation without declaration produces an environment that works but cannot be rebuilt. Packages were installed by hand, nobody knows the full list, and a colleague, a CI machine or a container starting from an empty environment gets import errors or different versions and different behaviour. Together they mean the program runs on a machine that is not yours.",
+      "rubric": [
+        "Says the virtual environment isolates a project's installed packages from other projects",
+        "Says `pyproject.toml` declares the dependencies alongside the code",
+        "Says that without the declaration the environment cannot be rebuilt on another machine",
+        "Gives a concrete consequence such as import errors or differing versions in CI or for a colleague"
+      ]
+    }
+  ]
+}

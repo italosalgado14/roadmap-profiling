@@ -1,0 +1,161 @@
+{
+  "course": "VLM",
+  "label": "Vision-language models",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Encoder, projection, language model",
+      "q": "A vision-language model joins a vision encoder to a language model through a learned projection. What does the projection do?",
+      "options": [
+        "It converts the image into a text caption, and the language model then reads only that caption",
+        "It maps the encoder's image features into the language model's embedding space, as extra tokens",
+        "It compresses the language model's answer so that it fits beside the image in the context",
+        "It classifies the image into a fixed list of labels, which are then inserted into the prompt"
+      ],
+      "answer": 1,
+      "why": "The encoder turns image patches into feature vectors, and the projection translates those vectors into the space where the language model's token embeddings live. The language model then attends over image tokens and text tokens in one sequence. No caption or class list sits in between, which is why the model can answer questions nobody anticipated, and why images occupy context."
+    },
+    {
+      "concept": "An image becomes tokens: resolution is cost",
+      "q": "In this scenario a model spends one token on every 32 by 32 pixel patch of an image. A 1024 by 1024 screenshot costs 1,024 tokens. What does the same screen captured at 2048 by 2048 cost?",
+      "options": [
+        "1,024 tokens",
+        "2,048 tokens",
+        "4,096 tokens",
+        "8,192 tokens"
+      ],
+      "answer": 2,
+      "why": "At 2048 pixels a side there are `2048 / 32 = 64` patches along each edge, so `64 * 64 = 4,096` tokens. Doubling both dimensions quadruples the area and therefore the tokens, the cost and much of the latency. Resolution is a spending decision, taken per image, and not a free quality setting."
+    },
+    {
+      "concept": "Screenshots consume context",
+      "q": "A computer-use agent sends a full-resolution screenshot at every step and keeps all of them in its history. After 20 steps it is slow and expensive, and it starts ignoring instructions given at the start. What is the most likely cause?",
+      "options": [
+        "The accumulated image tokens dominate the context, crowding out the text around them",
+        "The vision encoder loses accuracy a little with every image it processes within one session",
+        "The model treats older screenshots as more reliable than newer ones and stops reading new text",
+        "The screenshots are cached by the provider, and cached images are processed at reduced quality"
+      ],
+      "answer": 0,
+      "why": "Each screenshot is hundreds or thousands of tokens, so twenty of them can exceed everything else in the conversation. Cost and latency grow with every step, and the original instructions become a small part of a very long context, or fall outside it. Keeping only recent screenshots, cropping or lowering resolution addresses it. An encoder does not wear out."
+    },
+    {
+      "concept": "Small and dense text is read unreliably",
+      "q": "To save tokens, a team downscales screenshots of a dense spreadsheet to a quarter of their size. The model still answers questions about cell values fluently, but many values are wrong. What explains this?",
+      "options": [
+        "The projection layer rejects images below a minimum size and passes on a blank image instead",
+        "The language model has become worse at arithmetic because fewer tokens were sent to it",
+        "The spreadsheet's layout confuses the model, and the image resolution plays no part in the errors",
+        "The digits are no longer legible at that size, and the model fills in plausible values silently"
+      ],
+      "answer": 3,
+      "why": "Small dense text is a known weak point, and reducing resolution pushes characters below what the encoder can resolve. The model does not then report that it cannot read the cell; it produces a plausible number. Saving tokens was bought with silent errors, so the resolution needed for a task has to be found by testing on real screens."
+    },
+    {
+      "concept": "Open-ended questions without a class list",
+      "q": "A classical detector was trained on 20 classes of interface element. A user asks: 'Which control on this screen would cancel my subscription?' Why can a vision-language model attempt this when the detector cannot?",
+      "options": [
+        "It was trained on many more than 20 classes, and one of those classes is 'cancel subscription control'",
+        "It produces language conditioned on the image, so the question need not match any predefined label set",
+        "It uses a higher image resolution than the detector, which allows it to see the smaller buttons",
+        "It stores a database of known application screens and looks up the answer for the matching one"
+      ],
+      "answer": 1,
+      "why": "A detector can only output the labels it was trained on, and no label encodes the purpose of a control in this particular app. A vision-language model reads the screen and the question together and generates an answer in language, so the question is open. That is the new capability, and it arrives without trained classes or a lookup table."
+    },
+    {
+      "concept": "Invented plausible detail",
+      "q": "A model is shown a photo of an invoice in which the line with the total is cut off at the edge of the image, and is asked for the total. What is the characteristic risk?",
+      "options": [
+        "It refuses every question about the invoice, because one field of the document is missing",
+        "It returns an error code, because the vision encoder detects that the image is incomplete",
+        "It states a plausible total, for example one consistent with visible items, as if it had read it",
+        "It always asks the user for a better photo, because it can tell which regions it cannot see"
+      ],
+      "answer": 2,
+      "why": "These models tend to produce a fluent, plausible answer even when the requested detail is not in the image. The output looks identical to a correct reading. Prompting the model to say when something is not visible reduces the problem and does not remove it, so extracted values that matter need an independent check."
+    },
+    {
+      "concept": "Spatial precision is weak",
+      "q": "An agent asks a vision-language model for the pixel coordinates of the 'Archive' button, then clicks them. The model correctly understood which button was meant, but the click lands on the adjacent 'Delete' button. What does this illustrate?",
+      "options": [
+        "Knowing what is on a screen is more reliable than saying exactly where it is, so locations need verifying",
+        "The model misunderstood the instruction, since a model that knew the right button would locate it exactly",
+        "The screenshot was too high in resolution, and precise coordinates require a smaller image",
+        "Coordinates returned by a model are exact, so the fault must lie in the mouse driver"
+      ],
+      "answer": 0,
+      "why": "Recognising the right element and reporting its precise position are different abilities, and the second is weaker: coordinates are often approximately right. On a dense interface, approximately right is the neighbouring control. Designs compensate by clicking on structured element references where available, checking the result after each action, and confirming before destructive ones."
+    },
+    {
+      "concept": "No calibrated confidence",
+      "q": "To make a screen-reading agent safe, a team instructs the model to state its confidence from 0 to 100 and to act only above 90. Why is this not a sufficient safeguard?",
+      "options": [
+        "The model cannot output numbers reliably, so the confidence value is usually malformed or missing altogether",
+        "The threshold is too low, and raising it to 99 would make the safeguard dependable",
+        "Confidence can only be reported for text input, and images are excluded from it",
+        "The stated confidence is not calibrated, so a misread screen often comes with a high number"
+      ],
+      "answer": 3,
+      "why": "The number is generated text, not a measured probability of being right. A model that misreads a screen typically does not know it did, and reports high confidence for the misreading. No threshold repairs a signal that does not track correctness. Safety has to come from outside the model: checks on results, limited scope, and confirmation on consequential actions."
+    },
+    {
+      "concept": "Errors compound in a computer-use loop",
+      "q": "An agent completes each step of a screen task correctly 95% of the time. Assume steps succeed or fail independently and nothing catches or repairs a wrong step. What is the chance a 20-step task completes with every step correct?",
+      "options": [
+        "About 95%",
+        "About 77%",
+        "About 36%",
+        "About 5%"
+      ],
+      "answer": 2,
+      "why": "All 20 steps must succeed: `0.95^20` is about 0.36. Seventy-seven percent is the figure for only 5 steps, and 95% forgets that the steps multiply. Since each action changes the screen, an early mistake also shapes everything after it. This is the reason for step limits, checks between actions and narrow scopes."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Image tokens and the resolution decision",
+      "q": "Explain how an image enters a vision-language model, and why that makes image resolution a cost and latency decision. Describe the trade-off a team faces when choosing the resolution for screenshots.",
+      "reference": "A vision encoder splits the image into patches and turns each into a feature vector; a learned projection maps these into the language model's embedding space, where they are processed as tokens alongside the text. More pixels mean more patches and so more tokens, often many hundreds per image, and doubling both dimensions roughly quadruples them. Those tokens are paid for, take time to process and occupy context, so a long screenshot can outweigh the whole conversation. Lower resolution is cheaper and faster, but small or dense text becomes unreadable and the model guesses. The right setting is the lowest that still reads what the task needs, found by testing on real screens.",
+      "rubric": [
+        "Says the image is encoded into patch features that are projected into the language model's token space",
+        "Says token count grows with resolution, so higher resolution costs more money, time and context",
+        "Says lower resolution loses small or dense text and leads to wrong readings",
+        "Says the resolution should be chosen by testing what the task needs on real inputs"
+      ]
+    },
+    {
+      "concept": "Failure modes and the missing signal",
+      "q": "Describe the characteristic failure modes of vision-language models when reading screens or documents, and explain why they are especially dangerous for an agent that acts on what it reads.",
+      "reference": "Four failures recur. The model invents plausible detail that is not in the image, such as a value for a field that is cut off. It reads small or dense text unreliably, swapping digits or characters. It loses spatial precision: it may know which element is meant and still give a position that is somewhat off. And it reports no calibrated confidence, so a wrong reading is delivered in the same assured tone as a right one. For an agent this last point is what makes the others dangerous: it acts on a misread screen with no signal that anything is wrong, so the error surfaces only in its consequences.",
+      "rubric": [
+        "Names invented or hallucinated detail that is not present in the image",
+        "Names unreliable reading of small or dense text",
+        "Names weak spatial precision when locating things",
+        "Says there is no calibrated confidence, so the agent gets no warning that it misread and acts on it anyway"
+      ]
+    },
+    {
+      "concept": "Designing a computer-use loop",
+      "q": "Explain why errors compound in a computer-use loop, and describe three design measures that limit the damage, saying what each one protects against.",
+      "reference": "In a computer-use loop the model looks at a screen, acts, and looks again. Each action changes the screen, so a mistake becomes the starting point of every later step, and since the model has no reliable sense that it erred, nothing catches it. Per-step error rates multiply, so long tasks fail often. A bounded scope, meaning limited applications, accounts and permissions, caps what a wrong action can touch. Confirmation by a person on consequential actions such as paying, sending or deleting stops the irreversible ones. A step limit stops an agent that is lost from wandering on and accumulating harm and cost. Checking the screen after each action also helps catch errors early.",
+      "rubric": [
+        "Says each action changes the state, so an early mistake propagates and per-step errors multiply",
+        "Says a bounded scope limits what a wrong action can affect",
+        "Says confirmation on consequential or irreversible actions puts a person before the damage",
+        "Says a step limit stops a lost agent from continuing indefinitely"
+      ]
+    },
+    {
+      "concept": "Published claims are upper bounds",
+      "q": "A vendor reports that its model reaches 90% on a screen-understanding benchmark. Your team wants to use it to operate an internal accounting application. Explain how to treat that figure and what you would do before relying on the model.",
+      "reference": "Treat the figure as an upper bound measured under favourable conditions: curated screens, chosen resolution, tuned prompts, tasks the benchmark authors selected. Your application differs in ways that matter: dense tables, small fonts, unusual controls, your own screenshots at your own resolution. So the number says the model may be capable; it does not say how it performs for you. Before relying on it, build a small evaluation from your own screens and tasks, with known correct answers, and measure reading accuracy, location accuracy and end-to-end task success over repeated runs. Look at the failures, especially confident wrong readings, and design scope limits and confirmations around what you find.",
+      "rubric": [
+        "Says a published benchmark figure is an upper bound obtained under favourable conditions",
+        "Says the team's own screens differ, so the figure does not transfer directly",
+        "Proposes evaluating on the team's own screens and tasks with known answers",
+        "Says the observed failures should shape the safeguards or the decision to deploy"
+      ]
+    }
+  ]
+}

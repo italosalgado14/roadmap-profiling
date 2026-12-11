@@ -1,0 +1,161 @@
+{
+  "course": "LINUX",
+  "label": "Linux & CLI",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The environment belongs to a process",
+      "q": "You run `export MODEL_API_KEY=abc` in your terminal. A service that was started earlier by the system's service manager still reports the key as missing. Why?",
+      "options": [
+        "Exported variables are written to disk, and the service will read them after a short delay",
+        "The variable name is too long, so the kernel truncated it before the service could read it",
+        "Variables set by a normal user are hidden from every process that runs under a different user account on the machine",
+        "Each process holds its own environment, copied from its parent at start, and your shell is not its parent"
+      ],
+      "answer": 3,
+      "why": "An environment is per process and is inherited once, from the parent, when the process starts. Exporting in a shell affects that shell and the programs it launches afterwards, nothing else. There is no shared global store and no file behind `export`. The service must be given the variable where it is launched, then restarted."
+    },
+    {
+      "concept": "A missing variable makes a container exit at once",
+      "q": "A container that runs an API service exits about one second after starting, every time. It never accepts a connection. What is the most productive first step?",
+      "options": [
+        "Open the firewall for the service port, since blocked traffic makes a container stop itself",
+        "Read the container's output and exit status, looking for a startup error such as a missing variable",
+        "Give the container more memory, since services that exit quickly have usually exhausted it during their startup work",
+        "Rebuild the image from scratch, since an immediate exit means the image layers are corrupted"
+      ],
+      "answer": 1,
+      "why": "A container lives exactly as long as its main process. Exiting at once means that process failed during startup, and the commonest cause is configuration it expected in the environment and did not find. Its output says so. A firewall does not stop a process, and memory or image corruption are far rarer and show differently."
+    },
+    {
+      "concept": "The environment is fixed at process start",
+      "q": "A service reads its model name from an environment variable at startup. You change the variable in the deployment configuration, but the running service keeps using the old model. What explains this?",
+      "options": [
+        "The process received a copy of its environment when it started, so it must be restarted to see the change",
+        "The operating system caches environment variables for several minutes before it refreshes all of the running processes with them",
+        "The variable was changed for the root user only, and services always read the variables of their owner",
+        "Environment variables can be set only once per machine boot, so later changes are silently discarded"
+      ],
+      "answer": 0,
+      "why": "A process gets its environment as a copy at launch. Later changes to the source of that configuration do not reach inside a running process; a new process must be started with the new values. There is no system-wide cache that refreshes, and variables are not tied to boot or looked up by owner."
+    },
+    {
+      "concept": "Binding to localhost inside a container",
+      "q": "A service inside a container listens on `127.0.0.1:8000`. The container's port 8000 is published to the host. Requests from the host get no answer, though the service responds to requests made from inside the container. What is wrong?",
+      "options": [
+        "Port 8000 is reserved for privileged processes, so traffic from the host is dropped by the kernel",
+        "The published port must use a different number from the port the service listens on inside",
+        "The service bound the container's own loopback interface, which accepts only connections from inside it",
+        "The host cannot reach any container until the container has been attached to the host's own list of running processes"
+      ],
+      "answer": 2,
+      "why": "A container has its own network view, including its own loopback. A socket bound to `127.0.0.1` there accepts only connections originating inside that container; published traffic arrives on another interface and finds nothing listening. Binding all interfaces, `0.0.0.0`, fixes it. Port 8000 is not privileged, and port numbers may match."
+    },
+    {
+      "concept": "A bound port belongs to one process",
+      "q": "You start a second copy of a service on the same machine and it fails with 'address already in use'. What does this message tell you?",
+      "options": [
+        "The machine has run out of network addresses and needs a new one from the network administrator",
+        "The service's code contains the same route twice, which the operating system refuses to register",
+        "The first copy crashed and left the port permanently locked until the machine is rebooted",
+        "Another process is already listening on that address and port, so the bind request was refused"
+      ],
+      "answer": 3,
+      "why": "Listening means a process has bound an address and port, and by default only one socket can hold a given pair. The error says something else holds it, here the first copy. Find that process, or choose another port. A dead process releases its sockets when it exits, so no reboot is needed, and routes are not the kernel's concern."
+    },
+    {
+      "concept": "Logs go to standard output and standard error",
+      "q": "A containerised service writes its logs to a file inside the container. The platform's log viewer shows nothing, and after a redeploy the old logs are gone. What is the conventional fix?",
+      "options": [
+        "Increase the size of the log file, so the platform has enough data to detect and index it",
+        "Write logs to standard output and standard error, which the container runtime captures and keeps",
+        "Write the log file with root ownership, so the platform is permitted to read it from outside",
+        "Store the log file inside the image at build time, so every new container starts with the earlier log lines"
+      ],
+      "answer": 1,
+      "why": "The runtime collects what the main process writes to its two standard streams; that is where platforms expect logs. A file inside the container's filesystem is invisible to that mechanism and disappears with the container. File size and ownership do not change this, and an image is built before any log line exists."
+    },
+    {
+      "concept": "Permissions are a property of files",
+      "q": "A service runs as an unprivileged user and fails with 'permission denied' when writing to its cache directory, which is owned by root and writable only by root. Which reasoning leads to the fix?",
+      "options": [
+        "The application lacks the write permission, so it must be granted that permission in its own settings",
+        "The error comes from the network layer, so the directory should be moved to a different port",
+        "The directory's owner and mode decide who may write, so change them or run as a user they allow",
+        "The directory is too deep in the filesystem, so the cache should be moved closer to the root"
+      ],
+      "answer": 2,
+      "why": "Access is decided by comparing the user a process runs as with the owner, group and mode recorded on the file or directory. Applications hold no permissions of their own, so nothing in the application's settings can grant one. The fix is on the directory, or in choosing the user. Depth in the tree is irrelevant."
+    },
+    {
+      "concept": "Open file descriptors are a limited resource",
+      "q": "After several days of uptime, a service that calls a model provider begins refusing new connections with 'too many open files'. Disk space is fine. What has most likely happened?",
+      "options": [
+        "The process reached its limit of file descriptors, probably by leaking connections it never closes",
+        "The directory holding the service's code contains more files than the filesystem can list",
+        "The provider has returned more responses than the service is able to store in its memory",
+        "The log file has grown past a size limit, and the kernel reports that as too many files"
+      ],
+      "answer": 0,
+      "why": "Every open file and every network socket is a file descriptor, and a process may hold only a limited number. A service that opens connections and never closes them climbs to the limit over days, then cannot accept or open anything. The message is about open handles in the process, not files on disk or memory."
+    },
+    {
+      "concept": "Finding out why a process died",
+      "q": "A service vanishes during a large request. Its own log ends mid-request, with no error or traceback. Which explanation fits best, and where is the evidence?",
+      "options": [
+        "It exited normally after finishing its work, and the evidence is the missing error message itself",
+        "It was killed from outside by a signal it could not handle, and the exit status and system log show it",
+        "It raised an exception that the log library dropped, and the evidence is in the application code",
+        "It lost its bound port to another process, and the evidence is in the list of listening sockets"
+      ],
+      "answer": 1,
+      "why": "A process killed by an uncatchable signal, for instance by the kernel when memory runs out, gets no chance to log anything, so its own log simply stops. The trace is outside it: an exit status that records the signal, and the system log. A normal exit would finish the request first, and a port cannot be taken from a running process."
+    }
+  ],
+  "open": [
+    {
+      "concept": "A service is a process with an environment, descriptors and a port",
+      "q": "A newly deployed service 'will not start'. Describe a diagnosis that treats the service as a process with an environment, open file descriptors and a bound port, saying what you would look at for each and what a typical failure looks like.",
+      "reference": "First the process: is it running at all, and if not, what were its exit status and last output? An immediate exit usually means a startup error. Second the environment: does the process actually have the variables it needs, such as keys and URLs? A missing one is the commonest cause of an instant exit. Third the file descriptors: can it open what it needs, such as files, sockets and its log streams? Failures show as permission denied, file not found or too many open files. Fourth the port: is it listening, on which address, and is the port free? Typical failures are address already in use or a bind to localhost that outside clients cannot reach.",
+      "rubric": [
+        "Checks whether the process is alive and reads its exit status or output",
+        "Checks the environment the process received and names a missing variable as a typical failure",
+        "Checks what it can open, naming a failure such as permission denied or too many open files",
+        "Checks the listening address and port, naming a failure such as port in use or a localhost bind"
+      ]
+    },
+    {
+      "concept": "Binding and reachability",
+      "q": "A developer reports: 'my service works when I test it from inside the container, but nothing outside can reach it, even though the port is published'. Explain the cause and the fix.",
+      "reference": "A listening socket is bound to an address as well as a port. The service is bound to `127.0.0.1`, the loopback interface. A container has its own network view with its own loopback, so that socket accepts only connections that start inside the same container, which is why the internal test succeeds. Traffic forwarded from the host through the published port arrives on the container's external interface, where nothing is listening, so it is refused. The fix is to bind the service to all interfaces, `0.0.0.0`, so the published port has something to reach. Publishing a port only forwards traffic; it does not change what the service listens on.",
+      "rubric": [
+        "Says the service is bound to the loopback address, not only to a port",
+        "Says the container has its own loopback, reachable only from inside it",
+        "Says forwarded traffic arrives on another interface where nothing listens",
+        "Fixes it by binding all interfaces, `0.0.0.0`"
+      ]
+    },
+    {
+      "concept": "Environment variables carry configuration and secrets",
+      "q": "Explain why environment variables are the normal way for configuration and secrets to reach a service, and state two properties of a process's environment that explain common deployment failures.",
+      "reference": "Environment variables keep configuration outside the code and the image, so the same build runs in development and production with different settings, and secrets such as API keys are not committed to the repository or baked into an artifact. Two properties cause most failures. First, the environment is per process and inherited from the parent at launch, so a variable set in your shell does not exist for a service started elsewhere, and a container gets only what is passed to it explicitly. Second, it is read as a copy at start, so changing a value has no effect until the process restarts. A required variable that is missing typically makes the service exit immediately.",
+      "rubric": [
+        "Says they keep configuration and secrets out of the code and image, so one build serves many settings",
+        "Says the environment is per process and inherited from the parent, not global",
+        "Says it is fixed at start, so a change needs a restart",
+        "Links a missing required variable to a service or container that exits at once"
+      ]
+    },
+    {
+      "concept": "Logs and process inspection",
+      "q": "A containerised service stopped overnight. Explain where its logs should have been going and why, and what you would inspect on the machine to learn what was running, what it had open and why it died.",
+      "reference": "The service should write logs to standard output and standard error, because the container runtime captures those streams and keeps them available after the process ends, while a file inside the container is lost with it. To investigate, connect to the machine over ssh and read the captured output for the last lines before the stop. Check the exit status: it distinguishes a normal exit, an error exit and death by a signal. If it was killed, the system log shows whether the kernel ended it for using too much memory. For a live process, the process list shows what is running and as which user, and its open files and listening sockets show what it holds.",
+      "rubric": [
+        "Says logs belong on standard output and standard error because the runtime captures them",
+        "Says a log file inside the container is lost or invisible",
+        "Uses the exit status or system log to tell an error exit from being killed",
+        "Names inspecting the process list, open files or listening sockets for a running process"
+      ]
+    }
+  ]
+}

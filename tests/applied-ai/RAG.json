@@ -1,0 +1,161 @@
+{
+  "course": "RAG",
+  "label": "RAG & vector DBs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Failure mode: the right passage was never retrieved",
+      "q": "A retrieval-augmented system gives a wrong answer. The trace shows that the passage containing the answer is not among the 50 candidates the retriever returned. Which response addresses the cause?",
+      "options": [
+        "Rewriting the generation prompt so that the model reads the passages it is given more carefully",
+        "Lowering the temperature so that the model stays closer to the passages that it was given",
+        "Working on retrieval: how the document was chunked and indexed, and how the query is matched",
+        "Switching to a larger generator model, which can make better use of the same 50 candidates"
+      ],
+      "answer": 2,
+      "why": "The generator never saw the passage, so nothing on the generation side can produce the answer from the documents. The fault is upstream: the chunk may not be findable as it was cut, or the query may not match how it was embedded or indexed. Prompt, temperature and model size all act after the point of failure."
+    },
+    {
+      "concept": "Failure mode: retrieved but ranked below the cut",
+      "q": "In another failed request, the right passage was returned by the retriever at rank 14, and only the top 5 are passed to the model. What does this point to?",
+      "options": [
+        "A ranking problem: the passage was found but not placed high enough, which a reranker targets",
+        "A generation problem: the model had the passage in front of it and chose not to make use of it",
+        "A corpus problem: the answer does not exist in the documents and so has to be written first",
+        "A chunking problem only: a passage that is retrieved at any rank proves ranking is working"
+      ],
+      "answer": 0,
+      "why": "The passage was found, so recall of the first stage is fine for this query; it was lost at the cut between what is retrieved and what is passed on. Better ordering of the candidates, typically a reranking pass, is the direct fix. The model never received the passage, so generation is not at fault."
+    },
+    {
+      "concept": "Failure mode: the model answered from memory",
+      "q": "A company's leave policy changed last month. The new policy passage is retrieved and is the only passage in the context, yet the answer states the old, widely published rule. What happened?",
+      "options": [
+        "The retriever failed, since a correct retrieval always leads to a correct answer from the model",
+        "The chunk was too small, since a chunk that fits in the context is always used by the model",
+        "The embedding model is outdated, since it placed the new policy close to the old one",
+        "The model had the passage but answered from what it learned in training instead of from it"
+      ],
+      "answer": 3,
+      "why": "Retrieval did its job: the right passage was present and alone. The failure is in generation, where the model's prior knowledge outweighed the supplied text. Remedies are on that side: instructions to answer only from the passages, required citations and a faithfulness check. Embeddings played no part once the passage was in the context."
+    },
+    {
+      "concept": "Retrieval quality and answer quality are two numbers",
+      "q": "In a RAG system the right passage reaches the model for 60% of questions. When it does, the answer is correct 90% of the time; when it does not, the answer is wrong. Which single improvement gives the higher end-to-end accuracy?",
+      "options": [
+        "Making the generator perfect when it has the passage, which raises accuracy from 54% to 60%",
+        "Raising retrieval to 80% with the generator unchanged, which raises accuracy from 54% to 72%",
+        "Making the generator perfect when it has the passage, which raises accuracy from 54% to 100%",
+        "Raising retrieval to 80% with the generator unchanged, which raises accuracy from 60% to 80%"
+      ],
+      "answer": 1,
+      "why": "End-to-end accuracy is the product: 0.6 times 0.9 is 0.54. A perfect generator gives 0.6 times 1.0, which is 0.60. Retrieval at 80% gives 0.8 times 0.9, which is 0.72. The comparison is only possible because the two stages were measured separately; a single end-to-end number would not show where the gain is."
+    },
+    {
+      "concept": "Chunking: a chunk cut loose from its document",
+      "q": "A chunk reads, in full: \"The limit is raised to 40 units for this tier from March.\" A user asks about the storage quota of the Premium plan. The chunk is the answer but is not retrieved. Why?",
+      "options": [
+        "The chunk is too short to be embedded, since embedding models need at least a full paragraph of text to work",
+        "The chunk contains a number, and embedding models cannot represent text that has digits in it",
+        "The chunk lost what made it findable: the plan and the quota are named elsewhere in the document",
+        "The chunk was written in passive voice, which embedding models place far from any question"
+      ],
+      "answer": 2,
+      "why": "A chunk is matched alone, as it stands. This one says \"this tier\" and \"the limit\", and the words that connect it to the question were in the heading or earlier sentences. Cut loose, it resembles nothing about Premium storage. Adding document context to each chunk before indexing restores what makes it findable."
+    },
+    {
+      "concept": "Chunking: the unit matched and the unit read",
+      "q": "A system matches queries against small chunks of a few sentences but passes the model the whole section each matching chunk came from. What problem is this design addressing?",
+      "options": [
+        "Small chunks cost more to store, and passing the section avoids keeping them in the index",
+        "A small unit matches precisely, but the model needs the surrounding text to answer well",
+        "Models cannot read chunks of fewer than a hundred tokens, so short ones must be padded out",
+        "Sections are retrieved more accurately than small chunks, so matching is done on sections"
+      ],
+      "answer": 1,
+      "why": "A chunk normally serves two purposes with opposite needs: a focused unit embeds cleanly and matches well, while answering needs definitions and conditions from around it. Matching on the small unit and reading the parent serves both. The small chunks stay in the index, and matching is done on them, not on sections."
+    },
+    {
+      "concept": "Reranking is a slower, more accurate second pass",
+      "q": "A pipeline retrieves 100 candidates by vector search, then a reranker scores each candidate together with the query and keeps the best 5. Why is the reranker not simply run over the whole corpus instead?",
+      "options": [
+        "Because it reads query and passage together for each pair, which is accurate but too slow at corpus scale",
+        "Because a reranker is less accurate than vector search and is only useful for breaking ties",
+        "Because a reranker can compare at most 100 passages, which is a hard limit that is built into every such model",
+        "Because a reranker needs the vector scores as its input and cannot score a passage without them"
+      ],
+      "answer": 0,
+      "why": "Vector search embeds each passage once, in advance, and compares cheaply. A reranker runs a model on every query and passage pair at request time, which judges relevance better but costs far more per pair. So a cheap wide first pass supplies candidates and the expensive pass orders only those."
+    },
+    {
+      "concept": "Citation is a mechanism",
+      "q": "A RAG system's answers attach a marker such as [3] to each claim, pointing to a retrieved passage. What has to be true for these citations to be a mechanism and not decoration?",
+      "options": [
+        "Every answer must carry at least three markers, so that each claim is backed by several sources",
+        "The markers must point to the passages that ranked highest in retrieval, whatever those passages say",
+        "The markers must be produced by a separate model from the one that wrote the answer",
+        "The cited passage must actually support the claim, and that support must be checked"
+      ],
+      "answer": 3,
+      "why": "A marker shows that a passage was pointed at, not that it says what the claim says. A model can attach a citation to an invented statement. The citation becomes a mechanism when each claim is traceable to a passage and faithfulness, whether the passage supports the claim, is verified by a person or an automated check."
+    },
+    {
+      "concept": "Faithfulness is not correctness",
+      "q": "An answer is fully supported by the passage it cites. The passage comes from an outdated version of a manual, so the answer is wrong for the current product. How should this be classified?",
+      "options": [
+        "Unfaithful and incorrect: the generator should have noticed that the manual was out of date",
+        "Unfaithful but correct: the answer is right for the version of the manual that was retrieved",
+        "Faithful but incorrect: generation did its job, and the fault lies in the corpus or retrieval",
+        "Faithful and correct: an answer that its cited passage supports is correct by definition"
+      ],
+      "answer": 2,
+      "why": "Faithfulness asks only whether the passages support the claim, and here they do. Correctness asks whether the claim is true, and it is not, because the source is stale. Keeping the two apart locates the fix: remove or mark old versions and retrieve the current one. The generator cannot know a manual is outdated."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Two systems in series with separate failure modes",
+      "q": "A RAG system answers a question wrongly. List the distinct places in the pipeline where the failure may have occurred, and say what you would look at in the request's trace to tell them apart.",
+      "reference": "There are four. The right passage was never retrieved: it is absent from the first-stage candidates. It was retrieved but ranked below the cut: it is among the candidates but not among the passages passed to the model. It reached the model but a distractor won: it is in the context, and the answer follows another, similar passage. Or it reached the model and the model answered from memory: the answer matches no supplied passage. To tell them apart, find the passage that should have answered the question, then check the trace in order: the candidate list, the final context, and which passage, if any, the answer's claims trace to. The first two are retrieval faults, the last two generation faults.",
+      "rubric": [
+        "Names the passage never being retrieved, and the passage retrieved but ranked below the cut",
+        "Names the passage being present but losing to distractors, and the model answering from memory",
+        "Tells them apart by checking the candidate list, the final context and what the answer was based on",
+        "Groups them into retrieval-side and generation-side faults, or says the fix differs for each"
+      ]
+    },
+    {
+      "concept": "Measuring retrieval and answer quality separately",
+      "q": "Explain why a RAG system needs two separate measurements, one for retrieval and one for the answer, and describe what each measures. What goes wrong with a single end-to-end score?",
+      "reference": "A RAG system is a retriever followed by a generator, and a wrong answer can come from either. Retrieval quality asks whether the passages that contain the answer reached the context, measured on questions with known relevant passages, for example the share of questions whose relevant passage is in the top results. Answer quality asks whether, given the context, the answer is correct and supported by it. With only an end-to-end score, a drop cannot be attributed: a retrieval change and a prompt change look the same, an improvement in one stage can hide a regression in the other, and effort goes to the wrong stage. Two numbers show which stage limits the system.",
+      "rubric": [
+        "Says the system is a retriever and a generator in series, and either can cause a wrong answer",
+        "Defines the retrieval measure: whether the relevant passages reached the context",
+        "Defines the answer measure: whether the answer is correct or supported given the context",
+        "Says a single score cannot attribute a change or a failure to a stage"
+      ]
+    },
+    {
+      "concept": "Chunking sets the ceiling",
+      "q": "Explain why chunking is said to set the ceiling of a RAG system. Describe the problem of a chunk cut loose from its document and two techniques that address it.",
+      "reference": "A chunk is the unit that is both matched against the query and read by the model, so no later stage can recover what chunking destroyed. If a chunk cannot be found, the generator never sees it; if it is found but lacks what is needed to interpret it, the answer is poor. Cutting a document into pieces removes context: a chunk saying \"this limit applies from March\" no longer says which product or limit, because the heading and earlier sentences are in other chunks, so it matches nothing. One remedy is to add context to each chunk before indexing, such as the title, section heading or a short generated description. Another is parent-document retrieval: match on small chunks and pass the model the larger section they came from.",
+      "rubric": [
+        "Says a chunk is the unit both matched and read, so later stages cannot repair bad chunking",
+        "Explains that a chunk separated from its document loses the context that made it findable or interpretable",
+        "Describes adding document context to each chunk before indexing",
+        "Describes matching on small chunks and passing a larger parent section to the model"
+      ]
+    },
+    {
+      "concept": "Citation and faithfulness",
+      "q": "Explain how citations work as a mechanism in a RAG system, what faithfulness means, how it can be checked, and why a faithful answer can still be wrong.",
+      "reference": "The generator is asked to attach to each claim a reference to the retrieved passage it relies on. That makes every claim traceable, by a user or by a program. Faithfulness is whether the cited passage actually supports the claim. It is not guaranteed by the presence of a citation, since a model can cite a passage that says something else. It can be checked: for each claim, compare it with the cited passage, by human review on a sample or with an automated check such as a validated model judge, and report the share of supported claims. A faithful answer can still be wrong when the retrieved passage is outdated, mistaken or about something else, which is a corpus or retrieval fault.",
+      "rubric": [
+        "Describes citation as each claim pointing at a specific retrieved passage, making it traceable",
+        "Defines faithfulness as the cited passage actually supporting the claim",
+        "Describes a check: compare claims with cited passages by human review or an automated judge",
+        "Says a faithful answer is wrong when the source is outdated or wrong, a retrieval or corpus fault"
+      ]
+    }
+  ]
+}

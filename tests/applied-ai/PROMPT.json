@@ -1,0 +1,161 @@
+{
+  "course": "PROMPT",
+  "label": "Prompting & structured output",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A prompt sets the conditional distribution",
+      "q": "A prompt begins \"You are a senior tax accountant reviewing a client's filing for errors.\" What does that sentence actually do?",
+      "options": [
+        "It gives the model tax knowledge that it did not have before the sentence was added",
+        "It switches the model into a separate expert mode that is otherwise kept locked away from users",
+        "It makes continuations typical of that setting more likely: its vocabulary, care and focus",
+        "It has no effect on the output, since only the task instruction is read by the model"
+      ],
+      "answer": 2,
+      "why": "The model continues the text it is given, so everything in the prompt conditions what is likely to follow. A stated role and situation shift the output toward how such a person writes and what they attend to. No knowledge is added and no hidden mode exists; the same weights are simply steered."
+    },
+    {
+      "concept": "A stated success criterion beats polite instruction",
+      "q": "The prompt \"Please write a really good summary of this report, thank you!\" gives summaries that vary widely in length and focus. Which revision is likely to change the output most?",
+      "options": [
+        "Stating the reader, the length, and what the summary must contain to count as done",
+        "Writing the request in capital letters and adding that the task is very important",
+        "Adding more courteous phrasing, since models respond better to respectful requests",
+        "Telling the model it is the best summarizer in the world and must not make mistakes"
+      ],
+      "answer": 0,
+      "why": "The original prompt leaves open what good means, so the model fills the gap differently each time. Naming the audience, length and required content narrows the set of likely outputs to the ones wanted. Emphasis, courtesy and flattery add almost no information about the target."
+    },
+    {
+      "concept": "A demonstration teaches format better than a description",
+      "q": "A prompt says \"return the date in ISO format, year first, zero-padded\", yet outputs still mix several date styles. Schema enforcement is not available. What is the most reliable fix?",
+      "options": [
+        "Repeat the sentence describing the format three times so that it carries more weight",
+        "Lower the temperature to its minimum so that the model stops varying the date style",
+        "Explain at length why consistent date formats matter to the downstream system",
+        "Include one or two worked examples of input and output that show the exact format"
+      ],
+      "answer": 3,
+      "why": "A worked example puts the target format directly into the text the model is continuing, so matching it is the most likely continuation. A description must be interpreted first and leaves room for variants. Repetition and justification add no new information, and low temperature makes a wrong style consistent, not right."
+    },
+    {
+      "concept": "A demonstration conditions content as well as format",
+      "q": "To fix the format of support replies, a prompt includes a single worked example, which happens to be about a refund. Replies now mention refunds in tickets that have nothing to do with them. What explains this?",
+      "options": [
+        "The model has a built-in preference for refunds, which the worked example merely revealed",
+        "The model conditions on everything in the example, its topic included, not only on its format",
+        "The example was too short, and a much longer refund example would have removed the effect",
+        "The temperature was too high, so the model drifted to a random topic that happened to be refunds"
+      ],
+      "answer": 1,
+      "why": "An example shifts the distribution toward everything it shows: structure, tone and subject. With a single example the model cannot tell which features are meant to generalize. Several examples that vary in topic while sharing the format make the format the common element. A longer refund example would strengthen the pull."
+    },
+    {
+      "concept": "Task decomposition",
+      "q": "One prompt asks the model to extract the entities from an email, classify its urgency, translate it and draft a reply. The drafted reply is often wrong. What is the main advantage of splitting this into four calls?",
+      "options": [
+        "Four calls always cost less in total than one call, since each of them is shorter",
+        "Four calls let the model remember the email better, since it reads the same text four times over",
+        "Each step has an output that can be checked alone, so a failure is located and fixed there",
+        "Four calls remove the need for evaluation, since small tasks cannot be answered wrongly"
+      ],
+      "answer": 2,
+      "why": "With one combined prompt a bad reply could come from a missed entity, a wrong urgency or the drafting itself, and nothing shows which. Separate calls expose each intermediate result, so each can be tested and repaired without disturbing the others. The split is not automatically cheaper and every step still needs checking."
+    },
+    {
+      "concept": "Instructions lose force in the middle of a long context",
+      "q": "A prompt pastes a 40-page contract. The instruction \"answer only with clause numbers\" sits between two sections halfway through. The model answers in free prose. What is the first thing to change?",
+      "options": [
+        "Shorten the contract by deleting every second page so that the instruction stands out",
+        "Move the instruction to the start or the end of the prompt, outside the pasted document",
+        "Raise the temperature so that the model explores the instruction in the middle more often",
+        "Translate the instruction into formal legal language so that it matches the contract's style"
+      ],
+      "answer": 1,
+      "why": "Models attend less reliably to the middle of a long input than to its start and end, and an instruction buried inside a document also looks like part of the document. Placing it at an edge, clearly separate from the pasted material, restores its force. Deleting content damages the task."
+    },
+    {
+      "concept": "Schema-constrained output turns a bad response into a validation error",
+      "q": "A feature moves from parsing the model's free text with regular expressions to requiring output that satisfies a declared schema. What changes when the model produces something unusable?",
+      "options": [
+        "Nothing changes, since a schema is documentation and has no effect on how failures show up",
+        "The model can no longer produce a bad response, so the failure case does not need handling",
+        "The failure becomes silent, since the schema fills each missing field with a default value",
+        "The failure is a validation error naming the offending field, which code can act on"
+      ],
+      "answer": 3,
+      "why": "With free text, a bad response is a string the parser may misread or half-accept. With a schema, the response either validates or fails with a specific field and reason, so the program knows it failed and where. Failures still happen and must be handled; a schema reports them, it does not hide them."
+    },
+    {
+      "concept": "A valid shape is not a correct value",
+      "q": "An extraction call returns JSON that passes its schema: `amount` is a number and `currency` is one of three allowed codes. What does passing validation establish?",
+      "options": [
+        "That the output has the required shape; whether the amount matches the document is a separate check",
+        "That the amount and currency are the ones written in the document, since invalid data was rejected",
+        "That the model was confident in the values, since uncertain outputs cannot satisfy a schema",
+        "That the call no longer needs evaluation, since schema validation covers correctness as well"
+      ],
+      "answer": 0,
+      "why": "A schema constrains types, allowed values and required fields. A wrong amount of the right type passes without complaint. Structure makes the output safe to consume in code; whether its content is true to the source still has to be measured with an evaluation. Validation says nothing about the model's confidence."
+    },
+    {
+      "concept": "A validation failure can be retried or routed",
+      "q": "About 2% of calls to an extraction step fail schema validation. Which handling is sound?",
+      "options": [
+        "Replace each failing field with an empty value and pass the record on to the next step",
+        "Change every field in the schema to a free string so that validation can no longer fail",
+        "Retry a bounded number of times with the error included, then route the case to a fallback",
+        "Retry without limit until the response validates, since it will eventually succeed"
+      ],
+      "answer": 2,
+      "why": "A validation error is a known, located failure, so it can be handled deliberately: one or two retries that show the model what was wrong, then a fallback such as another model or human review. Blanking fields or loosening the schema hides the failure downstream, and unbounded retries turn a hard input into an outage."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What a prompt does",
+      "q": "Explain what it means that a prompt sets the distribution the model samples from, and use that idea to explain why a role, a success criterion and a worked example change the output more than polite or emphatic wording does.",
+      "reference": "A language model generates the likely continuation of the text it is given, so the prompt is the condition that decides which outputs are probable. Useful prompt content is whatever narrows that set toward the wanted output. A role and situation make the vocabulary and care of that setting likely. A success criterion, such as the reader, the length and what must be included, removes the ambiguity the model would otherwise resolve differently each time. A worked example places the target form directly in the text, so matching it is the natural continuation, which is why it teaches format more reliably than a description. Courtesy and emphasis carry almost no information about the target.",
+      "rubric": [
+        "Says the model continues the prompt, so the prompt conditions which outputs are likely",
+        "Explains role and success criterion as information that narrows the likely outputs",
+        "Explains that an example shows the target directly and so teaches format better than describing it",
+        "Says polite or emphatic wording adds little because it carries no information about the target"
+      ]
+    },
+    {
+      "concept": "Task decomposition",
+      "q": "A single prompt asks a model to read a customer complaint, identify the product, decide whether a refund policy applies, compute the refund and write the reply. Results are unreliable. Describe how you would restructure it and why that helps.",
+      "reference": "Split the work into separate calls, each with one job and a defined output: identify the product, decide whether the policy applies given the product and the policy text, then write the reply from those results. The refund amount is arithmetic and belongs in ordinary code, not in a model call. A model asked to do several things at once tends to fail at the later ones, and when it does, nothing shows which part went wrong. Separate steps give intermediate outputs that can be validated and evaluated individually, so a failure is located, and fixing one prompt does not disturb the others. The cost is more calls and latency, and errors in early steps propagate.",
+      "rubric": [
+        "Splits the task into steps with one job and a defined output each",
+        "Says each intermediate output can be checked, so failures are located",
+        "Says a fix to one step is cheap and does not disturb the others",
+        "Notes a cost or limit: more calls and latency, error propagation, or that arithmetic belongs in code"
+      ]
+    },
+    {
+      "concept": "Schema-constrained output",
+      "q": "Explain what schema-constrained output changes about building on a language model, compared with parsing free text. Cover what a failure looks like in each case, what to do with a failure, and what a schema does not guarantee.",
+      "reference": "With free text the program must guess at the structure: a parser or regular expression that works on the examples seen and misreads the next variation, often without noticing. With a schema the output must have declared fields, types and allowed values, so a response either validates or produces an error that names the field and the reason. A failure becomes an ordinary, detectable event: retry a bounded number of times with the error shown to the model, or route the case to a fallback or a person. What a schema does not guarantee is correct content. A well-formed value can be wrong, so accuracy still needs evaluation. It is worth adopting from the start.",
+      "rubric": [
+        "Says free-text parsing fails unpredictably or silently on unforeseen variations",
+        "Says with a schema a bad response is a validation error tied to a specific field",
+        "Says a validation failure can be retried with a bound or routed to a fallback",
+        "Says a schema guarantees shape, not that the values are correct"
+      ]
+    },
+    {
+      "concept": "Placement of instructions",
+      "q": "A prompt consists of a short greeting, then 30 pages of pasted policy documents with three key instructions scattered among them, then the user's question. The model ignores two of the instructions. Diagnose the problem and describe how you would lay the prompt out.",
+      "reference": "Instructions in the middle of a long context are followed less reliably: models use the start and the end of their input best, and text placed among documents reads as part of the documents and not as direction. Lay the prompt out in clear parts. Put the role, the task and the success criteria together at the start. Put the documents next, marked off as reference material with delimiters or tags. Put the user's question and a restatement of the critical instructions, such as the output format, at the end. Also ask whether all 30 pages are needed, since less irrelevant material leaves less to compete with the instructions.",
+      "rubric": [
+        "Says instructions in the middle of a long context lose force, with start and end used best",
+        "Says instructions mixed into documents are not distinguished from the documents",
+        "Proposes gathering instructions at the start, and repeating critical ones at the end, apart from the material",
+        "Proposes marking the documents as reference material or reducing them to what is needed"
+      ]
+    }
+  ]
+}

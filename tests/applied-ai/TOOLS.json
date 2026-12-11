@@ -1,0 +1,158 @@
+{
+  "course": "TOOLS",
+  "label": "Tool use & function calling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The model requests, your code executes",
+      "q": "An assistant has a `delete_file` tool declared. The model's response comes back containing a call to `delete_file` with a path. At that exact moment, before your application does anything further, what is the state of the file?",
+      "options": [
+        "It is deleted, because the provider runs declared tools on its side before returning the response",
+        "It is untouched: the response is only a structured request that your code may or may not run",
+        "It is marked for deletion and will be removed once the model receives a confirmation message",
+        "It is deleted only if the tool schema marked the function as safe to run automatically"
+      ],
+      "answer": 1,
+      "why": "With function calling the model only emits a structured description of the call it wants. Execution is entirely the application's code, so the file exists until that code deletes it. The provider does not run your functions, and there is no pending state or schema marker that causes effects by itself. This is why every action is the developer's responsibility."
+    },
+    {
+      "concept": "The result returns into the context",
+      "q": "Your code receives a call to `get_order_status`, executes it correctly against the database, but a bug removes both the call and its result from the conversation before the next model call, so the request is well formed and carries no trace of the result. What is the most likely behaviour?",
+      "options": [
+        "The model answers correctly anyway, because it observed the database response while the tool was running",
+        "The model asks for the same tool again or writes a status it made up, since it never saw any result",
+        "The provider detects the missing result and replays the tool call on its own servers to fill the gap",
+        "The model stays silent until the application sends the result, because a tool call suspends generation"
+      ],
+      "answer": 1,
+      "why": "The model knows only what is in its context. A result that is executed but never returned does not exist for it, so it either repeats the request or fills the gap with a plausible invention. It has no side channel to the database, and the provider neither executes nor replays your tools."
+    },
+    {
+      "concept": "The schema and its descriptions are the prompt",
+      "q": "A flight search tool has a parameter called `date` with no description. In testing the model sometimes fills it with the return date, and sometimes writes `next Friday`. Which change addresses the cause most directly?",
+      "options": [
+        "Split it into `departure_date` and `return_date`, each described with the expected format and meaning",
+        "Lower the sampling temperature to zero so that the model populates the argument in the same way every time",
+        "Switch to a larger model, since wrongly populated arguments show that the model is too small for tool use",
+        "Catch the bad values in code and silently substitute today's date so that the search still returns results"
+      ],
+      "answer": 0,
+      "why": "The model decides what to put in an argument from its name and description, so they are the prompt for that behaviour. An ambiguous name produces an ambiguous call. Temperature zero makes the wrong reading consistent, not correct. A larger model still has to guess what `date` means, and silent substitution hides the error and returns wrong flights."
+    },
+    {
+      "concept": "Validate arguments at the boundary",
+      "q": "A refund tool takes `order_id` and `amount`. For an order worth 50 the model once emitted an amount of 5,000 after a confusing conversation. Where does the control that prevents this belong?",
+      "options": [
+        "In the system prompt, as a firm instruction never to refund more than the value of the order in question",
+        "In the tool description, by stating the maximum amount so that the model reads the limit before calling",
+        "In the code that executes the tool, which checks the amount against the order record before acting",
+        "In a second model call that reviews the first call's arguments and decides whether they look reasonable"
+      ],
+      "answer": 2,
+      "why": "Arguments produced by a model are untrusted input, exactly like a form submitted by a user. Only deterministic code at the execution boundary can guarantee the rule holds. Prompt and description instructions lower the frequency of the mistake without removing it, and a second model is another probabilistic check that can be wrong or talked round by the same conversation."
+    },
+    {
+      "concept": "A specific error lets the model correct itself",
+      "q": "A model calls `get_invoice` with the id `inv 2231`, but ids must look like `INV-2231`. Which tool behaviour gives the best chance that the conversation recovers without a human?",
+      "options": [
+        "Raise an exception that ends the request, so that the user sees a failure and tries again from the start",
+        "Return an empty result, so that the model understands there is no such invoice and tells the user so",
+        "Return the text `error`, so that the model knows something went wrong and can decide what to do next",
+        "Return a message saying the id format is invalid and showing the expected pattern, such as `INV-0000`"
+      ],
+      "answer": 3,
+      "why": "The model can repair a call only if the result tells it what was wrong and what is expected. A specific message lets it reissue the call correctly. An exception ends the loop, an empty result reads as a real answer that the invoice does not exist, and a bare `error` gives nothing to act on, so the model retries blindly or guesses."
+    },
+    {
+      "concept": "A tool that returns nothing produces an invented result",
+      "q": "A shipping lookup times out and the wrapper returns an empty string. The assistant then tells the customer: \"Your parcel left the warehouse and arrives tomorrow.\" Nothing in the system held that information. What is the sound diagnosis?",
+      "options": [
+        "The model's training data contained this customer's parcel, so the answer comes from memorised records",
+        "The empty result did not say the lookup failed, so the model filled the gap with a plausible answer",
+        "The provider cached an earlier customer's shipping result and served it again for this similar-looking request",
+        "The sampling temperature was too high, and that alone makes a model ignore the contents of tool results"
+      ],
+      "answer": 1,
+      "why": "A model asked to answer after an empty tool result has no signal that the lookup failed, and its strongest tendency is to produce a fluent, plausible reply. The fix is to return an explicit failure it can report. Training data does not hold a live parcel, results are not shared between customers, and temperature does not create a status out of nothing."
+    },
+    {
+      "concept": "Idempotency as the structural defence",
+      "q": "A `charge_card` call succeeds at the payment provider, but the response to your code times out. The model sees a timeout error and issues the same call again. The customer is charged twice. Which design removes this failure and not just its frequency?",
+      "options": [
+        "Tell the model in the system prompt that payment calls must never be issued a second time after an error",
+        "Attach a key that identifies the intended operation, so that a repeat returns the first outcome without acting",
+        "Add a fixed delay of several seconds before every retry, so that the first attempt has time to complete",
+        "Set the temperature to zero so that the model behaves deterministically and no longer repeats tool calls"
+      ],
+      "answer": 1,
+      "why": "The retry is reasonable from the model's side, since it was told the call failed. Only the execution layer can make a repeated call harmless, by recognising the same operation and returning the stored result. A prompt rule fails sometimes and also blocks legitimate retries, a delay does not stop the second charge, and determinism would repeat the retry just as reliably."
+    },
+    {
+      "concept": "Which operations are naturally idempotent",
+      "q": "A model may issue the same call twice and your code cannot always tell a retry from a new intent. Which of these four ticketing tools is already safe to receive twice, with no extra mechanism?",
+      "options": [
+        "`add_comment(ticket, text)`, which appends the given text as a new comment on the ticket",
+        "`send_reminder(ticket)`, which emails the customer a reminder about the open ticket",
+        "`set_status(ticket, \"closed\")`, which sets the ticket's status field to the given value",
+        "`add_credit(ticket, 10)`, which adds ten credits to the balance of the ticket's customer"
+      ],
+      "answer": 2,
+      "why": "An operation is idempotent when applying it twice leaves the same state as applying it once. Setting a field to a fixed value has that property. Appending a comment, sending an email and adding credit each produce a second effect on the second call, so they need a key or a duplicate check before a model is allowed to call them freely."
+    },
+    {
+      "concept": "Unsupervised actions are a risk decision",
+      "q": "A support assistant has four tools: search the help centre, look up an order, change a delivery address, and issue a refund. The team must decide which may run without a person confirming. Which criterion is the right one?",
+      "options": [
+        "How often the model picked each tool correctly on the test set, with confirmation for the least accurate ones",
+        "How complicated each tool's schema is, since tools with many parameters are the ones a model gets wrong",
+        "How slow each tool is, since confirmation should be reserved for calls that already keep the user waiting",
+        "What a wrong call costs and whether it can be undone, so reads run freely and writes and payments are confirmed"
+      ],
+      "answer": 3,
+      "why": "The question is what the business can afford to get wrong. A mistaken search or lookup costs a wasted call. A mistaken address change or refund moves goods or money and may be irreversible. Accuracy, schema size and latency are technical measures that say nothing about the damage of the rare wrong call, which is what a confirmation step exists to contain."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The function calling mechanism",
+      "q": "An incident report says \"the model deleted the customer record\". Describe the steps of a function call from declaration to final answer, and explain why that sentence misdescribes what happened and who was responsible.",
+      "reference": "The application declares each tool with a name, a description and a schema for its arguments. Given a request, the model may emit a structured call naming a tool and its arguments. That is only text in a fixed shape. The application's code decides whether to run it, executes it, and appends the result to the conversation, and the model then continues from that result. The model never touched the database: it asked, and the application's code deleted the record without validating the arguments or asking for confirmation. The responsibility, and the place to put the control, is the execution layer.",
+      "rubric": [
+        "Says the application declares tools with a schema and the model emits a structured request, not an action",
+        "Says the application's code executes the call and returns the result into the context for the model to continue",
+        "Says the deletion was performed by the application's code, so the missing control is in the execution layer"
+      ]
+    },
+    {
+      "concept": "Error handling decides whether the feature survives",
+      "q": "A tool can fail in three ways from the model's point of view: it throws, it returns nothing, or it returns a specific error. Explain what the model does next in each case and what a well-designed error result contains.",
+      "reference": "If the tool throws and nothing is returned to the model, the loop ends or the model is called again without a result, so the user sees a failure or the model repeats the call. If it returns nothing or something empty, the model cannot tell failure from an empty success, and it either loops or invents a plausible result and presents it as fact. If it returns a specific error, the model can correct itself: fix the argument, try another tool or tell the user honestly. A good error result says what failed, which argument was wrong, what is expected, and whether retrying can help.",
+      "rubric": [
+        "Says a thrown or unreturned failure breaks the loop or leads to blind repetition",
+        "Says an empty result leads the model to loop or invent an answer because failure is indistinguishable from success",
+        "Says a specific error lets the model correct the call or report the failure honestly",
+        "Says a good error names what was wrong and what is expected, or whether a retry makes sense"
+      ]
+    },
+    {
+      "concept": "Idempotency",
+      "q": "You are exposing a `send_invoice` tool to a model. Explain why the same call can arrive twice, why your code cannot simply assume the second one is a mistake, and how you would design the tool so that this is safe.",
+      "reference": "A model retries when a result is missing, slow or reported as an error, and the first attempt may in fact have succeeded. The same arguments can also be a real second intent, for example the user asking to send the invoice again, so the code cannot tell the two apart from the call alone. The structural defence is idempotency: the application attaches a key identifying the intended operation, the tool records the key with its outcome, and a call that carries a key already seen returns the stored outcome without sending again. A real second intent gets a new key, usually after the user confirms.",
+      "rubric": [
+        "Says models retry after timeouts or errors even when the first attempt took effect",
+        "Says a retry and a new intent can look identical, so the call alone does not settle it",
+        "Describes a key or equivalent record so a repeated operation returns the first result without a second effect"
+      ]
+    },
+    {
+      "concept": "Deciding what may run unsupervised",
+      "q": "An assistant for a small online shop can search products, read an order, cancel an order and issue a refund. Decide which calls run without confirmation and which do not, and explain why this is a risk decision and not a technical one.",
+      "reference": "Searching products and reading an order are reads: a wrong call wastes a moment and changes nothing, so they run unsupervised. Cancelling an order and issuing a refund are writes that move goods or money and may not be reversible, so they pass through a confirmation step, shown to the user or to staff with the exact arguments. The decision is about risk because no model accuracy figure answers it: the question is what a rare wrong call costs and whether it can be undone, which the business has to judge. The technical work only implements the line, by confirmation, limits on amounts and validation.",
+      "rubric": [
+        "Lets the read operations run unsupervised because a wrong read changes nothing",
+        "Puts cancellation and refund behind confirmation because they are consequential or hard to undo",
+        "Says the line is set by the cost and reversibility of a wrong call, not by model accuracy or other technical measures"
+      ]
+    }
+  ]
+}

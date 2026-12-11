@@ -1,0 +1,161 @@
+{
+  "course": "K8S",
+  "label": "Kubernetes for ML",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Kubernetes is a reconciliation loop",
+      "q": "A Deployment declares 3 replicas of an inference server. You delete one of its pods by hand. What happens next?",
+      "options": [
+        "The Deployment stays at 2 pods until someone applies the manifest again",
+        "The Deployment is marked failed and its other two pods are stopped as well",
+        "A controller sees 2 pods where 3 are declared and creates a replacement",
+        "The deleted pod is restored with the same name, address and local state"
+      ],
+      "answer": 2,
+      "why": "You declared a desired state of 3 replicas, and a controller compares that with reality continuously. Deleting a pod creates a difference, and the controller closes it by creating a new pod. Nothing needs to be re-applied. The replacement is a new pod with a new identity; it is not the old one brought back."
+    },
+    {
+      "concept": "Debugging means asking why desired state is not reached",
+      "q": "You apply a Deployment for a model server. The command reports success, yet ten minutes later no pod is running and all are `Pending` with no node assigned. What is the sound way to think about it?",
+      "options": [
+        "The declaration was accepted; now find what stops the cluster reaching it, using the pod's events",
+        "The apply command silently failed, so the right move is to run it again and again until the pods come up",
+        "A Pending pod is still downloading its image, so the right move is to wait for it to finish",
+        "The cluster has lost the manifest, so the right move is to delete the Deployment and recreate it"
+      ],
+      "answer": 0,
+      "why": "Applying only records the state you want. Success means the declaration was stored, not that it was achieved. A pod stuck in `Pending` has not been placed on a node, and the scheduler records why in the pod's events: usually no node with enough free CPU, memory or GPU. Re-applying an unchanged declaration changes nothing."
+    },
+    {
+      "concept": "A request is what the scheduler reserves",
+      "q": "A pod requests 64 GiB of memory. Every node in the cluster has 32 GiB allocatable, and the node pool cannot add larger machines. What happens to the pod?",
+      "options": [
+        "It runs on the emptiest node and is given 32 GiB, with the remainder served from swap space",
+        "It stays unscheduled, because no node can satisfy the request",
+        "It is split across two nodes that each provide half the memory",
+        "It runs normally, because requests are only hints for billing"
+      ],
+      "answer": 1,
+      "why": "The scheduler places a pod only on a node whose unreserved capacity covers the pod's requests. No node has 64 GiB, so the pod waits in `Pending` indefinitely. A pod cannot span nodes, and a request is a hard condition for placement. The fix is a smaller request, if the workload truly fits, or bigger nodes."
+    },
+    {
+      "concept": "A limit is what the kernel enforces",
+      "q": "A container has a memory limit of 8 GiB. On startup it loads a model that needs 10 GiB of RAM. What happens?",
+      "options": [
+        "The container is slowed down so that its memory use stays under the 8 GiB limit",
+        "The pod is moved to another node that has more free memory available to it",
+        "The limit is raised automatically, because the node has spare memory to give",
+        "The kernel kills the container when it passes the limit, and it is restarted"
+      ],
+      "answer": 3,
+      "why": "A memory limit is enforced by the kernel: a process that exceeds it is killed, and the container restarts, loads the model and is killed again. Memory cannot be throttled the way CPU can, which is why a CPU limit slows a container and a memory limit ends it. Nothing moves the pod or raises the limit for you."
+    },
+    {
+      "concept": "Requests and limits together",
+      "q": "Twenty pods each request 1 GiB of memory with a limit of 8 GiB, and each really uses about 6 GiB. The scheduler places all twenty on one node with 32 GiB. What follows?",
+      "options": [
+        "Nothing, because the scheduler checked the limits and confirmed that every pod fits",
+        "The node runs short of memory and pods are killed or evicted, since placement counted only requests",
+        "Every pod is capped at 1 GiB, because a container can never use more than it requested",
+        "The scheduler notices the real usage later and spreads the pods across other nodes"
+      ],
+      "answer": 1,
+      "why": "The scheduler reserves by request: `20 * 1 = 20` GiB fits in 32. Real use is `20 * 6 = 120` GiB, far beyond the node. Limits allow each pod to go past its request, so the node comes under memory pressure and pods are killed or evicted. Requests should reflect what the workload actually needs."
+    },
+    {
+      "concept": "A GPU is requested as a whole device",
+      "q": "A cluster has 4 nodes with 2 GPUs each, and no GPU sharing is configured. Each inference replica requests 1 GPU and keeps it about 25% busy. How many replicas can be scheduled?",
+      "options": [
+        "4 replicas",
+        "8 replicas",
+        "16 replicas",
+        "32 replicas"
+      ],
+      "answer": 1,
+      "why": "By default a GPU is an integer resource handed whole to one pod. There are `4 * 2 = 8` devices, so 8 replicas fit, each holding a device it uses a quarter of. Thirty-two would be right if GPUs divided like CPU. This is why packing more work onto each device is the central cost question."
+    },
+    {
+      "concept": "The autoscaling signal for inference",
+      "q": "An inference Deployment autoscales on CPU with a 60% target. Under heavy traffic each pod's GPU is saturated, requests wait in a queue, and pod CPU sits at 15%. What does the autoscaler do?",
+      "options": [
+        "It scales up promptly, because a saturated GPU is reported to it as high CPU usage",
+        "It scales up after a delay, because queued requests gradually raise the pod's CPU usage",
+        "It removes pods, because traffic that waits in a queue is treated as no traffic at all",
+        "It adds no pods, because the signal it watches says the pods have capacity to spare"
+      ],
+      "answer": 3,
+      "why": "The pod is waiting on the GPU, so its CPU is nearly idle while it is fully loaded in the sense that matters. A CPU-based autoscaler reads that as spare capacity and adds nothing, and may even scale down. The signal has to measure the real bottleneck: queue depth, in-flight requests per pod, or a similar concurrency measure."
+    },
+    {
+      "concept": "Readiness must mean able to serve",
+      "q": "A model server opens its HTTP port 2 seconds after start and needs another 90 seconds to load weights. The readiness probe only checks that the port answers. What happens during a rolling update?",
+      "options": [
+        "New pods receive traffic before they can answer it, so requests fail while old pods are being removed",
+        "New pods are restarted over and over, because a readiness probe that passes early counts as a crash",
+        "Nothing goes wrong, because traffic is held back from a new pod until its first request has succeeded",
+        "The update never completes, because a pod with unloaded weights can never be reported as ready"
+      ],
+      "answer": 0,
+      "why": "Readiness is the signal that a pod may receive traffic and that the rollout may proceed to replace old pods. A probe that passes at 2 seconds tells the cluster a pod is ready 90 seconds before it is. Requests routed there fail, and working pods are retired meanwhile. The probe must pass only once the weights are loaded."
+    },
+    {
+      "concept": "Canary rollout of a model version",
+      "q": "A new model version beats the current one on the offline evaluation set. The team sends it 5% of production traffic before going further. What is that step for?",
+      "options": [
+        "To warm up the new pods, so that the remaining 95% of traffic can be moved over faster",
+        "To satisfy the scheduler, which cannot replace every pod of a Deployment in one step",
+        "To judge the new version on real traffic while limiting how many users a problem reaches",
+        "To save GPU cost, since a canary pod needs a smaller share of a device than a full one"
+      ],
+      "answer": 2,
+      "why": "Offline evaluation covers the cases someone thought to collect. Real traffic contains inputs, load patterns and latency behaviour it does not. A canary exposes a small share of users to the new version and compares error rate, latency and quality signals with the current one, so a regression is seen and rolled back while it affects few requests."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Reconciliation and how to debug it",
+      "q": "Explain what it means that Kubernetes is a reconciliation loop, and how that changes the way you debug a model server that is not running after you deployed it.",
+      "reference": "You do not tell Kubernetes to perform steps; you declare the state you want, such as three replicas of this image with these resources. Controllers continuously compare the declared state with the observed state and act to close the gap, creating, replacing or removing pods. So a deploy command succeeding means only that the declaration was stored. Debugging therefore asks why the desired state is not being reached: is the pod unscheduled because no node satisfies its requests, is the image failing to pull, is the container crashing or being killed, is the readiness probe failing? The pod's status and events answer this; re-running the command does not.",
+      "rubric": [
+        "Says you declare desired state and controllers continuously work to make the actual state match it",
+        "Says a successful apply means the declaration was accepted, not that the state was achieved",
+        "Says debugging means finding what prevents the desired state, using status and events, not re-running commands",
+        "Gives at least one concrete cause such as unsatisfiable requests, image pull failure, a crash or a failing probe"
+      ]
+    },
+    {
+      "concept": "Requests against limits",
+      "q": "Explain the difference between a resource request and a resource limit, who acts on each, and what goes wrong when each is set badly for a model server.",
+      "reference": "A request is the amount the scheduler reserves: a pod is placed only on a node with that much unreserved capacity. A limit is the ceiling enforced on the running container by the kernel. A request set too high leaves the pod unschedulable, or wastes capacity that other pods could use. A request set too low lets the scheduler overpack a node, which then runs out of memory under real use. A memory limit set below what the model needs gets the container killed as soon as it loads the weights, in a restart loop. A CPU limit set too low does not kill the container; it throttles it, which shows up as latency.",
+      "rubric": [
+        "Says the request is what the scheduler reserves when placing the pod",
+        "Says the limit is enforced on the running container by the kernel",
+        "Says a request too high makes the pod unschedulable or wastes capacity, and one too low overcommits the node",
+        "Says exceeding a memory limit gets the container killed, while a CPU limit throttles it"
+      ]
+    },
+    {
+      "concept": "Autoscaling GPU inference",
+      "q": "A team copies its web service autoscaling setup, which scales on CPU usage, onto a GPU inference service. Under load, latency climbs and no pods are added. Explain why, and say what the autoscaler should watch instead and why GPUs make the cost side harder.",
+      "reference": "An inference pod spends its time waiting for the GPU, so its CPU stays low even when the GPU is saturated and requests are queueing. A CPU-based autoscaler sees idle pods and adds none. The signal must reflect the real bottleneck: queue depth, requests in flight per pod, or another concurrency measure, scaled against what one replica can handle. The cost side is harder because by default a GPU is requested as a whole device. Each new replica claims an entire GPU whether it uses it fully or not, a new node with a GPU may take minutes to arrive, and loading weights adds more delay, so scaling is coarse, slow and expensive.",
+      "rubric": [
+        "Says a pod waiting on the GPU shows low CPU, so a CPU signal reports spare capacity while requests queue",
+        "Names queue depth or concurrency as the signal to scale on",
+        "Says a GPU is allocated whole by default, so every replica holds a full device whether it is busy or not",
+        "Notes scaling is slow or coarse because of node provisioning or weight loading time"
+      ]
+    },
+    {
+      "concept": "Safe rollout of a model version",
+      "q": "Describe how to change the model version behind a live inference service safely. Cover what the readiness probe must guarantee and how a canary split is used.",
+      "reference": "A rolling update replaces old pods with new ones as the new ones report ready, so readiness must mean that the pod can actually serve: the weights are loaded and a real inference path works. If it passes when the port opens, traffic reaches pods that cannot answer and old pods are removed too early, so the first requests are dropped. A canary handles the other risk, that the new model behaves worse on real inputs than it did offline. A small share of traffic goes to the new version, its error rate, latency and quality signals are compared with the current version, and it is promoted in steps or rolled back.",
+      "rubric": [
+        "Says readiness must be true only once the weights are loaded and the pod can serve a request",
+        "Says a premature ready signal sends traffic to pods that fail it and lets old pods be removed too early",
+        "Describes a canary as a small share of real traffic sent to the new version",
+        "Says the canary is compared with the current version on live metrics and then promoted or rolled back"
+      ]
+    }
+  ]
+}

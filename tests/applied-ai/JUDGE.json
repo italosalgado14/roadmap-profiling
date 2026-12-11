@@ -1,0 +1,160 @@
+{
+  "course": "JUDGE",
+  "label": "LLM judges & human review",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A judge is a model that needs evaluating",
+      "q": "A team writes a prompt for an LLM judge that marks answers as correct or incorrect, runs it on 5,000 production answers and reports \"92% correct\" to management. What is not yet known?",
+      "options": [
+        "Whether 5,000 answers are a large enough sample for the percentage to be stable",
+        "Whether the judge's verdicts agree with what a competent human would have decided",
+        "Whether the judge was run at a low enough temperature for its verdicts to be valid",
+        "Whether the same result would be obtained by running the judge a second time"
+      ],
+      "answer": 1,
+      "why": "The 92% is a measurement made with an instrument nobody has checked. Until the judge's verdicts are compared with human labels on a sample, the figure could reflect the judge's leniency as easily as the system's quality. Sample size, temperature and repeatability affect how stable the number is, not whether it measures the right thing."
+    },
+    {
+      "concept": "Raw agreement can hide a useless judge",
+      "q": "On 100 answers, human reviewers mark 90 as pass and 10 as fail. A judge marks all 100 as pass. The team reports that the judge \"agrees with humans 90% of the time\". What is the correct reading?",
+      "options": [
+        "The judge is good: 90% agreement is high, and the remaining 10% is within normal disagreement",
+        "The judge is biased against failures, so its pass verdicts are the ones that cannot be trusted",
+        "The humans are too strict, since a judge that passes everything shows the answers are fine",
+        "The judge detected none of the 10 failures, so the 90% only reflects how common passes are"
+      ],
+      "answer": 3,
+      "why": "The judge agrees on the 90 passes and misses all 10 failures, so its agreement on the cases that matter is zero. When one label dominates, raw agreement is inflated by the base rate. Look at agreement separately on human-pass and human-fail items. A judge is wanted precisely for finding failures, and this one finds none."
+    },
+    {
+      "concept": "Inter-rater agreement and chance",
+      "q": "Two reviewers label the same answers. Each marks about 90% of them as pass, and they agree on 82% of the items. If their labels were statistically independent of each other, on what share of items would they agree anyway?",
+      "options": [
+        "About 50%, so the observed figure is a strong result",
+        "About 82%, so the observed figure is no better than chance",
+        "About 81%, so the observed figure is slightly worse than chance",
+        "About 90%, so the observed figure is well below chance"
+      ],
+      "answer": 1,
+      "why": "Independent reviewers both say pass with probability 0.9 times 0.9 = 0.81 and both say fail with 0.1 times 0.1 = 0.01, giving 0.82 in total. The observed 82% is therefore what chance alone produces. 50% is the chance figure only for balanced labels, and 81% forgets that agreeing on a fail also counts as agreement."
+    },
+    {
+      "concept": "Position bias",
+      "q": "A judge compares two answers side by side and picks the better. In an experiment the old system's answer is always shown first and the new system's second. The old system wins 60% of comparisons. Which check must come before any conclusion?",
+      "options": [
+        "Repeat every comparison with the order swapped, and see whether the verdict follows the slot",
+        "Repeat every comparison at a higher temperature, and see whether the old system keeps its lead",
+        "Repeat the experiment with three answers per comparison, so that position matters less overall",
+        "Repeat the experiment with longer answers from both systems, so that the judge has more to read"
+      ],
+      "answer": 0,
+      "why": "Judges are known to favour a position regardless of content. With the order fixed, a preference for the first slot is indistinguishable from a preference for the old system. Swapping the order separates the two: a verdict that flips with the slot is bias. Temperature and extra candidates do not remove the confound, and length introduces a second bias."
+    },
+    {
+      "concept": "Verbosity bias",
+      "q": "A prompt change makes the system's answers about twice as long. The judge's quality score rises clearly. Human reviewers, reading a sample, find the new answers no more correct or useful, only longer. What is the likely explanation?",
+      "options": [
+        "The human reviewers are tired of long answers, so their labels should be set aside here",
+        "The judge prefers its own outputs, and longer answers resemble what it would have written",
+        "The judge rewards length in itself, so the rise in score is an artefact of the judge",
+        "The longer answers are better in ways that only an automated judge is able to detect"
+      ],
+      "answer": 2,
+      "why": "A documented bias of LLM judges is to rate longer answers higher even when the extra text adds nothing. When the judge and humans disagree and length is what changed, the judge's score is the suspect. Human labels are the reference the judge is calibrated against, not the other way round, and nothing in the scenario involves the judge's own outputs."
+    },
+    {
+      "concept": "Preference for its own outputs",
+      "q": "A company compares its assistant, built on model X, against a competitor built on model Y. It uses model X as the judge, and the judge prefers the company's assistant in 70% of cases. What is the weakness of this design?",
+      "options": [
+        "A judge must always be a smaller model than the systems it evaluates, and model X is not smaller",
+        "A judge tends to favour text produced by its own model, so the result may be partly that bias",
+        "A judge cannot compare two systems at all, since it can only score one answer at a time",
+        "A judge built on X has never seen outputs from Y, so it marks all of them as incorrect"
+      ],
+      "answer": 1,
+      "why": "LLM judges show a measurable preference for outputs that resemble their own, so a judge sharing a model with one contestant is not neutral. The result needs checking against human labels, or with a judge unrelated to either system. There is no rule about judge size, pairwise comparison is a normal use, and unfamiliar style does not make a judge reject everything."
+    },
+    {
+      "concept": "Annotation guidelines precise enough to agree on",
+      "q": "Two experienced reviewers are asked to label whether each answer is \"helpful\". They disagree on 35% of the items. What should be done first?",
+      "options": [
+        "Add a third reviewer and take the majority label, so that every single disagreement is settled by vote",
+        "Replace both reviewers with an LLM judge, since a model applies one standard consistently",
+        "Keep both sets of labels and average them, so that each item gets a score between 0 and 1",
+        "Rewrite the guideline to define the criterion with examples and edge cases, then measure again"
+      ],
+      "answer": 3,
+      "why": "Disagreement that large between competent people means the criterion is undefined: each reviewer is applying a private idea of \"helpful\". The fix is a guideline precise enough that both reach the same label, checked by measuring agreement again. Voting and averaging hide the ambiguity inside the labels, and a judge can only be calibrated against labels that mean something."
+    },
+    {
+      "concept": "Binary judgements on one failure mode",
+      "q": "One dashboard shows \"average answer quality: 7.2 out of 10, down from 7.5\". Another shows \"11% of answers cite a source that does not support the claim, up from 6%\". Why is the second the better design?",
+      "options": [
+        "It names one failure that either occurred or did not, so the team knows what to look at and fix",
+        "It uses a percentage, and percentages are more precise than averages for the same sample size",
+        "It reports a smaller number, so that movements in it are easier to notice on a chart",
+        "It is cheaper to compute, since a judge needs fewer tokens to answer yes or no than to give a score"
+      ],
+      "answer": 0,
+      "why": "A pass or fail on one named failure can be defined precisely, agreed on by reviewers and acted on: the team can open the failing cases and fix unsupported citations. A drop from 7.5 to 7.2 says nothing about what went wrong, and raters do not share a meaning for a 7. The advantage is actionability, not arithmetic or cost."
+    },
+    {
+      "concept": "A review queue people actually clear",
+      "q": "A team sends all 6,000 weekly traces to a review queue where each item needs a form of twelve ratings. After two weeks the reviewers have stopped opening it. Which redesign addresses the cause?",
+      "options": [
+        "Make the review compulsory, with a weekly target of items for each reviewer to reach",
+        "Remove the human queue and let an LLM judge rate all twelve dimensions on every trace",
+        "Send a small, prioritised sample, with one quick judgement to make on each item",
+        "Keep the queue as it is and add reviewers until the 6,000 items are covered every week"
+      ],
+      "answer": 2,
+      "why": "A queue is useful only if it is cleared, and this one asks for more than people can give. A sample chosen for information value, with one fast decision per item, yields labels every week. Targets on an impossible workload produce careless labels, more reviewers do not fix a twelve-rating form, and an unchecked judge leaves nothing to calibrate it against."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Validating a judge before trusting it",
+      "q": "You have written an LLM judge that decides whether an answer is supported by the retrieved documents. Describe what you do before its numbers are reported to anyone, and what result would make you distrust it even if its overall agreement with humans looks high.",
+      "reference": "Treat the judge as a model under evaluation. Take a sample of real cases, including a good number of failures, and have people label them with a clear guideline. Run the judge on the same cases and compare. Report agreement separately for the cases humans passed and those they failed, since failures are usually rare and a judge that passes everything can still agree with humans most of the time. Distrust it if it misses a large share of human-labelled failures, or flags many human passes. Read the disagreements, revise the judge's prompt, and check again on cases not used for the revision. Repeat the check when the judge or the system changes.",
+      "rubric": [
+        "Compares the judge's verdicts with human labels on a sample before trusting it",
+        "Looks at agreement on failing and passing cases separately, not only overall agreement",
+        "Explains that with rare failures a lenient judge can show high overall agreement while missing them",
+        "Revises the judge from the disagreements and rechecks, or rechecks when things change"
+      ]
+    },
+    {
+      "concept": "Documented biases of LLM judges",
+      "q": "Name three documented biases of LLM judges. For each, describe how it could distort a comparison between two systems and one way to detect or reduce it.",
+      "reference": "Position bias: in a side-by-side comparison the judge favours one slot, so whichever system is always shown there gains. Detect it by running each pair in both orders and trusting only verdicts that survive the swap, or randomise the order. Verbosity bias: longer answers are rated higher even when the extra text adds nothing, so a system that pads wins. Detect it by checking against human labels whether score follows length, and judge a specific criterion. Self-preference: a judge favours outputs from its own model, so a contestant built on that model gains. Reduce it by using a judge unrelated to either system and validating against human labels.",
+      "rubric": [
+        "Names position bias and a check such as swapping or randomising the order",
+        "Names verbosity bias and a check such as comparing with human labels or controlling for length",
+        "Names preference for the judge's own outputs and a remedy such as a different judge model or human validation"
+      ]
+    },
+    {
+      "concept": "Guidelines and inter-rater agreement",
+      "q": "Before building any automated judge, two domain experts label 200 answers for \"correctness\" and agree on only two thirds of them. Explain what this tells you, what you do about it, and why a raw agreement percentage needs care when most answers pass.",
+      "reference": "Low agreement between competent reviewers means the criterion is not defined well enough: each is applying a personal standard, so the labels measure the reviewers as much as the answers. A judge calibrated on them would inherit the confusion. The work is on the guideline: go through the disagreements together, decide each case, and write down a precise definition with examples of pass, fail and borderline cases. Then label a fresh set and measure agreement again, repeating until two reviewers reach the same label. Raw agreement needs care because when most items pass, two reviewers agree often by chance alone, so compare it with the chance level or look at agreement on the failures.",
+      "rubric": [
+        "Says low agreement shows the criterion is undefined, not that a reviewer is careless",
+        "Says the guideline is made precise from the disagreements, with examples and edge cases",
+        "Says agreement is measured again on new items after the guideline changes",
+        "Says raw agreement is inflated by chance when one label dominates"
+      ]
+    },
+    {
+      "concept": "Pass or fail against a one-to-ten score, and the review queue",
+      "q": "A product lead asks for \"a quality score from one to ten on every answer\" and wants every trace reviewed by a person. Argue for a different design on both points.",
+      "reference": "A one-to-ten score mixes many properties into one number that reviewers and judges interpret differently, so agreement is poor and a move from 7.4 to 7.1 tells nobody what to fix. A better design is a set of binary judgements, each on one named failure mode, such as \"cites an unsupported source\". Each can be defined precisely, agreed on, checked against human labels and acted on, because the failing cases are identifiable. On review, a queue of everything is never cleared and people abandon it. Send a small sample chosen for value, such as low-scored or judge-uncertain traces plus a random slice, with one fast decision per item.",
+      "rubric": [
+        "Says a one-to-ten score is ambiguous and cannot be acted on",
+        "Proposes binary pass or fail judgements on one failure mode at a time",
+        "Says such judgements can be defined, agreed on and turned into a fix",
+        "Proposes a small prioritised or sampled queue that reviewers can clear, not every trace"
+      ]
+    }
+  ]
+}

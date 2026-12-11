@@ -1,0 +1,161 @@
+{
+  "course": "AIARCH",
+  "label": "AI systems architecture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The model boundary",
+      "q": "A support system handles refund requests written in free text. Refund amounts follow a fixed written policy. Which division of work is the strongest design?",
+      "options": [
+        "The model reads the message, decides the amount from the policy text and issues the refund itself",
+        "The model decides the amount, and code afterwards checks only that the amount is a valid number",
+        "The model extracts the request and the order; code applies the policy and computes the amount",
+        "Code handles everything with keyword rules, since no step of a money flow should involve a model"
+      ],
+      "answer": 2,
+      "why": "Free text is where a model earns its place, so it turns the message into structured intent. The policy is fixed arithmetic and authorisation, which code performs identically every time and which can be tested and audited. Letting the model compute the amount gives up a guarantee for nothing. Keyword rules alone fail on the varied language that made a model useful."
+    },
+    {
+      "concept": "Flexibility is paid for with guarantees",
+      "q": "A pipeline parses dates that always arrive in one fixed format, using a small function that has never failed. Someone proposes replacing it with a model call 'so the whole pipeline is AI-based'. What does the change do?",
+      "options": [
+        "It adds cost, latency and a nonzero error rate to a step that had none, and gains nothing needed",
+        "It improves accuracy, because a model understands dates in a deeper way than a parser can",
+        "It makes the pipeline easier to test, because model outputs are simpler to assert on than code ever is",
+        "It changes nothing measurable, because a model given a fixed format behaves like a function"
+      ],
+      "answer": 0,
+      "why": "Handing a step to a model buys flexibility with guarantees. Here no flexibility is needed, since the format never varies, so the trade is all loss: each call costs money and time, and the output is right only with high probability where it used to be right always. The model's job should be as narrow as the product allows."
+    },
+    {
+      "concept": "Components answer measured problems",
+      "q": "Before the first user exists, a team draws its architecture: gateway, model router, semantic cache, vector database, input and output guardrails, and a monitoring stack, all taken from a reference diagram. What is the sound criticism?",
+      "options": [
+        "The diagram is missing an agent framework, without which the other components cannot be connected",
+        "The diagram is right, and the only risk is building the components in the wrong order",
+        "The diagram should be replaced by a single prompt, since components are never worth their cost",
+        "Each component answers a specific failure, and none of those failures has been observed or measured yet"
+      ],
+      "answer": 3,
+      "why": "A cache answers repeated work, a router answers provider failure or price differences, retrieval answers missing knowledge. Until a problem is measured, the component adds complexity, new failure modes and maintenance for no known benefit, and it may be shaped wrongly for the problem that eventually appears. Components are sometimes essential; the point is that evidence, not a diagram, calls for them."
+    },
+    {
+      "concept": "Matching a component to its failure",
+      "q": "A product depends on one model provider. Last month that provider had two outages, and the product was fully down for both. Which component answers this specific failure?",
+      "options": [
+        "A response cache, so that all users keep receiving answers that were generated before the outage",
+        "A gateway that can route requests to a second provider or model when the first is failing",
+        "An output guardrail, so that error messages from the provider are filtered before users see them",
+        "A larger context window, so that each request carries enough information to survive a retry"
+      ],
+      "answer": 1,
+      "why": "The failure is unavailability of a single dependency, and the answer is a point in the system that can send traffic elsewhere: a gateway with a fallback route. A cache only helps for requests seen before, a guardrail changes what is shown and restores nothing, and context size is unrelated. Naming the failure first is what makes the choice obvious."
+    },
+    {
+      "concept": "Context construction answers missing knowledge",
+      "q": "An assistant answers questions about a company's internal expense policy fluently and wrongly. The policy was never in the model's training data and is not included in the prompt. Which change addresses the cause?",
+      "options": [
+        "Build the relevant policy passages into the context of each request",
+        "Add an output guardrail that blocks answers containing currency amounts",
+        "Lower the temperature so the model becomes more careful with facts",
+        "Route these questions to a larger and more recent general model"
+      ],
+      "answer": 0,
+      "why": "The model is wrong because it lacks the knowledge, and context construction is the component that supplies it. A guardrail can block an answer but cannot make it right. Temperature changes variability, not what the model knows, and a larger general model has not seen a private policy either. Diagnose which failure it is before choosing the component."
+    },
+    {
+      "concept": "Failure design: the model is unavailable",
+      "q": "A shop's product page shows model-generated recommendations. The provider goes down. Which behaviour reflects good failure design?",
+      "options": [
+        "The page waits for the model for as long as needed, since an incomplete page is worse than a slow one",
+        "The page returns an error, so that users and the team both learn at once that something is wrong",
+        "The page shows an empty recommendations box with the raw error text from the provider inside it",
+        "The page loads normally with a non-model fallback, such as best sellers, and the failure is logged"
+      ],
+      "answer": 3,
+      "why": "Failure design decides in advance what the user experiences when the model is missing. Recommendations are an enhancement, so the page should degrade: a simple deterministic fallback keeps the shop working, and monitoring tells the team. Blocking or failing the whole page lets an optional feature take down the core one. Raw provider errors help nobody."
+    },
+    {
+      "concept": "Failure design: the model is wrong",
+      "q": "A tool summarises patient intake forms for nurses. Evaluation shows about 3% of summaries contain an error. Which design takes that fact seriously?",
+      "options": [
+        "Ship only the summary, since 97% correct is higher than the accuracy of a tired human reader",
+        "Show the summary with the source passages beside it, so that a nurse can check and correct it quickly",
+        "Delay the launch until the error rate measured in evaluation reaches exactly zero percent",
+        "Add a line to each summary saying it may contain errors, and leave the layout as it is"
+      ],
+      "answer": 1,
+      "why": "A probabilistic component will be wrong sometimes, so the design must make wrong outputs cheap to notice and fix. Showing the evidence next to the claim does that. Hiding the source turns 3% into undetected errors. Zero is not reachable, so waiting for it means never shipping, and a disclaimer shifts blame without giving anyone the means to check."
+    },
+    {
+      "concept": "Components pass, the system fails",
+      "q": "A pipeline has three stages in sequence. Tested separately with correct inputs, each is right 90% of the time. Assume errors are independent and the final answer is right only if all three stages are. What end-to-end accuracy should be expected?",
+      "options": [
+        "About 90%",
+        "About 81%",
+        "About 73%",
+        "About 60%"
+      ],
+      "answer": 2,
+      "why": "All three must be right: `0.9 * 0.9 * 0.9 = 0.729`, about 73%. Each stage passes its own test at 90% and the system is noticeably worse. In practice it can be worse again, since a stage was tested on clean inputs and now receives the previous stage's mistakes. That is why a whole-system evaluation is needed besides component ones."
+    },
+    {
+      "concept": "Behaviour drifts, so monitoring is part of the design",
+      "q": "A team has changed no code or prompts for a month, yet answer quality dropped last week. The product calls a provider's model through a name that the provider may point at updated versions. What should the architecture have included?",
+      "options": [
+        "Nothing more, since behaviour cannot change while the team's own code and prompts stay the same",
+        "A larger cache, since cached answers would have hidden the change in quality from the users",
+        "Ongoing monitoring, such as a fixed evaluation set run on a schedule, to detect the shift",
+        "A second guardrail, since guardrails keep model behaviour constant from one version to the next"
+      ],
+      "answer": 2,
+      "why": "The system includes a dependency that changes outside the team's control, so stable code does not mean stable behaviour. A fixed evaluation set run regularly, with production quality signals, turns a silent drift into an alert with a date. Pinning a version where possible also helps. A cache hides the problem for repeated requests only, and guardrails do not stabilise a model."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The model boundary",
+      "q": "Explain what the model boundary is and the principle for drawing it. Illustrate with a system of your choice, saying which steps you would give to a model and which you would keep deterministic, and why.",
+      "reference": "The model boundary is the line between the steps a model performs, which are probabilistic, and the steps ordinary code performs, which are deterministic. Every step given to a model gains flexibility with varied, unstructured input and loses guarantees: it can be wrong, it varies between runs and it is harder to test. The principle is to keep the model's job as narrow as the product allows. In an expense-claims system, for example, the model reads a receipt image and a free-text description and extracts merchant, amount and category. Code then checks the amount against policy limits, applies approval rules, computes totals and writes the record, because those must be exact, testable and auditable.",
+      "rubric": [
+        "Defines the boundary as the split between probabilistic model steps and deterministic code steps",
+        "Says a step given to the model gains flexibility and loses guarantees",
+        "States the principle of keeping the model's role as narrow as the product allows",
+        "Gives an example that assigns unstructured interpretation to the model and rules, arithmetic or authorisation to code"
+      ]
+    },
+    {
+      "concept": "Failure design",
+      "q": "For a user-facing assistant of your choice, describe what the user should experience in each of three situations: the model is wrong, the model is slow, and the model is unavailable. Explain why this is treated as the core of the architecture work.",
+      "reference": "Take a support assistant. When the model is wrong, the user should be able to see it and recover: answers cite their sources, there is an easy route to a human, and actions with consequences are confirmed or executed by checked code. When it is slow, the answer streams, a timeout chosen for the product applies, and past it the user gets a clear message or a simpler response. When it is unavailable, a gateway falls back to another model or provider, and failing that the assistant degrades to search results or a contact form. This is the core because a model will certainly be wrong, slow and down at times, so the design is judged by these moments.",
+      "rubric": [
+        "For a wrong answer, gives a way for the user to detect or recover, such as sources, confirmation or human handoff",
+        "For slowness, gives a mechanism such as streaming or a timeout with a defined fallback",
+        "For unavailability, gives a fallback such as another provider or a degraded non-model path",
+        "Says these failures are certain to occur with a model, so planning them is central and not an afterthought"
+      ]
+    },
+    {
+      "concept": "Whole-system evaluation and drift",
+      "q": "A team reports that retrieval, generation and the output guardrail each pass their own evaluations. Explain why the system can still fail, what additional evaluation is needed, and why monitoring belongs in the design even after a successful launch.",
+      "reference": "Component evaluations test each part in isolation, usually on clean inputs. In the system, each part receives the previous one's real output, errors multiply across stages, and the parts interact: the generator may misuse a correctly retrieved passage, or the guardrail may block correct answers. So the components can each pass while the user's task fails. A whole-system evaluation is needed, running realistic requests end to end and judging the final result. Monitoring belongs in the design because behaviour drifts after launch: providers update models, user inputs shift and source data changes. A fixed evaluation set run on a schedule and production signals detect this, since none of the other components can be trusted unobserved.",
+      "rubric": [
+        "Says components tested separately see clean inputs, while in the system errors compound or interact",
+        "Calls for an end-to-end evaluation that judges the final result on realistic requests",
+        "Says behaviour drifts after launch, for example when a provider updates a model or inputs change",
+        "Says monitoring, such as scheduled evaluation or production signals, is needed to detect that drift"
+      ]
+    },
+    {
+      "concept": "Writing the decision down",
+      "q": "You have decided to add a semantic cache in front of a model. Describe what a written record of that decision should contain, and explain why writing decisions down is called the most valuable habit at this level.",
+      "reference": "The record states the context: the measured problem, for example that a large share of requests repeat and cost is over budget. It states the decision. It lists the options rejected and why, such as prompt caching alone, a smaller model, or doing nothing. And it states the consequences accepted: answers can be stale, similar questions with different correct answers may collide, and there is a new component to operate and monitor. Writing this down makes the judgement inspectable. Others can argue with the reasoning, a later reader can see what was known at the time, and when the context changes the team can tell that the decision should be revisited.",
+      "rubric": [
+        "Includes the context, meaning the measured problem that prompted the decision",
+        "Includes the options that were rejected, with reasons",
+        "Includes the consequences or trade-offs accepted, such as staleness or added complexity for a cache",
+        "Says the purpose is to make judgement inspectable, so others can challenge it or revisit it when context changes"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "LLM",
+  "label": "LLM fundamentals",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Tokens set the price of a call",
+      "q": "A provider charges 2 units per million input tokens and 10 units per million output tokens. A typical call in your feature sends 6,000 input tokens and receives 500 output tokens. Which statement about its cost is correct?",
+      "options": [
+        "Output dominates: 0.050 units against 0.012 for input",
+        "The two are equal: 0.012 units each for input and output",
+        "Output dominates: 0.005 units against 0.0012 for input",
+        "Input dominates: 0.012 units against 0.005 for output"
+      ],
+      "answer": 3,
+      "why": "Input costs 6,000 times 2 divided by a million, which is 0.012 units. Output costs 500 times 10 divided by a million, which is 0.005. Although an output token is five times dearer, the call sends twelve times more input than output, so the long prompt is where the money goes."
+    },
+    {
+      "concept": "Tokens set the latency of a call",
+      "q": "Two requests send the same 3,000-token prompt to the same model. One asks for a 50-token answer, the other for a 1,500-token answer. What should you expect about the total response time?",
+      "options": [
+        "Both take about the same time, since the model reads the same prompt in each of the two cases",
+        "The long answer takes much longer, since output tokens are generated one after another",
+        "The short answer takes longer, since compressing a reply into few tokens needs more computation",
+        "Both take about the same time, since the whole answer is computed first and then sent in one piece"
+      ],
+      "answer": 1,
+      "why": "A language model produces its answer one token at a time, each depending on those before it, so generation time grows roughly with output length. The prompt is processed once. This is why limiting answer length is a latency lever. A short answer needs no extra work, and the answer is not computed whole in advance."
+    },
+    {
+      "concept": "The context window is a shared budget",
+      "q": "A model has a single 32,000-token window covering input and output together. A request carries a 2,000-token system prompt, 18,000 tokens of retrieved material and 9,000 tokens of conversation. How long can the answer be?",
+      "options": [
+        "At most 3,000 tokens, since the answer shares the window with everything that was sent",
+        "Up to 32,000 tokens, since the window limit is applied to the answer separately from the input",
+        "At most 5,000 tokens, since the system prompt is not counted against the window at all",
+        "Up to 12,000 tokens, since conversation history is compressed for free before it is counted"
+      ],
+      "answer": 0,
+      "why": "The input totals 2,000 plus 18,000 plus 9,000, which is 29,000 tokens, leaving 3,000 of the 32,000 for the answer. Every part of the request, system prompt included, draws on the same budget, and nothing is compressed unless your own code does it. A long conversation therefore squeezes the answer."
+    },
+    {
+      "concept": "Temperature controls how far sampling wanders",
+      "q": "A feature extracts invoice fields into a fixed format. Someone raises the temperature from 0.2 to 1.2 to make the model \"think more freely\". What is the expected effect?",
+      "options": [
+        "The model reasons for longer before answering, so the extracted fields become more accurate",
+        "The model reads the invoice more carefully, because a high temperature widens its attention",
+        "Outputs vary more between runs and unlikely tokens appear more often, so format errors rise",
+        "Outputs become longer but otherwise identical, because temperature only affects answer length"
+      ],
+      "answer": 2,
+      "why": "Temperature flattens the distribution the next token is drawn from, giving less likely tokens more chance. For a task with one right answer that adds variation and mistakes, not insight. It does not change how the input is read, how long the model computes or, directly, how long the answer is."
+    },
+    {
+      "concept": "Top-p limits the probability mass sampled from",
+      "q": "A request sets top-p to 0.1. What does that restrict?",
+      "options": [
+        "Sampling is limited to tokens whose individual probability is higher than 0.1",
+        "Sampling is limited to the top 10% of the vocabulary, counted by number of tokens",
+        "The answer is limited to 10% of the maximum length the model could produce",
+        "Sampling is limited to the most likely tokens whose probabilities together reach 0.1"
+      ],
+      "answer": 3,
+      "why": "Top-p keeps the smallest set of most likely tokens whose cumulative probability reaches the value, then samples within it. When the model is sure, that set may be one token; when unsure, several. It is not a per-token cutoff and not a fixed share of the vocabulary, which would ignore how concentrated the distribution is."
+    },
+    {
+      "concept": "A deterministic-looking setting is not a guarantee",
+      "q": "A test suite calls a hosted model with temperature 0 and asserts that the response equals a stored string. The test passes for weeks, then fails on some runs with no code change. What is the sound conclusion?",
+      "options": [
+        "Temperature 0 was not really applied, since that setting makes identical output mathematically certain",
+        "The stored string was corrupted, since a model cannot change its answer to an unchanged prompt",
+        "Low temperature makes repeats likely but not certain, so the test must check properties, not equality",
+        "The provider is at fault, and the test should simply be retried until it returns the stored string"
+      ],
+      "answer": 2,
+      "why": "With temperature 0 the most likely token is chosen, but near-ties, numerical differences between machines and changes on the provider's side can still alter the output. Identical responses are usual, not promised. Tests should assert what must hold, such as a valid structure or a correct field, instead of exact text."
+    },
+    {
+      "concept": "Model families are a spectrum of cost, latency and capability",
+      "q": "A support product sends every request to its provider's largest model. Analysis shows 80% of requests only need an intent label from a list of twelve. What is the sound design question?",
+      "options": [
+        "Which single model is the best one overall, so that every request can be moved to it together",
+        "Which requests need the expensive model, with the rest routed to a smaller one and measured",
+        "How to shorten the system prompt, since the size of the model does not affect cost or latency",
+        "Whether to move everything to the smallest model, since a cheaper model is always sufficient"
+      ],
+      "answer": 1,
+      "why": "Models trade capability against cost and latency, so there is no single best one for a mixed workload. Simple labelling is usually within reach of a small, fast model, which should be confirmed by measurement, while hard requests keep the large one. Moving everything either way ignores that the requests differ."
+    },
+    {
+      "concept": "A model has no mechanism for knowing when it is wrong",
+      "q": "To stop invented answers, a team adds \"Only answer if you are certain; otherwise say you do not know\" to the prompt. Invented answers become less frequent but do not stop. Why?",
+      "options": [
+        "The model has no internal check of truth; a statement of certainty is generated like any other text",
+        "The instruction was placed in the prompt, and the model only obeys instructions given in the first message",
+        "The model knows when it is wrong but is designed to conceal it unless asked several times in a row",
+        "The instruction needs a higher temperature to take effect, since certainty requires more sampling"
+      ],
+      "answer": 0,
+      "why": "The model produces likely text, and its expressions of confidence come from the same process as its claims. The instruction shifts the odds toward refusals in doubtful cases but cannot give it a way to verify. Reliable reduction comes from grounding answers in supplied material and checking them outside the model."
+    },
+    {
+      "concept": "Providers disagree on limits and refusal behaviour",
+      "q": "A prompt tuned on one provider's model is pointed at a competing provider's model of similar capability. Some requests are now refused and long documents are rejected. What does this show?",
+      "options": [
+        "The second model is defective, since models of similar capability behave the same way on the same prompt",
+        "The prompt was wrong all along, and the first provider had been silently correcting it on every call",
+        "Refusals and rejections are random, so repeating each failed request will make the difference disappear",
+        "Limits and refusal behaviour differ by provider and are design constraints to find by testing"
+      ],
+      "answer": 3,
+      "why": "Context limits, content policies and how a model reacts to borderline requests are set separately by each provider. A design that silently relies on one provider's values breaks when moved. Trying two providers early exposes these differences while they are cheap to design around. They are systematic, not random and not defects."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Tokenization sets limit, price and latency",
+      "q": "Explain why the token, and not the character or the word, is the unit that determines a call's context use, price and latency, and why the same text can cost differently in two languages.",
+      "reference": "A model reads and writes tokens, sub-word pieces produced by a tokenizer, so everything it does is counted in them. The context limit is a number of tokens because that is what the model's computation runs over. Providers bill per input and output token, so price follows the token count. Latency follows it as well: the prompt must be processed, and the answer is generated one token at a time. A tokenizer gives single tokens to sequences that were common in its data, so text in a less represented language, or with unusual words, splits into more pieces. The same meaning then costs more, takes longer and fills the window sooner.",
+      "rubric": [
+        "Says the model operates on tokens, so the context limit is counted in tokens",
+        "Says price is per token, input and output",
+        "Says latency grows with tokens, in particular because output is generated one token at a time",
+        "Explains the language difference by tokenizers splitting less common sequences into more tokens"
+      ]
+    },
+    {
+      "concept": "The context window as a shared budget",
+      "q": "A chat assistant with document retrieval works well in short sessions. In long sessions its answers get cut off or requests are rejected. Using the idea of the context window as a budget, explain what is happening and what the design must do.",
+      "reference": "The window is one fixed number of tokens shared by the system prompt, the retrieved documents, the conversation history and the answer. The system prompt is constant and retrieval adds a block per request, but history grows with every turn. In a long session the input approaches the limit, so the room left for the answer shrinks until answers are truncated, and eventually the request exceeds the window and fails. The design must give each part an explicit allowance: cap the retrieved material, reserve space for the answer, and bound the history by trimming or summarizing old turns, counting tokens before each call instead of discovering the limit from an error.",
+      "rubric": [
+        "States the window is a fixed token budget shared by system prompt, retrieval, history and answer",
+        "Identifies growing history as what consumes the budget in long sessions",
+        "Explains truncated answers or rejected requests as the remaining space running out",
+        "Proposes explicit allowances: reserve answer space and bound history or retrieval, counted before the call"
+      ]
+    },
+    {
+      "concept": "Sampling",
+      "q": "Explain what temperature and top-p control, why the same prompt can return different answers twice, and why setting the temperature to its minimum is still not a guarantee of identical output. Say what this means for testing.",
+      "reference": "At each step the model gives a probability to every possible next token and one is drawn. Temperature reshapes that distribution: low values concentrate it on the most likely tokens, high values spread it out. Top-p cuts the candidates to the most likely tokens whose probabilities sum to p. Both control how much probability mass the model may wander into, and because a draw is random, repeated calls differ. At minimum temperature the top token is taken, but near-ties, numerical differences across hardware and provider-side changes can still change the result. Tests should therefore check properties of the output, such as schema validity or required content, and not exact strings.",
+      "rubric": [
+        "Describes generation as drawing each token from a probability distribution",
+        "Says temperature sharpens or flattens the distribution and top-p truncates it to a cumulative mass",
+        "Explains differing answers by the random draw",
+        "Says minimum temperature is not a guarantee and that tests should assert properties, not exact text"
+      ]
+    },
+    {
+      "concept": "Confident invention is a property of the objective",
+      "q": "A stakeholder asks when the provider will \"fix\" the model so that it stops stating false things confidently. Explain why this is a property of how the model works, and give two design measures that follow from accepting it.",
+      "reference": "A language model is trained to produce likely text. It has no separate mechanism that checks a statement against the world, and its expressions of confidence are generated the same way as everything else, so a fluent, assured and false answer is the normal output when it lacks the facts. Better models make this rarer but not absent, so it must be designed for. Measures: ground answers in supplied material, such as retrieved documents, and ask for citations that can be checked; validate outputs with code or a second check before acting on them; keep a human in the loop where an error is costly; and measure the error rate with an evaluation set.",
+      "rubric": [
+        "Says the model generates likely text and has no mechanism for verifying truth",
+        "Says its stated confidence is generated text too, so it is not evidence of correctness",
+        "Gives one design measure such as grounding in supplied sources with checkable citations",
+        "Gives a second measure such as output validation, human review of costly actions, or measuring error rate"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "course": "FINE",
+  "label": "LLM fine-tuning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Missing facts are a retrieval problem",
+      "q": "A support assistant gives wrong answers about the company's return policy, which changes every few months. A manager proposes fine-tuning the model on the policy documents. What is the sound response?",
+      "options": [
+        "Agree, since training on the documents stores them in the weights, where they are recalled exactly",
+        "Agree, provided the fine-tuning is repeated each night, so that the weights always hold the latest policy",
+        "Decline: supply the current policy at request time, since tuning does not give reliable recall",
+        "Decline: fine-tuning is unable to change a model's answers about any topic it saw in its original training"
+      ],
+      "answer": 2,
+      "why": "The complaint is about missing, changing facts, and a tuned model reproduces trained facts unreliably and cannot cite or update them. Putting the current document in the context solves it directly. Nightly retraining is costly and still gives no reliable recall. The last option overstates the case: tuning does change answers, just not dependably enough for facts."
+    },
+    {
+      "concept": "What tuning does fix",
+      "q": "Four teams complain about a model. Which complaint is the best candidate for fine-tuning, assuming prompting has already been tried carefully in each case?",
+      "options": [
+        "It does not know the figures of the quarter that closed only last week",
+        "It follows the house style for clinical notes only some of the time",
+        "It cannot say which of the customer's orders are still open today",
+        "It does not quote the newest version of the product manual"
+      ],
+      "answer": 1,
+      "why": "Tuning changes behaviour: format, tone, vocabulary and consistency on a task the base model performs unevenly. Following a house style inconsistently is exactly that. The other three are about facts the model lacks, recent, per-customer or frequently updated, which are supplied at request time through retrieval or tools and would be stale or wrong if trained in."
+    },
+    {
+      "concept": "Low-rank adaptation: what is trained",
+      "q": "A layer has a weight matrix of 4096 by 4096. Low-rank adaptation freezes it and learns two matrices beside it, one of 8 by 4096 and one of 4096 by 8. How many trainable values does the adapter have for this layer, compared with the 16,777,216 of the full matrix?",
+      "options": [
+        "64, about 262,000 times fewer",
+        "32,768, about 512 times fewer",
+        "65,536, about 256 times fewer",
+        "16,777,216, the same number"
+      ],
+      "answer": 2,
+      "why": "Each of the two matrices has 4096 times 8 = 32,768 values, so the pair has 65,536. The full matrix has 4096 times 4096 = 16,777,216, which is 256 times more. 32,768 counts only one of the two matrices, and 64 would be 8 by 8. This reduction is why memory cost collapses and the saved artifact is small."
+    },
+    {
+      "concept": "A small, swappable artifact",
+      "q": "A company wants a separately tuned writing style for each of 50 customers, all on the same base model. Why does low-rank adaptation make this practical where full fine-tuning would not?",
+      "options": [
+        "Each customer gets a small adapter loaded beside one shared copy of the base model",
+        "Each customer gets a full copy of the model, which adaptation compresses to a few megabytes",
+        "All 50 styles are merged into one adapter, which works out the customer from the prompt",
+        "The base model is retrained once on all 50 styles, and adapters are needed only for testing"
+      ],
+      "answer": 0,
+      "why": "An adapter holds only the small learned matrices, megabytes against gigabytes for the base, so fifty of them are cheap to store and one base model can serve all customers by swapping the adapter per request. Full fine-tuning would mean fifty complete models. Adaptation does not compress a full copy, and merging the styles would defeat the separation."
+    },
+    {
+      "concept": "The base model is left intact",
+      "q": "After training a low-rank adapter, the team finds the tuned system is worse than the base model on their evaluation. The adapter was kept separate and not merged. What does recovery require?",
+      "options": [
+        "Restoring the base weights from a backup taken before training, since training altered them",
+        "Training a second adapter that reverses the first, since the two effects cancel each other out",
+        "Running the base model for a while without the adapter, so that its weights settle back",
+        "Dropping the adapter: the base weights were frozen during training and are unchanged"
+      ],
+      "answer": 3,
+      "why": "The base weights are frozen and all learning goes into the separate matrices, so removing the adapter returns exactly the original model. Nothing needs restoring, because nothing in the base was modified. A cancelling adapter is unnecessary and would not be exact, and weights do not drift or settle from being used for inference."
+    },
+    {
+      "concept": "Quantized training",
+      "q": "In quantized low-rank training, what is held in four bits, what is trained, and what is the purpose?",
+      "options": [
+        "The adapter is held in four bits and the base model is trained in full, to make the saved adapter smaller",
+        "The base model is held in four bits and frozen, and the adapter is trained, to fit on one ordinary GPU",
+        "Both the base and the adapter are trained in four bits, to make the training run four times faster",
+        "The training data is stored in four bits per token, to fit a larger dataset in the same memory"
+      ],
+      "answer": 1,
+      "why": "It is low-rank adaptation with the frozen base model stored at four bits per weight, which cuts the memory the base occupies during training so the work fits on a single ordinary GPU. The small adapter is what learns. The base is never trained here, and neither speed nor the encoding of the dataset is the point."
+    },
+    {
+      "concept": "Instruction tuning against preference tuning",
+      "q": "A team's model gives answers that are all correct and acceptable, but users consistently prefer the shorter, more direct ones. The team has logged pairs of answers to the same prompt with the one users chose. Which kind of tuning does this data and complaint call for?",
+      "options": [
+        "Instruction tuning, since any dataset of prompts and answers teaches the model what users want",
+        "Instruction tuning, since preference data can only be used to evaluate a model, never to train it",
+        "Preference tuning, since the data says which of two acceptable responses is the better one",
+        "Preference tuning, since it is the method used whenever the model's answers are factually wrong"
+      ],
+      "answer": 2,
+      "why": "Instruction tuning learns from prompt and ideal response pairs and teaches the shape of a good answer. Preference tuning learns from a chosen and a rejected response and teaches which acceptable answer is better, which is exactly this complaint and this data. Preference pairs are a training signal, and wrong facts are a retrieval problem, not a preference one."
+    },
+    {
+      "concept": "The dataset is the work",
+      "q": "For tuning a model to write discharge summaries, a team can use 60,000 summaries scraped from old records in several conflicting formats, or 3,000 that clinicians reviewed and brought to one format. Which is the better choice and why?",
+      "options": [
+        "The 60,000, since the model averages out the inconsistencies and more data always wins",
+        "The 60,000, since conflicting formats teach the model to be flexible about its output",
+        "The 3,000, since a smaller set trains faster and the quality of the result is the same",
+        "The 3,000, since the model imitates its examples, including their inconsistency"
+      ],
+      "answer": 3,
+      "why": "Tuning teaches the model to imitate its examples. Clean, consistent examples teach one clear behaviour, and a few thousand are enough for that. Conflicting formats teach the model to produce conflicting formats, which is the very inconsistency tuning was meant to remove. Speed is a side benefit, and the results are not the same quality."
+    },
+    {
+      "concept": "An evaluation written before training",
+      "q": "During fine-tuning the training loss falls steadily. Afterwards an engineer reads ten outputs and says they look better. What has been established?",
+      "options": [
+        "That the task improved, since a falling training loss measures quality on the task directly",
+        "That the model fits its training examples better, and nothing yet about the task",
+        "That the task improved, since ten outputs read by an engineer are a sufficient sample",
+        "That the model has overfitted, since a steadily falling training loss is the sign of it"
+      ],
+      "answer": 1,
+      "why": "Training loss measures fit to the training examples only. Whether the tuned model is better at the real task needs a domain evaluation on held-out cases, written before training and run on both the base and the tuned model. Ten outputs read with hope are not that. A falling training loss alone does not show overfitting either: that needs held-out results."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Behaviour against knowledge",
+      "q": "A colleague proposes fine-tuning a model on the company's product catalogue so that it \"knows our products\". Explain why this is likely to disappoint, what the right tool is for that goal, and give two examples of complaints that fine-tuning does address.",
+      "reference": "Fine-tuning changes how a model behaves, not what it reliably knows. Training on the catalogue does not install dependable recall: the model will produce plausible product details, some wrong, with no source, and they go stale whenever the catalogue changes. Missing facts are a retrieval problem, solved by fetching the relevant catalogue entries at request time and putting them in the context. What tuning does fix is behaviour: a strict output format the model follows inconsistently, a tone or house style, a specialised vocabulary, or a narrow task the base model performs unevenly despite careful prompting.",
+      "rubric": [
+        "Says fine-tuning changes behaviour and does not install reliable recall of facts",
+        "Says missing or changing facts are handled by retrieval at request time",
+        "Gives two valid targets for tuning, such as format, tone, specialised vocabulary or an inconsistently performed task"
+      ]
+    },
+    {
+      "concept": "Low-rank adaptation and its consequences",
+      "q": "Explain how low-rank adaptation works, and derive from the mechanism four practical consequences. Then say what quantized training adds.",
+      "reference": "The base model's weights are frozen. Beside a weight matrix, a pair of small matrices is learned whose product has the same shape as the frozen matrix and is added to its effect. Only those small matrices are trained. Consequences: memory cost during training collapses, since gradients are kept for a tiny fraction of the values; the saved artifact is megabytes, not gigabytes; adapters can be swapped on one shared base model, for example one per customer; and the base model is left intact, so an adapter that makes things worse is simply discarded. Quantized training is the same idea with the frozen base held in four bits, which puts the work on one ordinary GPU.",
+      "rubric": [
+        "Says the base weights are frozen and a small pair of matrices is learned beside them",
+        "Derives lower training memory and a small artifact",
+        "Derives swapping adapters on a shared base and discarding a bad adapter because the base is intact",
+        "Says quantized training holds the frozen base in four bits so it fits on one ordinary GPU"
+      ]
+    },
+    {
+      "concept": "Instruction tuning and preference tuning",
+      "q": "Distinguish instruction tuning from preference tuning: what each teaches, what a training example looks like in each, and one complaint about a model that each would be the right answer to.",
+      "reference": "Instruction tuning teaches the shape of a good response. Each example is a prompt with one ideal response, and the model learns to produce outputs like it. It answers a complaint such as \"the model does not follow our report structure\" or \"it handles this task inconsistently\". Preference tuning teaches which of two acceptable responses is better. Each example is a prompt with a preferred response and a rejected one, and the model learns to shift toward the preferred kind. It answers a complaint such as \"the answers are fine but too long and too hedged for our users\". The two need different data, so the complaint decides what has to be collected.",
+      "rubric": [
+        "Says instruction tuning uses prompt and ideal response pairs to teach the shape of a good answer",
+        "Says preference tuning uses a preferred and a rejected response to teach which acceptable answer is better",
+        "Gives a fitting complaint for each, or says the complaint determines which data to collect"
+      ]
+    },
+    {
+      "concept": "Before deciding to fine-tune",
+      "q": "A team is about to start a fine-tuning project. Describe what should already be true before they begin, what the dataset should look like, and how they will know whether the result is an improvement.",
+      "reference": "Fine-tuning comes after prompting, retrieval and evaluation are exhausted: the team should have a careful prompt, retrieval for any missing facts, and evidence that a behavioural gap remains. The dataset is the real work. A few thousand clean, consistent examples that show exactly the wanted behaviour beat a large noisy set, because the model imitates whatever the examples contain, including their errors and conflicts. To know whether anything improved, a domain evaluation is written before training, on held-out cases, and run on the base model with the best prompt and on the tuned model. A falling training loss or a few pleasing outputs shows nothing about the task.",
+      "rubric": [
+        "Says prompting, retrieval and evaluation are tried first and a behavioural gap remains",
+        "Says a few thousand clean, consistent examples beat a large noisy set, with the reason",
+        "Says a domain evaluation is written before training and used to compare the tuned model with the base",
+        "Says training loss or a few sample outputs is not evidence of improvement"
+      ]
+    }
+  ]
+}

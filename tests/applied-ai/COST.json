@@ -1,0 +1,161 @@
+{
+  "course": "COST",
+  "label": "Cost & latency engineering",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Unit economics of a request",
+      "q": "In this scenario input tokens cost $2 per million and output tokens $10 per million. A request sends 4,000 input tokens and receives 500 output tokens. What do 1,000 such requests cost?",
+      "options": [
+        "About $9",
+        "About $13",
+        "About $45",
+        "About $130"
+      ],
+      "answer": 1,
+      "why": "Input: `4,000 * 2 / 1,000,000 = 0.008` dollars. Output: `500 * 10 / 1,000,000 = 0.005` dollars. One request costs 0.013 dollars, so 1,000 cost 13. Nine prices every token at the input rate and 45 prices every token at the output rate. Note that 500 output tokens cost more than half as much as 4,000 input tokens."
+    },
+    {
+      "concept": "Output tokens dominate latency",
+      "q": "A request with 6,000 input tokens and 800 output tokens takes 16 seconds in total. Which single change is most likely to cut that time substantially?",
+      "options": [
+        "Asking for a shorter answer, about 400 output tokens",
+        "Trimming the prompt down to about 3,000 input tokens",
+        "Setting the temperature to zero so sampling is quicker",
+        "Moving the instructions into the system message instead"
+      ],
+      "answer": 0,
+      "why": "The input is processed together in one pass, while output tokens are generated one after another, each a full step of the model. Total time is therefore roughly proportional to output length, and halving the output removes close to half the wait. Halving the input helps cost and slightly helps the start. Temperature and message placement do not change speed."
+    },
+    {
+      "concept": "Prompt caching needs a stable prefix",
+      "q": "A provider's prompt cache reuses work only when the start of a new request matches an earlier one exactly. A prompt begins with the current time to the second, followed by 8,000 tokens of fixed instructions and then the user's question. The cache almost never hits. Why?",
+      "options": [
+        "The fixed instructions are too long, and a prompt cache only ever applies to short prompts",
+        "The user's question differs every time, and a cache needs the whole request to be identical",
+        "The changing timestamp comes first, so nothing after it forms a prefix seen before",
+        "The requests arrive from different users, and a prompt cache is never shared between users"
+      ],
+      "answer": 2,
+      "why": "Caching works on a prefix: everything up to the first difference can be reused. A value that changes every second at the very top makes the first tokens differ, so the 8,000 stable tokens behind it never match. Put stable content first and variable content last. A differing question at the end is fine, since it comes after the reusable part."
+    },
+    {
+      "concept": "Routing depends on a reliable signal",
+      "q": "A router sends every request shorter than 200 characters to a small model and the rest to a large one. Cost falls by half. What has to be established before this is called a success?",
+      "options": [
+        "That the small model's price will stay below the large model's price for the rest of the year",
+        "That the router itself adds no more than a few milliseconds of latency to each request",
+        "That users were told which model answered them, so they can ask for the large one when unhappy",
+        "That length really predicts difficulty here, by evaluating quality on the requests sent to the small model"
+      ],
+      "answer": 3,
+      "why": "Routing saves money only if the rule separates easy requests from hard ones. A short request can be hard, and if many are, the saving was bought with wrong answers that no cost dashboard shows. Whether the signal is reliable is an evaluation question, answered by measuring quality on the routed slice. Price stability and router overhead are secondary."
+    },
+    {
+      "concept": "Cost of a cascade",
+      "q": "In a cascade a cheap model answers every request at $0.001. A free deterministic check then fails 30% of those answers, and each failure is sent to a strong model at $0.02. What is the average cost per request?",
+      "options": [
+        "$0.0060",
+        "$0.0067",
+        "$0.0070",
+        "$0.0210"
+      ],
+      "answer": 2,
+      "why": "Every request pays the cheap model, and 30% also pay the strong one: `0.001 + 0.3 * 0.02 = 0.007` dollars. The value 0.0060 forgets the cheap call, and 0.0067 wrongly charges the cheap model on only 70% of requests. Against 0.02 for always using the strong model, the cascade costs about a third, provided the check is trustworthy."
+    },
+    {
+      "concept": "Batch processing",
+      "q": "Two million archived support tickets must be classified for a quarterly report due in three weeks. A provider offers the same model at a lower price through a batch interface that returns results within a day. What is the right reading?",
+      "options": [
+        "Use batch: nobody is waiting on any single result, so the delay costs nothing and the discount is real",
+        "Avoid batch: results that arrive a day later are lower in quality than results returned immediately",
+        "Avoid batch: it is meant for small jobs, and two million items must go through the live interface",
+        "Use batch only for half, since mixing the two interfaces is needed to keep the results comparable"
+      ],
+      "answer": 0,
+      "why": "Batch trades waiting for a lower price. It is the right choice whenever no user is watching the individual request, which is exactly the case for an offline job with a deadline weeks away. The model and its quality are the same; only the delivery time differs. Large offline workloads are what the batch interface exists for."
+    },
+    {
+      "concept": "Time to first token and total time",
+      "q": "An answer takes 12 seconds to generate. The team turns on streaming and changes nothing else. What changes?",
+      "options": [
+        "Total generation time and cost both fall, because streamed tokens are cheaper to produce",
+        "Total generation time falls to the time to first token, because the rest arrives in the background",
+        "Nothing a user would notice, because the full answer still completes at the same moment",
+        "The user sees text almost at once, while total generation time and cost stay about the same"
+      ],
+      "answer": 3,
+      "why": "Latency has two faces. Streaming improves the first, time to first token, so the user starts reading after a fraction of a second. It does nothing for the second: the model generates the same tokens at the same rate and price. Perceived speed improves a great deal, which matters, but streaming is not a way to reduce work."
+    },
+    {
+      "concept": "Parallel calls",
+      "q": "A feature makes four independent model calls one after another, each taking about 3 seconds. The calls are changed to run concurrently, and the provider's rate limits allow it. What is the effect?",
+      "options": [
+        "About 12 seconds as before, since the model can only work on one request per account",
+        "About 3 seconds instead of 12, with the token cost unchanged",
+        "About 3 seconds instead of 12, with the token cost cut to a quarter",
+        "About 6 seconds, since concurrent calls each run at half speed"
+      ],
+      "answer": 1,
+      "why": "Independent calls do not need each other's results, so they can overlap, and the wait becomes that of the slowest one: about 3 seconds. The same tokens are processed, so the cost is the same. Parallelism buys latency, not money. It only applies when the calls are truly independent; a chain where each step needs the last cannot be parallelised."
+    },
+    {
+      "concept": "The evaluation suite is the guard",
+      "q": "To save money a team removes the worked examples from a prompt. Cost drops 40% and latency improves. A week later there have been no user complaints. Is the change validated?",
+      "options": [
+        "Yes, because a week without complaints is direct evidence that quality did not change",
+        "Yes, because removing examples only affects formatting and never the substance of answers",
+        "No, because quality can fall silently; the evaluation suite must be run on the new prompt",
+        "No, because a cost reduction of that size always means that quality has been reduced too"
+      ],
+      "answer": 2,
+      "why": "Every cost lever can lower quality without any error appearing, and most users who get a worse answer say nothing. Absence of complaints is weak, late evidence. The guard is the evaluation suite, run before and after, so a regression is measured before it ships. Examples can carry substance, and a big saving does not prove a loss either."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Unit economics: send less, ask for less",
+      "q": "Explain how the cost and the latency of a single model request are made up, and why 'send less and ask for less' is usually the cheapest and fastest improvement.",
+      "reference": "A request is billed for its input tokens at one price and its output tokens at a higher one, so cost is input count times input price plus output count times output price. Latency is dominated by output, because the input is processed in one pass while output tokens are generated one at a time. Sending less, by trimming instructions, retrieved passages and history that do not earn their place, cuts the input bill on every call. Asking for less, such as a short answer or a compact structured result, cuts the more expensive tokens and the wait together. Neither needs new infrastructure, but both can change quality, so they are checked against the evaluation suite.",
+      "rubric": [
+        "Says cost is input tokens at one price plus output tokens at a higher price",
+        "Says output tokens dominate latency because they are generated one at a time",
+        "Says reducing input and output therefore cuts cost and time directly, without new components",
+        "Says the change must be checked for quality loss with evaluation"
+      ]
+    },
+    {
+      "concept": "Routing and cascades",
+      "q": "Compare routing with a cascade as ways to use a small model for part of the traffic. Explain what each does, what each costs, and what both depend on.",
+      "reference": "Routing decides up front: a classifier or rule looks at the request and sends easy ones to a small model and hard ones to a large one, so each request makes one call. A cascade decides afterwards: the cheap model answers first, a check judges the answer, and only failures are escalated to the strong model. Escalated requests pay for both calls and wait for both, so a cascade only pays off when most answers pass. Both depend on a reliable signal for what counts as easy or good enough. If the router or the check is wrong, hard requests get weak answers silently, so building and validating that signal is an evaluation problem.",
+      "rubric": [
+        "Describes routing as choosing the model before answering, based on a prediction of difficulty",
+        "Describes a cascade as trying the cheap model first and escalating only when a check fails",
+        "Says escalated requests in a cascade pay the cost and latency of both models",
+        "Says both depend on a reliable signal for easy or good enough, which must be validated by evaluation"
+      ]
+    },
+    {
+      "concept": "The two faces of latency",
+      "q": "A user complains that an assistant 'feels slow'. Explain the two latency measures you would separate, and describe three techniques that improve what the user perceives, saying what each does and does not change.",
+      "reference": "Separate time to first token, how long before anything appears, from total time, how long until the answer is complete. Streaming shows tokens as they are generated, so the first drops to well under a second while total time and cost stay the same. Running independent calls in parallel cuts total time to that of the slowest call, at the same token cost. Doing a step without a model at all, such as a lookup, a rule or a regular expression for something deterministic, removes that step's latency and cost entirely. Shortening the output also reduces total time. Traces show where the time actually goes, so the choice is made on measurements.",
+      "rubric": [
+        "Distinguishes time to first token from total time",
+        "Says streaming improves perceived latency without reducing total time or cost",
+        "Says parallelising independent calls reduces total time without reducing cost",
+        "Names removing a model call for a deterministic step, or shortening output, as reducing actual work"
+      ]
+    },
+    {
+      "concept": "Evaluation as guard, traces as instrument, cost known before shipping",
+      "q": "A team plans to add prompt caching, a smaller model for some requests and shorter prompts in one release. Explain what must be in place before any of these ships, and why the cost per request should be known before a feature launches and not after.",
+      "reference": "Each lever can lower quality silently: a smaller model answers worse on some inputs, a shorter prompt drops an instruction that mattered. So the evaluation suite has to exist first and be run before and after each change, ideally one change at a time, so a regression is attributed to its cause. Traces are the measuring instrument: they record tokens, cost and latency per step, which shows where the money and time go and whether the change did what was expected. Cost per request must be known before launch because it is set by the design, such as how much context is sent and how many calls are made. Lowering it later means changing the product users already have.",
+      "rubric": [
+        "Says every lever can reduce quality without visible errors, so the evaluation suite must be run before and after",
+        "Says traces provide the per-step cost and latency measurements that show where to act and whether it worked",
+        "Says cost per request follows from design choices, so fixing it after launch means changing the product",
+        "Recommends changing one lever at a time or otherwise attributing a regression to its cause"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "BACKEND",
+  "label": "APIs & backend services",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Where validation, authentication and logic belong",
+      "q": "One handler function reads the raw request body, checks the caller's token, builds a prompt, calls the model provider and formats the HTTP response. What is the main cost of this design?",
+      "options": [
+        "It responds more slowly, because a single function cannot be run concurrently by the web framework",
+        "It is insecure by construction, because authentication is only valid when performed in a separate process",
+        "Its logic cannot be tested alone: every test has to pass through the HTTP layer and the model call",
+        "It uses more memory, because every local variable stays alive until the whole response has been sent"
+      ],
+      "answer": 2,
+      "why": "When parsing, authentication, business logic and the outbound call share one function, the only way to exercise the logic is through the network on both sides. Separated, the logic is a plain function taking validated input and a replaceable model client, testable offline. Concurrency, security and memory do not depend on how many functions the code is split into."
+    },
+    {
+      "concept": "Validate and authenticate before doing work",
+      "q": "A request with no credentials and a body missing a required field reaches the model call, which runs for several seconds, before the service returns an error. Which ordering of the request lifecycle prevents this waste?",
+      "options": [
+        "Authenticate the caller and validate the input first, so a bad request is rejected before any costly work",
+        "Call the model first and validate afterwards, so that validation can also inspect the model's answer",
+        "Run validation and the model call in parallel, and discard the model result if validation fails",
+        "Validate only on the client, so that the server can safely assume every request it receives is already well formed"
+      ],
+      "answer": 0,
+      "why": "Cheap checks that can reject a request belong at the front: who is calling, and is the input well formed. Only then should the service spend time and tokens. Running the model in parallel still pays for rejected requests, and client-side validation protects nothing, because any program can call the endpoint directly."
+    },
+    {
+      "concept": "Every outbound call needs a deadline",
+      "q": "A service calls a model provider with no timeout. One afternoon the provider stops answering but keeps connections open. What happens to the service?",
+      "options": [
+        "It keeps working, because the operating system closes any connection that has been idle for a few seconds",
+        "It returns errors quickly, because an HTTP client treats a silent server the same as a refused connection",
+        "It is unaffected, because requests that are waiting on the network consume no resources in the service",
+        "Its requests pile up waiting, each holding resources, until it can no longer answer anyone at all"
+      ],
+      "answer": 3,
+      "why": "Without a deadline a call waits as long as the other side stays silent. Each stuck request holds a connection, memory and perhaps a worker, new requests keep arriving, and the service exhausts itself: the dependency's failure has become your outage. A silent open connection is not an error to the client, and nothing closes it promptly by default."
+    },
+    {
+      "concept": "Cancellation stops work nobody will read",
+      "q": "A user closes the browser tab three seconds into a generation that will take forty. The service does not react to the disconnect. What is the consequence?",
+      "options": [
+        "The provider notices that the end user has left the page and stops generating without being told to do so",
+        "The model call runs to completion, and the service pays for output that is then thrown away",
+        "The generation is paused and resumes automatically if the same user opens the page again",
+        "The service crashes, because it tries to write a response to a connection that is closed"
+      ],
+      "answer": 1,
+      "why": "The provider only knows about its connection with your service, not about your user. Unless the service detects the disconnect and cancels its outbound call, the generation continues and every token is billed and discarded. Timeouts bound how long you wait; cancellation stops work whose reader has gone. Writing to a closed connection is an ordinary handled error."
+    },
+    {
+      "concept": "Deadlines must fit inside the caller's deadline",
+      "q": "A gateway gives up on any request after 10 seconds. Behind it, a handler calls a retrieval service with an 8-second timeout and then a model with an 8-second timeout. What is wrong?",
+      "options": [
+        "The two calls can take up to 16 seconds together, so work may continue after the caller has gone",
+        "The two timeouts are equal, and equal timeouts on consecutive calls cancel each other out",
+        "The timeouts are too long, since no outbound call should ever be allowed more than one second",
+        "Nothing is wrong, since each individual timeout is shorter than the gateway's 10 seconds"
+      ],
+      "answer": 0,
+      "why": "Timeouts on sequential calls add: 8 plus 8 is 16 seconds in the worst case, well past the 10 seconds after which the gateway has already returned an error. The handler then spends tokens on a response with no reader. Each call's deadline should come from the time remaining in the overall budget, not be fixed alone."
+    },
+    {
+      "concept": "Slow work leaves the request path",
+      "q": "An endpoint produces a report through a model call that takes about forty seconds. Clients and proxies in between often drop connections held that long. Which design fits?",
+      "options": [
+        "Raise every timeout along the path to two minutes, so that the held connection always survives",
+        "Have the client retry automatically on each dropped connection until one attempt completes",
+        "Accept the request, queue a job, return its identifier at once, and let the client poll its status",
+        "Split the work into four ten-second calls that the handler makes one after another before it finally replies"
+      ],
+      "answer": 2,
+      "why": "Long work should not depend on one connection surviving. Returning a job identifier immediately and exposing a status makes the request short, the work resumable and the result retrievable after a disconnect. Raising timeouts leaves the fragility in place, blind retries start the forty-second job again and multiply cost, and four sequential calls still hold the connection."
+    },
+    {
+      "concept": "Rate limits apply per user, not only globally",
+      "q": "A service enforces one global limit of 100 requests per minute, equal to its provider quota. One customer's script starts sending 100 requests per minute. What do the other customers experience?",
+      "options": [
+        "Nothing unusual, because a global limit divides the available capacity evenly among active users",
+        "Rejections, because one caller is consuming the entire allowance that everyone shares",
+        "Slower but successful responses, because excess requests are always queued and never refused",
+        "Nothing unusual, because the provider raises a quota automatically when demand is legitimate"
+      ],
+      "answer": 1,
+      "why": "A global limit protects the provider quota and the budget but says nothing about fairness: whoever sends first uses it up, and everyone else is refused. A per-user limit below the global one keeps a single caller from starving the rest. A plain limit does not divide capacity, and a limiter refuses excess requests unless queueing is built separately."
+    },
+    {
+      "concept": "Streaming is part of the product",
+      "q": "A response takes 10 seconds to generate. Version A sends it whole at the end. Version B streams it, with the first words arriving after half a second. Which statement is accurate?",
+      "options": [
+        "B finishes sooner in total, because streaming makes the model generate its tokens faster",
+        "B costs less, because tokens delivered through a stream are not counted as output",
+        "A and B are equivalent for users, because the time to the complete answer is identical",
+        "B takes as long in total, but users see progress at once and can start reading"
+      ],
+      "answer": 3,
+      "why": "Streaming changes when output becomes visible, not how long generation takes or what it costs. Ten silent seconds read as a broken product; the same ten seconds with text appearing from the first half second read as fast, because the wait that matters to a person is the time to first output."
+    },
+    {
+      "concept": "A stream can break halfway",
+      "q": "A response is streamed over server-sent events. The status line `200 OK` was sent at the start. Halfway through, the provider fails and the connection closes. How can the client know the answer is incomplete?",
+      "options": [
+        "The status code changes to an error when the connection closes, so the client reads it again",
+        "A closed connection always means a complete answer, so the client has no need to check",
+        "The stream's own protocol must mark a normal end, so a close without that marker is a failure",
+        "The client compares the length of the text with the length announced in the first event"
+      ],
+      "answer": 2,
+      "why": "The status is sent once, before the body, and cannot be revised after output has begun. Success or failure of a stream therefore has to be signalled inside it: an explicit final event for a normal end, and ideally an error event. A client that sees the connection close without the final event must treat the text as truncated."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Timeouts and cancellation as a pair",
+      "q": "Explain why timeouts and cancellation are treated as a pair in a service that calls a language model. Say what each one protects against and what happens in a service that has neither.",
+      "reference": "A timeout is a deadline on an outbound call: if the provider is slow or silent, the service stops waiting and returns an error instead of holding the request open indefinitely. It protects the service's own resources and its callers from a failing dependency. Cancellation works in the other direction: when the caller has gone, because the user disconnected or the caller's own deadline expired, the work behind the request is stopped, including the model call. It protects against paying for tokens nobody will read. With neither, a hung provider makes requests pile up until the service stops responding, and abandoned requests keep generating to the end at full cost.",
+      "rubric": [
+        "Says a timeout bounds how long the service waits on a slow or silent dependency",
+        "Says cancellation stops work when the caller is gone, because the output has no reader",
+        "Says without timeouts stuck requests accumulate and can take the service down",
+        "Says without cancellation abandoned generations are still paid for"
+      ]
+    },
+    {
+      "concept": "Background jobs and status",
+      "q": "A feature needs a model call that takes forty seconds. Describe an API design that keeps this work out of the request path, covering what the client sends and receives, and how failure and repeated submission are handled.",
+      "reference": "The client sends a request to create the job. The service validates and authenticates it, stores a job record, places the work on a queue and returns at once with a job identifier and a status such as pending. A background worker takes the job, makes the model call with its own timeout and writes the result or the error to the job record. The client polls a status endpoint with the identifier until the status is done or failed, then fetches the result. Failure is a state the client can read, not a dropped connection. Repeated submission is handled by letting the client supply a key, so that a retry returns the existing job instead of starting a second forty-second call.",
+      "rubric": [
+        "Returns immediately with a job identifier instead of holding the connection",
+        "Has a worker or queue perform the model call outside the request",
+        "Gives the client a status to poll, with explicit done and failed states",
+        "Prevents duplicate work on retry, for example with a client-supplied key"
+      ]
+    },
+    {
+      "concept": "Rate limiting",
+      "q": "Explain what rate limiting protects in a service built on a paid model provider, why a single global limit is not enough, and what a caller who exceeds a limit should receive.",
+      "reference": "Rate limiting protects two things. One is the budget: every request costs money, so unbounded use by a buggy script or an abusive caller becomes an unbounded bill. The other is the provider's quota: the service has a ceiling on requests or tokens per minute, and once it is exhausted every user's requests fail. A global limit keeps the total under that ceiling but lets one caller consume all of it, so limits must also apply per user or per key, set below the global one. A caller over the limit should get an immediate, explicit refusal that says the limit was hit and when to retry, not a slow failure or a silent drop.",
+      "rubric": [
+        "Says it protects the budget because each request has a cost",
+        "Says it protects the provider quota that all users share",
+        "Says a global limit alone lets one caller starve the others, so per-user limits are needed",
+        "Says the caller gets a prompt, explicit refusal, ideally with when to retry"
+      ]
+    },
+    {
+      "concept": "Streaming over server-sent events",
+      "q": "Explain why a chat product streams its responses, and describe what a client reading a server-sent event stream must handle correctly. Cover how events are delimited and what a stream that stops halfway looks like.",
+      "reference": "Streaming does not shorten generation, but it shows the first words within a fraction of a second, and a response that visibly progresses reads as fast where a silent ten-second wait reads as broken. A server-sent event stream is one long HTTP response whose body is text: each event is one or more field lines such as `data:` followed by a blank line. Network chunks do not line up with events, so the client must buffer and split on the blank line, not assume one read is one event. The success status was sent before the body, so a failure midway cannot change it. The client needs an explicit end event, and must treat a close without it as a truncated answer.",
+      "rubric": [
+        "Says streaming improves perceived speed through early visible output, not total time",
+        "Says events are text lines ended by a blank line within one long response",
+        "Says the client must buffer because network chunks do not align with events",
+        "Says a mid-stream failure cannot change the status, so an explicit end marker is needed"
+      ]
+    }
+  ]
+}
