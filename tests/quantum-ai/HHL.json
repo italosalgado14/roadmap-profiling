@@ -1,0 +1,161 @@
+{
+  "course": "HHL",
+  "label": "HHL & quantum linear algebra",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The output is a state, not a vector",
+      "q": "An engineer wants to solve `A x = b` with a million unknowns using HHL and then plot all the entries of `x`. What stands in the way?",
+      "options": [
+        "Nothing: the algorithm ends with the entries of `x` written in binary in a register, ready to be read out in a single measurement",
+        "HHL only works for systems with a number of unknowns that is a small power of two",
+        "HHL returns a state with amplitudes proportional to `x`; estimating them all takes about a million runs or more",
+        "The entries of `x` are complex amplitudes, and complex numbers cannot be plotted"
+      ],
+      "answer": 2,
+      "why": "The algorithm prepares `|x>`, with the solution in its amplitudes. One measurement yields one basis state, not the amplitudes, so recovering all N entries needs at least on the order of N repetitions, which cancels a speedup that was logarithmic in N. The entries are never written out in binary. The dimension restriction is a padding detail, and complex values are not the obstacle."
+    },
+    {
+      "concept": "Caveat 1: preparing |b>",
+      "q": "The right-hand side `b` is a classical list of N arbitrary numbers with no pattern, stored on disk. What does this imply for a claimed running time of HHL that is logarithmic in N?",
+      "options": [
+        "Nothing, because a register of `log2(N)` qubits can hold the whole of `b` as soon as it is initialised",
+        "Loading `b` into amplitudes generally costs time growing with N, unless structure is assumed",
+        "The algorithm fails outright, because HHL accepts only right-hand sides that are basis states",
+        "Only the precision suffers, because an unstructured `b` is loaded with a small rounding error"
+      ],
+      "answer": 1,
+      "why": "The logarithmic running time counts the steps after `|b>` exists. Turning N arbitrary classical numbers into the amplitudes of a state takes a circuit whose size grows with N in general; it is cheap only when `b` has exploitable structure or when a quantum memory is assumed. Having enough qubits to hold the state is not the same as being able to prepare it. HHL accepts any state it is given."
+    },
+    {
+      "concept": "Caveat 3: the condition number",
+      "q": "A Hermitian matrix `A` has eigenvalues whose magnitudes range from 0.002 to 1. Take the condition number `kappa` as the ratio of the largest to the smallest magnitude. What is `kappa`, and how does it bear on HHL?",
+      "options": [
+        "`kappa = 500`, and the running time grows with `kappa`, so ill-conditioned systems are expensive",
+        "`kappa = 500`, and it matters only for classical solvers, since phase estimation is exact for any eigenvalue",
+        "`kappa = 0.002`, and the running time shrinks with it, so small eigenvalues make the algorithm faster",
+        "`kappa = 0.998`, and it affects only the accuracy of the final measurement, not the running time"
+      ],
+      "answer": 0,
+      "why": "`kappa = 1 / 0.002 = 500`. Inverting small eigenvalues demands finer phase estimation, and the useful part of the rotated state has low amplitude, so the running time grows polynomially with `kappa`. If `kappa` itself grows quickly with the problem size, the advantage disappears. Phase estimation has finite resolution, which is the very reason small eigenvalues are costly. The ratio, not the difference or the smallest value, defines `kappa`."
+    },
+    {
+      "concept": "Caveat 2: sparsity or efficient simulation",
+      "q": "HHL uses phase estimation on the unitary `e^(i*A*t)`. The matrix `A` in an application is dense, with N by N unrelated entries and no low-rank or other structure. What follows?",
+      "options": [
+        "Nothing changes, because phase estimation needs only the eigenvalues of `A` and not the matrix itself",
+        "The result becomes approximate, but the number of gates stays logarithmic in N",
+        "The algorithm must be run N times, once for each row of the matrix, and the results averaged afterwards",
+        "No efficient circuit for `e^(i*A*t)` is known in general, so that step can cost time growing with N"
+      ],
+      "answer": 3,
+      "why": "Phase estimation does not receive eigenvalues; it extracts them by running `e^(i*A*t)` as a circuit. Efficient Hamiltonian simulation is known for sparse matrices with computable entries and for some structured cases such as low rank with suitable access. A dense unstructured matrix has neither, so simulating it is the bottleneck. This is the caveat most often skipped when the speedup is advertised."
+    },
+    {
+      "concept": "The conditional rotation by 1/lambda",
+      "q": "After phase estimation, each eigencomponent of `|b>` carries its eigenvalue `lambda` in a register. HHL then rotates an extra qubit by an angle that depends on that register. What does this step achieve?",
+      "options": [
+        "It erases the eigenvalue register, so that the remaining qubits hold the solution",
+        "It gives each eigencomponent an amplitude proportional to `1/lambda`, as the inverse of `A` does",
+        "It multiplies each eigencomponent by its own `lambda`, which applies the matrix `A` to the input state `|b>`",
+        "It measures the eigenvalues, so that a classical computer can finish the inversion"
+      ],
+      "answer": 1,
+      "why": "In its eigenbasis the inverse of `A` multiplies each component by `1/lambda`. The rotation writes an amplitude `C/lambda` on the extra qubit's `|1>` branch, and keeping that branch leaves the components weighted as the solution requires. Erasing the eigenvalue register is the job of the later uncomputation. Multiplying by `lambda` would apply `A`, not its inverse, and nothing is measured at this point."
+    },
+    {
+      "concept": "Why the eigenvalue register is uncomputed",
+      "q": "A simplified HHL circuit performs phase estimation and the conditional rotation but omits the inverse phase estimation at the end. Why is the result not the solution state?",
+      "options": [
+        "The solution register is still entangled with the eigenvalue register, so alone it is mixed",
+        "The eigenvalues were never computed, because phase estimation only takes effect when it is inverted",
+        "The solution is correct but stored in the eigenvalue register, where it cannot be measured",
+        "The solution has the wrong normalisation, which the inverse phase estimation would correct"
+      ],
+      "answer": 0,
+      "why": "Each eigencomponent is tagged with a different value in the eigenvalue register. Unless that register is returned to `|0>`, the components cannot interfere as a single state, and the solution register alone is described by a mixed reduced state. Inverse phase estimation removes the tags and leaves a product state. Forward phase estimation does compute the eigenvalues, and normalisation is not what the uncomputation repairs."
+    },
+    {
+      "concept": "Caveat 4: what can be read out",
+      "q": "Which of these goals fits what HHL can deliver while keeping its advantage, assuming the other conditions are met?",
+      "options": [
+        "Exporting the full solution vector to a file for a classical program to post-process",
+        "Listing every entry of the solution to check each one against a tolerance",
+        "Estimating one expectation value `<x|M|x>` of an observable that is efficient to measure",
+        "Finding the exact value of one chosen entry of the solution to ten digits"
+      ],
+      "answer": 2,
+      "why": "The solution exists only as a state, so the useful outputs are global quantities obtainable from a modest number of measurements, such as an expectation value or an overlap with another state. Exporting or listing the vector needs on the order of N samples. A single chosen entry to high precision is a small amplitude that takes very many repetitions to resolve, so it is not cheap either."
+    },
+    {
+      "concept": "Where the speedup lies",
+      "q": "Suppose the original HHL algorithm runs in time polynomial in `log N`, in the condition number and in `1/epsilon`, where `epsilon` is the target error, while a classical iterative solver for sparse systems runs in time roughly linear in N and in `log(1/epsilon)`. What is the fair summary?",
+      "options": [
+        "HHL is exponentially faster in every parameter, so it wins for any system that is large enough",
+        "HHL is faster only for small N, because a logarithm grows more slowly than a linear function there",
+        "The two are equivalent, because a polynomial in `log N` and a linear function of N are both polynomial",
+        "The gain is in the dimension N alone; in precision the dependence is worse than the classical one"
+      ],
+      "answer": 3,
+      "why": "From the scalings in the stem, the exponential separation is between `log N` and N. In `epsilon` the quantum algorithm is polynomial in `1/epsilon` where the classical one is logarithmic, so a demand for many digits eats into the gain, as does a large condition number. An exponential gain in one parameter is not a gain in all, and `log N` against N is the whole point for large N, not small."
+    },
+    {
+      "concept": "Checking a quantum linear algebra claim",
+      "q": "A paper claims an exponential quantum speedup for fitting a regression model to a large classical dataset by solving a linear system with HHL. Which response reflects the right habit?",
+      "options": [
+        "Accept the claim, since HHL has a proven exponential speedup over every classical linear solver",
+        "Reject the claim, since HHL has been shown to give no speedup at all for any linear system whatsoever",
+        "Ask how the data is loaded, how the data matrix is simulated, how large `kappa` is and what is read out",
+        "Ask only how many qubits the circuit requires, since the qubit count is what decides whether the speedup is real"
+      ],
+      "answer": 2,
+      "why": "The speedup is conditional on four things: efficient preparation of the input state, efficient simulation of the matrix, a modest condition number and an output that is a single measurable quantity. Classical datasets are typically dense and unstructured, and a model's coefficients are usually wanted in full, so several conditions are in doubt. Blanket acceptance and blanket rejection both skip the check, and qubit count addresses none of the four."
+    }
+  ],
+  "open": [
+    {
+      "concept": "HHL as a composition",
+      "q": "Describe the three stages of HHL for `A x = b` with Hermitian `A`, saying what each stage does to the state and which stage is the new idea compared with phase estimation alone.",
+      "reference": "Start with `|b>`, which can be written as a combination of eigenvectors of `A`. First, phase estimation with the unitary `e^(i*A*t)` writes an estimate of each eigenvalue `lambda` into an extra register, entangled with the corresponding eigenvector. Second, a rotation controlled on that register gives an ancilla qubit an amplitude proportional to `1/lambda` on one branch; this conditional rotation is the new ingredient, and it is what performs the inversion. Third, inverse phase estimation uncomputes the eigenvalue register so it is disentangled. Measuring the ancilla and keeping the successful branch leaves a state proportional to the sum of eigenvectors weighted by their coefficients divided by `lambda`, which is `|x>`.",
+      "rubric": [
+        "Says phase estimation on `e^(i*A*t)` writes the eigenvalues into a register",
+        "Says a controlled rotation puts an amplitude proportional to `1/lambda` on an ancilla, and that this is the new step",
+        "Says inverse phase estimation uncomputes the eigenvalue register",
+        "Says post-selecting the ancilla leaves a state proportional to the solution"
+      ]
+    },
+    {
+      "concept": "The four caveats",
+      "q": "State the four conditions under which HHL's exponential speedup holds, and for each say briefly how violating it removes the speedup.",
+      "reference": "First, `|b>` must be preparable efficiently; loading N arbitrary classical numbers into amplitudes costs time growing with N. Second, `A` must be sparse or otherwise efficiently simulable, for example low rank with suitable access, because phase estimation runs `e^(i*A*t)` as a circuit; a dense unstructured matrix has no efficient simulation. Third, `A` must be well conditioned: the running time grows with the condition number `kappa`, so if `kappa` grows quickly with N the gain is lost. Fourth, the answer must be extractable from few measurements, such as one expectation value; reading the whole solution vector needs on the order of N repetitions. Each violation reintroduces a cost polynomial in N.",
+      "rubric": [
+        "Names efficient preparation of `|b>` and says generic loading costs time growing with N",
+        "Names sparsity or efficient simulability of `A` and ties it to running `e^(i*A*t)` in phase estimation",
+        "Names a small condition number and says the running time scales with `kappa`",
+        "Names readout as a single measurement or expectation value, since full readout costs order N"
+      ]
+    },
+    {
+      "concept": "A state proportional to the solution",
+      "q": "A colleague summarises HHL as 'it solves linear systems exponentially faster'. Explain precisely what HHL produces, why that differs from solving the system in the usual sense, and give one example of a question it can answer cheaply and one it cannot.",
+      "reference": "HHL produces a quantum state on about `log2(N)` qubits whose amplitudes are proportional to the entries of the solution. It does not output the numbers. A measurement in the computational basis returns one index, with probability given by the squared magnitude of that entry, and destroys the state, so learning every entry requires preparing the state on the order of N times, which removes the speedup. The normalisation of the solution is also not given directly. What can be obtained cheaply is a global property, such as the expectation value of an efficiently measurable observable in the solution state or its overlap with another state. What cannot is the full vector, or one specific entry to high precision.",
+      "rubric": [
+        "Says the output is a state with amplitudes proportional to the solution, not a list of numbers",
+        "Says one measurement gives one sample, so full readout needs on the order of N repetitions",
+        "Gives an expectation value or overlap as a cheap question",
+        "Gives the full vector or a precise individual entry as an expensive one"
+      ]
+    },
+    {
+      "concept": "Quantum linear algebra in machine learning claims",
+      "q": "A talk claims that a quantum algorithm built on HHL trains a model on a dataset of N points in time logarithmic in N. Write the questions you would put to the speaker and explain why machine learning workloads tend to fail them.",
+      "reference": "Four questions. How is the classical data turned into a quantum state, and is that cost counted? Machine learning data is usually unstructured, so loading costs time growing with N or assumes a quantum memory that does not exist at scale. How is the data matrix simulated? Kernel and covariance matrices are typically dense, so the sparsity condition fails unless low rank is assumed, and that assumption must be stated. How does the condition number behave as N grows? Real data matrices are often ill conditioned. What is read out? Training usually wants all model parameters, not one expectation value. If any answer costs time polynomial in N, the exponential speedup is illusory once the full pipeline is counted.",
+      "rubric": [
+        "Asks about data loading and says unstructured classical data is expensive to load",
+        "Asks about sparsity or simulability and says data matrices are typically dense",
+        "Asks about the condition number or about what is read out, with the reason it fails for learning tasks",
+        "Concludes the speedup is conditional and disappears if any stage costs time polynomial in N"
+      ]
+    }
+  ]
+}

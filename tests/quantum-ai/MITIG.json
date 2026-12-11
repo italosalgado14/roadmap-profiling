@@ -1,0 +1,161 @@
+{
+  "course": "MITIG",
+  "label": "Error mitigation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Mitigation is not correction",
+      "q": "A colleague says that with zero-noise extrapolation switched on, the circuit now runs fault-tolerantly. What is wrong with this description?",
+      "options": [
+        "Nothing, since mitigation and error correction are two names for the same family of techniques",
+        "Mitigation corrects errors during the circuit, but only for single-qubit gates and not two-qubit ones",
+        "Mitigation protects the quantum state in each run, but only while the circuit is shallow enough",
+        "Mitigation improves an expectation-value estimate from many noisy runs; no single run is protected"
+      ],
+      "answer": 3,
+      "why": "Error correction detects and repairs errors while the computation runs, so each run yields a protected state. Mitigation leaves every run as noisy as before and post-processes many of them to estimate what a noiseless expectation value would have been, paying in extra shots. It never acts inside the circuit, whatever the gate type or depth."
+    },
+    {
+      "concept": "Measurement-error mitigation by inverting a calibration matrix",
+      "q": "Calibration of one qubit shows that a prepared `|0>` is read as 1 with probability 0.1 and a prepared `|1>` is read as 0 with probability 0.1. An experiment then reads 0 in 74 percent of shots. Assuming only readout error, what is the corrected probability of 0?",
+      "options": [
+        "0.64",
+        "0.80",
+        "0.74",
+        "0.84"
+      ],
+      "answer": 1,
+      "why": "If the true probability of 0 is t, the observed one is `0.9*t + 0.1*(1 - t) = 0.1 + 0.8*t`. Setting this to 0.74 gives t = 0.80. Check: 0.9 times 0.8 is 0.72, plus 0.1 times 0.2 is 0.02. Adding 0.1 to the observed value ignores that errors flow both ways."
+    },
+    {
+      "concept": "What measurement mitigation does not fix",
+      "q": "After applying measurement-error mitigation to a 60-layer circuit, the expectation value is still far from the ideal one. What is the most likely reason?",
+      "options": [
+        "The calibration matrix only describes readout errors; gate errors and decoherence in the circuit remain",
+        "The calibration matrix should have been inverted twice, once for each direction of readout error",
+        "Measurement mitigation makes results worse on deep circuits, so it should only be used on shallow ones",
+        "The calibration circuits used the wrong observable, since each observable needs its own matrix"
+      ],
+      "answer": 0,
+      "why": "The calibration matrix is built by preparing basis states and recording how they are misread, so inverting it undoes readout error only. Errors that accumulate through sixty layers of gates and idle time are untouched and need other methods. The matrix is inverted once, and it describes the readout, not the observable computed from it."
+    },
+    {
+      "concept": "Zero-noise extrapolation",
+      "q": "An observable is measured as 0.80 at the device's native noise level (scale 1) and as 0.60 with the noise scaled to 3 times that level. Using a linear fit in the noise scale, what is the zero-noise estimate?",
+      "options": [
+        "0.70",
+        "0.80",
+        "0.90",
+        "1.00"
+      ],
+      "answer": 2,
+      "why": "The value drops by 0.20 over two units of noise scale, a slope of -0.10 per unit. Going one unit back from scale 1 to scale 0 adds 0.10, giving 0.90. The value 0.70 is the average of the two points, and 1.00 assumes the ideal answer without using the data."
+    },
+    {
+      "concept": "Gate folding scales noise without changing the circuit",
+      "q": "To scale noise for zero-noise extrapolation, each gate `G` is replaced by `G G^dagger G`. Why is this a valid way to raise the noise level?",
+      "options": [
+        "The folded sequence is a different unitary, and the difference is removed by the extrapolation",
+        "The ideal action is still `G`, while about three times as many noisy gates are executed",
+        "The extra gates cancel the errors of the first one, and extrapolation magnifies that effect",
+        "The folded sequence runs faster than `G`, so less decoherence occurs during the circuit"
+      ],
+      "answer": 1,
+      "why": "`G^dagger G` is the identity, so the folded circuit computes the same ideal result. On hardware each of the three gates carries its own error, so the noise is roughly tripled. That gives a second point on the curve of expectation value against noise. Folding adds errors and time; it cancels nothing."
+    },
+    {
+      "concept": "Limits of extrapolation",
+      "q": "For a very deep circuit, an observable whose ideal value is 0.9 is measured as 0.02 at noise scale 1, 0.01 at scale 2 and 0.00 at scale 3, each with statistical error 0.01. What should you conclude about zero-noise extrapolation here?",
+      "options": [
+        "A linear fit gives 0.03, which is the mitigated value and can be reported with confidence",
+        "A higher-degree polynomial fit will recover 0.9 from these three points without more shots",
+        "More folding, to scales 5 and 7, will add the information that the first three points lack",
+        "The signal is already lost in the noise, so no fit of these points can recover the ideal value"
+      ],
+      "answer": 3,
+      "why": "Extrapolation needs measured values that still carry the signal and a model that describes how they decay. Here all three points are within error of zero, so any fit only extrapolates statistical noise. A flexible fit amplifies that noise further, and higher noise scales carry even less information. Mitigation has a depth beyond which it cannot help."
+    },
+    {
+      "concept": "Probabilistic error cancellation needs a noise model",
+      "q": "A team wants to use probabilistic error cancellation on a device they have not characterized. What must they do first, and why?",
+      "options": [
+        "Learn an explicit representation of the noise on their gates, since the method inverts that noise",
+        "Stretch every pulse by a known factor, since the method extrapolates across noise levels",
+        "Encode each qubit in a repetition code, since the method needs syndrome measurements",
+        "Nothing, since the method is model-free and works from the measured outcomes alone"
+      ],
+      "answer": 0,
+      "why": "Probabilistic error cancellation expresses each ideal gate as a combination, with some negative weights, of operations the noisy device can perform. Building that combination requires knowing the noise channel, which is why the method is powerful but harder to set up. Stretching pulses belongs to zero-noise extrapolation, and syndromes belong to error correction."
+    },
+    {
+      "concept": "Always report the shot overhead",
+      "q": "A results table says: mitigation reduced the error of the energy estimate from 8 percent to 1 percent. Which missing number is needed to judge the result?",
+      "options": [
+        "The name of the software library used, since different libraries implement the methods differently",
+        "The number of qubits in the device, since mitigation only works on sufficiently large devices",
+        "The extra shots or circuit executions it cost, since mitigation trades sampling for accuracy",
+        "The date of the last calibration, since mitigation only works within minutes of calibrating"
+      ],
+      "answer": 2,
+      "why": "Mitigation buys accuracy with additional sampling, and the overhead can grow exponentially with circuit size. An accuracy gain reported without its shot cost hides the whole trade-off: a gain that needs a thousand times the executions may be worthless. Library, device size and calibration timing are details, not the price."
+    },
+    {
+      "concept": "Exponential sampling cost",
+      "q": "In probabilistic error cancellation each gate contributes an overhead factor `gamma`, the factors multiply across gates, and the number of shots needed scales as the square of the total. With `gamma = 1.02` per gate and 100 gates, the shot count is multiplied by about how much?",
+      "options": [
+        "About 2 times",
+        "About 7 times",
+        "About 50 times",
+        "About 200 times"
+      ],
+      "answer": 2,
+      "why": "The total factor is 1.02^100, about 7.2, and squaring it gives about 52. About 7 forgets the square, and 200 treats the growth as linear in the gate count. Because the factor is exponential in the number of gates, 1,000 gates would be hopeless, which is why mitigation buys time and does not replace error correction."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Mitigation against error correction",
+      "q": "Explain the difference between error mitigation and quantum error correction, and what an honest description of mitigation's role is.",
+      "reference": "Error correction encodes logical qubits redundantly, measures syndromes during the computation and repairs errors, so each run produces a protected state, and with physical error rates below threshold the logical error can be made as small as needed by growing the code. Mitigation does none of that. Every run stays as noisy as the hardware; many noisy results are combined in classical post-processing to estimate what an ideal expectation value would be. The price is more shots, and the overhead grows exponentially with circuit depth and noise, so it cannot scale indefinitely. The honest framing: mitigation trades sampling for accuracy on expectation values and buys time until real error correction arrives.",
+      "rubric": [
+        "Correction detects and repairs errors during the run using redundancy; mitigation does not",
+        "Mitigation post-processes many noisy runs to improve an expectation-value estimate",
+        "Mitigation costs extra shots, with overhead growing exponentially with depth or noise",
+        "Describes mitigation as a stopgap until error correction, not a replacement"
+      ]
+    },
+    {
+      "concept": "Zero-noise extrapolation",
+      "q": "Describe how zero-noise extrapolation works, give two ways of scaling the noise, and state the assumptions under which the result can be trusted.",
+      "reference": "The same circuit is run at several deliberately increased noise levels, the expectation value is recorded at each, and a fitted curve is extrapolated back to zero noise. Noise can be scaled at the pulse level by stretching gates in time, so more decoherence acts during each gate, or at the gate level by folding: replacing `G` with `G G^dagger G`, which is logically the same but executes three noisy gates. The result is trustworthy only if the scaling really multiplies the noise by the intended factor, the fit model matches how the value decays, and the measured values still carry signal. The extrapolated estimate has a larger variance than the raw points, so it needs more shots.",
+      "rubric": [
+        "Runs the circuit at several amplified noise levels and extrapolates the expectation value to zero",
+        "Names pulse stretching and gate folding as the two ways of scaling noise",
+        "Explains that folding keeps the ideal circuit unchanged while adding noisy gates",
+        "States a limit: depends on the fit model or the noise scaling, or amplifies variance and needs more shots"
+      ]
+    },
+    {
+      "concept": "Comparing the three methods",
+      "q": "Compare measurement-error mitigation, zero-noise extrapolation and probabilistic error cancellation in terms of what each corrects, what it needs and what it costs.",
+      "reference": "Measurement-error mitigation corrects readout errors only. It needs calibration circuits that prepare known basis states, giving a calibration matrix that is inverted and applied to measured distributions; it is cheap and should be learned first. Zero-noise extrapolation addresses gate noise in the circuit. It needs no noise model, only a way to scale noise, and costs a few times more circuits plus extra shots for the amplified variance; its accuracy depends on the fit. Probabilistic error cancellation can in principle remove the bias entirely, but it needs an explicit representation of the device noise and its sampling overhead grows exponentially with the number of gates, making it the costliest and hardest to set up.",
+      "rubric": [
+        "Measurement mitigation: readout errors only, calibration matrix that is inverted, cheap",
+        "ZNE: gate noise, needs noise scaling but no noise model, moderate cost, depends on the fit",
+        "PEC: needs an explicit noise representation and has the highest shot overhead",
+        "Ranks them or orders them by cost or setup difficulty"
+      ]
+    },
+    {
+      "concept": "Reporting the trade-off",
+      "q": "Why should every mitigated result be reported together with its shot-cost overhead? Illustrate with how you would present a mitigated and an unmitigated estimate side by side.",
+      "reference": "Mitigation is a trade: it reduces the bias of an expectation value and pays with more circuit executions and a larger variance per shot. The accuracy gain alone hides that price, and the price is the deciding factor, since overhead grows exponentially with depth and an improvement that needs a thousand times the shots may be unaffordable or may exceed what simply running a smaller problem would cost. A fair presentation gives, for both estimates, the value with its error bar, the ideal or reference value if known, and the total shots or executions used, and states the overhead as a ratio. Ideally the unmitigated estimate is also shown at the same total shot budget.",
+      "rubric": [
+        "States that mitigation trades more shots or executions for lower bias",
+        "Says the overhead can be large or exponential, so it decides whether the gain is worth it",
+        "Presents both estimates with error bars and the shots or executions each used",
+        "Compares against a reference value or at an equal shot budget"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "QOPT",
+  "label": "Industrial quantum optimization",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Constraints become penalty terms in a QUBO",
+      "q": "Binary variables `x1` and `x2` take the values 0 or 1. A QUBO that is to be minimised contains the term `P*(2*x1*x2 - x1 - x2)` with `P > 0`. Which assignments does this term favour?",
+      "options": [
+        "Both variables equal to 1, because the product term is largest there",
+        "Exactly one variable equal to 1, which scores `-P` against 0 otherwise",
+        "Both variables equal to 0, because every term then vanishes at once",
+        "At most one variable equal to 1, since 00, 01 and 10 all score the same"
+      ],
+      "answer": 1,
+      "why": "Evaluate the four cases: 00 gives 0, 01 and 10 give `-P`, and 11 gives `2P - 2P = 0`. The term is `P*(x1 + x2 - 1)^2` with the constant dropped, the standard penalty for an exactly-one constraint. It does not treat 00 as equal to 01, so it is not an at-most-one penalty, and 11 gains nothing."
+    },
+    {
+      "concept": "Choosing the penalty weight",
+      "q": "A scheduling problem is written as a QUBO: an objective plus `P` times a penalty for giving two jobs the same slot. Every solver you try, classical and quantum, returns a lowest-energy assignment that double-books a slot. What is the most likely cause?",
+      "options": [
+        "The solvers are all stuck in local minima, and running them for longer would remove the double booking",
+        "The QUBO form cannot express a constraint between two jobs, so a different formulation is required here",
+        "The penalty is too large, so the objective no longer has any influence on the energy landscape",
+        "The penalty is too small, so breaking the constraint lowers the objective by more than it costs"
+      ],
+      "answer": 3,
+      "why": "In a QUBO a constraint is only a cost. If `P` is smaller than the objective gain from violating it, the true minimum of the function is infeasible and every good solver will correctly find it. A penalty that is too large gives feasible but poor solutions, the opposite symptom. Agreement between several solvers argues against local minima."
+    },
+    {
+      "concept": "Max-Cut as an Ising problem",
+      "q": "Max-Cut on a triangle is written with spins `z1`, `z2`, `z3`, each `+1` or `-1`, as minimising `H = z1*z2 + z2*z3 + z1*z3`. An edge is cut when its two spins differ. What is the minimum of `H`, and what does it mean?",
+      "options": [
+        "`-1`: at most two of the three edges can be cut, so one edge always stays uncut",
+        "`-3`: each of the three edges contributes `-1` when all of them are cut at once",
+        "`0`: the three terms always cancel, so every assignment is an equally good cut",
+        "`-2`: two edges are cut and the third edge contributes nothing to the energy"
+      ],
+      "answer": 0,
+      "why": "Three spins with two values cannot all differ pairwise. The best assignment has one spin opposite to the other two: two edges give `-1` each and the remaining edge gives `+1`, total `-1`. Reaching `-3` would need all three edges cut, which is impossible on an odd cycle. An uncut edge contributes `+1`, not zero."
+    },
+    {
+      "concept": "Cost and mixer layers in QAOA",
+      "q": "A QAOA circuit starts from the uniform superposition over all bitstrings. By mistake every mixer layer is removed, leaving only the cost layers `e^(-i*gamma*C)`, where `C` is diagonal in the computational basis. What do the measured bitstrings look like?",
+      "options": [
+        "Concentrated on the best cut, because the cost layers alone lower the energy step by step",
+        "Concentrated on the worst cut, because the phases now add up with the wrong sign",
+        "Uniformly random, because the cost layers only attach phases to each bitstring",
+        "All zeros, because without a mixer the state falls back to the initial register"
+      ],
+      "answer": 2,
+      "why": "A diagonal operator multiplies each basis amplitude by a phase and leaves its magnitude alone, so measurement probabilities stay uniform. The cost layer marks good solutions with phases; the mixer, which does not commute with the cost, is what turns those phase differences into amplitude differences. Neither layer achieves anything alone."
+    },
+    {
+      "concept": "Depth, the parameter landscape and noise",
+      "q": "In noiseless simulation your Max-Cut QAOA improves steadily from 1 layer to 6 layers. On hardware, 2 layers beats 1, but 6 layers is worse than 2. What is the sound explanation?",
+      "options": [
+        "QAOA theory says the best achievable expectation gets worse once the depth exceeds the number of nodes",
+        "Each added layer adds gates and time, and the accumulated noise outweighs the gain in expressive power",
+        "The simulator must be wrong, since hardware is the ground truth for a quantum algorithm",
+        "The optimiser found the global optimum at 2 layers, so further layers can only move away from it"
+      ],
+      "answer": 1,
+      "why": "Ideally more layers never hurt: setting the extra angles to zero reproduces the shallower circuit. On a device every layer adds two-qubit gates and duration, so fidelity decays with depth and at some point the loss exceeds the gain. Deeper circuits also have more parameters and a harder landscape. The simulator is not wrong; it answers a different question."
+    },
+    {
+      "concept": "A fair classical baseline",
+      "q": "A report says a hybrid quantum workflow, run for ten minutes per instance, found better delivery routes than 'the classical solver'. The classical solver was a greedy heuristic with default settings, stopped after one second. What does the comparison establish?",
+      "options": [
+        "A quantum advantage on routing, because the quantum side returned better routes on every instance",
+        "A quantum advantage limited to these instances, which should now be confirmed on larger ones",
+        "That the instances are hard, because a classical method failed to find the best routes",
+        "Very little, until a strong and tuned classical solver gets the same instances and time budget"
+      ],
+      "answer": 3,
+      "why": "The claim compares against a weak method with a six-hundred-fold smaller budget. A fair test gives a strong classical solver, such as simulated annealing or a constraint solver, the exact same instances and comparable time. Most reported wins disappear at that point. A greedy heuristic failing says nothing about hardness, and scaling up an unfair comparison does not repair it."
+    },
+    {
+      "concept": "The formulation is reusable across solvers",
+      "q": "A team has spent a month expressing a shift-scheduling problem as a QUBO. Which statement about what that work commits them to is correct?",
+      "options": [
+        "Nothing about the solver: the same model runs on simulated annealing, an annealer or QAOA",
+        "A quantum annealer, since QUBO is the native input format of that hardware only",
+        "A gate-based device, since only QAOA can turn a QUBO matrix into a cost circuit",
+        "A quantum speedup, since problems that fit a QUBO are the ones classical solvers handle badly"
+      ],
+      "answer": 0,
+      "why": "A QUBO is a mathematical model, a quadratic function of binary variables, equivalent to an Ising energy by a change of variables. Classical heuristics minimise it directly, annealers take it as input and QAOA uses it as the cost layer. That portability is why modelling is the transferable skill. Fitting the form implies nothing about classical difficulty or speedup."
+    },
+    {
+      "concept": "The cost of encoding",
+      "q": "A route through 12 stops is encoded one-hot: `x[s][p] = 1` when stop `s` is visited at position `p`. How many binary variables does the QUBO have, before any hardware overhead?",
+      "options": [
+        "12, one variable for each stop in the route",
+        "24, one for each stop plus one for each position",
+        "144, one for each pair of stop and position",
+        "48, since 4 bits are enough to number 12 positions"
+      ],
+      "answer": 2,
+      "why": "One-hot assignment needs a variable for every stop and position pair: 12 times 12 is 144, plus penalty terms forcing one stop per position and one position per stop. This quadratic growth is why a problem that sounds small can exceed a device. A binary encoding of positions would use 48 bits, but it is not the encoding described and makes the constraints harder to express."
+    },
+    {
+      "concept": "Reading optimization results critically",
+      "q": "A paper reports that QAOA on a real device found the optimal solution of a 14-variable portfolio QUBO in 90% of runs, and presents this as evidence of practical quantum optimization. What is the right reading?",
+      "options": [
+        "It is strong evidence, because a 90% success rate on real hardware is well above random guessing",
+        "It is strong evidence only if the same success rate was also reached in noiseless simulation",
+        "It shows an advantage that is small today and will grow in proportion to the number of qubits",
+        "It shows the pipeline works; 14 variables is about 16,000 states, which a laptop enumerates at once"
+      ],
+      "answer": 3,
+      "why": "`2^14` is 16,384 candidates, so exhaustive search finishes in well under a second and the instance cannot say anything about advantage. A correct result at this size is a functional test of the workflow. Beating random guessing is not the bar, and nothing in a small-instance result predicts how success probability behaves as the problem grows."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Turning a constrained problem into a QUBO",
+      "q": "Each of several jobs must be assigned to exactly one machine, and the total cost should be minimal. Explain how this becomes a QUBO, and what goes wrong when the penalty weight is chosen too small or too large.",
+      "reference": "Use a binary variable `x[j][m]` that is 1 when job `j` runs on machine `m`. The cost is a linear or quadratic function of these variables. A QUBO has no constraints, so the exactly-one rule becomes a penalty added to the cost: for each job, `P*(sum over m of x[j][m] - 1)^2`, which is zero when the rule holds and positive otherwise. If `P` is too small, violating the rule saves more cost than the penalty charges, so the minimum of the function is an infeasible assignment. If `P` is too large, the penalty dominates the energy scale, differences between feasible solutions become relatively tiny, and heuristics and analog hardware with limited precision struggle to tell good from bad.",
+      "rubric": [
+        "Defines binary variables for job and machine pairs and an objective over them",
+        "Writes the exactly-one constraint as a squared penalty added to the objective",
+        "Too small a weight makes an infeasible assignment the true minimum",
+        "Too large a weight swamps the objective and makes the search or the hardware precision harder"
+      ]
+    },
+    {
+      "concept": "Cost and mixer layers in QAOA",
+      "q": "For QAOA applied to Max-Cut, explain what the cost layer and the mixer layer each do, why both are needed, and what is being optimised by the classical loop.",
+      "reference": "The circuit starts in the uniform superposition of all bitstrings. The cost layer applies `e^(-i*gamma*C)`, where `C` is the cut value written as an Ising operator; it is diagonal, so it only gives each bitstring a phase proportional to its cost. The mixer layer applies single-qubit X rotations by an angle `beta`; it moves amplitude between bitstrings, and the phases written by the cost layer make that transfer interfere constructively towards good cuts. Cost alone leaves the probabilities uniform and the mixer alone ignores the problem. The angles `gamma` and `beta` of each layer are the parameters: a classical optimiser adjusts them to maximise the measured expected cut, over a landscape that becomes harder as layers are added.",
+      "rubric": [
+        "Cost layer is diagonal and imprints cost-dependent phases without changing probabilities",
+        "Mixer layer moves amplitude between bitstrings so the phases turn into interference",
+        "Says why neither layer works alone",
+        "Identifies the layer angles as the parameters tuned classically against the measured expected cost"
+      ]
+    },
+    {
+      "concept": "Fair benchmarking",
+      "q": "A vendor shows that its quantum optimization service beat a classical method on a logistics problem. List what you would need to see before believing the result, and explain why each item matters.",
+      "reference": "First, the classical baseline must be strong: a tuned simulated annealer, a constraint or integer programming solver, or a heuristic specialised to the problem, not a naive method with default settings. Second, both sides must solve the exact same instances, including the same formulation and constraints, since a quantum run on a simplified or smaller instance is a different problem. Third, the resources must be comparable and fully counted: total wall-clock time including embedding, queueing, repetitions and classical pre- and post-processing. Fourth, the instances should be large enough that exhaustive or exact classical solution is not trivial, and the result should hold across many instances, not one chosen case. Published wins usually fail one of these, which is why current evidence for practical advantage is weak.",
+      "rubric": [
+        "Requires a strong, tuned classical baseline and names at least one suitable kind",
+        "Requires the same instances and formulation on both sides",
+        "Requires the full time or resource budget to be counted and comparable",
+        "Requires instances that are not trivially solvable classically, or results over many instances"
+      ]
+    },
+    {
+      "concept": "Why modelling is the transferable skill",
+      "q": "A manager asks whether it is worth training the team to formulate problems as QUBO or Ising models, given that practical quantum advantage in optimization has not been shown. Give a reasoned judgement.",
+      "reference": "It is worth it, for a reason that does not depend on quantum hardware. A QUBO or Ising model is a solver-independent statement of the problem: the same formulation can be handed to simulated annealing, to an annealer or to QAOA, so the modelling effort survives any change of backend and lets the team benchmark them against each other on identical instances. The judgement should come with limits. The formulation has costs: one-hot encodings multiply the variable count, constraints become penalties whose weights need tuning, and for many problems a native constraint or integer programming model solved classically is simply better. So the team should learn the modelling, always keep a strong classical baseline, and treat quantum backends as an option to be tested, not an assumed gain.",
+      "rubric": [
+        "Says the formulation is reusable across classical, annealing and gate-based solvers",
+        "Says the value does not depend on quantum advantage being shown",
+        "Names at least one cost of the formulation, such as variable overhead or penalty tuning",
+        "Keeps a classical baseline as the reference and treats the quantum route as unproven"
+      ]
+    }
+  ]
+}

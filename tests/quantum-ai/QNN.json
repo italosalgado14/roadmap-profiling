@@ -1,0 +1,161 @@
+{
+  "course": "QNN",
+  "label": "Quantum neural networks & gradients",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The parameter-shift rule",
+      "q": "A qubit starts in `|0>`, the gate `Ry(theta) = e^(-i*theta*Y/2)` is applied and `Z` is measured, so the expectation value is `f(theta) = cos(theta)`. The parameter-shift rule for this gate is `df/dtheta = (f(theta + pi/2) - f(theta - pi/2)) / 2`. What does it give at `theta = pi/2`?",
+      "options": [
+        "0",
+        "-0.5",
+        "-2",
+        "-1"
+      ],
+      "answer": 3,
+      "why": "`f(pi) = cos(pi) = -1` and `f(0) = cos(0) = 1`, so the rule gives `(-1 - 1) / 2 = -1`. The exact derivative is `-sin(pi/2) = -1`, so the two agree with no approximation error, even though the shift is large. Forgetting the division by 2 gives -2, and dividing by the full distance between the two points, `pi`, as a finite difference would, gives about -0.64, not -0.5."
+    },
+    {
+      "concept": "Parameter shift is not a finite difference",
+      "q": "On hardware, each expectation value is estimated from a finite number of shots. Why is the parameter-shift rule preferred over a finite difference with a very small step such as 0.001?",
+      "options": [
+        "The finite difference divides the gap between two noisy estimates by a tiny step, which magnifies the shot noise",
+        "The finite difference needs many more circuit evaluations for each parameter than the parameter-shift rule does",
+        "The parameter-shift rule needs no measurements at all, because the gradient is read from the gate angles",
+        "The parameter-shift rule removes shot noise entirely, because its two evaluations cancel each other's errors"
+      ],
+      "answer": 0,
+      "why": "With a step of 0.001 the two expectation values differ by a tiny amount, and each carries statistical error; dividing by 0.001 multiplies that error a thousandfold. The parameter-shift rule uses a large shift, so the difference is of ordinary size, and it is exact in expectation. Both methods use two evaluations per parameter. The rule still measures, and its estimate is still noisy, only not amplified."
+    },
+    {
+      "concept": "Gradient cost grows with the parameter count",
+      "q": "A circuit has 200 trainable rotation angles. Each expectation value is estimated with 1,000 shots, and the parameter-shift rule needs two evaluations per parameter. How many shots does one full gradient cost?",
+      "options": [
+        "201,000 shots",
+        "400,000 shots",
+        "200,000 shots",
+        "2,000 shots"
+      ],
+      "answer": 1,
+      "why": "Two shifted circuits per parameter gives `2 * 200 = 400` circuit evaluations, each of 1,000 shots: 400,000 shots for one gradient. 2,000 would be the cost if one pair of evaluations served all parameters, as a single backward pass does classically; that is the scaling classical networks enjoy and quantum hardware does not. 201,000 corresponds to a one-sided difference, which is not the parameter-shift rule."
+    },
+    {
+      "concept": "Why backpropagation is unavailable on hardware",
+      "q": "Backpropagation computes all gradients of a classical network at roughly the cost of one extra pass. What prevents the same trick on a quantum device?",
+      "options": [
+        "Quantum gates are not differentiable functions of their angles, so the chain rule does not apply to them",
+        "A quantum circuit has no layers, so there is no meaningful order in which to propagate the gradients back",
+        "It reuses stored intermediate values, and the intermediate quantum state cannot be read out or copied",
+        "A quantum device cannot run a circuit in reverse order, which the backward pass would require it to do"
+      ],
+      "answer": 2,
+      "why": "Backpropagation depends on keeping every intermediate activation and reusing it in the backward pass. On hardware the intermediate state is inaccessible: measuring it destroys it and yields only samples, and it cannot be cloned. Only final expectation values are available, so each gradient component needs its own circuit runs. Gate angles enter smoothly, circuits are layered, and inverse circuits can be run; none of these is the obstacle."
+    },
+    {
+      "concept": "Simulator time is a poor guide to hardware cost",
+      "q": "A model with 5,000 parameters trains in a few minutes on a state-vector simulator that uses backpropagation. A colleague estimates hardware training time by multiplying the number of optimisation steps by the time for one circuit execution. What is wrong with the estimate?",
+      "options": [
+        "Nothing important, since one optimisation step is one circuit execution on hardware as it is on the simulator",
+        "Hardware is faster per gate than a simulator, so the true training time will be shorter than the estimate",
+        "The estimate should use the simulator's memory use, which is what limits training on real hardware",
+        "On hardware each step needs about two circuits per parameter, each repeated for many shots"
+      ],
+      "answer": 3,
+      "why": "The simulator obtains exact expectation values and every gradient in roughly one pass. Hardware has neither: with the parameter-shift rule a step costs about 10,000 distinct circuits here, and each must be repeated many times to estimate its expectation value. The estimate is therefore low by several orders of magnitude. Per-gate speed and simulator memory are beside the point; the count of circuit executions is what was missed."
+    },
+    {
+      "concept": "The model is a truncated Fourier series",
+      "q": "A one-qubit model encodes a real input `x` once, with a single gate `Rx(x) = e^(-i*x*X/2)`, placed between trainable rotations, and outputs an expectation value. Whatever the trainable angles, what kind of function of `x` can it output?",
+      "options": [
+        "Any continuous function of `x`, provided there are enough trainable rotations",
+        "A constant plus a single sinusoid of frequency 1 in `x`",
+        "A polynomial in `x` whose degree equals the number of trainable rotations",
+        "Only a linear function of `x`, because quantum gates act linearly on the state"
+      ],
+      "answer": 1,
+      "why": "The input enters through one rotation whose generator has two eigenvalues, so the expectation value contains only the frequencies 0 and 1: it has the form `a + b*cos(x) + c*sin(x)`. The trainable gates set `a`, `b` and `c` and nothing else. More trainable rotations do not add frequencies, so universality fails. The output is not polynomial in `x`, and it is not linear either, since `x` enters through an exponential."
+    },
+    {
+      "concept": "Data re-uploading",
+      "q": "The one-qubit model above must fit the target `cos(3*x)`. Adding more trainable rotations after the single encoding gate does not help. Which change makes the target reachable?",
+      "options": [
+        "Increasing the number of shots, so that the expectation value is estimated more precisely",
+        "Switching the measured observable from `Z` to `X`, so the output picks up a different component",
+        "Repeating the encoding gate `Rx(x)` three times, with trainable rotations in between",
+        "Initialising the trainable angles closer to zero, so that training starts in a flatter region"
+      ],
+      "answer": 2,
+      "why": "The frequencies available to the model are fixed by how often and through which gates the data enters. Each repetition of the encoding adds one unit to the highest frequency, so three uploads reach frequency 3, and the trainable layers between them shape the coefficients. More shots reduce noise, a different observable changes coefficients and initialisation changes the starting point, but none of them adds a frequency."
+    },
+    {
+      "concept": "Gradients are statistical estimates",
+      "q": "The true gradient with respect to one parameter is about 0.01. Each of the two shifted expectation values is estimated from 100 shots of an observable with outcomes +1 and -1. What should you expect from the gradient estimate?",
+      "options": [
+        "It is dominated by sampling noise of order 0.1, so even its sign is unreliable",
+        "It is accurate, because the parameter-shift rule is exact and so needs few shots",
+        "It is biased towards zero, because averaging over shots always shrinks a gradient",
+        "It is accurate to about 0.001, because noise falls in proportion to the number of shots"
+      ],
+      "answer": 0,
+      "why": "An average of 100 outcomes of +1 and -1 has a standard error of up to `1/sqrt(100) = 0.1`, ten times the gradient being measured. The rule is exact only in expectation; each estimate still fluctuates. Noise falls with the square root of the shot count, not the count, so resolving 0.01 takes well over 10,000 shots. Sampling adds variance, not a systematic pull towards zero."
+    },
+    {
+      "concept": "Check the analytic gradient once",
+      "q": "On an exact simulator with no shot noise, your hand-written parameter-shift gradient for one angle disagrees with a central finite difference by a factor far beyond the finite-difference truncation error. What is the sound conclusion?",
+      "options": [
+        "The disagreement is expected, because the parameter-shift rule is itself only an approximation",
+        "The finite difference must be the wrong one, because analytic gradients are always the correct ones",
+        "The shift rule as coded does not fit that gate, for instance a wrong shift or a reused parameter",
+        "The simulator must be at fault, because two valid gradient methods cannot disagree on exact values"
+      ],
+      "answer": 2,
+      "why": "With exact expectation values the two methods must agree up to the small truncation error of the finite difference. A large gap means the analytic formula is misapplied: the standard two-term rule assumes a particular gate form and scaling, and a parameter feeding several gates needs a contribution from each. The rule is exact when applicable, so disagreement is not expected, and trusting the analytic value blindly defeats the purpose of the check."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What a quantum neural network is",
+      "q": "Describe the parts of a quantum neural network and what plays the role of the input layer, the weights and the output of a classical network. Name one way in which the output differs in kind from a classical network's output.",
+      "reference": "A quantum neural network is a parameterized circuit used as a model. Data enters through encoding gates, typically rotations whose angles are the input features; this is the counterpart of the input layer. Trainable rotation angles, usually interleaved with entangling gates, play the role of the weights. The output is the expectation value of a chosen observable measured on the final state, possibly passed through classical post-processing, and a classical optimiser adjusts the angles to lower a cost. The output differs from a classical activation because it is not available exactly: it is estimated by averaging many measurement shots, so every prediction and every gradient carries statistical noise that shrinks only with the square root of the number of shots.",
+      "rubric": [
+        "Says data enters through encoding gates whose angles depend on the input",
+        "Says trainable rotation angles act as the weights, tuned by a classical optimiser",
+        "Says the output is an expectation value of an observable",
+        "Says the output is a statistical estimate from finite shots, so it is noisy"
+      ]
+    },
+    {
+      "concept": "The parameter-shift rule and its price",
+      "q": "State what the parameter-shift rule does, explain why it is not a finite-difference approximation, why hardware training relies on it, and what it costs compared with backpropagation.",
+      "reference": "For a rotation gate generated by a Pauli operator, the derivative of an expectation value with respect to the angle equals half the difference of the same expectation value evaluated with the angle shifted by plus and minus `pi/2`. Because the expectation value is a sinusoid in that angle, this identity is exact: the shift is large and there is no truncation error, unlike a finite difference whose small step also amplifies shot noise. Hardware relies on it because backpropagation needs stored intermediate states, which a quantum device cannot expose or copy; only final expectation values can be measured. The price is two circuit evaluations per parameter per step, each repeated for many shots, so gradient cost grows linearly with the number of parameters.",
+      "rubric": [
+        "Says the gradient comes from the same circuit run at two shifted values of the parameter",
+        "Says the result is exact, with a large shift, and not a small-step approximation",
+        "Says backpropagation is unavailable because intermediate quantum state cannot be read or copied",
+        "Says the cost is two evaluations per parameter per step, growing with the parameter count"
+      ]
+    },
+    {
+      "concept": "Data re-uploading and expressivity",
+      "q": "Explain what data re-uploading is and why it is needed, using the view of the model as a Fourier series in the input.",
+      "reference": "Seen as a function of the input, the output of a parameterized circuit is a truncated Fourier series: a sum of sines and cosines whose frequencies are determined by the encoding gates and whose coefficients are determined by the trainable gates. A single encoding rotation gives access to one frequency only, so the model can represent nothing richer than one sinusoid however many trainable gates follow; the encoding supplies no further non-linearity. Data re-uploading repeats the encoding several times with trainable layers in between. Each repetition extends the set of available frequencies, and the trainable layers shape their coefficients. With enough repetitions even a single qubit can approximate any reasonable function of the input, which is the sense in which it is a universal classifier.",
+      "rubric": [
+        "Says the output is a truncated Fourier series in the input",
+        "Says the encoding fixes the frequencies and the trainable gates set the coefficients",
+        "Says one encoding gives a single frequency, so extra trainable layers do not add expressivity",
+        "Says repeating the encoding between trainable layers adds frequencies, up to universality"
+      ]
+    },
+    {
+      "concept": "Estimating hardware training cost",
+      "q": "A model with 1,000 trainable angles is to be trained on hardware for 500 optimisation steps with 2,000 shots per expectation value, using the parameter-shift rule on one data point per step. Estimate the total number of shots, and explain why a simulator run of the same training gives no hint of this cost.",
+      "reference": "Each step needs two shifted circuits per parameter: `2 * 1,000 = 2,000` circuit evaluations. Each evaluation is 2,000 shots, so one step costs 4,000,000 shots, and 500 steps cost 2,000,000,000 shots, before counting more than one data point per step. A simulator hides this for two reasons. It can compute exact expectation values from the state vector, so no shots are needed. And it can differentiate through the simulation by backpropagation, obtaining all 1,000 gradient components in roughly one extra pass, independent of the parameter count. Hardware offers neither shortcut, so the wall-clock time of a simulated training run says almost nothing about the hardware cost.",
+      "rubric": [
+        "Computes 2,000 circuit evaluations per step from two per parameter",
+        "Reaches about 2,000,000,000 shots in total, or 4,000,000 per step",
+        "Says the simulator obtains exact expectation values without shots",
+        "Says the simulator uses backpropagation, whose cost does not grow with the parameter count"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "QSVT",
+  "label": "QSP, QSVT & qubitization",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "QSP: the phases set the polynomial",
+      "q": "In quantum signal processing, a fixed signal rotation by an unknown angle `theta` is applied d times, interleaved with single-qubit rotations you choose. What do your chosen rotation phases control?",
+      "options": [
+        "The value of `theta`, which the sequence gradually steers toward a target angle",
+        "The number of times the signal rotation must be applied in order to reach a given accuracy",
+        "Which polynomial of `cos(theta)`, of degree up to d, appears in the resulting unitary",
+        "The measurement basis, while the polynomial is fixed by the signal rotation alone"
+      ],
+      "answer": 2,
+      "why": "The signal angle is given and unknown; the designer owns only the interleaved phases. Different phase sequences make an amplitude of the overall unitary equal to different polynomials of the cosine of the signal angle, with degree bounded by the number of signal calls. The phases do not change the signal or the number of calls."
+    },
+    {
+      "concept": "Cost is degree times block-encoding cost",
+      "q": "A QSVT algorithm needs a polynomial of degree 200. One call to the block encoding of the matrix costs about 500 gates, and the rotations between calls are negligible. Roughly how many gates does the circuit use?",
+      "options": [
+        "About 700 gates",
+        "About 100,000 gates",
+        "About 4,000 gates",
+        "About 20,000,000 gates"
+      ],
+      "answer": 1,
+      "why": "A degree-d polynomial takes about d calls to the block encoding, so the cost is 200 times 500, which is 100,000 gates. Adding the two numbers treats the calls as free, a logarithmic count underestimates the calls, and 20 million would need the cost to grow as the degree squared."
+    },
+    {
+      "concept": "Why block encoding is needed",
+      "q": "A circuit can only apply unitary operations, yet many algorithms need to act with a matrix `A` that is not unitary. How does a block encoding make `A` available?",
+      "options": [
+        "It replaces `A` by the closest unitary matrix, and the algorithm tolerates the resulting error",
+        "It decomposes `A` into a product of unitary gates, which always exists for a square matrix",
+        "It measures `A` as an observable many times, and the averages stand in for applying it",
+        "It builds a larger unitary whose top-left block is `A`, scaled, using extra ancilla qubits"
+      ],
+      "answer": 3,
+      "why": "A block encoding is a unitary on the system plus ancillas such that, when the ancillas start and end in `|0>`, the system has been acted on by a scaled copy of `A`. The matrix is embedded, not approximated by a unitary. A non-unitary matrix is not a product of unitaries, and measuring an observable does not apply it to a state."
+    },
+    {
+      "concept": "The normalization factor",
+      "q": "A matrix `A` has largest singular value 4. Why can `A` itself not be the top-left block of a unitary, and what is done about it?",
+      "options": [
+        "Every block of a unitary has singular values at most 1, so `A/alpha` with `alpha >= 4` is encoded",
+        "A unitary must have real entries, so `A` is first split into its real and imaginary parts",
+        "Unitaries have determinant 1, so `A` is first rescaled until its determinant equals 1",
+        "The block must be Hermitian, so `A` is first replaced by the sum of `A` and its conjugate transpose"
+      ],
+      "answer": 0,
+      "why": "A unitary preserves length, so no sub-block can stretch a vector by more than 1. A matrix with a larger singular value is divided by a normalization factor `alpha` at least as large as its norm. That factor is a real cost: it shrinks the singular values the polynomial acts on. Unitaries may be complex, and the block need not be Hermitian."
+    },
+    {
+      "concept": "Choosing the polynomial chooses the algorithm",
+      "q": "In the QSVT view, amplitude amplification, matrix inversion and Hamiltonian simulation use the same circuit structure. What is the essential difference between them?",
+      "options": [
+        "The number of ancilla qubits, which fixes the function that the circuit computes",
+        "The polynomial applied to the singular values: approximating sign, `1/x` or `e^(-i*x*t)`",
+        "The measurement at the end, which selects one of the three results from a shared state",
+        "The entangling gate used inside the block encoding, one gate type per algorithm"
+      ],
+      "answer": 1,
+      "why": "QSVT applies a chosen polynomial to the singular values of a block-encoded matrix. An approximation of the sign function gives search and amplitude amplification, of `1/x` gives matrix inversion, and of the complex exponential gives Hamiltonian simulation. The scaffold of alternating block-encoding calls and phase rotations is shared; only the phases, and so the polynomial, change."
+    },
+    {
+      "concept": "QSVT acts on all singular values at once",
+      "q": "A student objects that QSVT cannot be efficient because applying a function to the singular values of `A` first requires computing its singular value decomposition. What is wrong with the objection?",
+      "options": [
+        "Nothing; the decomposition is computed classically first and then loaded into the circuit as data",
+        "The decomposition is found by phase estimation inside QSVT, at a cost that is negligible",
+        "QSVT only works when `A` is already diagonal, so the singular values are known in advance",
+        "The circuit transforms every singular value simultaneously without ever learning any of them"
+      ],
+      "answer": 3,
+      "why": "The alternating sequence acts within each pair of singular vectors like a signal-processing sequence whose signal is that singular value. All of them are transformed in parallel by the same circuit, and neither the values nor the vectors are computed. Requiring a classical decomposition would defeat the purpose, and no diagonal form is assumed."
+    },
+    {
+      "concept": "Qubitization",
+      "q": "How does qubitization relate to quantum singular value transformation?",
+      "options": [
+        "It is the special case for Hermitian matrices, where the transformation acts on eigenvalues",
+        "It is the generalization of QSVT that removes the need for any block encoding of the matrix at all",
+        "It is the classical preprocessing step that computes the phase angles for the circuit",
+        "It is an error-correction layer that protects the ancilla qubits used by the encoding"
+      ],
+      "answer": 0,
+      "why": "For a Hermitian matrix the singular vectors on both sides coincide with eigenvectors, and the construction reduces to polynomial transformations of eigenvalues. That special case is qubitization, used above all for Hamiltonians. It still needs a block encoding, it is not the phase-angle solver, and it has nothing to do with error correction."
+    },
+    {
+      "concept": "Difficulty hides in the block encoding",
+      "q": "An abstract says: our algorithm solves the problem with only `O(d)` queries to a block encoding of the data matrix. What should a careful reader check before calling it efficient?",
+      "options": [
+        "Whether the polynomial degree d could be replaced by a larger one for extra accuracy",
+        "Whether the phase angles were computed by hand or by a numerical solver before the run",
+        "What it costs to build that block encoding, including ancillas and the normalization factor",
+        "Whether the algorithm was also expressed in the older language of phase estimation"
+      ],
+      "answer": 2,
+      "why": "The total cost is the degree times the cost of one block encoding. A query count hides the second factor, and constructing the encoding for real data can dominate everything through its gate count, ancillas and a large normalization factor. Phase angles are a routine numerical task, and the choice of formalism does not change the cost."
+    },
+    {
+      "concept": "Degree depends on what must be approximated",
+      "q": "For matrix inversion, the polynomial must approximate `1/x` on the interval from `1/kappa` to 1, where `kappa` is the condition number, and it must stay bounded near 0. What happens as `kappa` grows?",
+      "options": [
+        "Nothing changes, since a fixed-degree polynomial fits `1/x` on any interval equally well",
+        "The degree falls, since a larger condition number spreads the singular values further apart",
+        "The degree is unchanged but more ancilla qubits are needed to hold the larger values",
+        "The required degree grows, so the number of block-encoding calls grows with it"
+      ],
+      "answer": 3,
+      "why": "As `kappa` grows the interval reaches closer to zero, where `1/x` rises steeply, and a bounded polynomial needs higher degree to follow it. Higher degree means proportionally more calls to the block encoding, which is how ill-conditioning enters the cost of quantum linear solvers. The ancilla count is set by the encoding, not by the function."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Quantum signal processing",
+      "q": "Explain quantum signal processing in words: what is given, what the designer chooses, and what the construction produces.",
+      "reference": "Given is a single-qubit signal rotation by a fixed angle that is not known to the designer. The construction applies that rotation d times, and between applications inserts single-qubit rotations about a different axis with phases the designer chooses. The resulting unitary has an amplitude equal to a polynomial of the cosine of the signal angle, of degree at most d. Which polynomial appears is determined entirely by the chosen phases, and a wide class of bounded polynomials can be reached. So a fixed circuit shape computes a chosen function of an unknown angle. Finding the phases for a target polynomial is a numerical task left to a solver.",
+      "rubric": [
+        "A fixed signal rotation by an unknown angle is applied repeatedly",
+        "Chosen single-qubit phase rotations are interleaved between the signal rotations",
+        "The result is a polynomial of the cosine of the signal angle, set by the phases",
+        "Degree is bounded by the number of signal applications, or phases are found numerically"
+      ]
+    },
+    {
+      "concept": "Block encoding and its price",
+      "q": "Explain what a block encoding is, why quantum algorithms for linear algebra need it, and what it costs.",
+      "reference": "Circuits apply unitaries, but the matrices of interest, such as a data matrix or a Hamiltonian, are generally not unitary. A block encoding is a larger unitary acting on the system and some ancilla qubits whose top-left block equals the matrix divided by a normalization factor. If the ancillas start in `|0>` and are found in `|0>` afterwards, the system has been multiplied by the scaled matrix. The price has three parts: the ancilla qubits, the normalization factor, which must be at least the largest singular value and shrinks everything the algorithm acts on, and the gate cost of building the unitary from the actual data, which is where practical difficulty hides.",
+      "rubric": [
+        "Circuits are unitary while the target matrix generally is not",
+        "The matrix sits, scaled, in the top-left block of a larger unitary using ancillas",
+        "Names the normalization factor as a cost, needed because blocks of a unitary have norm at most 1",
+        "Says constructing the encoding for real data is where the practical difficulty lies"
+      ]
+    },
+    {
+      "concept": "QSVT as a unifying construction",
+      "q": "Explain how quantum singular value transformation lets one construction express search, matrix inversion and Hamiltonian simulation.",
+      "reference": "QSVT combines signal processing with block encoding. Alternating calls to the block-encoding unitary of `A` and to its inverse, with chosen phase rotations in between, applies a polynomial of degree d to every singular value of `A` at once, using about d calls. The algorithm is then a choice of polynomial. Approximating the sign function pushes small amplitudes to 1, which is amplitude amplification and search. Approximating `1/x` on the range of the singular values inverts the matrix, which solves linear systems. Approximating `e^(-i*x*t)` on a block-encoded Hamiltonian gives time evolution with optimal scaling. For Hermitian matrices the construction is called qubitization.",
+      "rubric": [
+        "QSVT applies a degree-d polynomial to all singular values using about d block-encoding calls",
+        "Sign function approximation gives amplitude amplification or search",
+        "Approximation of 1/x gives matrix inversion",
+        "Approximation of the complex exponential gives Hamiltonian simulation"
+      ]
+    },
+    {
+      "concept": "The cost model",
+      "q": "State the cost model of a QSVT algorithm and use it to explain why a low query count does not by itself make an algorithm practical.",
+      "reference": "The cost is the degree of the polynomial times the cost of one call to the block encoding. The degree is set by how hard the target function is to approximate: higher accuracy, a longer simulation time or a larger condition number all raise it. The second factor is often left out of headline results. Building a block encoding of a real matrix can need many gates and ancillas and data-access structures such as QRAM, and its normalization factor may be much larger than the matrix norm, which in turn raises the degree needed. A query count of order d is therefore a statement about one factor only.",
+      "rubric": [
+        "Cost equals polynomial degree times the cost of the block encoding",
+        "Degree depends on the function and its parameters, such as accuracy, time or condition number",
+        "Block-encoding construction can be expensive in gates, ancillas or data access",
+        "Concludes that a query count alone omits the block-encoding cost or its normalization factor"
+      ]
+    }
+  ]
+}

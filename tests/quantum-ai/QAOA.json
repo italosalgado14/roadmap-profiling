@@ -1,0 +1,161 @@
+{
+  "course": "QAOA",
+  "label": "QAOA & quantum optimization",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The mixer moves amplitude between solutions",
+      "q": "A MaxCut cost Hamiltonian is diagonal in the computational basis. Someone removes every mixer layer from a QAOA circuit that starts in the uniform superposition `|+>^n` and keeps only the cost layers. What do the measured bitstrings look like?",
+      "options": [
+        "Concentrated on the best cuts, because the cost layers alone already favour low-energy strings",
+        "Concentrated on the worst cuts, because without a mixer the phases have the wrong sign",
+        "Uniformly random, because a diagonal evolution changes only phases and not probabilities",
+        "All equal to the all-zeros string, because the circuit no longer contains any `X` rotations"
+      ],
+      "answer": 2,
+      "why": "A diagonal unitary multiplies each basis state by a phase and leaves its magnitude alone, so the measurement distribution stays uniform. The mixer does not commute with the cost Hamiltonian and is what turns those phases into interference that shifts probability between candidate solutions. The start state is already a superposition, so the output is not all zeros."
+    },
+    {
+      "concept": "QAOA has 2p angles",
+      "q": "Standard QAOA with p = 4 layers is run on a 50-node MaxCut instance, with one angle per cost layer and one per mixer layer. How many parameters does the classical optimizer tune?",
+      "options": [
+        "8 parameters",
+        "54 parameters",
+        "200 parameters",
+        "400 parameters"
+      ],
+      "answer": 0,
+      "why": "Each of the p layers has one cost angle and one mixer angle, so there are 2p = 8 parameters whatever the size of the graph. The other figures multiply by the number of qubits, which is how a hardware-efficient ansatz with a free angle per qubit would scale, not this problem-shaped one."
+    },
+    {
+      "concept": "QAOA as discretized adiabatic evolution",
+      "q": "Why does the best achievable QAOA result approach the true optimum as the number of layers p grows?",
+      "options": [
+        "Because each added layer measures the cost Hamiltonian again, and repeated measurement projects onto the optimum",
+        "Because more layers mean more shots per iteration, and the statistical error of the cost falls accordingly",
+        "Because the classical optimizer has fewer local minima to deal with once the circuit is deep enough",
+        "Because the alternating layers discretize a slow adiabatic evolution, which ends in the ground state"
+      ],
+      "answer": 3,
+      "why": "Alternating cost and mixer evolutions is a discretized version of slowly changing from the mixer Hamiltonian to the cost Hamiltonian. With enough steps this follows the ground state to the optimal solution. Layers contain no measurement, shot count is independent of depth, and more parameters do not by themselves simplify the landscape."
+    },
+    {
+      "concept": "Weak guarantees at small p",
+      "q": "For MaxCut on 3-regular graphs, QAOA at p = 1 guarantees an approximation ratio of about 0.69, and the classical Goemans-Williamson algorithm guarantees about 0.878. What follows from these two numbers?",
+      "options": [
+        "QAOA at p = 1 will return a worse cut than Goemans-Williamson on every 3-regular graph",
+        "At p = 1 the worst-case guarantee of QAOA is weaker than a known polynomial-time classical one",
+        "QAOA cannot exceed a ratio of 0.69 on these graphs however many layers are added to it",
+        "Goemans-Williamson finds the optimal cut in about 88 percent of 3-regular graphs it is given"
+      ],
+      "answer": 1,
+      "why": "Both numbers are worst-case lower bounds on the ratio of the cut found to the best cut. The comparison shows that shallow QAOA offers no guaranteed edge over an efficient classical algorithm. It says nothing about every single instance, the 0.69 figure is for p = 1 only, and 0.878 is a ratio, not a success frequency."
+    },
+    {
+      "concept": "Approximation ratio against a strong classical solver",
+      "q": "On a graph whose optimal cut is 40, QAOA on hardware returns cuts averaging 30, random assignment averages 20, and a classical local search finds 39 in a second. Which summary is honest?",
+      "options": [
+        "QAOA beats the classical baseline by 50 percent, since 30 is 1.5 times the random value of 20",
+        "QAOA reaches a ratio of 0.75 against 0.975 for the classical heuristic, so it shows no advantage",
+        "QAOA reaches a ratio of 0.75, which exceeds the 0.69 guarantee and so demonstrates an advantage",
+        "The results cannot be compared, because quantum and classical cut values are in different units"
+      ],
+      "answer": 1,
+      "why": "The ratio is the value found over the optimum: 30/40 = 0.75 for QAOA and 39/40 = 0.975 for local search. The meaningful score is against a strong classical solver, and here QAOA loses. Random guessing is not a baseline anyone would deploy, and passing a worst-case bound says nothing about advantage."
+    },
+    {
+      "concept": "Routing overhead multiplies depth",
+      "q": "A QAOA cost layer for a dense 20-node problem graph needs a two-qubit interaction for every edge. The device only couples neighbouring qubits on a sparse layout. What is the main consequence?",
+      "options": [
+        "The compiler inserts many SWAP gates, so the executed depth is several times the nominal depth",
+        "The problem must be reduced to the edges the device supports, which leaves the optimum unchanged",
+        "The number of angles grows from 2p to one per inserted SWAP, which slows the optimizer down",
+        "The mixer layers stop working, because a mixer requires all-to-all connectivity between qubits"
+      ],
+      "answer": 0,
+      "why": "Interactions between qubits that are not physically adjacent must be routed with SWAP gates, and each SWAP costs several two-qubit gates. The circuit that runs is therefore much deeper than p suggests, and noise grows with it. Dropping edges changes the problem, SWAPs carry no parameters, and the standard mixer is single-qubit rotations."
+    },
+    {
+      "concept": "Depth against noise",
+      "q": "In noiseless simulation the approximation ratio of a QAOA circuit improves steadily from p = 1 to p = 8. On a noisy device it improves up to p = 3 and then falls. What explains the difference?",
+      "options": [
+        "The simulator has a bug, since the ratio should also fall with p in the absence of noise",
+        "The optimizer has too many angles at p = 8 and overfits the training graph on the device",
+        "The device applies the layers in a different order, which breaks the adiabatic schedule",
+        "Beyond some depth the accumulated gate errors cost more than the extra layers gain"
+      ],
+      "answer": 3,
+      "why": "More layers bring the circuit closer to the adiabatic limit, which is the noiseless trend. On hardware every layer also adds gate errors, and past a certain depth the output drifts toward random bitstrings faster than the algorithm improves. Sixteen angles are few, and there is no training set to overfit."
+    },
+    {
+      "concept": "A result needs a classical baseline",
+      "q": "A paper reports that QAOA on a 100-qubit device found a solution with cost 12 percent better than its own p = 1 run, and reports no classical result. What can be concluded about quantum advantage?",
+      "options": [
+        "An advantage of 12 percent, because the improvement was measured on real quantum hardware",
+        "An advantage at this size, because 100 qubits is too large for any classical method to handle",
+        "Nothing, because without a strong classical solver on the same instance the number has no scale",
+        "No advantage is possible, because QAOA is proven to be worse than classical heuristics"
+      ],
+      "answer": 2,
+      "why": "Comparing QAOA with itself shows the tuning worked, nothing more. The only meaningful score is the approximation ratio against a good classical heuristic on the same instances. Optimization problems with 100 variables are routine classically. No practical advantage has been demonstrated, but that is an empirical status, not a proof of impossibility."
+    },
+    {
+      "concept": "Encoding the objective in a cost function",
+      "q": "For a triangle graph, the MaxCut objective is `C = sum over edges (1 - z_i z_j)/2`, where each `z_i` is +1 or -1 and an edge contributes 1 when its two endpoints differ. What is the largest value of `C` over all assignments?",
+      "options": [
+        "1",
+        "1.5",
+        "2",
+        "3"
+      ],
+      "answer": 2,
+      "why": "With three nodes and two possible values, at least two nodes share a value, so at most two of the three edges can be cut. Any assignment with one node differing from the other two gives C = 2. A value of 3 would need all three pairs to differ, which is impossible with two values."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Structure of the QAOA circuit",
+      "q": "Describe how QAOA attacks a combinatorial optimization problem: what the cost Hamiltonian and the mixer are, what the parameters are, and how the quantum and classical parts interact.",
+      "reference": "The objective is encoded as a cost Hamiltonian, diagonal in the computational basis, whose ground state is the best solution. The circuit starts in a uniform superposition and alternates p times between evolving under the cost Hamiltonian, which attaches a cost-dependent phase to each bitstring, and under a mixer, which moves amplitude between bitstrings so the phases interfere. Each layer has one cost angle and one mixer angle, 2p in total. The device prepares the state and is measured many times to estimate the expected cost; a classical optimizer adjusts the angles and the loop repeats. QAOA is therefore a variational algorithm whose ansatz is shaped by the problem.",
+      "rubric": [
+        "Cost Hamiltonian encodes the objective, with the best solution as its ground state",
+        "Circuit alternates cost and mixer evolutions p times, and the mixer moves amplitude between candidates",
+        "There are 2p angles tuned by a classical optimizer from measured cost estimates",
+        "Identifies QAOA as a variational algorithm with a problem-shaped ansatz"
+      ]
+    },
+    {
+      "concept": "The depth dilemma",
+      "q": "Explain the link between QAOA and adiabatic evolution, and why that link is both the reason QAOA can work and the reason it struggles on noisy hardware.",
+      "reference": "QAOA is a discretized adiabatic evolution: slowly changing a system from the mixer Hamiltonian, whose ground state is easy to prepare, to the cost Hamiltonian keeps it in the ground state, which ends as the optimal solution. Alternating p cost and mixer steps approximates that path, so the achievable result approaches the optimum as p grows. The same fact means good performance needs many layers. On a noisy device each layer adds gate errors, and routing the problem graph onto limited connectivity multiplies the depth further, so the output degrades before p is large enough. At small p the guarantees are weak, below those of efficient classical algorithms.",
+      "rubric": [
+        "States that QAOA discretizes an adiabatic path from mixer to cost Hamiltonian",
+        "Says this is why the result approaches the optimum as p grows",
+        "Says good performance needs depth that noisy hardware cannot supply, because errors accumulate",
+        "Mentions weak guarantees at small p, or routing overhead adding to the depth"
+      ]
+    },
+    {
+      "concept": "Interpreting a QAOA result",
+      "q": "A vendor slide says: QAOA at p = 1 solved a 127-node MaxCut problem on our processor. List what you would need to know before the result means anything, and say what the honest current summary of QAOA is.",
+      "reference": "A cut value alone has no scale. The needed number is the approximation ratio: the cut found divided by the optimum or the best known value. Then the baseline: what a strong classical heuristic, or Goemans-Williamson with its 0.878 guarantee, achieves on the same instances and in what time. Problems of this size are routine classically. At p = 1 the guarantee for 3-regular MaxCut is only about 0.69, so a shallow run is expected to lose. It also matters whether the reported value is the average over shots or the best sample. The honest summary is that no practical advantage over good classical heuristics has been demonstrated.",
+      "rubric": [
+        "Asks for the approximation ratio against the optimum or best known solution",
+        "Asks for a strong classical solver on the same instances as the baseline",
+        "Notes that p = 1 guarantees are weak, below the classical guarantee",
+        "States that no practical advantage over good classical heuristics has been demonstrated"
+      ]
+    },
+    {
+      "concept": "Routing overhead",
+      "q": "Explain why the connectivity of the device matters for QAOA, and what it does to a circuit whose nominal depth looked acceptable.",
+      "reference": "A cost layer needs a two-qubit interaction for every edge of the problem graph. The problem graph is set by the application and rarely matches the couplings the device offers, which are usually sparse and local. The compiler must move qubit states next to each other with SWAP gates, each built from several two-qubit gates, before the interaction can be applied. The executed circuit is therefore several times deeper than the count of p layers suggests, and it has many more noisy two-qubit gates. Since QAOA already needs depth to perform well, routing overhead pushes useful values of p beyond what the device can run within its error budget.",
+      "rubric": [
+        "Each problem edge needs a two-qubit interaction and the problem graph rarely matches device couplings",
+        "Non-adjacent interactions need SWAP gates, which add two-qubit gates",
+        "Executed depth and error are multiplied relative to the nominal p layers",
+        "Connects this to QAOA needing depth, so useful p becomes unreachable on noisy hardware"
+      ]
+    }
+  ]
+}

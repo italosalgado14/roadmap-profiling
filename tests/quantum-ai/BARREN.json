@@ -1,0 +1,160 @@
+{
+  "course": "BARREN",
+  "label": "Trainability & barren plateaus",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A barren plateau is a statement about variance",
+      "q": "A 40-qubit variational circuit shows gradients indistinguishable from zero at a random initialization. The team plans to draw 50 more random initializations and keep the one with a usable gradient. Why is this unlikely to work on a barren plateau?",
+      "options": [
+        "The gradient concentrates around zero, so almost every random point is equally flat",
+        "The gradient is exactly zero at every point, so no initialization can ever train",
+        "Random initializations are correlated, so the 50 draws are in effect the same point",
+        "The plateau only appears after training starts, so the initial point is irrelevant"
+      ],
+      "answer": 0,
+      "why": "A barren plateau means the variance of the gradient over parameter space is exponentially small in the qubit count, so a random point has a tiny gradient with overwhelming probability. Fifty draws do not beat an exponentially small chance. The gradient is not identically zero, since narrow regions with slope exist, and the flatness is there from the start."
+    },
+    {
+      "concept": "Shot cost of resolving a small gradient",
+      "q": "A gradient component has true magnitude 0.001. Each shot returns a value with standard deviation about 1, and the standard error of the mean is `1/sqrt(shots)`. Roughly how many shots make the standard error as small as the gradient itself?",
+      "options": [
+        "About 1,000 shots",
+        "About 32,000 shots",
+        "About 1,000,000 shots",
+        "About 1,000,000,000 shots"
+      ],
+      "answer": 2,
+      "why": "Setting `1/sqrt(shots) = 0.001` gives shots = 1/0.001^2 = 1,000,000. The count grows as the inverse square of the gradient, which is why exponentially small gradients need exponentially many measurements. One thousand shots leaves an error of about 0.03, thirty times the signal."
+    },
+    {
+      "concept": "Global against local cost functions",
+      "q": "Two cost functions are tried on the same shallow 30-qubit circuit. Cost A is the probability of measuring all 30 qubits in `|0>`. Cost B averages, over qubits, the probability that each single qubit is in `|0>`. Which is expected to train better, and why?",
+      "options": [
+        "Cost A, because measuring all qubits together extracts more information per shot",
+        "Cost B, because a local cost keeps usable gradients when the circuit is shallow",
+        "Cost A, because a global cost has a single minimum and so has no local minima to trap it",
+        "Neither, because both have the same minimum and therefore the same gradient at every point"
+      ],
+      "answer": 1,
+      "why": "A global cost compares the whole state at once, and its value is exponentially close to constant over most of parameter space even for shallow circuits. A local cost built from few-qubit measurements keeps gradients that shrink only polynomially at shallow depth. Sharing a minimum does not mean sharing a landscape."
+    },
+    {
+      "concept": "Too much expressivity",
+      "q": "To improve a model, a team stacks more and more layers of an unstructured hardware-efficient ansatz. Noiseless simulation shows that training gets harder with each added block of layers. What is the explanation?",
+      "options": [
+        "Deep circuits have too few parameters, so the optimizer has nothing left to adjust",
+        "Simulators lose numerical precision at depth, so the gradients are a rounding artefact",
+        "More layers reduce expressivity, and the target state is no longer reachable at all",
+        "The deep circuit behaves like a random unitary, and gradients over such circuits vanish"
+      ],
+      "answer": 3,
+      "why": "A deep unstructured circuit explores the state space almost uniformly, like a random unitary. Averages over such an ensemble give cost gradients whose variance is exponentially small in the qubit count. Expressivity rose, which is the problem and not the cure. The effect is a property of the landscape, present in exact arithmetic."
+    },
+    {
+      "concept": "Noise-induced plateaus",
+      "q": "A shallow, structured ansatz trains well in noiseless simulation. On hardware, the same family made deeper loses its gradients, and they shrink further with every added layer. Which cause fits?",
+      "options": [
+        "A global cost function, since measuring all qubits is what removes the gradient signal",
+        "Poor initialization, since the device cannot set parameters as precisely as a simulator",
+        "Hardware noise, which pushes the state toward the maximally mixed one as depth grows",
+        "Shot noise, since the device returns fewer measurement outcomes per circuit than a simulator"
+      ],
+      "answer": 2,
+      "why": "Each noisy layer contracts the state toward the maximally mixed state, for which every parameter setting gives the same cost. The landscape flattens as depth grows, whatever the ansatz or initialization. The cost function did not change between the two runs, and shot noise affects how well a gradient is resolved, not its true size."
+    },
+    {
+      "concept": "Gradient-free optimizers do not escape",
+      "q": "Someone proposes avoiding a barren plateau by replacing gradient descent with a gradient-free optimizer that only compares cost values. Why does this not help?",
+      "options": [
+        "The cost values themselves concentrate, so differences between points are just as small",
+        "Gradient-free optimizers secretly compute gradients, so they inherit the same issue",
+        "Gradient-free optimizers cannot be used with circuits that have more than a few parameters",
+        "The plateau is caused by the optimizer's step size, which gradient-free methods also use"
+      ],
+      "answer": 0,
+      "why": "On a barren plateau the cost is nearly the same everywhere, so comparing two cost values needs the same exponential precision as measuring a gradient. Any optimizer that learns from measured cost differences is stuck. Gradient-free methods do not compute gradients, and the plateau is a property of the landscape, not of a step size."
+    },
+    {
+      "concept": "Trainability against quantum advantage",
+      "q": "A paper proves that its ansatz has no barren plateau because the dynamics stay inside a subspace whose dimension grows only polynomially with the number of qubits. What follow-up question does this raise?",
+      "options": [
+        "Whether the proof still holds when the circuit is run with more shots per gradient",
+        "Whether that same small subspace makes the model efficiently simulable classically",
+        "Whether the subspace can be enlarged to exponential size without changing the proof",
+        "Whether a gradient-free optimizer would train the same ansatz in fewer iterations"
+      ],
+      "answer": 1,
+      "why": "Most architectures with a proof of trainability earn it by confining the computation to a small subspace, and a polynomially sized subspace can often be tracked by a classical computer. So the structure that makes the model trainable tends to remove the room for quantum advantage. Shot counts and optimizer choice do not bear on that tension."
+    },
+    {
+      "concept": "Estimate gradient variance against qubit count",
+      "q": "Before committing to an architecture you measure the variance of one gradient component over random parameters: about 1.0e-2 at 4 qubits, 2.5e-3 at 6, 6.2e-4 at 8 and 1.6e-4 at 10. What does the trend indicate?",
+      "options": [
+        "A polynomial decay of roughly `1/n^2`, which is acceptable for scaling to large circuits",
+        "A constant variance within statistical error, so no trainability concern arises here",
+        "A decay that will level off after 10 qubits, as small-size effects die away with scale",
+        "An exponential decay, about a factor of 2 per added qubit, the signature of a barren plateau"
+      ],
+      "answer": 3,
+      "why": "Each step of two qubits divides the variance by about 4, so every qubit halves it: exponential decay. A `1/n^2` law would fall by only about 6 between 4 and 10 qubits, not by more than 60. Nothing in the data suggests levelling off, and extrapolating the trend to 50 qubits gives an unmeasurable signal."
+    },
+    {
+      "concept": "Remedies: informed initialization and structure",
+      "q": "A team initializes a deep ansatz so that each block of layers starts close to the identity, and trains it one block at a time. Which problem are these two choices aimed at?",
+      "options": [
+        "Shot noise, because circuits near the identity need fewer measurements per expectation value",
+        "The random-circuit regime, because the start avoids a state that looks like a random unitary",
+        "Hardware noise, because gates with small angles are implemented without any error",
+        "Readout error, because the identity circuit returns the all-zeros string with certainty"
+      ],
+      "answer": 1,
+      "why": "Uniformly random parameters in a deep circuit put the starting point where the circuit looks like a random unitary, where gradients vanish. Starting near the identity and growing the circuit layer by layer keeps the effective circuit shallow and structured while training begins. Small-angle gates are still noisy, and neither choice changes shot or readout statistics."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What a barren plateau is",
+      "q": "Define a barren plateau and explain why it is a statement about variance and measurement cost, not about an unlucky starting point.",
+      "reference": "A barren plateau is a training landscape in which the gradient of the cost is exponentially small in the number of qubits almost everywhere. Precisely, the gradient averages to zero over parameter space and its variance shrinks exponentially, so the gradient concentrates around zero: a randomly chosen point is flat with overwhelming probability, and re-drawing the initialization does not help. Gradients are estimated from shots, and resolving a value of size g against shot noise takes on the order of `1/g^2` measurements, so an exponentially small gradient needs exponentially many shots. That is why naive quantum machine learning does not scale with qubit count.",
+      "rubric": [
+        "Gradients are exponentially small in the number of qubits almost everywhere",
+        "Frames it as the variance of the gradient shrinking, so the gradient concentrates around zero",
+        "Says re-initializing at random does not help because nearly all points are flat",
+        "Links to cost: resolving the gradient against shot noise needs exponentially many measurements"
+      ]
+    },
+    {
+      "concept": "Causes and matching remedies",
+      "q": "Name the four known causes of barren plateaus and, for each, the design choice that addresses it.",
+      "reference": "First, too much expressivity: deep, unstructured hardware-efficient circuits behave like random unitaries. The remedy is a shallow or problem-structured, symmetry-respecting ansatz, together with layerwise training and informed initialization so training does not start in the random regime. Second, global cost functions that measure all qubits at once; the remedy is a local cost built from few-qubit observables. Third, large entanglement between the measured qubits and the rest, which makes the measured part look maximally mixed; the remedy is to limit entanglement growth through depth and structure. Fourth, hardware noise, which flattens the landscape as depth grows; the only remedy is to keep circuits shallow.",
+      "rubric": [
+        "Expressivity or random-like deep circuits, addressed by shallow or structured ansatz or initialization",
+        "Global cost functions, addressed by local costs",
+        "Entanglement between measured qubits and the rest, addressed by limiting it",
+        "Hardware noise growing with depth, addressed by shallow circuits"
+      ]
+    },
+    {
+      "concept": "Trainability against advantage",
+      "q": "Explain why a proof that an architecture has no barren plateau is not, by itself, good news for quantum machine learning.",
+      "reference": "Most architectures with a proof of trainable gradients obtain it from structure that confines the computation to a small subspace, for instance through symmetry, shallow depth or a restricted set of generators. In a subspace of polynomial dimension gradients cannot be exponentially small. But the same confinement usually means a classical computer can track the dynamics in that subspace, so the model is classically simulable, possibly after collecting some data from the device. Trainability and quantum advantage therefore pull against each other: enough freedom to be hard to simulate tends to bring the plateau back. A trainability proof should prompt the question of what the quantum device still contributes.",
+      "rubric": [
+        "Trainability proofs usually rely on confining the computation to a small subspace",
+        "That same structure often makes the model classically simulable",
+        "Concludes that trainability and quantum advantage are in tension"
+      ]
+    },
+    {
+      "concept": "Checking an architecture before committing",
+      "q": "Describe a check you would run before investing in a variational architecture to see whether it will suffer a barren plateau, and explain why switching to a gradient-free optimizer is not a fallback.",
+      "reference": "Estimate the variance of the gradient as a function of qubit count. For several small sizes, sample many random parameter settings, compute one or more gradient components exactly or with ample shots, and record the variance at each size, with depth scaled the way the real model would scale it. Plot the variance on a logarithmic axis against the number of qubits: a straight downward line means exponential decay and a barren plateau, while polynomial decay bends and stays usable. Repeat with a noise model if the target is hardware. A gradient-free optimizer is no escape because the cost values themselves concentrate, so cost differences are as unresolvable as gradients.",
+      "rubric": [
+        "Samples gradients over random parameters at several qubit counts and computes their variance",
+        "Reads exponential decay with qubit count as the sign of a barren plateau",
+        "Says gradient-free methods fail because cost values or differences concentrate as well",
+        "Adds a sound detail: scaling depth with size, a log plot, or including noise"
+      ]
+    }
+  ]
+}

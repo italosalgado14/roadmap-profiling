@@ -1,0 +1,161 @@
+{
+  "course": "QECR",
+  "label": "QEC & decoder research",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Why stabilizer simulation scales",
+      "q": "A distance-25 surface-code memory experiment involves over a thousand physical qubits, far beyond state-vector simulation, yet researchers simulate millions of shots of it on a laptop. What makes this possible?",
+      "options": [
+        "The simulator stores only the amplitudes that are non-zero, and a code state has very few of them",
+        "The simulator approximates the code by a much smaller one and rescales the error rates",
+        "The simulator runs each qubit separately, since the qubits of a code are not entangled",
+        "The circuits use only Clifford gates and Pauli noise, which are efficient to track classically"
+      ],
+      "answer": 3,
+      "why": "Syndrome-extraction circuits consist of Clifford gates, Pauli measurements and, in the usual models, Pauli errors. Such circuits can be simulated in time polynomial in the qubit count by tracking stabilizers or Pauli frames instead of amplitudes. Code states are highly entangled and have exponentially many non-zero amplitudes, so neither sparsity nor independence explains it. Non-Pauli noise is what breaks this efficiency."
+    },
+    {
+      "concept": "What a matching decoder computes",
+      "q": "In a surface code under a simple noise model, each single error flips the two stabilizers next to it, so errors appear as pairs of defects. What does a minimum-weight perfect matching decoder do with a set of defects?",
+      "options": [
+        "It pairs them up so that the total weight of the connecting paths is as small as possible",
+        "It flips every data qubit lying on the line between the two defects that are farthest apart",
+        "It discards defects that have no neighbour and corrects only the adjacent pairs",
+        "It measures the data qubits directly to find which of them carry an error"
+      ],
+      "answer": 0,
+      "why": "Chains of errors end at defects, so explaining the syndrome means joining defects in pairs, or to a boundary. With weights set from error probabilities, the minimum total weight pairing is the most likely set of independent errors consistent with the syndrome. Isolated defects still need an explanation, and data qubits are never measured directly during correction, since that would destroy the encoded state."
+    },
+    {
+      "concept": "Measurement errors and detection events",
+      "q": "In a memory experiment, a detection event is recorded whenever a stabilizer's outcome differs from its outcome in the previous round. One stabilizer is read out wrongly in round 5 only, with no other error. Which detection events appear?",
+      "options": [
+        "A single event on that stabilizer in round 5 and nothing afterwards",
+        "An event on that stabilizer in every round from 5 until the experiment ends",
+        "Two events on that stabilizer, in rounds 5 and 6, a pair separated in time",
+        "Two events in round 5, on that stabilizer and on one neighbouring stabilizer"
+      ],
+      "answer": 2,
+      "why": "The wrong outcome differs from round 4, giving an event in round 5, and the correct outcome in round 6 differs from the wrong one, giving a second event. A measurement error is therefore a pair of defects adjacent in time, as a data error is a pair adjacent in space. This is why decoding is done on a space-time graph over many rounds."
+    },
+    {
+      "concept": "The speed and accuracy trade between decoders",
+      "q": "A union-find decoder runs in almost linear time but has a slightly lower threshold than minimum-weight perfect matching. In which situation is it the sensible choice?",
+      "options": [
+        "Offline analysis of a small recorded dataset where the best accuracy is the only goal",
+        "A real-time system where decoding must keep pace with syndromes arriving each cycle",
+        "Any situation, since a lower threshold means it tolerates higher physical error rates",
+        "No situation, since a decoder that is less accurate can never be the right engineering choice"
+      ],
+      "answer": 1,
+      "why": "Decoders trade accuracy against time. When the decoder must keep up with the machine, a small loss in accuracy can be repaid with a slightly larger distance, while a decoder that is too slow cannot be used at all. Offline, with no time limit, the more accurate decoder wins. A lower threshold means it tolerates less noise, not more."
+    },
+    {
+      "concept": "Reading a threshold plot",
+      "q": "Logical error rates are simulated for distances 3, 5 and 7. At a physical error rate of 0.4% they are 2%, 1% and 0.5% in that order. At 1.2% they are 8%, 10% and 13%. What does this show?",
+      "options": [
+        "The threshold lies below 0.4%, since the logical error rates there are still above the physical one",
+        "The threshold lies above 1.2%, since the code still returns an answer at that error rate",
+        "The decoder is faulty, since logical error should fall with distance at every physical error rate",
+        "The threshold lies between 0.4% and 1.2%, where the order of the curves reverses"
+      ],
+      "answer": 3,
+      "why": "The threshold is where the curves for different distances cross. At 0.4% a larger distance gives a lower logical error, so that point is below threshold; at 1.2% a larger distance is worse, so it is above. Logical error exceeding the physical rate at small distance is not the criterion, and the reversal above threshold is expected behaviour, not a bug."
+    },
+    {
+      "concept": "Circuit-level noise against simpler models",
+      "q": "A paper reports a threshold near 10% for a new decoder, under a model with errors on data qubits only and perfect syndrome measurement. Your hardware has gate and measurement errors near 0.5%. What can you conclude?",
+      "options": [
+        "The hardware is twenty times below threshold, so small distances will be enough",
+        "The decoder is useless, since no real device can have errors on data qubits only",
+        "Little yet: with faulty gates and measurements in the model, thresholds are far lower",
+        "The threshold applies as stated, provided the experiment uses a single round of measurement"
+      ],
+      "answer": 2,
+      "why": "A model with perfect measurements leaves out most of the faults in a real syndrome circuit: two-qubit gate errors, measurement errors and idling. Thresholds under circuit-level noise are typically an order of magnitude lower than in such idealised models, so the margin must be recomputed before it means anything. The idealised figure is a fair first test of a decoder, just not a statement about hardware."
+    },
+    {
+      "concept": "Why decoding must be real time",
+      "q": "For a memory experiment, the syndromes can be recorded and decoded after the run. Why can this offline approach not be used for a full fault-tolerant computation?",
+      "options": [
+        "Recorded syndromes degrade in classical storage, so they must be decoded within one cycle",
+        "Logical non-Clifford gates need the decoder's result before the next conditional operation",
+        "Offline decoders are limited to distance 3, and computations need larger distances",
+        "A memory experiment has no errors to correct, so it does not need a real decoder"
+      ],
+      "answer": 1,
+      "why": "For a memory, corrections can be tracked in software and applied to the final result. A computation with T gates applies operations that depend on the outcome of logical measurements, and those outcomes are only known once the decoder has interpreted the syndromes up to that point. The machine must wait for the decoder, so its speed limits the logical clock. Classical records do not degrade."
+    },
+    {
+      "concept": "What qLDPC codes trade",
+      "q": "Quantum LDPC codes can encode many logical qubits in a block with far fewer physical qubits per logical qubit than the surface code. What is the main price?",
+      "options": [
+        "Their checks link distant qubits, which a planar nearest-neighbour chip cannot couple directly",
+        "Their distance is always 2, so they can detect an error but never correct one",
+        "Their stabilizers involve every qubit in the block, so measuring each check occupies the whole device",
+        "Their logical qubits cannot be entangled with each other, so they serve only as memory"
+      ],
+      "answer": 0,
+      "why": "The surface code needs only local checks on a plane, at the cost of a poor encoding rate. Codes with a better rate and good distance require checks between distant qubits, so they need long-range couplers, shuttling or several wiring layers, and their decoding and logical gates are less mature. Low density means each check touches only a few qubits, and their distances can be large."
+    },
+    {
+      "concept": "Evaluating a machine-learning decoder",
+      "q": "A neural-network decoder achieves a lower logical error rate than matching on experimental data at distances 3 and 5. What is the key open question before treating it as the solution for a large machine?",
+      "options": [
+        "Whether a neural network is allowed to use measured syndromes as its input",
+        "Whether matching could be made to lose at distance 3 by adding more noise",
+        "Whether the network was trained on a different day of the week from the one it was tested on",
+        "Whether its accuracy, training cost and inference time hold up at much larger distances"
+      ],
+      "answer": 3,
+      "why": "Learned decoders can exploit correlations and device-specific noise that matching ignores, which explains the gain at small sizes. A useful machine needs large distances decoded within the cycle time, and the amount of training data and the size and latency of the network may grow badly with distance. Scaling and real-time inference are the unresolved issues; the small-distance result is real but partial."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Reproducing a threshold plot",
+      "q": "Describe how you would produce a threshold plot for the surface code under circuit-level noise, and what makes the resulting threshold value trustworthy.",
+      "reference": "Build the full syndrome-extraction circuit of a memory experiment for several distances with a number of rounds comparable to the distance. Apply circuit-level noise: an error after every gate, on every measurement, reset and idle period, parameterised by one physical error rate. For each distance and a range of error rates, sample many shots with a stabilizer simulator, decode each shot and compare the decoder's prediction with the actual logical outcome to estimate the logical error rate. Plot logical against physical error rate with one curve per distance; the threshold is where the curves cross. It is trustworthy when each point rests on enough logical failures to have small error bars, when several distances cross at a consistent point, and when the noise model and decoder are stated.",
+      "rubric": [
+        "Simulates the full syndrome circuit over several distances and multiple rounds",
+        "Noise is applied to gates, measurements, resets and idling, not only to data qubits",
+        "Logical error rate estimated by decoding sampled shots, and threshold read from the crossing of the curves",
+        "Trust requires enough failures per point, or error bars, and a stated noise model and decoder"
+      ]
+    },
+    {
+      "concept": "Matching against union-find",
+      "q": "Compare minimum-weight perfect matching and union-find decoding for the surface code: what each does in outline, how they differ in speed and accuracy, and how you would choose between them.",
+      "reference": "Matching finds the pairing of defects with the smallest total weight, which under independent errors is the most probable explanation of the syndrome; it is accurate, but its running time grows faster than linearly with the number of defects and varies from shot to shot. Union-find grows clusters around defects until each cluster contains an even number or touches a boundary, then corrects within clusters. It runs in almost linear time with simple, local data structures, and its threshold is somewhat lower than matching's. The choice depends on the constraint. For offline analysis or when accuracy is the goal, use matching. When the decoder must keep up with the hardware, union-find's speed and suitability for hardware can outweigh the loss, repaid with a little more distance.",
+      "rubric": [
+        "Matching pairs defects at minimum total weight, the most likely error under independent noise",
+        "Union-find grows and merges clusters around defects and corrects inside them",
+        "Union-find is faster, near linear time, and somewhat less accurate",
+        "Choice follows the constraint: accuracy offline, speed when decoding in real time"
+      ]
+    },
+    {
+      "concept": "Decoder latency",
+      "q": "Explain why decoder latency is a research problem in its own right. Cover why decoding must happen during the computation, what happens when a decoder is slower than the syndrome rate, and why this is a hardware design problem.",
+      "reference": "In a fault-tolerant computation, logical operations that follow a T gate depend on logical measurement results, which are only known after the syndromes up to that moment are decoded. The decoder therefore sits inside the control loop and its response time limits the logical clock. Syndromes arrive every cycle, about a microsecond on superconducting hardware. If the decoder processes them more slowly on average than they arrive, the unprocessed data grows without bound, each wait produces more syndromes to decode, and the computation stalls. So the decoder needs both low latency and guaranteed throughput, with predictable worst-case timing. General-purpose software on a processor rarely gives that, which pushes decoders into FPGAs or dedicated chips, parallelised and pipelined, where algorithm and gateware must be designed together.",
+      "rubric": [
+        "Conditional logical operations need decoded results, so decoding is inside the loop",
+        "Syndromes arrive every cycle, on the order of a microsecond on fast hardware",
+        "A decoder slower than the arrival rate accumulates a growing backlog",
+        "Meeting the timing requires dedicated hardware such as FPGAs, with parallel or pipelined design"
+      ]
+    },
+    {
+      "concept": "qLDPC codes and learned decoders",
+      "q": "qLDPC codes and machine-learning decoders are two active research directions. For each, explain what it promises and what remains difficult.",
+      "reference": "Quantum LDPC codes promise much lower qubit overhead: one block encodes many logical qubits with good distance, where the surface code spends a whole patch on one logical qubit. The difficulties are that their checks connect distant qubits, which planar nearest-neighbour hardware cannot do directly; that matching does not apply to them, so other decoders are needed and real-time decoding is harder; and that performing logical gates between qubits inside a block is less developed than lattice surgery. Machine-learning decoders promise higher accuracy, because a trained network can learn correlated errors and the actual noise of a device instead of assuming a simple model. The difficulties are scaling to large distances, where training data and network size grow, and running inference within the cycle time on real-time hardware.",
+      "rubric": [
+        "qLDPC promise: many logical qubits per block, so far fewer physical qubits per logical qubit",
+        "qLDPC difficulty: long-range connectivity, or decoding and logical gates that are less mature",
+        "Learned decoder promise: better accuracy by learning correlated or device-specific noise",
+        "Learned decoder difficulty: scaling to large distance and meeting real-time latency"
+      ]
+    }
+  ]
+}

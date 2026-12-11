@@ -1,0 +1,161 @@
+{
+  "course": "QFIN",
+  "label": "Quantum computing in finance",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Monte Carlo error scaling",
+      "q": "A classical Monte Carlo pricer reaches a statistical error of `1e-2` with 10,000 samples. Roughly how many samples does it need for an error of `1e-3`?",
+      "options": [
+        "About 100,000",
+        "About 1,000,000",
+        "About 31,600",
+        "About 100,000,000"
+      ],
+      "answer": 1,
+      "why": "Monte Carlo error falls as one over the square root of the sample count, so ten times the precision costs one hundred times the samples: 10,000 becomes 1,000,000. A factor of ten in samples is the scaling amplitude estimation would give, counted in circuit calls. That gap between `1/eps^2` and `1/eps` is the whole case for the quantum method."
+    },
+    {
+      "concept": "The quadratic speedup grows with precision",
+      "q": "Take classical Monte Carlo to need `1/eps^2` samples and amplitude estimation to need `1/eps` circuit calls, with all constants set to 1. How does the ratio of classical samples to quantum calls behave?",
+      "options": [
+        "It is a fixed factor of 2, since quadratic means twice as fast at any precision",
+        "It equals `1/eps^2`, so it is already very large at modest precision",
+        "It shrinks as `eps` gets smaller, so the method helps most at loose precision",
+        "It equals `1/eps`, so it is small at loose precision and grows as `eps` shrinks"
+      ],
+      "answer": 3,
+      "why": "Dividing `1/eps^2` by `1/eps` leaves `1/eps`. At a precision of one percent the ratio is 100; at one part in ten thousand it is 10,000. A quadratic speedup is not a constant factor, and because the ratio is small at loose precision, any large constant overhead per call pushes the break-even towards very demanding precision."
+    },
+    {
+      "concept": "Why pricing fits amplitude estimation",
+      "q": "A bank lists four computational tasks. Which one has the mathematical structure that amplitude estimation speeds up?",
+      "options": [
+        "Estimating the expected discounted payoff of an option over simulated market paths",
+        "Selecting which 30 of 500 assets to hold under a budget constraint",
+        "Looking up a client's positions in an indexed database of trades",
+        "Fitting the parameters of a volatility model so that it matches yesterday's market quotes"
+      ],
+      "answer": 0,
+      "why": "Amplitude estimation computes an expectation value, an average of a function over a probability distribution. A derivative price is exactly that: the expected payoff over market outcomes, as is a risk measure such as value-at-risk built from a tail probability. Asset selection is combinatorial optimization, a different thread with no proven speedup. Lookup and fitting are not averages over a distribution."
+    },
+    {
+      "concept": "What the payoff circuit and estimation do",
+      "q": "A pricing circuit first loads the distribution of market outcomes into a register, then applies a payoff circuit acting on one ancilla qubit. What does amplitude estimation then estimate?",
+      "options": [
+        "The most likely market outcome, read from the register as the bitstring seen most often over many runs",
+        "The full probability distribution, by reconstructing every amplitude of the register",
+        "The probability of finding the ancilla in `|1>`, which encodes the scaled expected payoff",
+        "The optimal hedging strategy, by searching over all rotations of the ancilla qubit"
+      ],
+      "answer": 2,
+      "why": "The payoff circuit rotates the ancilla by an amount depending on each outcome, so that the total probability of `|1>` is the payoff averaged over the loaded distribution, rescaled to lie between 0 and 1. Amplitude estimation returns that single number. It does not reconstruct the distribution, pick a most likely outcome or optimise anything."
+    },
+    {
+      "concept": "The cost of loading a distribution",
+      "q": "A team plans to load an arbitrary empirical histogram over `2^20` bins into the amplitudes of 20 qubits, then apply amplitude estimation. What is the main risk to the claimed speedup?",
+      "options": [
+        "Twenty qubits cannot represent a million bins, so the histogram must first be truncated",
+        "Preparing an arbitrary state needs a gate count that grows with the number of bins, not qubits",
+        "Amplitudes must be whole numbers, so the histogram must first be rounded to integers",
+        "Loading is done classically before the circuit starts, so it adds no cost to the quantum part at all"
+      ],
+      "answer": 1,
+      "why": "Twenty qubits do index about a million basis states, but a state with a million unrelated amplitudes generally needs on the order of a million gates to prepare, and the loader is repeated inside every call. That cost can absorb the quadratic gain. Efficient loading needs structure in the distribution, or a learned approximate loader that brings its own error."
+    },
+    {
+      "concept": "Calls are coherent, samples are independent",
+      "q": "For a target precision, amplitude estimation needs `1e4` circuit calls where Monte Carlo needs `1e8` samples. A colleague concludes the quantum version is easy to run on today's noisy devices because `1e4` runs is modest. What is the flaw?",
+      "options": [
+        "The calls are parallel and independent, so they need `1e4` separate processors at once",
+        "Noisy devices are limited to a few hundred runs a day by the cost of cooling them",
+        "The calls return too little data to average, so the result has no statistical meaning",
+        "The calls are chained in one coherent circuit, whose depth exceeds what noise allows"
+      ],
+      "answer": 3,
+      "why": "Monte Carlo samples are independent and short. In amplitude estimation the speedup comes from applying the circuit many times in sequence within a single coherent computation, so depth grows as `1/eps` and one error anywhere spoils the result. That depth is far beyond uncorrected hardware, which is why error correction is unavoidable. Variants trade depth for repetitions, and lose speedup in proportion."
+    },
+    {
+      "concept": "The logical clock rate decides the break-even",
+      "q": "Suppose a classical sample takes `1e-6` seconds and `1/eps^2` samples are needed, while an error-corrected quantum call takes `1e-1` seconds and `1/eps` calls are needed. Below roughly which precision `eps` does the quantum method take less time?",
+      "options": [
+        "Below about `1e-5`",
+        "Below about `1e-3`",
+        "Below about `1e-10`",
+        "At every precision"
+      ],
+      "answer": 0,
+      "why": "Set the times equal: `1e-6/eps^2 = 1e-1/eps` gives `1/eps = 1e5`, so `eps = 1e-5`. At that point both take `1e4` seconds. For looser precision the classical method wins, and classical sampling also parallelises trivially. A quadratic speedup in calls does not mean faster at every precision when each call is five orders of magnitude slower."
+    },
+    {
+      "concept": "Portfolio optimization is a different thread",
+      "q": "A vendor's slide reads: 'Our QAOA portfolio optimiser inherits the proven quadratic speedup of quantum amplitude estimation.' What is wrong with it?",
+      "options": [
+        "Nothing, since every quantum algorithm in finance shares the same quadratic speedup",
+        "QAOA has a proven exponential speedup, so the slide understates the benefit",
+        "The speedup is for estimating expectations; QAOA on a QUBO is a heuristic with none proven",
+        "Portfolio problems cannot be written as a QUBO, so QAOA does not apply to any of them at all"
+      ],
+      "answer": 2,
+      "why": "The quadratic result belongs to amplitude estimation, which estimates an average. Choosing a portfolio is a combinatorial optimization usually written as a QUBO and attacked with QAOA or annealing, heuristics with no proven speedup over classical solvers. The two share a sector, not a guarantee. Portfolio selection does fit a QUBO, and no exponential speedup is known for QAOA."
+    },
+    {
+      "concept": "Loader error becomes price error",
+      "q": "To avoid an expensive exact loader, a team trains a shallow variational circuit to approximate the market distribution and then runs amplitude estimation to a precision of `1e-4`. The trained loader misrepresents the tail of the distribution. What is the effect on the price?",
+      "options": [
+        "None, since amplitude estimation corrects any error in the state it is given",
+        "It is biased by the loader's error, however precisely the estimation is then carried out",
+        "Its statistical error grows, and running more estimation rounds removes the problem entirely",
+        "It becomes exact, since a shallow circuit has less noise than an exact loader"
+      ],
+      "answer": 1,
+      "why": "Amplitude estimation measures the expectation under whatever distribution the loader prepared. If that distribution is wrong, the answer is a precise estimate of the wrong quantity, and more rounds only tighten it around the biased value. Tail errors matter most for options and risk measures, whose value is concentrated there. Approximation error and estimation precision are separate budgets."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The quadratic speedup and what it counts",
+      "q": "State the speedup that quantum amplitude estimation offers over classical Monte Carlo, say precisely what is being counted on each side, and explain why derivative pricing and risk calculations are candidates for it.",
+      "reference": "Classical Monte Carlo estimates an expectation by averaging independent samples, and its error falls as one over the square root of the sample count, so precision `eps` needs about `1/eps^2` samples. Amplitude estimation reaches the same precision with about `1/eps` applications of a circuit that prepares the distribution and encodes the quantity of interest in an amplitude. The comparison is between a number of classical samples and a number of coherent circuit calls; it is a statement about counts, not wall-clock time. Pricing and risk fit because the price of a derivative is the expected discounted payoff over a distribution of market outcomes, and measures such as value-at-risk are built from probabilities of losses, which are also expectations. The speedup therefore applies in principle.",
+      "rubric": [
+        "Classical cost about `1/eps^2` samples, quantum cost about `1/eps` circuit calls",
+        "Says the comparison counts samples against circuit calls, not time",
+        "A price or risk measure is an expectation over a distribution of market outcomes",
+        "Describes the speedup as quadratic and in principle, or equivalent wording"
+      ]
+    },
+    {
+      "concept": "Three parts, three hidden costs",
+      "q": "Describe the three parts of a quantum circuit for pricing a derivative by amplitude estimation, and the cost hidden in each.",
+      "reference": "The first part loads the probability distribution of market outcomes into the amplitudes of a register. For a general distribution this needs a number of gates that grows with the number of points, not qubits, which can cancel the speedup; learned approximate loaders are shallower but introduce an error that biases the price. The second part computes the payoff for each outcome and writes it into the amplitude of an ancilla qubit. This needs reversible quantum arithmetic, comparisons, multiplications and rotations, which costs many qubits and gates. The third part is amplitude estimation over the first two. Its saving is in the number of calls, but the calls run in sequence inside one coherent circuit, so the depth is very large and requires error correction.",
+      "rubric": [
+        "Distribution loading, expensive in general or approximate with its own error",
+        "Payoff encoded in an ancilla amplitude, requiring costly quantum arithmetic",
+        "Amplitude estimation over both, with few calls but a deep coherent circuit",
+        "Links the depth to the need for error correction, or loading cost to the loss of speedup"
+      ]
+    },
+    {
+      "concept": "Why error correction and clock rate decide practicality",
+      "q": "Explain why amplitude estimation for pricing cannot be run usefully on noisy devices, and why published estimates of a practical advantage stress the logical clock rate as well as the number of logical qubits.",
+      "reference": "The quadratic saving comes from applying the circuit many times coherently, so the depth of a single run grows as `1/eps`, multiplied by the depth of the loading and payoff arithmetic. One uncorrected error anywhere corrupts the estimate, and noisy devices lose coherence long before such depth, so error correction is required; shortening the circuit to fit gives back the speedup. Under error correction the arithmetic and registers need thousands of logical qubits. The clock rate matters because the classical competitor is fast and parallel: each classical sample takes microseconds across many processors, while each logical operation is slow. A quadratic gain in calls must first repay that large constant, so the advantage appears only at high precision and only if logical operations run far faster than current designs allow.",
+      "rubric": [
+        "Depth of one coherent run grows as `1/eps`, beyond what uncorrected hardware sustains",
+        "Shallower variants lose the speedup, or errors corrupt the estimate, so error correction is needed",
+        "Arithmetic and registers require thousands of logical qubits",
+        "Slow logical operations against fast, parallel classical sampling push the break-even out"
+      ]
+    },
+    {
+      "concept": "Asymptotic claims and existing machines",
+      "q": "A bank's press release says: 'We priced an option on a quantum computer and demonstrated the quantum speedup; we are also using quantum computing to optimise portfolios faster.' Rewrite the two claims honestly and explain your corrections.",
+      "reference": "The first claim mixes a small demonstration with an asymptotic result. An honest version: 'We ran a small amplitude-estimation pricing circuit on a quantum device and it returned the expected value. The quadratic speedup is asymptotic, in the number of circuit calls, and applies to a fault-tolerant machine that does not exist; at this size a classical computer is far faster.' The second claim concerns a different algorithm. An honest version: 'We formulated portfolio selection as a QUBO and tested QAOA or annealing on it; these are heuristics with no proven speedup, and we compared them against classical solvers on the same instances.' The correction in both cases is to say whether a statement is asymptotic or about a machine that exists.",
+      "rubric": [
+        "Separates a small working demonstration from a demonstrated speedup",
+        "States the speedup is asymptotic, in calls, and needs a fault-tolerant machine",
+        "Identifies portfolio optimization as a QUBO heuristic with no proven speedup",
+        "Requires each claim to say whether it is asymptotic or about existing hardware"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "QARCH",
+  "label": "Hybrid quantum-classical architecture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Queue latency dominates a variational run",
+      "q": "A variational algorithm needs 300 optimizer iterations. Each iteration submits one job that executes in 10 seconds but first waits about 20 minutes in a shared public queue. Roughly how long does the whole run take?",
+      "options": [
+        "About 50 minutes",
+        "About 10 hours",
+        "About 4 days",
+        "About 6 weeks"
+      ],
+      "answer": 2,
+      "why": "The queue wait is paid on every iteration: 300 times 20 minutes is 6,000 minutes, or 100 hours, a little over 4 days. The execution time, 300 times 10 seconds, is only 50 minutes. The run is dominated by waiting, not computing, which is the problem a reserved window on the device removes."
+    },
+    {
+      "concept": "Sessions against batches",
+      "q": "A session is a reserved window on a device in which your jobs run without re-entering the public queue; a batch is a set of jobs submitted together. Which workload needs a session and cannot be served by a batch alone?",
+      "options": [
+        "An optimizer loop, where the circuits of each iteration depend on the results of the last",
+        "A parameter scan over 500 fixed angle settings that are all known before submission",
+        "A set of calibration circuits that are prepared in advance and are independent of each other",
+        "A single circuit that is to be executed once with a very large number of shots"
+      ],
+      "answer": 0,
+      "why": "A batch helps when all the circuits are known up front, because they can be submitted together. An iterative loop cannot be written down in advance: each step's parameters come from the previous step's measurements, so it needs repeated low-latency access, which is what a session provides. The other three workloads are fixed before anything runs."
+    },
+    {
+      "concept": "Cost multiplies",
+      "q": "A run uses 200 optimizer iterations, 50 circuits per iteration and 4,000 shots per circuit. An error-mitigation method then multiplies the number of executions by 10. How many shots does the mitigated run consume?",
+      "options": [
+        "About 4 million shots",
+        "About 10 million shots",
+        "About 40 million shots",
+        "About 400 million shots"
+      ],
+      "answer": 3,
+      "why": "200 times 50 is 10,000 circuit executions, times 4,000 shots is 40 million, and the mitigation factor of 10 brings it to 400 million. The factors multiply, they do not add, which is why a workload that looks modest per circuit can exhaust a device budget. Forty million is the unmitigated figure."
+    },
+    {
+      "concept": "Results are statistical estimates",
+      "q": "An optimizer compares two parameter settings. The measured costs are -1.203 and -1.206, and each estimate has a standard error of 0.010 from shot noise. What should the control loop conclude?",
+      "options": [
+        "The second setting is better by 0.003, and the optimizer should move toward it with confidence",
+        "The difference is well inside the noise, so the data do not show that either setting is better",
+        "The device is miscalibrated, since two different settings should never give such close values",
+        "The first setting is better, since the estimate with the smaller magnitude has less noise"
+      ],
+      "answer": 1,
+      "why": "A quantum processor returns estimates with sampling error, not exact values. A difference of 0.003 against an uncertainty of 0.010 per estimate is not evidence of anything. The loop must either spend more shots or use an optimizer designed for noisy evaluations. Close values at nearby parameters are normal and say nothing about calibration."
+    },
+    {
+      "concept": "What runs where",
+      "q": "In a hybrid variational workflow, which step actually requires the quantum processor?",
+      "options": [
+        "Choosing the next parameter values from the measured cost of the previous iteration",
+        "Mapping the abstract circuit onto the device's native gates and qubit connectivity",
+        "Post-processing measured counts to apply error mitigation to expectation values",
+        "Executing the bound circuit many times and returning the measurement outcomes"
+      ],
+      "answer": 3,
+      "why": "Only preparing the state and sampling measurements needs the device. The optimizer, transpilation, parameter binding and mitigation post-processing are classical and run on ordinary machines, on the client or near the device. Knowing this placement shows where time and money go and what can be developed without hardware access."
+    },
+    {
+      "concept": "Iterate on a simulator, finish on hardware",
+      "q": "You have access to a real device for only a few minutes of processor time per month, with no reserved windows. You are developing a new variational workflow. What is the sound plan?",
+      "options": [
+        "Develop directly on the device from the start, since simulators do not reproduce real hardware",
+        "Develop and debug on a simulator, then spend the device time on one small final run",
+        "Split the device time evenly across all iterations of the optimizer over the month",
+        "Skip hardware entirely, since results from a noiseless simulator are always more accurate"
+      ],
+      "answer": 1,
+      "why": "A variational loop makes hundreds of device calls, which a few queued minutes cannot support. Iteration, debugging and tuning belong on a simulator, where calls are fast and free; the scarce device time goes to one small, well-prepared run that shows what real noise does. Skipping hardware leaves the result untested against the thing being studied."
+    },
+    {
+      "concept": "Benchmark against a strong classical baseline",
+      "q": "A hybrid pipeline solves a 30-variable optimization problem in six hours of wall-clock time and reports a good solution. What must be added before the result says anything about the quantum step?",
+      "options": [
+        "The result of a strong classical solver on the same problem, with its time and quality",
+        "A second run on a different vendor's device, to show that the hardware is not at fault",
+        "A larger number of shots, since more shots are what turn a result into an advantage",
+        "A deeper circuit, since deeper circuits are what make a computation properly quantum"
+      ],
+      "answer": 0,
+      "why": "The only way to state what the quantum step bought is to run the same problem through a good classical method and compare quality, time and cost. A 30-variable problem is small enough for a classical computer to solve exactly. More shots, more depth or another device change the run, not the comparison."
+    },
+    {
+      "concept": "The accelerator analogy and its limits",
+      "q": "Code that ran well on a local simulator is pointed at a cloud device. It submits one job per Pauli term per gradient component, thousands of small jobs per iteration, and becomes unusably slow. Which design error does this expose?",
+      "options": [
+        "It should use more shots per job, since larger jobs are given priority in the queue",
+        "It should move the optimizer onto the quantum processor, to avoid the network entirely",
+        "It treats a device call as cheap, when each one carries queue and network overhead",
+        "It should transpile each job separately, since a shared compilation slows the device"
+      ],
+      "answer": 2,
+      "why": "A quantum processor is an accelerator behind a slow, queued interface: every call has overhead far larger than its execution. Code written as if calls were free function calls collapses. The fix is to gather the circuits of an iteration into as few submissions as possible. An optimizer is classical code and cannot run on the processor."
+    },
+    {
+      "concept": "Transpile once, bind many times",
+      "q": "A variational loop rebuilds and re-transpiles its circuit from scratch at every iteration, although only the rotation angles change. What is the better structure?",
+      "options": [
+        "Transpile at every iteration but with the lowest optimization level, to save time",
+        "Transpile the parameterized circuit once, then bind new angle values each iteration",
+        "Skip transpilation, since the device accepts any gate set and any connectivity",
+        "Transpile on the quantum processor itself, where compilation is exponentially faster"
+      ],
+      "answer": 1,
+      "why": "Mapping a circuit to native gates and connectivity depends on its structure, not on the numerical values of its angles. Doing it once for the parameterized circuit and substituting values afterwards removes a repeated classical cost from every iteration. Transpilation cannot be skipped on real devices, and it is a classical task."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The hybrid loop and its latency",
+      "q": "Describe the control loop of a hybrid variational algorithm and explain where the wall-clock time goes when it runs on a shared cloud device. What do sessions and batches each solve?",
+      "reference": "A classical optimizer proposes parameters; the circuit is bound with them and submitted; the device executes it for many shots; the counts are post-processed into a cost estimate; the optimizer updates and the loop repeats, typically hundreds of times. On a shared device each submission waits in a queue measured in minutes, so the run is dominated by waiting and can take days even though execution takes seconds. A session reserves a window on the device so successive jobs of the loop run without re-queuing, which suits iterative work whose next step depends on the last result. A batch submits jobs together and suits circuits that are all known in advance.",
+      "rubric": [
+        "Describes the loop: classical optimizer, circuit execution with shots, post-processing, update",
+        "Says queue wait per call, multiplied by hundreds of calls, dominates the wall-clock time",
+        "Session: reserved access so iterative, dependent jobs avoid re-queuing",
+        "Batch: independent jobs known up front, submitted together"
+      ]
+    },
+    {
+      "concept": "Estimating the cost of a run",
+      "q": "Before launching a hybrid experiment on paid or rationed hardware, how would you estimate what it will consume? Name the factors and how they combine.",
+      "reference": "The cost is a product, not a sum. Start with the number of optimizer iterations. Multiply by the circuits per iteration: the measurement settings needed for the observable, times the extra circuits the gradient or optimizer method evaluates. Multiply by shots per circuit, set by the precision needed since error falls as `1/sqrt(shots)`. Multiply by the overhead of error mitigation, which alone can raise the number of executions by an order of magnitude. The total shots, with the per-shot and per-job time, give device time; queue waits come on top unless a session is used. If the product exceeds the budget, reduce the problem or move iteration to a simulator.",
+      "rubric": [
+        "Lists iterations, circuits per iteration and shots per circuit as factors",
+        "Includes error-mitigation overhead, possibly an order of magnitude",
+        "States that the factors multiply",
+        "Draws a consequence: compare with the budget, or account for queue time, or shift work to a simulator"
+      ]
+    },
+    {
+      "concept": "Planning with scarce device access",
+      "q": "You have a simulator and a small monthly allowance of device time with no reserved sessions. Lay out how you would divide the work of a variational project between the two, and why.",
+      "reference": "Everything iterative goes on the simulator: building and debugging the circuit, choosing the ansatz and optimizer, tuning shots, and running the full optimization, first noiselessly to check correctness against a known answer and then with a noise model to see what to expect. The device cannot support the loop: hundreds of calls each waiting in a public queue would take days and exhaust the allowance. Hardware is kept for one small final run, for example evaluating the cost at the optimized parameters, with and without mitigation, transpiled once in advance. That run shows what real noise does and is compared with the simulator and with a classical baseline.",
+      "rubric": [
+        "Puts development, debugging and the optimization loop on the simulator",
+        "Explains that queue latency and the time allowance make the loop infeasible on the device",
+        "Reserves hardware for one small, prepared final run",
+        "Compares the hardware result against the simulator or a classical baseline"
+      ]
+    },
+    {
+      "concept": "What the quantum step bought",
+      "q": "Explain the view of a quantum processor as an accelerator behind a classical loop, where the analogy with a GPU breaks, and why a classical baseline is part of the architecture and not an afterthought.",
+      "reference": "Like a GPU behind a training script, the quantum processor is called by classical code to do one specialised step, while orchestration, compilation, optimization and post-processing stay classical. The analogy breaks in three ways: calls wait in queues measured in minutes instead of returning in milliseconds, results are statistical estimates with shot noise instead of deterministic values, and the device is noisy and expensive per use. The design therefore minimises and groups device calls and budgets shots. Because the quantum step is slow and costly, the system must justify it: running the same problem through a strong classical method shows what, if anything, the quantum step bought in quality, time or cost.",
+      "rubric": [
+        "Quantum processor does one step while the surrounding loop and processing are classical",
+        "Names differences from a GPU: queue latency, statistical results, noise or cost",
+        "Says the design must minimise or group device calls, or budget shots",
+        "A strong classical baseline on the same problem is needed to state what the quantum step contributed"
+      ]
+    }
+  ]
+}

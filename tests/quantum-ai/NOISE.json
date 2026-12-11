@@ -1,0 +1,161 @@
+{
+  "course": "NOISE",
+  "label": "Noise, decoherence & NISQ",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "T2 cannot exceed twice T1",
+      "q": "A characterisation report for one qubit lists `T1 = 50` microseconds and `T2 = 120` microseconds. What is the right reaction?",
+      "options": [
+        "The qubit is unusually good, because its phase coherence outlasts its energy relaxation",
+        "The values are typical, because `T2` is normally a little more than twice `T1`",
+        "The values are inconsistent, because `T2` can be at most `2 * T1 = 100` microseconds",
+        "The values are inconsistent, because `T2` can never be larger than `T1` itself"
+      ],
+      "answer": 2,
+      "why": "Energy relaxation alone destroys phase coherence at half its own rate, so `T2` is bounded by `2 * T1`, here 100 microseconds; any pure dephasing only lowers it. A reported 120 points to a fitting or measurement problem. `T2` may exceed `T1`, up to the factor of two, when pure dephasing is weak, so the last option is too strict."
+    },
+    {
+      "concept": "Separating relaxation from pure dephasing",
+      "q": "The decay rates combine as `1/T2 = 1/(2*T1) + 1/T_phi`, where `T_phi` is the pure dephasing time. A qubit has `T1 = 100` microseconds and `T2 = 100` microseconds. What is `T_phi`?",
+      "options": [
+        "200 microseconds",
+        "100 microseconds",
+        "50 microseconds",
+        "Infinite, since `T2` equals `T1`"
+      ],
+      "answer": 0,
+      "why": "`1/T_phi = 1/100 - 1/200 = 1/200`, so `T_phi = 200` microseconds. Relaxation alone would allow `T2 = 200`; the measured 100 shows that pure dephasing contributes as much as relaxation does. `T_phi` would be infinite only if `T2` reached `2 * T1`, not `T1`. The decomposition tells an engineer whether to chase energy loss or frequency noise."
+    },
+    {
+      "concept": "Which experiment sees which process",
+      "q": "A qubit suffers strong pure dephasing but very little energy relaxation. Which experiment shows almost no decay?",
+      "options": [
+        "Prepare `|+>`, wait, apply a Hadamard and measure in the computational basis",
+        "Prepare `|+>`, wait, and measure the expectation value of `X` directly",
+        "Prepare `|0>`, apply a Hadamard, wait, apply a second Hadamard, then measure",
+        "Prepare `|1>`, wait, and measure in the computational basis"
+      ],
+      "answer": 3,
+      "why": "Pure dephasing randomises the relative phase between `|0>` and `|1>` and leaves their populations alone. A state prepared in `|1>` and read in the computational basis depends only on populations, so it decays with `T1`, which is long here. The other three all hold a superposition during the wait and read out its phase, in slightly different wording, so they decay with `T2`."
+    },
+    {
+      "concept": "Amplitude damping has a preferred state",
+      "q": "A qubit in the maximally mixed state `I/2` is left to undergo amplitude damping, the channel that models energy relaxation to `|0>`. What happens to its Bloch vector?",
+      "options": [
+        "It stays at the centre, because every noise channel leaves the maximally mixed state fixed",
+        "It grows from the centre towards `|0>`, so the state becomes purer",
+        "It moves to the equator, because relaxation turns populations into coherences",
+        "It moves towards `|1>`, because damping removes weight from the ground state"
+      ],
+      "answer": 1,
+      "why": "Amplitude damping transfers population from `|1>` to `|0>` and has `|0>` as its fixed point, so a mixed state is driven towards the ground state and its purity rises. Dephasing and depolarizing channels do leave `I/2` fixed, which is why the first option is tempting, but relaxation is not of that kind. This asymmetry is also why relaxation errors bias results in one direction."
+    },
+    {
+      "concept": "The error budget",
+      "q": "Before running a circuit you add up its error budget as gates times per-gate error plus readout error. It has 150 two-qubit gates at 0.004 error each and 4 measured qubits at 0.02 readout error each; single-qubit errors are negligible. What is the budget, and what does it suggest?",
+      "options": [
+        "About 0.024, so nearly every shot is free of error",
+        "About 0.60, since readout happens once and does not count",
+        "About 0.68, so only around half of the shots are free of error",
+        "About 6.8, so no shot can be free of error"
+      ],
+      "answer": 2,
+      "why": "`150 * 0.004 = 0.60` and `4 * 0.02 = 0.08`, total 0.68 expected errors per shot. The chance of no error is then roughly `e^(-0.68)`, close to one half. 0.024 adds the two rates without multiplying by the counts. Readout errors corrupt the recorded bits just as gate errors do, so they belong in the sum. The circuit is at the edge of usefulness, which is worth knowing before spending device time."
+    },
+    {
+      "concept": "Depth times error rate kills the signal",
+      "q": "Each gate fails independently with probability 0.01. Roughly how many gates can a circuit contain before the probability that no gate has failed drops to about `1/e`, that is about 0.37?",
+      "options": [
+        "About 37 gates",
+        "About 100 gates",
+        "About 1,000 gates",
+        "About 10 gates"
+      ],
+      "answer": 1,
+      "why": "The probability of no failure after `G` gates is `0.99^G`, approximately `e^(-0.01 * G)`, which reaches `1/e` at `G = 100`. At 1,000 gates it is about `e^(-10)`, a few in a hundred thousand: the signal decays exponentially with gate count, long before circuits reach interesting sizes. Ten gates leave about 0.90 and 37 gates about 0.69."
+    },
+    {
+      "concept": "Noise biases expectation values",
+      "q": "A variational circuit is run on a device whose noise is well modelled by depolarizing errors after each gate. The measured energy is consistently higher than the simulated value and closer to the average of the spectrum. The team proposes taking 100 times more shots. Will that fix it?",
+      "options": [
+        "Yes, because the gap is a statistical fluctuation that averages away with more shots",
+        "Yes, because more shots reduce the effect of each individual gate error on the state",
+        "No, because the device cannot return more shots than its qubit count allows",
+        "No, because the noise shifts the expectation value itself; more shots sharpen the wrong value"
+      ],
+      "answer": 3,
+      "why": "Depolarizing noise mixes the state towards the maximally mixed state, pulling every expectation value towards its average over the whole space. That is a bias, a systematic shift of the mean, and repeating the same noisy circuit converges ever more precisely to the wrong number. Shots reduce only the statistical error. Removing a bias takes error mitigation or shallower circuits. Shot count is unrelated to qubit count."
+    },
+    {
+      "concept": "Noise flattens the cost landscape",
+      "q": "To increase expressivity, a team triples the number of layers of a variational model on a noisy device. Training now stalls: the cost barely changes whatever the parameters. Which explanation fits best?",
+      "options": [
+        "Accumulated noise drives the output to a parameter-independent value, so gradients shrink",
+        "Deeper circuits always have larger gradients, so the optimiser is overshooting the minimum",
+        "The extra layers hold redundant parameters, which the optimiser sets to zero on its first step",
+        "Noise only adds random scatter to the cost, so the optimiser needs a smaller learning rate"
+      ],
+      "answer": 0,
+      "why": "Each noisy layer contracts the state towards a fixed point such as the maximally mixed state. With enough depth the output is nearly the same for all parameter settings, so the cost surface flattens and its gradients become too small to resolve with a reasonable number of shots. This is a deterministic contraction, not mere scatter, and a learning-rate change does not restore a signal that is no longer there."
+    },
+    {
+      "concept": "What NISQ devices can be expected to do",
+      "q": "A proposal plans to run an algorithm needing a billion gates on a device without error correction whose gate error is 0.001, and to recover the answer by averaging over many more shots. What is the flaw?",
+      "options": [
+        "There is none, because the averaging removes gate errors in the same way that it removes shot noise",
+        "The device would need a billion qubits, since each gate requires a qubit of its own",
+        "The useful signal shrinks exponentially with gate count, so the shots needed grow likewise",
+        "Averaging works only for circuits with an even number of gates, which cannot be guaranteed"
+      ],
+      "answer": 2,
+      "why": "With a million expected errors per run, the fraction of runs that are error free is about `e^(-1,000,000)`. Averaging recovers a signal only in proportion to the square root of the shot count, so it cannot fight an exponential decay. Noisy devices without error correction are limited to circuits whose total error budget is of order one. Gate count and qubit count are separate resources."
+    }
+  ],
+  "open": [
+    {
+      "concept": "T1, T2 and their channels",
+      "q": "Define T1 and T2, say which quantum channel models each underlying process, and explain why T2 can never exceed twice T1.",
+      "reference": "T1 is the time constant of energy relaxation: an excited qubit decays to the ground state, so the population of `|1>` falls exponentially. The matching channel is amplitude damping. T2 is the time constant over which a superposition loses its phase coherence, seen as the decay of the off-diagonal elements of the density matrix. Pure dephasing, random fluctuation of the qubit frequency, is modelled by the phase-flip, or phase-damping, channel. Relaxation also destroys coherence, because a qubit that has decayed to `|0>` no longer holds a superposition; the coherence decays at half the population rate. So `1/T2 = 1/(2*T1) + 1/T_phi`, and since the dephasing rate cannot be negative, `T2` is at most `2 * T1`.",
+      "rubric": [
+        "Says T1 is energy relaxation, the decay of excited-state population, modelled by amplitude damping",
+        "Says T2 is the loss of phase coherence, with pure dephasing modelled by a phase-flip or phase-damping channel",
+        "Says relaxation itself removes coherence, at half the population decay rate",
+        "Concludes `T2 <= 2 * T1` because pure dephasing can only add to the decay"
+      ]
+    },
+    {
+      "concept": "Estimating an error budget before running",
+      "q": "A circuit has 60 two-qubit gates with error 0.008 each, 120 single-qubit gates with error 0.0005 each, and 6 measured qubits with readout error 0.015 each. Estimate its error budget, say what the number means for the output, and name two changes that would improve it most.",
+      "reference": "Two-qubit gates contribute `60 * 0.008 = 0.48`, single-qubit gates `120 * 0.0005 = 0.06`, and readout `6 * 0.015 = 0.09`, for a total of about 0.63 expected errors per shot. The probability of an error-free shot is roughly `e^(-0.63)`, a little over one half, so nearly half of the samples are corrupted and expectation values are noticeably biased. The two-qubit gates dominate the budget, so the most effective changes are to reduce their number, by a shallower ansatz or a compilation that needs fewer routing gates, and to place the circuit on the qubits and couplers with the lowest two-qubit error. Readout error is the next target, for example through readout mitigation.",
+      "rubric": [
+        "Computes the three contributions and a total near 0.63",
+        "Interprets it as roughly half of the shots containing at least one error",
+        "Identifies two-qubit gates as the dominant term",
+        "Proposes fewer two-qubit gates or better qubit selection, or readout mitigation as the next step"
+      ]
+    },
+    {
+      "concept": "What noise does to a variational model",
+      "q": "Explain the two distinct ways in which hardware noise damages the training of a variational model, and why neither is cured by simply taking more shots.",
+      "reference": "First, noise biases expectation values. Channels such as depolarizing noise pull the state towards the maximally mixed state, and relaxation pulls it towards the ground state, so the measured cost is systematically shifted from its ideal value. Its minimum can move, and the reported value is wrong even with unlimited statistics. Second, noise flattens the cost landscape. The contraction compounds with depth, so the output of a deep circuit depends less and less on the parameters, and gradients shrink towards zero. More shots reduce statistical error only: they converge to the biased value more precisely, and resolving an exponentially small gradient needs an exponentially large number of them. The remedies are shallower circuits and error mitigation, which targets the bias.",
+      "rubric": [
+        "Says noise shifts expectation values systematically, a bias and not only extra variance",
+        "Says noise accumulating with depth makes the output insensitive to parameters, shrinking gradients",
+        "Says more shots reduce only statistical error and converge to the biased value",
+        "Says resolving the flattened gradients would take impractically many shots, or names shallower circuits and mitigation as the remedy"
+      ]
+    },
+    {
+      "concept": "Calibrating expectations for noisy devices",
+      "q": "Explain what limits the size of computation a device without error correction can perform, using the relation between gate count and error rate, and what this implies for how claims about such devices should be read.",
+      "reference": "Without error correction every gate adds a small probability of failure, and these accumulate: the probability that a run is error free falls exponentially with the number of gates, roughly as `e^(-G * p)` for `G` gates of error `p`. A circuit is useful only while `G * p` is of order one, so a gate error of one in a thousand allows on the order of a thousand gates, however many qubits are available. Qubit count alone is therefore a poor measure of capability; depth at a given fidelity is the binding constraint. Claims should be read by asking for gate errors, circuit depth and the resulting budget. Algorithms needing millions of gates require error correction, and near-term results are restricted to shallow circuits.",
+      "rubric": [
+        "Says errors accumulate so the error-free probability falls exponentially with gate count",
+        "Says a circuit is useful only while gates times error rate is of order one",
+        "Says qubit count alone does not measure capability; depth at a given fidelity does",
+        "Says deep algorithms need error correction, so near-term claims concern shallow circuits"
+      ]
+    }
+  ]
+}

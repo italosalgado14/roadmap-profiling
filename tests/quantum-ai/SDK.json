@@ -1,0 +1,161 @@
+{
+  "course": "SDK",
+  "label": "Quantum SDKs & simulators",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Qubit ordering convention",
+      "q": "Three qubits start in `|0>`. An `X` gate is applied to qubit 0 only, then qubit i is measured into classical bit i. The tool is little-endian: bit 0 is printed as the rightmost character of the bitstring. What does every shot of a noiseless run print?",
+      "options": [
+        "`100`",
+        "`001`",
+        "`010`",
+        "`111`"
+      ],
+      "answer": 1,
+      "why": "Only qubit 0 is flipped, so only bit 0 is 1, and in a little-endian printout bit 0 is the rightmost character. `100` is what a reader gets by assuming qubit 0 is written first, which is the convention of other tools and of most textbooks. The other two flip the wrong qubit or all of them."
+    },
+    {
+      "concept": "Qubit ordering convention",
+      "q": "A helper converts measured bitstrings to integers but reads the characters in the opposite order to the SDK's convention. Its unit tests use a GHZ state `(|000> + |111>)/sqrt(2)` and a uniform superposition, and all pass. Why did the tests not catch the bug?",
+      "options": [
+        "Because the simulator corrects the ordering of bitstrings automatically whenever the state is entangled",
+        "Because sampling noise at the chosen shot count was larger than the effect of reversing the bits",
+        "Because a reversed bitstring only changes a global phase, which no measurement can ever detect",
+        "Because both test distributions are unchanged when every bitstring is reversed, so the bug is invisible"
+      ],
+      "answer": 3,
+      "why": "`000` and `111` read the same in both directions, and a uniform distribution maps onto itself under any relabelling of outcomes. An ordering bug shows only on asymmetric results, such as a single flipped qubit. Simulators do not repair ordering, the error is a deterministic relabelling and not noise, and it permutes outcomes, which is far more than a global phase."
+    },
+    {
+      "concept": "Statevector simulation is limited by memory",
+      "q": "A statevector simulator stores one complex amplitude of 16 bytes per basis state, and a 28-qubit state takes 4 GiB. Ignoring any overhead, how much memory does the state of 34 qubits take?",
+      "options": [
+        "About 4.9 GiB",
+        "About 24 GiB",
+        "About 256 GiB",
+        "About 144 GiB"
+      ],
+      "answer": 2,
+      "why": "The state has `2^n` amplitudes, so every added qubit doubles the memory. Six more qubits multiply 4 GiB by `2^6 = 64`, giving 256 GiB. Scaling in proportion to the qubit count gives 4.9 GiB, multiplying by six gives 24 GiB, and squaring the ratio is no better. This doubling is why exact simulation stops near 30 qubits on ordinary machines."
+    },
+    {
+      "concept": "Shot-based simulation has sampling noise",
+      "q": "A circuit applies `H` to one qubit and measures it. A noiseless shot-based simulator run with 100 shots returns 46 zeros and 54 ones. What is the sound reading of this result?",
+      "options": [
+        "It is consistent with an ideal 50/50 state: a deviation of about 5 counts is expected at 100 shots",
+        "It shows the simulated `H` gate is slightly biased towards `|1>` and should be recalibrated",
+        "It shows the simulator has silently applied a device noise model to the circuit before sampling",
+        "It proves the state is exactly 46 percent `|0>`, since a noiseless simulator returns exact values"
+      ],
+      "answer": 0,
+      "why": "Counts from a finite number of shots fluctuate. For 100 shots at probability 0.5 the standard deviation is `sqrt(100 * 0.5 * 0.5) = 5`, so 46 is within one standard deviation of 50. Noiseless means no gate or readout errors, not no sampling noise. Only a statevector simulator returns the exact probability, and nothing here needs calibrating."
+    },
+    {
+      "concept": "Simulator kinds answer different questions",
+      "q": "You want to confirm that a circuit prepares `|-> = (|0> - |1>)/sqrt(2)` and not `|+> = (|0> + |1>)/sqrt(2)`, without adding any gate to the circuit. Which tool answers the question directly?",
+      "options": [
+        "A shot-based simulator with very many shots, because the counts converge to the amplitudes",
+        "A noisy simulator, because the relative sign only becomes visible once errors are applied",
+        "Either kind of simulator, because both states give different counts in the computational basis",
+        "A statevector simulator, because it returns the amplitudes and so shows the relative sign"
+      ],
+      "answer": 3,
+      "why": "Both states give 50/50 counts when measured in the computational basis, so no number of shots separates them without a basis change. The statevector simulator returns the amplitudes themselves, sign included. Counts converge to probabilities, which are squared magnitudes and carry no sign, and noise hides information; it does not reveal it."
+    },
+    {
+      "concept": "A noisy simulator is only as good as its error model",
+      "q": "A noisy simulator loaded with a device's reported gate and readout errors predicts a success probability of 0.92 for your circuit. The device itself returns 0.80. What is the most reasonable first interpretation?",
+      "options": [
+        "The device is faulty, because a noisy simulator reproduces the hardware exactly by construction",
+        "The error model is a simplification that leaves out part of what happens on the device",
+        "The noiseless simulator must also be wrong, so the ideal value should be lowered to match",
+        "The gap is sampling noise and will vanish if the simulator is run with more shots"
+      ],
+      "answer": 1,
+      "why": "A noisy simulator applies a model, typically independent gate and readout errors from calibration data. Effects the model omits, such as crosstalk or drift since calibration, show up only on the device. It predicts a trend, not the hardware result. More simulator shots only sharpen the model's own prediction of 0.92, and the ideal value is unaffected."
+    },
+    {
+      "concept": "Sampler and Estimator",
+      "q": "An SDK offers two execution primitives: one returns measured bitstrings, the other returns expectation values of observables you supply. You need `<X>` for one qubit. A colleague samples the circuit as written, measuring in the computational basis, and computes (count of 0 minus count of 1) / shots. What have they obtained?",
+      "options": [
+        "An estimate of `<Z>`, because computational-basis counts carry no information about `<X>` without a basis change",
+        "An estimate of `<X>`, because bitstring counts determine every single-qubit expectation value",
+        "An estimate of `<X>` with a known constant offset that can be subtracted afterwards",
+        "The exact value of `<X>`, provided the number of shots is a power of two"
+      ],
+      "answer": 0,
+      "why": "Counts of 0 and 1 in the computational basis estimate `<Z>`. To get `<X>` the qubit must be rotated, for example with `H`, before measurement. The expectation-value primitive takes the observable and arranges the measurement bases itself, which is why it is the natural choice here. No offset or shot count turns Z-basis counts into `<X>`."
+    },
+    {
+      "concept": "Primitives expect a compiled circuit",
+      "q": "A circuit with a three-qubit gate, and a two-qubit gate between qubits that are not coupled on the device, runs fine on a local statevector simulator. Submitted to a hardware backend through execution primitives that do not compile for you, it is rejected. What is the cause?",
+      "options": [
+        "The statevector result was wrong all along, and the backend detected the inconsistency when the job arrived",
+        "The backend only accepts circuits that end in an expectation value, not in measurements",
+        "The circuit was not rewritten into the device's native gates and connectivity before submission",
+        "The circuit has too many qubits for the backend to hold its statevector in memory"
+      ],
+      "answer": 2,
+      "why": "An ideal simulator accepts any gate between any qubits. A device offers a small native gate set on coupled pairs, and these primitives expect the circuit already translated to that instruction set, so compilation is an explicit step before execution. The simulator result is not in question, hardware stores no statevector, and measurements are a normal output."
+    },
+    {
+      "concept": "A circuit as a differentiable function",
+      "q": "In PennyLane a circuit is written as a function of its parameters, bound to a device, that returns an expectation value. What does this formulation add compared with a plain circuit object that is only executed?",
+      "options": [
+        "It removes sampling noise, because a function always returns its exact mathematical value",
+        "It lets a classical optimizer ask for the derivative of the output with respect to the parameters",
+        "It makes the circuit run on hardware without being compiled to the device's native gates",
+        "It allows backpropagation through the physical qubits of a real device while the circuit is being executed"
+      ],
+      "answer": 1,
+      "why": "Treating the circuit as a function from parameters to a number makes it differentiable, so it plugs into gradient-based optimizers like any other model component. That is why this style is adopted when variational work starts. It does not remove shot noise or compilation, and a physical device cannot be backpropagated through; gradients there come from extra circuit evaluations."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The three parts of an SDK",
+      "q": "An SDK can be seen as three separate things: a circuit data structure, a simulator and an execution interface. Describe what each one is responsible for, and give one mistake that comes from confusing two of them.",
+      "reference": "The circuit data structure describes the computation: qubits, gates, measurements and classical registers, under a fixed qubit-ordering convention. It computes nothing. The simulator is one possible thing that runs the circuit, and its kind decides what comes back: exact amplitudes, counts or noisy counts. The execution interface is how a circuit is submitted to a simulator or a device and how results return, as bitstrings or as expectation values. A typical confusion is to expect amplitudes from a device, when amplitudes exist only in a statevector simulator, or to assume a circuit accepted by a simulator is ready for hardware without compilation.",
+      "rubric": [
+        "Says the circuit object only describes qubits, gates, measurements and classical bits, with an ordering convention",
+        "Says the simulator executes the circuit and that its kind determines the type of result",
+        "Says the execution interface submits circuits and returns bitstrings or expectation values",
+        "Gives a concrete mistake from confusing two parts, with the reason it is a mistake"
+      ]
+    },
+    {
+      "concept": "Simulator kinds answer different questions",
+      "q": "Compare a statevector simulator, a shot-based simulator and a noisy simulator. For each, state what it returns and one question it is the right tool for. Explain what limits the statevector simulator.",
+      "reference": "A statevector simulator returns the exact amplitudes, so it answers whether the circuit is logically correct, including phases that measurement would hide. It stores `2^n` complex numbers, so memory doubles with every qubit and it stops at roughly 30 qubits on ordinary machines. A shot-based simulator returns counts with sampling noise, as hardware does, so it answers how many shots a result needs and tests the code that processes counts. A noisy simulator adds a device error model, so it answers how far the result is likely to degrade on a device, within the accuracy of that model.",
+      "rubric": [
+        "Statevector returns exact amplitudes and suits checking circuit logic or phases",
+        "Statevector is limited by memory because the state has `2^n` amplitudes, roughly 30 qubits",
+        "Shot-based returns counts with sampling noise and suits shot-budget or post-processing questions",
+        "Noisy simulation applies an error model and estimates degradation on a device, as far as the model is right"
+      ]
+    },
+    {
+      "concept": "Qubit ordering convention",
+      "q": "Explain how a qubit-ordering convention can scramble results without raising any error, and describe a quick check that would reveal the problem before it reaches an analysis.",
+      "reference": "A bitstring or a statevector index is only a label, and a tool must decide whether qubit 0 is the leftmost or the rightmost position. If code or a textbook formula assumes the other convention, every result is still a valid distribution: the outcomes are merely permuted, so nothing fails. Symmetric test states hide it, since their distributions are unchanged by reversal. The check is an asymmetric circuit with a known answer, such as an `X` on one qubit only, or a `CNOT` with a definite control, and confirming which character of the printed bitstring changes.",
+      "rubric": [
+        "Says the convention decides which position in a bitstring or index belongs to which qubit, and tools differ",
+        "Says a mismatch permutes outcomes into another valid result, so no error is raised",
+        "Notes that symmetric states or circuits hide the mismatch",
+        "Proposes an asymmetric known-answer circuit, such as one flipped qubit, as the check"
+      ]
+    },
+    {
+      "concept": "Sampler and Estimator",
+      "q": "An SDK's execution interface offers one primitive that returns measured bitstrings and one that returns expectation values of observables. For each of these two tasks, say which primitive fits and why: (a) reading the answer string of a search algorithm, (b) evaluating the energy of a Hamiltonian written as a sum of Pauli terms inside an optimization loop.",
+      "reference": "Task (a) needs the bitstring primitive: the answer is the outcome that appears most often, so what matters is the distribution of measured strings. Task (b) needs the expectation-value primitive: the energy is a weighted sum of expectation values of Pauli terms, many of which are not diagonal in the computational basis, so each group needs its own basis rotation before measurement and the results must be combined. The primitive does that bookkeeping and returns one number with a statistical uncertainty. Doing (b) from raw computational-basis counts would only give the terms built from `Z` and identity.",
+      "rubric": [
+        "Assigns bitstrings to (a) because the answer is the most frequent measured outcome",
+        "Assigns expectation values to (b) because the energy is a sum of Pauli expectation values",
+        "Says non-diagonal terms need basis changes before measurement, which the expectation-value primitive handles",
+        "Notes the returned value is a statistical estimate, or that raw Z-basis counts give only Z-type terms"
+      ]
+    }
+  ]
+}

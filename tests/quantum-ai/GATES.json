@@ -1,0 +1,161 @@
+{
+  "course": "GATES",
+  "label": "Quantum gates & the circuit model",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Conjugating by H exchanges X and Z",
+      "q": "A circuit applies H, then `Z = diag(1, -1)`, then H to a qubit prepared in `|0>`. What does a measurement in the `|0>`, `|1>` basis give?",
+      "options": [
+        "0 with certainty, because Z only changes a phase",
+        "0 or 1 with probability 1/2 each, because of H",
+        "0 with probability 3/4, since the phases partly cancel",
+        "1 with certainty, because the sequence equals X"
+      ],
+      "answer": 3,
+      "why": "H maps `|0>` to `|+>`, Z turns `|+>` into `|->`, and H maps `|->` to `|1>`. As an identity, `H Z H = X`, the mirror of `H X H = Z`. The phase Z applies is relative in the superposition H created, so the second H converts it into a bit flip. Between two Hadamards a phase gate is anything but invisible."
+    },
+    {
+      "concept": "When a CNOT entangles",
+      "q": "In `|a>|b>` the first qubit is the control of a CNOT and the second its target, with `|+> = (|0> + |1>)/sqrt(2)`. For which input does the CNOT produce an entangled state?",
+      "options": [
+        "`|0>|+>`",
+        "`|+>|0>`",
+        "`|1>|1>`",
+        "`|+>|+>`"
+      ],
+      "answer": 1,
+      "why": "With the control in superposition and the target in `|0>`, the output is `(|00> + |11>)/sqrt(2)`, a Bell state. `|0>|+>` is unchanged because the control is 0. `|1>|1>` becomes the product `|1>|0>`. `|+>|+>` is also unchanged, since `|+>` on the target is unaffected by X. A CNOT can entangle; whether it does depends on the input."
+    },
+    {
+      "concept": "Phase kickback changes the control",
+      "q": "A CNOT with the first qubit as control and the second as target acts on `|+>|->`, where `|-> = (|0> - |1>)/sqrt(2)`. What is the output?",
+      "options": [
+        "`|+>|+>`: the target is flipped and the control is untouched",
+        "`|+>|->`: nothing changes, as the control is never read",
+        "`|->|->`: the target is unchanged and the control is flipped",
+        "`(|00> - |11>)/sqrt(2)`: the two qubits become entangled"
+      ],
+      "answer": 2,
+      "why": "X applied to `|->` gives `-|->`. So the branch with control 0 is left alone and the branch with control 1 gains a factor -1, while the target stays `|->` in both. The sign attaches to the control: `(|0> - |1>)/sqrt(2)`, which is `|->`. Seen in the X basis, the roles of control and target are reversed, an effect many algorithms rely on."
+    },
+    {
+      "concept": "Building a CNOT from a CZ",
+      "q": "A device offers `CZ = diag(1, 1, 1, -1)` as its native two-qubit gate. Which circuit implements a CNOT with control a and target b?",
+      "options": [
+        "A Hadamard on a before the CZ and another on a after it",
+        "A Hadamard on b before the CZ and another on b after it",
+        "A Hadamard on both a and b before the CZ, none after",
+        "None: a third qubit is needed to turn a CZ into a CNOT"
+      ],
+      "answer": 1,
+      "why": "CZ applies Z to b when a is 1. Surrounding b with Hadamards turns that Z into `H Z H = X`, so b is flipped when a is 1: a CNOT. Putting the Hadamards on a gives the CNOT in the other direction, because CZ is symmetric in its two qubits. Hadamards before only leave a basis change undone."
+    },
+    {
+      "concept": "Two CNOTs in the same direction cancel",
+      "q": "In `|ab>` the first label is qubit a. A student wants a SWAP and applies CNOT(a->b) three times in a row, all with control a and target b. What does this do to `|10>`?",
+      "options": [
+        "It gives `|11>`, the same as a single CNOT(a->b)",
+        "It gives `|01>`, the swapped state, as intended",
+        "It gives `|10>`, since three CNOTs cancel out",
+        "It gives `(|10> + |01>)/sqrt(2)`, half swapped"
+      ],
+      "answer": 0,
+      "why": "A CNOT is its own inverse, so two in the same direction are the identity and three equal one: `|10>` goes to `|11>`. A SWAP needs the direction to alternate, CNOT(a->b), CNOT(b->a), CNOT(a->b), which takes `|10>` to `|11>`, then `|01>`, then leaves it. CNOTs map basis states to basis states, so no superposition can appear here."
+    },
+    {
+      "concept": "A Toffoli gate with one control in superposition",
+      "q": "A Toffoli gate flips its target c only when both controls a and b are 1. It is applied to `|a>|b>|c> = |1>|+>|0>`, with `|+> = (|0> + |1>)/sqrt(2)`. What is the output?",
+      "options": [
+        "`|1>|+>|0>`: unchanged, since the controls are not both definitely 1",
+        "`|1>|+>|1>`: the target is flipped, since a is 1 and b is partly 1",
+        "`|1>` tensor `(|00> + |11>)/sqrt(2)`: b and c become a Bell pair",
+        "`(|000> + |111>)/sqrt(2)`: all three qubits become entangled"
+      ],
+      "answer": 2,
+      "why": "The gate acts on each basis term: `|1>|0>|0>` is unchanged and `|1>|1>|0>` becomes `|1>|1>|1>`. With a fixed at 1 the Toffoli reduces to a CNOT from b to c, which makes a Bell pair from `|+>|0>`. Qubit a stays in `|1>` and factors out, so it is not part of the entanglement."
+    },
+    {
+      "concept": "Routing cost on limited connectivity",
+      "q": "Four qubits sit in a line q0-q1-q2-q3, and two-qubit gates act only on neighbours. A circuit needs one CNOT between q0 and q3. The compiler moves the state of q0 next to q3 with SWAPs, each built from 3 CNOTs, and does not move it back. How many CNOTs are executed?",
+      "options": [
+        "1, since the CNOT itself is all that runs",
+        "3, one SWAP followed by nothing else",
+        "4, one SWAP plus the requested CNOT",
+        "7, two SWAPs plus the requested CNOT"
+      ],
+      "answer": 3,
+      "why": "The state must pass q1 and then q2 to become adjacent to q3: two SWAPs, 6 CNOTs, plus the CNOT itself, 7 in total. Two-qubit gates are the slowest and noisiest operations on hardware, so one logical gate costing seven physical ones is why qubit layout and connectivity dominate the quality of a compiled circuit."
+    },
+    {
+      "concept": "What a universal gate set promises",
+      "q": "The set {H, T, CNOT} is called universal. What does that statement mean?",
+      "options": [
+        "Any unitary on any number of qubits can be approximated to any chosen accuracy",
+        "Any unitary on any number of qubits can be built exactly with a fixed gate count",
+        "Any unitary on any number of qubits can be built with polynomially many gates",
+        "Any single-qubit unitary can be built, while two-qubit unitaries need more gates"
+      ],
+      "answer": 0,
+      "why": "A finite set generates only countably many circuits, so it cannot hit every unitary exactly; universality means circuits from the set come arbitrarily close to any target. It makes no promise of efficiency: most unitaries on n qubits need exponentially many gates. The CNOT in the set is what extends the reach from single qubits to any number."
+    },
+    {
+      "concept": "Why the T gate is needed",
+      "q": "H creates superposition and CNOT creates entanglement. Why is that pair not enough for universal quantum computing without a gate such as T?",
+      "options": [
+        "Because H and CNOT cannot produce any entangled state of more than two qubits",
+        "Because H and CNOT are not unitary on their own and T restores unitarity",
+        "Because circuits of H and CNOT reach only a restricted, classically simulable set of states",
+        "Because T is the only gate hardware can run with low error, so it carries the cost"
+      ],
+      "answer": 2,
+      "why": "H and CNOT belong to the Clifford group. From a basis state they reach only stabilizer states, a discrete family that a classical computer can track efficiently, however entangled. T supplies a rotation outside that group, and with it the set becomes dense in all unitaries. H and CNOT readily entangle many qubits and are perfectly unitary."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Proving H X H = Z",
+      "q": "Prove the identity `H X H = Z` by matrix multiplication, with `H = [1 1; 1 -1]/sqrt(2)`, `X = [0 1; 1 0]` and `Z = [1 0; 0 -1]` (rows separated by semicolons). Then explain the identity as a statement about rotations of the Bloch sphere, and say how you would verify it numerically.",
+      "reference": "Multiplying on the right by X swaps the columns of H: `H X = [1 1; -1 1]/sqrt(2)`. Multiplying that by H gives `[1+1 1-1; -1+1 -1-1]/2 = [1 0; 0 -1]`, which is Z. On the Bloch sphere, H is a half turn about the axis midway between x and z, and it exchanges those two axes. Conjugating a half turn about x by H therefore yields a half turn about z. Since H is its own inverse, the mirror identity `H Z H = X` follows. Numerically, build the three arrays, form the product, and compare with Z using a tolerance-based check such as `np.allclose`.",
+      "rubric": [
+        "Computes the intermediate product `H X` or `X H` correctly",
+        "Reaches `[1 0; 0 -1]`, with the factor 1/2 from the two Hadamards accounted for",
+        "Explains that H exchanges the x and z axes, so a half turn about x becomes one about z",
+        "Describes a numerical comparison of the product with Z within a tolerance"
+      ]
+    },
+    {
+      "concept": "Three CNOTs make a SWAP",
+      "q": "Show that CNOT(a->b), then CNOT(b->a), then CNOT(a->b) swaps the two qubits, by following each of the four basis states `|ab>` through the circuit. Explain why checking basis states is enough, and what happens if all three CNOTs point in the same direction.",
+      "reference": "`|00>` is unchanged by all three gates. `|01>`: the first gate does nothing since a is 0; the second flips a because b is 1, giving `|11>`; the third flips b, giving `|10>`. `|10>`: the first gate flips b, giving `|11>`; the second flips a, giving `|01>`; the third does nothing. `|11>`: the first gives `|10>`, the second does nothing, the third gives `|11>`. So `|01>` and `|10>` are exchanged and the others fixed, which is SWAP. Basis states suffice because the circuit is linear: its action on a basis fixes its action on every superposition. Three CNOTs in the same direction equal one, since a CNOT applied twice is the identity.",
+      "rubric": [
+        "Traces `|01>` to `|10>` through the three gates correctly",
+        "Traces `|10>` to `|01>`, and notes `|00>` and `|11>` end unchanged",
+        "Says linearity makes the check on basis states sufficient for all states",
+        "Says same-direction CNOTs cancel in pairs, so three of them equal a single CNOT"
+      ]
+    },
+    {
+      "concept": "Two-qubit gates carry the entanglement and the cost",
+      "q": "Explain why two-qubit gates are said to be where both the entanglement and the hardware cost of a circuit live, and give two consequences for how you would design or judge a circuit.",
+      "reference": "Single-qubit gates act on one tensor factor at a time, so they map product states to product states: no sequence of them can create entanglement. Only a gate acting jointly on two qubits, such as CNOT or CZ, can, and universal computation requires at least one such gate. On hardware these gates need a controlled interaction between qubits; they are typically slower and noisier than single-qubit gates and exist only between connected pairs. Consequences: the two-qubit gate count and depth, not the total gate count, are the figures that predict whether a circuit survives noise; and the circuit should respect the connectivity, since each interaction between distant qubits costs extra SWAPs of three CNOTs each.",
+      "rubric": [
+        "Says single-qubit gates keep product states as products, so they cannot entangle",
+        "Says two-qubit gates are slower, noisier or limited to connected pairs on hardware",
+        "Gives the consequence that two-qubit count or depth is the cost metric to minimise",
+        "Gives a second consequence, such as connectivity-aware layout or the SWAP overhead of 3 CNOTs"
+      ]
+    },
+    {
+      "concept": "Universality of {H, T, CNOT}",
+      "q": "Explain what it means that {H, T, CNOT} is a universal gate set, what role each of the three gates plays, and two things the statement does not promise.",
+      "reference": "Universal means that for any unitary on any number of qubits and any accuracy, some finite circuit of these gates approximates it that closely. H and T together generate single-qubit rotations that are dense in all single-qubit unitaries: H changes the axis, and T gives a rotation that is not part of the Clifford group. CNOT supplies the entangling interaction that extends single-qubit control to many qubits. Without T, the remaining gates are Clifford gates, whose circuits are efficiently simulable classically. The statement does not promise exactness, since a finite set gives only a countable family of circuits, and it does not promise efficiency: a generic unitary on n qubits needs a number of gates exponential in n.",
+      "rubric": [
+        "Defines universality as approximation of any unitary to any chosen accuracy",
+        "Says H and T together give dense single-qubit rotations, with T the non-Clifford ingredient",
+        "Says CNOT provides the entangling two-qubit interaction",
+        "Names both limits: approximation, not exactness, and no guarantee of a short circuit"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "FPGA",
+  "label": "Real-time control & FPGA feedback",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Latency against coherence",
+      "q": "A feedback loop takes 600 nanoseconds from the start of readout to the end of the conditional pulse. The qubit being held meanwhile is in `|1>` and has `T1 = 30` microseconds. Roughly what is the probability that it relaxes during the loop?",
+      "options": [
+        "About 0.02%",
+        "About 2%",
+        "About 20%",
+        "About 50%"
+      ],
+      "answer": 1,
+      "why": "For a delay much shorter than T1 the decay probability is close to the ratio of the two: 0.6 microseconds over 30 microseconds is 0.02, or 2%. That is already large next to gate errors of a fraction of a percent, which is why the loop must finish well inside the coherence time and not merely inside it."
+    },
+    {
+      "concept": "Integration time against discrimination",
+      "q": "Assume the readout signal is steady over the integration window and the noise is white. To save latency, an engineer halves the integration window. What happens to single-shot discrimination?",
+      "options": [
+        "Nothing, because the separation between the two states does not depend on integration time",
+        "It improves, because a shorter window collects less noise along with the signal",
+        "The signal-to-noise ratio falls by about `sqrt(2)`, so assignment errors become more frequent",
+        "The signal-to-noise ratio falls by a factor of 4, since both signal and noise are halved twice"
+      ],
+      "answer": 2,
+      "why": "Integrating a steady signal over time `t` grows the signal in proportion to `t` and white noise in proportion to `sqrt(t)`, so the ratio goes as `sqrt(t)`. Half the window gives `1/sqrt(2)` of the ratio, the two outcome clouds overlap more and more shots are misassigned. Latency and readout fidelity are bought from the same budget."
+    },
+    {
+      "concept": "Readout time is set by physics",
+      "q": "In a superconducting feedback loop the readout stage takes 400 nanoseconds and the FPGA logic takes 30 nanoseconds. A manager proposes buying a faster FPGA to cut the loop time substantially. Why will this not achieve much?",
+      "options": [
+        "The resonator must ring up and enough signal be collected, which the logic speed cannot change",
+        "A faster FPGA draws more power, which heats the qubits and lengthens the readout pulse",
+        "The FPGA clock must be an exact multiple of the qubit frequency, so it cannot be raised",
+        "Logic latency is fixed by the qubit's coherence time and does not depend on the FPGA model at all"
+      ],
+      "answer": 0,
+      "why": "Readout duration is set by the resonator's response time and by how long the signal must be integrated to separate the two states above the amplifier noise. Those are properties of the device and the analog chain. The logic contributes under a tenth of the loop here, so making it faster gains little. The budget should be attacked at its largest term."
+    },
+    {
+      "concept": "What the decision logic receives",
+      "q": "After the ADC, the readout signal is digitally down-converted and integrated over the window. For single-shot feedback, what does the decision logic then act on?",
+      "options": [
+        "The average of many thousands of repeated shots, which gives the population of `|1>`",
+        "A frequency spectrum of the whole record, searched for the peak of the qubit transition",
+        "The reconstructed state vector of the qubit, with both of its complex amplitudes",
+        "One point in the I/Q plane for this shot, compared against a threshold set beforehand"
+      ],
+      "answer": 3,
+      "why": "Down-conversion and integration reduce the record of one shot to two numbers, the in-phase and quadrature components. Calibration has determined where the points for the two states fall, so the decision is a comparison of this point with a line. Feedback must act on the current shot; averaging over many shots gives statistics about an ensemble and no basis for a conditional pulse."
+    },
+    {
+      "concept": "Why a host computer cannot close the loop",
+      "q": "A lab implements conditional reset by sending each measurement result to the host computer over the network, which replies with the command to play the pulse. The round trip takes 2 milliseconds, give or take 1. The qubit's T1 is 50 microseconds. What is the verdict?",
+      "options": [
+        "It works, provided the average round-trip time is measured and calibrated out of the pulse schedule",
+        "It fails: the qubit has relaxed long before the pulse arrives, and the timing is not repeatable",
+        "It works for reset, since the qubit keeps its measured state until the next pulse is played",
+        "It fails only because of the variation; a steady 2 milliseconds would be acceptable"
+      ],
+      "answer": 1,
+      "why": "Two milliseconds is forty T1 times, so the state that was measured no longer exists when the pulse lands. The loop must close in well under the coherence time, which means inside the hardware next to the converters. The variable delay is a second defect, since the pulse cannot be aligned with anything, but a steady 2 milliseconds would be just as useless."
+    },
+    {
+      "concept": "Deterministic, clock-accurate timing",
+      "q": "In an FPGA design, the decision path takes 40 nanoseconds on some shots and 48 on others, depending on the data. The conditional pulse is played as soon as the decision is ready. What is the sound fix?",
+      "options": [
+        "Accept the variation, since 8 nanoseconds is far below any coherence time",
+        "Average the two delays and shift every later pulse in the sequence by the mean, which is 44 nanoseconds",
+        "Register the decision and always play the pulse at a fixed clock cycle that covers the worst case",
+        "Raise the ADC sampling rate so that the shorter path finishes even earlier"
+      ],
+      "answer": 2,
+      "why": "The rest of the sequence, other qubits' gates and the next readout, is scheduled on fixed clock edges. A pulse whose start moves with the data falls out of alignment with them and makes shots differ in ways that look like noise. Fixing the latency at the worst case costs a few nanoseconds and makes every shot identical. Averaging delays does not remove shot-to-shot variation."
+    },
+    {
+      "concept": "Backlog when the decoder is slower than the syndromes",
+      "q": "Syndromes arrive every 1.0 microsecond. A decoder handles one round at a time and needs 1.2 microseconds per round on average. How far behind is it after one million rounds, that is, one second of operation?",
+      "options": [
+        "0.2 microseconds, a constant lag that does not change over time",
+        "It is not behind, since its latency is close to the cycle time",
+        "About 1.2 seconds, which is the total time that it has spent decoding rounds so far",
+        "About 0.2 seconds, and the lag keeps growing for as long as the machine runs"
+      ],
+      "answer": 3,
+      "why": "Each round adds 0.2 microseconds of unfinished work. After a million rounds that is 0.2 seconds, and it never recovers because the input does not pause. A decoder slower on average than the arrival rate has an unbounded backlog, so the requirement is on throughput, with headroom, and not only on the time to decode one round."
+    },
+    {
+      "concept": "Throughput against latency",
+      "q": "Syndromes arrive every 1 microsecond. Decoder A takes 1.5 microseconds per round and accepts a new round only when it has finished the last. Decoder B takes 3 microseconds per round but is pipelined, accepting a new round every microsecond. Which is sustainable?",
+      "options": [
+        "Decoder B: it keeps pace with the input, at a constant delay of 3 microseconds",
+        "Decoder A: its latency is lower, and latency is the only quantity that matters",
+        "Both: each finishes a round within a few cycles, which is close enough to the rate",
+        "Neither: any decoder whose latency exceeds one cycle must build a growing backlog"
+      ],
+      "answer": 0,
+      "why": "Latency is how long one item takes; throughput is how many items finish per unit time. A pipeline with three stages holds three rounds in flight and completes one every microsecond, so its output lags by a fixed 3 microseconds and nothing accumulates. Decoder A finishes one round per 1.5 microseconds against an input of one per microsecond and falls behind without limit."
+    },
+    {
+      "concept": "Where active reset goes wrong",
+      "q": "An active reset measures the qubit and applies a pi pulse if the result is `1`. The pi pulse is well calibrated, yet 3% of qubits are found in `|1>` after the reset. Which explanation fits best?",
+      "options": [
+        "The threshold comparison in the FPGA is too slow for a single clock cycle",
+        "Readout misassignment and state changes during the loop make the wrong action get applied",
+        "Active reset can only ever reach the thermal population the qubit would have at rest",
+        "The DAC resolution is too low to reproduce the envelope of a pi pulse accurately"
+      ],
+      "answer": 1,
+      "why": "The reset acts on the measured label, not on the true state. If a qubit in `|0>` is read as `1` it gets flipped into `|1>`; if a qubit in `|1>` is read as `0`, or decays or is excited between readout and pulse, the action no longer matches the state. Residual population is therefore set by readout fidelity and latency. Active reset can beat the thermal population."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The latency budget",
+      "q": "Describe the four stages of a measurement-based feedback operation on a superconducting qubit, what limits the duration of each, and where you would look first to shorten the loop.",
+      "reference": "First, readout: a pulse drives the readout resonator, which needs time to ring up, and the returning signal must be integrated long enough to separate the two qubit states above the noise. This is typically hundreds of nanoseconds and is set by device physics and the amplifier chain. Second, acquisition: the ADC samples the signal and digital down-conversion and filtering reduce it to an I/Q value, costing converter and pipeline latency. Third, the decision logic: a threshold comparison for a reset, or a decoder for error correction. Fourth, the DAC synthesises and plays the conditional pulse, with its own latency and the pulse length. The whole must fit well inside the coherence time. Readout usually dominates, so shortening it, at a controlled cost in fidelity, comes first.",
+      "rubric": [
+        "Readout: resonator ring-up and integration time for state discrimination, hundreds of nanoseconds",
+        "ADC and digital down-conversion to an I/Q value, with converter and filter latency",
+        "Decision logic, then DAC playing the conditional pulse",
+        "Identifies readout as the usual largest term, and that the total must sit well inside coherence time"
+      ]
+    },
+    {
+      "concept": "Conditional reset and deterministic timing",
+      "q": "For a single-qubit conditional reset, the decision is a trivial comparison. Explain where the engineering difficulty lies instead, and why the loop has to live in gateware next to the converters.",
+      "reference": "The difficulty is timing, not logic. The conditional pulse must arrive at a known, repeatable instant relative to the system clock, because every other pulse in the sequence, on this qubit and on its neighbours, is scheduled on that clock. So the path from ADC samples to DAC output must have a fixed latency in clock cycles, whichever branch is taken: the decision is registered and the pulse, or its absence, is issued on a predetermined cycle that covers the worst case. The loop must also be short, a small fraction of the coherence time, since the qubit decays while waiting. A host computer or an operating system cannot provide either property; delays there are milliseconds and vary. Only logic clocked together with the converters gives nanosecond-scale, deterministic response.",
+      "rubric": [
+        "Says the hard part is deterministic, clock-accurate timing and not the comparison",
+        "Both branches must have the same fixed latency so later pulses stay aligned",
+        "Total latency must be a small fraction of coherence time",
+        "A host computer or software loop is too slow and too variable, hence gateware beside the converters"
+      ]
+    },
+    {
+      "concept": "Throughput, backlog and pipelining",
+      "q": "For error correction, explain the difference between a decoder's latency and its throughput, what happens when throughput is insufficient, and how pipelining in gateware addresses it.",
+      "reference": "Latency is the time between a syndrome round entering the decoder and its result leaving. Throughput is the number of rounds the decoder completes per unit time. Syndromes arrive at a fixed rate, about one round per microsecond, and never pause. If the decoder completes rounds more slowly than that on average, the queue of unprocessed rounds grows without bound: the results needed for conditional logical operations arrive later and later, and the machine must wait while errors accumulate. A pipelined design splits the decoding into stages separated by registers, so a new round enters on every clock period while earlier rounds are still in later stages. Throughput then matches the arrival rate even if one round takes several cycles, and the latency is a fixed, known number of stages.",
+      "rubric": [
+        "Defines latency as time per round and throughput as rounds completed per unit time",
+        "Throughput below the syndrome rate produces a backlog that grows without bound",
+        "Pipelining lets a new round enter each cycle while earlier ones are still being processed",
+        "Result: throughput matches the arrival rate with a constant, predictable latency"
+      ]
+    },
+    {
+      "concept": "Choosing the readout integration time",
+      "q": "You must choose the readout integration time for a qubit used in mid-circuit feedback. Explain the trade-off and how you would settle on a value.",
+      "reference": "A longer integration window raises the signal-to-noise ratio, roughly as the square root of the time for white noise, so the two outcome clouds separate and fewer shots are misassigned. But the window is the largest term in the feedback latency, and time costs errors too: the measured qubit can relax during readout, which itself causes misassignment and caps the benefit of integrating longer, and every idle qubit waiting for the result decoheres. So total error as a function of window length has a minimum. To settle it, measure assignment fidelity against window length, add the idle error implied by the coherence times of the waiting qubits over the full loop, and choose the window that minimises the sum, checking that the loop still fits the round time.",
+      "rubric": [
+        "Longer integration improves signal-to-noise and lowers assignment error",
+        "Longer integration adds latency, during which the measured or idle qubits decay",
+        "Relaxation during readout limits the gain from integrating longer",
+        "Chooses the window by minimising combined assignment and idle error within the timing budget"
+      ]
+    }
+  ]
+}

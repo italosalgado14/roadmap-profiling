@@ -1,0 +1,160 @@
+{
+  "course": "STAB",
+  "label": "Stabilizer formalism & classical simulation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Following a Clifford circuit by updating generators",
+      "q": "Two qubits start in `|00>`, stabilized by `ZI` and `IZ` (the left letter acts on qubit 0). Apply `H` to qubit 0, then a CNOT with qubit 0 as control and qubit 1 as target. Use these rules: `H` swaps `X` and `Z`; the CNOT maps `XI` to `XX`, `IZ` to `ZZ`, and leaves `ZI` and `IX` unchanged. What are the final generators?",
+      "options": [
+        "`XI` and `IZ`",
+        "`ZZ` and `IZ`",
+        "`XX` and `IX`",
+        "`XX` and `ZZ`"
+      ],
+      "answer": 3,
+      "why": "`H` on qubit 0 turns `ZI` into `XI` and leaves `IZ` alone. The CNOT then maps `XI` to `XX` and `IZ` to `ZZ`. The state stabilized by `XX` and `ZZ` is the Bell state `(|00> + |11>)/sqrt(2)`, obtained without writing a single amplitude. `XI` and `IZ` is the state before the CNOT; the other two options apply the CNOT rule to only one of the generators or to the wrong one."
+    },
+    {
+      "concept": "The size of the description",
+      "q": "A stabilizer state of 100 qubits is stored as 100 generators, each a string of 100 Pauli letters (2 bits per letter) plus 1 sign bit. Roughly how does this compare with storing the state vector?",
+      "options": [
+        "About 20,000 bits, against `2^100` complex amplitudes for the state vector",
+        "About 200 bits, against 100 complex amplitudes for the state vector",
+        "About `2^100` bits, the same order of size as the state vector itself",
+        "About 20,000 bits, against roughly 20,000 complex amplitudes for the state vector"
+      ],
+      "answer": 0,
+      "why": "Each generator takes `100 * 2 + 1 = 201` bits, and 100 of them take 20,100 bits. The state vector of 100 qubits has `2^100` amplitudes, far beyond any memory. The whole point of the formalism is this change of description: a number of bits quadratic in the qubit count in place of an exponential number of amplitudes, valid for the restricted family of stabilizer states."
+    },
+    {
+      "concept": "Gottesman-Knill: entanglement alone is not advantage",
+      "q": "A 1,000-qubit circuit built only from `H`, `S` and CNOT gates acts on `|0...0>` and prepares a GHZ state, which is then measured in the computational basis. Someone claims a classical computer cannot simulate this because the state is entangled across all 1,000 qubits. What is the correct assessment?",
+      "options": [
+        "The claim is right, because any entangled state of 1,000 qubits needs `2^1000` amplitudes to describe",
+        "The claim is wrong, because the circuit is Clifford and a table of 1,000 generators follows it",
+        "The claim is right, because GHZ states are the most entangled states and so the hardest to simulate",
+        "The claim is wrong, because a GHZ state is a product state in disguise and carries no real entanglement"
+      ],
+      "answer": 1,
+      "why": "`H`, `S` and CNOT map Pauli operators to Pauli operators, so the state stays a stabilizer state and the simulation is an update of 1,000 generators, polynomial in the number of qubits. This is the Gottesman-Knill theorem, and its lesson is that entanglement by itself does not make a computation classically hard. The GHZ state is genuinely entangled; it is simply easy to describe."
+    },
+    {
+      "concept": "Why the T gate breaks the table",
+      "q": "Clifford gates map every Pauli operator to a single Pauli operator under conjugation. The `T` gate, a rotation about the Z axis by `pi/4`, maps `X` to `(X + Y)/sqrt(2)`. What does this imply for stabilizer simulation?",
+      "options": [
+        "Nothing, because `(X + Y)/sqrt(2)` can be stored in the table as one more type of Pauli letter",
+        "The simulation stays efficient, as `T` is the square root of `S` and so inherits its update rule",
+        "The simulation fails only when the `T` gate acts on an entangled qubit, and is unaffected otherwise",
+        "The generator is no longer a Pauli string, so the table of n Pauli generators stops working"
+      ],
+      "answer": 3,
+      "why": "The table method works because each generator remains one Pauli string. After a `T` gate a generator becomes a sum of Pauli strings, and further gates multiply the number of terms, so the compact description is lost. Adding a new letter does not close the set under further gates. Being a square root of a Clifford gate does not make a gate Clifford. Entanglement of the qubit is irrelevant."
+    },
+    {
+      "concept": "Cost grows with the non-Clifford count",
+      "q": "Two circuits act on 200 qubits, too many for a state-vector simulator. Circuit P has 10,000 Clifford gates and 5 `T` gates. Circuit Q has 100 Clifford gates and 80 `T` gates. For a simulator that extends the stabilizer method to handle `T` gates, which is harder?",
+      "options": [
+        "P, because the cost of such simulators is driven by the total number of gates",
+        "Both are equally hard, because the cost is fixed by the number of qubits",
+        "Q, because the cost grows exponentially with the number of `T` gates",
+        "P, because a few `T` gates among many Clifford gates are spread more widely"
+      ],
+      "answer": 2,
+      "why": "Clifford gates cost polynomial time each, so 10,000 of them are cheap. Known methods for adding non-Clifford gates represent the state as a sum of stabilizer states whose number grows exponentially with the `T` count: 5 `T` gates are trivial, 80 are a serious computation. Total gate count and qubit count are not what set the difficulty here. The non-Clifford gates are the scarce resource."
+    },
+    {
+      "concept": "Tensor networks: the entanglement frontier",
+      "q": "A circuit acts on a line of 100 qubits with arbitrary rotations and many `T` gates, but it is shallow and only couples neighbours, so the entanglement across every cut of the line stays small. Which statement is correct?",
+      "options": [
+        "It is classically hard, since the many non-Clifford gates rule out every efficient simulation method",
+        "A stabilizer simulator handles it efficiently, since low entanglement implies the gates are Clifford",
+        "It is classically hard, since 100 qubits exceed what any classical simulation can represent",
+        "A matrix product state simulator handles it efficiently, since its cost depends on entanglement"
+      ],
+      "answer": 3,
+      "why": "Matrix product state methods do not care which gates are used. Their cost is set by the entanglement across each cut of the chain, and stays modest when that entanglement is low. The stabilizer method fails here because of the `T` gates, but it is not the only efficient method. Low entanglement says nothing about the gates being Clifford, and qubit count alone is not the obstacle."
+    },
+    {
+      "concept": "Two independent frontiers",
+      "q": "A deep random circuit of `H`, `S` and CNOT gates on 100 qubits produces a state with large entanglement across every cut. How do the two classical approaches fare?",
+      "options": [
+        "The matrix product state method becomes expensive, while the stabilizer method stays efficient",
+        "Both become expensive, since large entanglement defeats every classical method",
+        "Both stay efficient, since Clifford circuits can only produce weakly entangled states",
+        "The stabilizer method becomes expensive, while the matrix product state method stays efficient"
+      ],
+      "answer": 0,
+      "why": "The circuit is Clifford, so the generator table follows it in polynomial time whatever the entanglement. A matrix product state needs a bond dimension that grows exponentially with the entanglement across a cut, so it becomes costly. The two methods exploit different structure, absence of non-Clifford gates and low entanglement, and a circuit is hard only when it escapes both. Clifford circuits can create highly entangled states."
+    },
+    {
+      "concept": "Reading an advantage claim",
+      "q": "A paper argues that its experiment is beyond classical simulation because it used many qubits and produced a highly entangled state. From the standpoint of this course, what is missing from the argument?",
+      "options": [
+        "Nothing, since many qubits together with high entanglement are sufficient for classical hardness",
+        "Evidence of enough non-Clifford gates, since an entangled Clifford circuit is classically easy",
+        "A proof that the state has no stabilizer generators, since every state with generators is easy",
+        "A larger number of measurement shots, since classical hardness is a matter of statistics"
+      ],
+      "answer": 1,
+      "why": "Qubit count and entanglement do not exclude a Clifford or near-Clifford circuit, which a stabilizer simulator handles in polynomial time. A credible claim must show the circuit lies outside every known easy class: substantial non-Clifford content as well as entanglement too high for tensor networks. Stabilizer generators belong to stabilizer states only, and shot count concerns the experiment's statistics, not the cost of simulating it."
+    },
+    {
+      "concept": "Stabilizer measurements detect errors",
+      "q": "Two qubits are in the state stabilized by `XX` and `ZZ`. An unwanted `X` acts on the first qubit. Both generators are then measured. Use the facts that `X` and `Z` on the same qubit anticommute, and that an error which anticommutes with a generator flips its outcome from +1 to -1. What are the outcomes?",
+      "options": [
+        "`XX` gives -1 and `ZZ` gives +1",
+        "`XX` gives -1 and `ZZ` gives -1",
+        "`XX` gives +1 and `ZZ` gives -1",
+        "`XX` gives +1 and `ZZ` gives +1"
+      ],
+      "answer": 2,
+      "why": "The error `XI` commutes with `XX`, since `X` commutes with itself on the first qubit and the identity commutes with everything, so that outcome stays +1. It anticommutes with `ZZ`, because `X` and `Z` clash on the first qubit only, so that outcome flips to -1. A pattern of flipped outcomes that points to an error without measuring the encoded information is the working principle of every stabilizer code."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Describing a state by its stabilizers",
+      "q": "Explain what it means to describe a state by its stabilizers and why this description is compact. Give the generators for the three-qubit GHZ state `(|000> + |111>)/sqrt(2)` and say how you would check one of them.",
+      "reference": "A stabilizer state on n qubits is the unique state left unchanged, with eigenvalue +1, by a group of commuting Pauli operators generated by n independent elements. Listing those n Pauli strings, each n letters and a sign, takes on the order of `n^2` bits, in place of the `2^n` amplitudes of the state vector. For the GHZ state a valid set of generators is `XXX`, `ZZI` and `IZZ`. To check `XXX`: it flips every qubit, sending `|000>` to `|111>` and back, so the sum is unchanged. To check `ZZI`: it gives +1 on both `|000>` and `|111>` because the first two bits are equal in each term. Only a restricted family of states admits such a description.",
+      "rubric": [
+        "Says the state is the common +1 eigenstate of n independent commuting Pauli operators",
+        "Says this needs about `n^2` bits and not `2^n` amplitudes",
+        "Gives `XXX` with two independent `Z`-type parity checks such as `ZZI` and `IZZ`",
+        "Verifies one generator by showing it leaves the GHZ state unchanged"
+      ]
+    },
+    {
+      "concept": "The Gottesman-Knill theorem",
+      "q": "State the Gottesman-Knill theorem in your own words, explain the property of Clifford gates it rests on, and say what it implies about the role of entanglement in quantum advantage.",
+      "reference": "The theorem says that a circuit starting from a computational basis state, built from Clifford gates such as `H`, `S` and CNOT, and ending in Pauli-basis measurements can be simulated on a classical computer in time polynomial in the number of qubits and gates. It rests on the fact that Clifford gates map Pauli operators to Pauli operators under conjugation, so the n stabilizer generators of the state remain Pauli strings and each gate is a simple update of the table. Such circuits create GHZ states, perform teleportation and run entire error-correction cycles, all highly entangled. Entanglement is therefore not sufficient for a quantum advantage: something outside the Clifford set, such as `T` gates, is required.",
+      "rubric": [
+        "Says Clifford circuits on stabilizer inputs with Pauli measurements are classically simulable in polynomial time",
+        "Says Clifford gates map Paulis to Paulis, so the generator table can be updated gate by gate",
+        "Gives an entangled example that is still easy, such as GHZ states, teleportation or error-correction circuits",
+        "Concludes entanglement alone is not enough and a non-Clifford resource is needed"
+      ]
+    },
+    {
+      "concept": "Two frontiers of classical simulation",
+      "q": "Describe the two independent properties that can make a quantum circuit classically easy to simulate, the method that exploits each, and what a circuit must look like to escape both.",
+      "reference": "The first property is a low count of non-Clifford gates. Stabilizer methods follow Clifford gates at polynomial cost and can absorb non-Clifford gates such as `T` at a cost that grows exponentially with their number, so circuits with few of them are easy regardless of entanglement. The second property is low entanglement. Tensor-network methods such as matrix product states store the state with a cost set by the entanglement across each cut, so circuits that keep it small are easy regardless of which gates they use. The two are independent: a deep Clifford circuit defeats tensor networks, a shallow circuit full of `T` gates defeats stabilizer methods. A hard circuit needs both many non-Clifford gates and high entanglement.",
+      "rubric": [
+        "Names few non-Clifford gates as one property, exploited by stabilizer methods with cost exponential in their count",
+        "Names low entanglement across cuts as the other, exploited by tensor networks or matrix product states",
+        "Says the two are independent, with an example that is easy for one method and hard for the other",
+        "Says a hard circuit must have both substantial non-Clifford content and high entanglement"
+      ]
+    },
+    {
+      "concept": "The shared language of error correction",
+      "q": "Using the stabilizer picture, explain how measuring stabilizer generators detects an error without revealing the encoded information, and why circuits that do this are cheap to simulate classically even for many qubits.",
+      "reference": "The encoded states are the common +1 eigenstates of a set of Pauli generators. Measuring a generator on an undisturbed state always returns +1 and, because every encoded state gives the same result, tells nothing about which encoded state is present. A Pauli error that anticommutes with a generator turns the state into a -1 eigenstate of it, so the list of outcomes, the syndrome, identifies which generators were violated and hence a likely error. Different codes are just different choices of generators, which is why the formalism unifies them. The circuits that measure generators use only Clifford gates, and Pauli errors keep the state a stabilizer state, so the whole process can be tracked with the generator table in polynomial time.",
+      "rubric": [
+        "Says generator measurements give +1 on every encoded state, so they do not reveal the encoded information",
+        "Says an error that anticommutes with a generator flips its outcome, and the pattern forms the syndrome",
+        "Says syndrome-measurement circuits are Clifford and Pauli errors preserve the stabilizer form, so simulation is polynomial"
+      ]
+    }
+  ]
+}

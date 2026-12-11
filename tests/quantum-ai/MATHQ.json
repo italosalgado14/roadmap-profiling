@@ -1,0 +1,161 @@
+{
+  "course": "MATHQ",
+  "label": "Calculus, optimization & probability refresher",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Standard error shrinks as 1/sqrt(shots)",
+      "q": "An expectation value estimated from 1,000 shots has a standard error of 0.03. Roughly how many shots are needed to bring the standard error down to 0.01?",
+      "options": [
+        "About 3,000 shots",
+        "About 9,000 shots",
+        "About 27,000 shots",
+        "About 1,700 shots"
+      ],
+      "answer": 1,
+      "why": "The standard error falls as 1/sqrt(shots), so cutting it by a factor of 3 costs a factor of 3^2 = 9 in shots. Tripling the shots only improves the error by sqrt(3), to about 0.017. This square law is what makes each extra digit of precision cost a hundred times more measurements."
+    },
+    {
+      "concept": "Reading a difference against shot noise",
+      "q": "The same circuit is run twice with 1,000 shots each. The fraction of `1` outcomes is 0.52 in the first run and 0.49 in the second. For a probability near 0.5 the standard error of each run is about 0.016. What is the sound reading?",
+      "options": [
+        "The device drifted, because the two runs differ by nearly two standard errors",
+        "The device drifted, because identical circuits must give identical fractions",
+        "The runs are inconsistent, and the one further from 0.5 should be discarded",
+        "The runs agree: a gap of 0.03 is about 1.3 standard errors of the difference"
+      ],
+      "answer": 3,
+      "why": "The difference of two independent estimates has standard error sqrt(2) times 0.016, about 0.022. A gap of 0.03 is about 1.3 of those, entirely ordinary for sampling. Comparing the gap with the error of a single run overstates it, and identical circuits give identical distributions, not identical finite samples."
+    },
+    {
+      "concept": "An expectation value with its error bar",
+      "q": "A qubit is measured 1,000 times: 600 shots give `0` (counted as +1) and 400 give `1` (counted as -1). Which report of the expectation value is correct?",
+      "options": [
+        "0.20 with a standard error of about 0.03",
+        "0.60 with a standard error of about 0.015",
+        "0.20 with a standard error of about 0.001",
+        "0.20 exactly, since all the counts are known"
+      ],
+      "answer": 0,
+      "why": "The mean is 0.6 - 0.4 = 0.2. Each shot is +1 or -1 with variance 1 - 0.2^2 = 0.96, so the standard error is sqrt(0.96/1000), about 0.031. Dividing by the number of shots and not its square root gives 0.001. The counts are exact, but they are a sample: the underlying expectation is only known to within the error bar."
+    },
+    {
+      "concept": "Why parameter shift beats small finite differences",
+      "q": "A gradient is needed for a circuit parameter that enters through a Pauli rotation, and every cost evaluation carries shot noise. Why is the parameter-shift rule preferred over a finite difference with a very small step `h`?",
+      "options": [
+        "It needs no circuit runs at all, since the derivative is computed symbolically",
+        "It removes shot noise from the two evaluations by cancelling it in the difference",
+        "It is exact in expectation and uses a large shift, so noise is not divided by a tiny `h`",
+        "It works for any gate without conditions, while finite differences need Pauli rotations"
+      ],
+      "answer": 2,
+      "why": "For such gates the cost is a sinusoid in the parameter, and the difference of two evaluations shifted by a large fixed angle gives the derivative exactly, not approximately. A finite difference divides a noisy difference by a tiny `h`, which blows the shot noise up. Parameter shift still runs circuits and still has shot noise; it is the rule that has conditions on the gate."
+    },
+    {
+      "concept": "Cost of a gradient: parameter shift against SPSA",
+      "q": "A variational circuit has 50 parameters, each in its own Pauli rotation, so the two-term parameter-shift rule applies. SPSA perturbs all parameters at once along one random direction. How many distinct circuit settings does one gradient estimate need with each method?",
+      "options": [
+        "50 for parameter shift, 50 for SPSA",
+        "100 for parameter shift, 100 for SPSA",
+        "2 for parameter shift, 100 for SPSA",
+        "100 for parameter shift, 2 for SPSA"
+      ],
+      "answer": 3,
+      "why": "Parameter shift evaluates the circuit at plus and minus a shift for each parameter in turn: 2 times 50 = 100 settings, each needing its own shots. SPSA evaluates the cost at two points, plus and minus one random perturbation of all parameters, whatever their number. The price is a much noisier gradient estimate, which is the trade to weigh."
+    },
+    {
+      "concept": "Gradient descent and the step size",
+      "q": "Gradient descent is run on `f(x) = x^2`, whose gradient is `2x`, with learning rate 1.1 and a start at `x = 1`. What happens to the iterates?",
+      "options": [
+        "They converge to 0 slowly, since the rate is close to 1",
+        "They jump to 0 in one step, since the function is quadratic",
+        "They alternate in sign and grow in size, so the run diverges",
+        "They stay at 1, since the step and the gradient cancel out"
+      ],
+      "answer": 2,
+      "why": "Each update is `x - 1.1 * 2x = -1.2x`: the sign flips and the size grows by 20% per step. Even on a convex bowl, a step that is too large overshoots further each time. A learning rate of 0.5 would land on the minimum in one step, and any rate below 1 would converge for this function."
+    },
+    {
+      "concept": "Barren plateaus are not an optimizer problem",
+      "q": "On a variational circuit the measured gradients are all far smaller than their shot-noise error bars, and the effect worsens quickly as qubits are added. A colleague proposes switching to a gradient-free optimizer such as COBYLA. What is the sound response?",
+      "options": [
+        "It will not fix it: the cost differences such methods compare are just as buried in noise",
+        "It will fix it, because gradient-free methods do not need the landscape to have a slope",
+        "It will fix it, because the vanishing gradients come from the parameter-shift rule itself",
+        "It is unnecessary: a larger learning rate will rescale the small gradients to a useful size"
+      ],
+      "answer": 0,
+      "why": "On a barren plateau the cost itself is nearly flat, so a gradient-free method comparing cost values faces the same vanishing signal under the same shot noise. A larger learning rate multiplies noise, not signal. The flatness is a property of the landscape, tied to the circuit and cost design, and not of how the gradient is estimated."
+    },
+    {
+      "concept": "Non-convex landscapes depend on the starting point",
+      "q": "The same variational problem is optimised twice from different random initial parameters, with enough shots that noise is negligible. The two runs converge to clearly different final costs. What is the most reasonable reading?",
+      "options": [
+        "One run has a bug, since gradient descent always reaches the global minimum",
+        "The landscape is non-convex, so each run settled in a different local minimum",
+        "The cost is convex, and the runs differ only because one stopped too early",
+        "The optimizer is unsuitable, since a correct one is independent of its start"
+      ],
+      "answer": 1,
+      "why": "Only for a convex function is every local minimum global, and the cost of a parameterised circuit is generally not convex. Gradient descent then finds a minimum near where it starts. Different end points are expected, which is why several restarts are run and the best is kept. No local method is independent of initialisation on such landscapes."
+    },
+    {
+      "concept": "Maximum likelihood against a Bayesian estimate",
+      "q": "A calibration experiment runs 20 shots and sees the error outcome 0 times. Compare the maximum-likelihood estimate of the error probability with the posterior mean under a uniform prior, which for k events in n shots is `(k + 1)/(n + 2)`.",
+      "options": [
+        "Both give exactly 0, because no error event was observed in the data",
+        "Maximum likelihood gives 0.05; the posterior mean gives exactly 0",
+        "Maximum likelihood gives 0; the posterior mean is about 0.045",
+        "Both give about 0.045, because 20 shots cannot resolve less"
+      ],
+      "answer": 2,
+      "why": "Maximum likelihood is the observed frequency, 0/20 = 0, which claims the error never happens on the strength of 20 shots. The posterior mean is 1/22, about 0.045: the prior keeps the estimate away from an impossible certainty. With many shots the two agree; with few, the Bayesian estimate is the more honest summary."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Shot budget for a target precision",
+      "q": "Explain why the uncertainty of a measured expectation value shrinks as 1/sqrt(shots), and estimate how many shots are needed to measure an observable with outcomes +1 and -1 to a standard error of 0.001. State the assumption you make about its variance.",
+      "reference": "Each shot is an independent random draw of +1 or -1. The estimate is the mean of N draws, and the variance of a mean of independent draws is the single-shot variance divided by N, so the standard error is the single-shot standard deviation divided by sqrt(N). For a +1/-1 outcome the single-shot variance is 1 minus the squared expectation, at most 1. Assuming the worst case of 1, a standard error of 0.001 needs N = 1/0.001^2 = 1,000,000 shots. Each further factor of 10 in precision costs a factor of 100 in shots, which is why the target precision must be chosen before the experiment.",
+      "rubric": [
+        "Says the estimate is a mean of independent shots, whose variance is the single-shot variance over N",
+        "States the single-shot variance of a +1/-1 outcome, or assumes its maximum of 1",
+        "Arrives at about one million shots",
+        "Notes the quadratic cost: ten times the precision needs a hundred times the shots"
+      ]
+    },
+    {
+      "concept": "How a gradient is estimated on hardware",
+      "q": "Compare three ways of getting the information an optimizer needs from a quantum device: finite differences, the parameter-shift rule, and SPSA. For each say what is measured, what it costs, and how it copes with shot noise.",
+      "reference": "A finite difference evaluates the cost at two nearby parameter values and divides by the step. It needs two settings per parameter and is an approximation; with a small step the shot noise in the difference is divided by a small number and dominates. The parameter-shift rule, for gates such as Pauli rotations, evaluates the cost at two widely shifted values per parameter and gives the exact derivative in expectation, so the noise is not amplified, but it still needs two settings per parameter. SPSA perturbs all parameters together in a random direction and uses two evaluations in total whatever the number of parameters; each estimate is noisy but cheap, and the noise averages out over iterations.",
+      "rubric": [
+        "Says finite differences amplify shot noise when the step is small, and are approximate",
+        "Says parameter shift is exact in expectation with a large shift, at two evaluations per parameter",
+        "Says SPSA needs two evaluations in total by perturbing all parameters at once",
+        "Says SPSA trades a noisier estimate for the lower cost"
+      ]
+    },
+    {
+      "concept": "Why quantum cost landscapes are hard",
+      "q": "Convex optimization comes with guarantees that training a variational circuit does not have. Explain what convexity guarantees, and name two reasons a noisy variational cost landscape is harder, including what a barren plateau is.",
+      "reference": "A convex function has no local minimum that is not global, so gradient descent with a suitable step size converges to the best value from any start. The cost of a parameterised circuit is generally non-convex: it has many local minima and the result depends on the initial parameters. Every cost and gradient value is also estimated from finitely many shots, so the optimizer sees a noisy landscape, and hardware noise distorts it further. A barren plateau is a region, typical for large random circuits, where gradients shrink exponentially with the number of qubits; resolving them then needs a number of shots that grows exponentially, and no optimizer choice removes that.",
+      "rubric": [
+        "Says convexity means every local minimum is global, so descent is reliable from any start",
+        "Says variational costs are non-convex, with local minima and dependence on initialisation",
+        "Says values are estimated with shot noise, so the optimizer works with noisy evaluations",
+        "Describes a barren plateau as gradients vanishing with qubit number, making the shots needed explode"
+      ]
+    },
+    {
+      "concept": "Maximum likelihood and Bayesian estimation",
+      "q": "You must estimate a qubit's readout error probability from a limited number of calibration shots. Explain how a maximum-likelihood estimate and a Bayesian estimate are each obtained, and when the difference between them matters.",
+      "reference": "With k error events in n shots the counts follow a binomial distribution. Maximum likelihood picks the probability that makes the observed counts most likely, which is the frequency k/n. A Bayesian estimate starts from a prior distribution over the probability, multiplies it by the same binomial likelihood, and reports the posterior: a full distribution, with a mean and a credible interval. With many shots the likelihood dominates and both agree. With few shots or rare events they differ: maximum likelihood can return exactly 0 or 1 and gives no uncertainty on its own, while the posterior stays away from the extremes and states how uncertain the estimate is.",
+      "rubric": [
+        "Models the counts as binomial and gives the maximum-likelihood estimate as k/n",
+        "Says the Bayesian estimate combines a prior with the likelihood into a posterior distribution",
+        "Says the two agree when shots are plentiful",
+        "Says they differ for few shots or rare events, where k/n can be 0 or 1 and carries no error bar"
+      ]
+    }
+  ]
+}

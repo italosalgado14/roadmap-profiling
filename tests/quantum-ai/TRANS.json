@@ -1,0 +1,161 @@
+{
+  "course": "TRANS",
+  "label": "Circuit compilation & transpilation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Each SWAP costs three two-qubit gates",
+      "q": "A device couples four qubits in a line, 0-1-2-3, and a SWAP is compiled into three `CNOT` gates. The circuit needs one `CNOT` between the states held on qubits 0 and 3. Using the fewest SWAPs, and without moving the states back afterwards, how many two-qubit gates are executed in total?",
+      "options": [
+        "1 two-qubit gate",
+        "4 two-qubit gates",
+        "7 two-qubit gates",
+        "10 two-qubit gates"
+      ],
+      "answer": 2,
+      "why": "The two states are three positions apart and must become neighbours, which takes two SWAPs, for example moving the state on qubit 0 to qubit 2. Two SWAPs are six `CNOT` gates, plus the wanted `CNOT`: seven. One gate ignores connectivity, four counts one SWAP, and ten counts three SWAPs, one more than is needed to make the states neighbours."
+    },
+    {
+      "concept": "Layout",
+      "q": "In a circuit, one logical qubit interacts with five others and those five never interact among themselves. The device has a sparse coupling map in which a few physical qubits have three neighbours and most have two. Which layout decision matters most for the routing cost?",
+      "options": [
+        "Placing the central logical qubit on a well-connected physical qubit with the others close around it",
+        "Placing the logical qubits on physical qubits in the same numerical order as in the circuit",
+        "Placing the central logical qubit at the end of a chain, so that it is disturbed by fewer neighbours",
+        "Placing the logical qubits as far apart as possible, to limit crosstalk between their gates"
+      ],
+      "answer": 0,
+      "why": "Layout decides which physical qubit holds each logical one, and it fixes how far apart interacting qubits start. The hub should sit where it has the most neighbours, with its partners nearby, so that few SWAPs are needed; even then some are unavoidable with only three neighbours. Numerical order has no meaning for the device, and spreading qubits out multiplies SWAPs."
+    },
+    {
+      "concept": "Routing heuristics are randomised",
+      "q": "The same circuit is compiled twice for the same device with identical settings and no fixed random seed. The first result has 148 two-qubit gates and the second 171. What is the correct reading?",
+      "options": [
+        "One of the two results is an incorrect circuit, because compilation of a fixed input is deterministic",
+        "The device's coupling map changed between the two compilations, which altered the routing",
+        "The second run skipped the optimization stage, which always yields the same count when it runs",
+        "Layout and routing use randomised heuristics, so repeated runs can give different, equally valid circuits"
+      ],
+      "answer": 3,
+      "why": "Finding the best placement and SWAP sequence is computationally hard, so compilers use heuristic searches that start from random choices. Both outputs implement the same computation at different cost. The practical response is to compile with several seeds, keep the cheapest result, and record the seed so the experiment is reproducible. A changed coupling map is not needed to explain the difference."
+    },
+    {
+      "concept": "The transpiled circuit predicts survival",
+      "q": "Circuit A has depth 10 as drawn, and each layer couples qubits that are far apart. Circuit B has depth 30 as drawn and couples only adjacent qubits of a line. The device is a line. A colleague chooses A 'because it is three times shallower'. What is the flaw?",
+      "options": [
+        "There is no flaw: abstract depth is the quantity that predicts how well a circuit survives",
+        "After routing, A may contain far more two-qubit gates and depth than B; only the compiled figures count",
+        "Circuit B cannot be executed at all, because a depth above 20 exceeds the limit of any device",
+        "Circuit A will be rejected, because gates between distant qubits cannot be compiled to a line"
+      ],
+      "answer": 1,
+      "why": "The drawn circuit assumes any qubit can interact with any other. On a line every distant interaction costs a chain of SWAPs at three two-qubit gates each, so A's compiled depth and two-qubit count can exceed B's, which needs no routing at all. The comparison must be made after compiling for the target. Distant gates are compiled, not rejected; they are just expensive."
+    },
+    {
+      "concept": "Two-qubit gates dominate the error",
+      "q": "A compiled circuit has 200 single-qubit gates with an error of 0.05 percent each and 60 two-qubit gates with an error of 0.5 percent each. Adding up the error probabilities as a rough budget, which statement is right?",
+      "options": [
+        "Single-qubit gates dominate, about 1.0 against 0.3, because there are many more of them",
+        "The two contribute equally, about 0.3 each, so both counts matter to the same degree",
+        "Single-qubit gates dominate, about 0.3 against 0.1, because their errors add up faster",
+        "Two-qubit gates dominate, about 0.3 against 0.1, although there are fewer of them"
+      ],
+      "answer": 3,
+      "why": "Single-qubit gates contribute `200 * 0.0005 = 0.10` and two-qubit gates `60 * 0.005 = 0.30`. With an error ten times larger per gate, the two-qubit gates dominate even at a third of the count. That is why the compiled two-qubit count is the number to minimise and report, and why a routing choice that adds a few SWAPs matters more than many single-qubit gates."
+    },
+    {
+      "concept": "Optimization preserves the computation",
+      "q": "A circuit contains a `CNOT` immediately followed by an identical `CNOT` on the same qubits, and elsewhere `Rz(a)` immediately followed by `Rz(b)` on one qubit. What does the optimization stage do with these, and is the result still the same computation?",
+      "options": [
+        "It keeps all four gates, because removing gates would change the timing the circuit relies on",
+        "It removes the `CNOT` pair and merges the rotations into `Rz(a + b)`; the overall unitary is unchanged",
+        "It removes the `CNOT` pair and both rotations, accepting a small approximation error for a shorter circuit",
+        "It replaces each pair by a SWAP, which has the same effect and is native on more devices"
+      ],
+      "answer": 1,
+      "why": "A `CNOT` is its own inverse, so the pair is the identity, and two rotations about the same axis add their angles. Optimization applies exact identities like these, and resynthesises blocks into shorter equivalents, so the unitary is preserved while gates, and therefore errors, are removed. Dropping the rotations would change the computation, and a SWAP is neither equivalent nor cheap."
+    },
+    {
+      "concept": "Scheduling and dynamical decoupling",
+      "q": "During scheduling, a compiler inserts pairs of `X` pulses on a qubit that would otherwise sit idle for a long period. The pairs multiply to the identity. Why can adding gates that 'do nothing' improve the result?",
+      "options": [
+        "Because the pulses reset the qubit to `|0>`, clearing the errors accumulated before the idle period",
+        "Because idle periods are forbidden by the device, so the pulses are needed for the job to be accepted",
+        "Because the pulses average out slowly varying noise that would otherwise dephase the idle qubit",
+        "Because the extra gates raise the gate count, which lowers the average error per gate of the circuit"
+      ],
+      "answer": 2,
+      "why": "An idle qubit still accumulates phase errors from slowly varying fields and neighbouring qubits. Flipping it at intervals reverses the sign of that accumulation, so the contributions before and after cancel; this is dynamical decoupling. The logical state is untouched because the pulses compose to the identity. It trades a little single-qubit gate error for less dephasing, and it resets nothing."
+    },
+    {
+      "concept": "Routing is NP-hard",
+      "q": "A colleague assumes that the compiler's output uses the minimum possible number of SWAPs for the device. Why is that assumption unsafe?",
+      "options": [
+        "Finding the optimal layout and routing is NP-hard, so compilers use heuristics that give good, not optimal, results",
+        "Compilers deliberately insert additional SWAPs beyond the minimum, to spread errors evenly over the qubits",
+        "The minimum is reached only when the circuit is compiled on the quantum device itself, not on a laptop",
+        "The minimum number of SWAPs is always zero, so any SWAP in the output indicates a compiler fault"
+      ],
+      "answer": 0,
+      "why": "The number of possible placements and SWAP sequences grows too fast to search exhaustively except for tiny circuits. Practical compilers settle for heuristics, so a better result often exists, and spending more compile effort, trying more seeds or choosing the layout by hand can find it. No compiler adds SWAPs on purpose, and sparse connectivity makes some SWAPs unavoidable."
+    },
+    {
+      "concept": "Comparing devices by the compiled circuit",
+      "q": "A circuit compiles to 130 two-qubit gates on device X, which has a line layout and a two-qubit error of 0.3 percent, and to 50 two-qubit gates on device Y, which is more densely connected and has a two-qubit error of 0.6 percent. Counting only two-qubit errors, which device is expected to do better?",
+      "options": [
+        "Device X, with roughly 0.87 against 0.74, since each of its gates is half as noisy",
+        "Device Y, with roughly 0.74 against 0.68, since it executes far fewer two-qubit gates",
+        "Device X, with roughly 0.68 against 0.50, since gate error matters more than gate count",
+        "Neither: the two are equal, since halving the error exactly offsets the extra gates"
+      ],
+      "answer": 1,
+      "why": "For X, `0.997^130` is about 0.68; for Y, `0.994^50` is about 0.74. Y wins despite the worse gate, because connectivity saved more gates than the error rate cost. A device's quoted gate error cannot be compared in isolation; the product over the compiled two-qubit count for the circuit in question is what decides."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The stages of compilation",
+      "q": "Describe the stages a compiler goes through to turn an abstract circuit into one a device can execute: layout, routing, translation, optimization and scheduling. For each, state the problem it solves.",
+      "reference": "Layout assigns each logical qubit to a physical qubit, ideally so that qubits that interact are close and sit on good hardware. Routing handles the interactions that are still not between coupled neighbours, inserting SWAPs to move states until every two-qubit gate is on a coupled pair. Translation rewrites every operation, including the SWAPs, into the device's native basis gates. Optimization then shortens the circuit without changing its unitary: cancelling adjacent inverse gates, merging rotations and resynthesising blocks. Scheduling fixes when each gate happens, aligns the timing, and can fill idle periods with dynamical decoupling to protect waiting qubits. The output is a circuit in native gates on real connectivity, with a definite duration.",
+      "rubric": [
+        "Layout: maps logical qubits to physical qubits",
+        "Routing: inserts SWAPs so two-qubit gates act on coupled neighbours",
+        "Translation: rewrites operations into the native basis gates",
+        "Optimization cancels or resynthesises gates, and scheduling fixes timing and may add dynamical decoupling"
+      ]
+    },
+    {
+      "concept": "Why routing is the expensive stage",
+      "q": "Explain why routing is the expensive and hardware-specific part of compilation, why two compilations of the same circuit can differ, and what you would do about both in practice.",
+      "reference": "Routing exists because a device couples only some pairs of qubits. On a sparse coupling map, interactions between distant qubits need SWAPs, and each SWAP costs three two-qubit gates, the noisiest operations available, so routing can multiply the two-qubit count of a circuit. Its cost depends entirely on the coupling map, so the same circuit is cheap on one device and expensive on another. Finding the best layout and SWAP sequence is NP-hard, so compilers use randomised heuristics such as SABRE, and two runs can produce different circuits. In practice: compile with several seeds and keep the result with the fewest two-qubit gates, fix the seed for reproducibility, and design circuits whose interactions match the hardware.",
+      "rubric": [
+        "Says limited connectivity forces SWAPs, each costing three two-qubit gates",
+        "Says the cost depends on the device's coupling map",
+        "Says optimal routing is NP-hard, so randomised heuristics are used and runs differ",
+        "Proposes trying several seeds and keeping the best, fixing the seed, or adapting the circuit to the connectivity"
+      ]
+    },
+    {
+      "concept": "The quantity that predicts success",
+      "q": "Explain why the compiled two-qubit gate count and depth, and not the figures of the abstract circuit, predict whether a circuit will give a usable result on hardware. Show how you would turn them into a rough estimate.",
+      "reference": "The abstract circuit assumes all-to-all connectivity and arbitrary gates, so it omits the SWAPs added by routing and the expansion into native gates. What the device executes is the compiled circuit, and its errors come mostly from two-qubit gates, which are roughly ten times noisier than single-qubit ones. A rough estimate multiplies the two-qubit gate fidelity over the compiled count: with 1 percent error and 100 gates, `0.99^100` is about 0.37. Depth, or total duration, matters separately because qubits decohere while waiting: the duration should be well below the coherence times. If the estimate is far below what the experiment needs, change the layout, the device or the circuit before running anything.",
+      "rubric": [
+        "Says the abstract circuit ignores SWAPs and native-gate decomposition, so its counts are too low",
+        "Says two-qubit gates are about an order of magnitude noisier and dominate the error",
+        "Gives an estimate as a product of two-qubit fidelities over the compiled count",
+        "Relates depth or duration to decoherence during the circuit"
+      ]
+    },
+    {
+      "concept": "Compilation choices that look like physics",
+      "q": "An experiment that gave good results last week gives clearly worse ones today on the same device. Before concluding that the hardware has degraded, describe how you would check whether compilation is responsible.",
+      "reference": "Compare the two compiled circuits, not the source code. Check the two-qubit gate count and depth of each: a randomised router without a fixed seed, a changed optimization level or a library update can change them by tens of percent. Check the layout: the same circuit placed on different physical qubits meets different gate and readout errors. Check scheduling: total duration, idle periods, and whether dynamical decoupling was applied both times. Then recompile with last week's settings and seed, or reuse the stored compiled circuit, and rerun; if the result recovers, the cause was compilation. Only if identical compiled circuits give different results should calibration drift be blamed. Storing the compiled circuit and seed with every result makes this check possible.",
+      "rubric": [
+        "Compares compiled two-qubit count and depth between the two runs",
+        "Checks which physical qubits were used, since their error rates differ",
+        "Names a compilation cause such as random seed, optimization settings or scheduling and decoupling",
+        "Reruns the identical compiled circuit, or fixed seed, to separate compilation effects from hardware drift"
+      ]
+    }
+  ]
+}

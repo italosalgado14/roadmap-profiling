@@ -1,0 +1,161 @@
+{
+  "course": "QPU",
+  "label": "Cloud QPUs & real hardware",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Connectivity forces SWAPs",
+      "q": "A device couples its five qubits in a line, 0-1-2-3-4, and your circuit applies a `CNOT` between qubits 0 and 4. What happens when the circuit is compiled for this device?",
+      "options": [
+        "SWAP gates are inserted to bring the two states next to each other, so the executed circuit is deeper",
+        "The device applies the gate directly over the longer distance, at the same cost as a neighbouring gate",
+        "The gate is dropped with a warning, because gates between uncoupled qubits cannot be expressed at all",
+        "The gate is replaced by two single-qubit gates that reproduce its effect without any interaction"
+      ],
+      "answer": 0,
+      "why": "Two-qubit gates exist only between coupled neighbours, so the compiler moves the states along the line with SWAPs until they are adjacent. Each SWAP is itself several two-qubit gates, so the circuit that runs is deeper and noisier than the drawing. Nothing is dropped, there is no long-range gate, and single-qubit gates can never create the entanglement a `CNOT` does."
+    },
+    {
+      "concept": "Noise caps the usable depth",
+      "q": "Your circuit has 30 two-qubit gates as drawn and 100 after compilation for the device. Each two-qubit gate has an error of 1 percent. Assuming independent errors and ignoring every other error source, roughly what is the probability that the run is error-free?",
+      "options": [
+        "About 0.99",
+        "About 0.74",
+        "About 0.37",
+        "About 0.05"
+      ],
+      "answer": 2,
+      "why": "The circuit that executes has 100 two-qubit gates, so the estimate is `0.99^100`, about `e^(-1)` or 0.37. The figure 0.74 is `0.99^30`, which uses the drawn circuit and is the common mistake: the device never runs the drawing. 0.99 is the fidelity of a single gate. This back-of-envelope product is how usable depth is judged."
+    },
+    {
+      "concept": "Native gates",
+      "q": "You submit a circuit made of `H` and `CNOT` gates. The record of what the device executed shows only a few kinds of single-qubit rotations and a different two-qubit gate. What is the correct interpretation?",
+      "options": [
+        "The provider substituted a cheaper approximate algorithm, so the results answer a different problem",
+        "The job was routed to the wrong device, since a correct device would have executed `H` and `CNOT`",
+        "The circuit was optimized by removing the entangling steps, which hardware cannot perform reliably",
+        "Every operation was rewritten into the device's small native gate set, implementing the same unitary"
+      ],
+      "answer": 3,
+      "why": "A device physically implements only a small basis of gates, and everything else is decomposed into it. The decomposition is exact up to a global phase, so the computation is unchanged, but the gate count and duration are those of the rewritten circuit. Nothing was approximated or removed, and no device runs textbook gates directly unless they happen to be native."
+    },
+    {
+      "concept": "Results are distributions to compare with a noiseless simulation",
+      "q": "A circuit meant to prepare `(|00000> + |11111>)/sqrt(2)` is run on a device. The counts are 41 percent `00000`, 39 percent `11111` and 20 percent spread over other strings. How should the 20 percent be read?",
+      "options": [
+        "As genuine amplitudes of the prepared state, which a longer run would resolve into further peaks",
+        "As errors: a noiseless simulation gives only the two strings, so the rest measures device noise",
+        "As sampling noise, which would disappear completely if the number of shots were increased",
+        "As a sign that the bitstrings are printed in the wrong qubit order and need to be reversed"
+      ],
+      "answer": 1,
+      "why": "A hardware histogram means something only against the ideal one. The noiseless result has two outcomes at 50 percent each, so weight elsewhere comes from gate, readout and decoherence errors. More shots sharpen the estimate of the 20 percent but do not remove it, since it is a bias and not a fluctuation. Reversing bit order leaves both ideal strings unchanged."
+    },
+    {
+      "concept": "Readout error",
+      "q": "You run a circuit with no gates at all: the qubit is initialised to `|0>` and measured, 10,000 times. About 2 percent of the shots return 1. Which of these explanations fits?",
+      "options": [
+        "The measurement sometimes assigns the wrong label, a readout error that is present in every circuit",
+        "The two-qubit gate error has accumulated over the shots, since it is the dominant error on devices",
+        "The missing SWAPs left the qubit on an uncoupled position, so its state could not be read correctly",
+        "It is sampling noise, because a qubit in `|0>` gives 1 in a small random fraction of the shots"
+      ],
+      "answer": 0,
+      "why": "With no gates there is no gate error and nothing to route, so what remains is preparation and measurement: the readout misassigns a fraction of the shots. Sampling noise cannot produce a 1 from an exact `|0>`, whose probability of 1 is zero. The experiment is the standard way to see readout error on its own, separate from the circuit."
+    },
+    {
+      "concept": "Decoherence depends on time",
+      "q": "In a compiled circuit, qubit 3 is prepared in a superposition and then waits, with no gate applied to it, while a long sequence runs on other qubits. Its measured results are worse than when the wait is short. Why?",
+      "options": [
+        "Because gates on other qubits always leak a fixed fraction of their error onto every idle qubit",
+        "Because an idle qubit is re-initialised to `|0>` by the control system after a fixed timeout",
+        "Because a qubit loses its state over time through decoherence, whether or not gates act on it",
+        "Because measurement of a superposition becomes less accurate as the circuit gains more qubits"
+      ],
+      "answer": 2,
+      "why": "Decoherence is a process in time: energy relaxation and dephasing act on a qubit while it sits idle. So the duration of the compiled circuit, not only its gate count, limits what survives. Crosstalk exists but is not a fixed leak onto every qubit, devices do not reset idle qubits on a timeout, and readout accuracy does not depend on circuit width in that way."
+    },
+    {
+      "concept": "Error mitigation acts on estimates",
+      "q": "An expectation-value primitive is run with error mitigation enabled and returns a value closer to the noiseless one. A colleague concludes that the device now executes each shot without errors. What is wrong with that conclusion?",
+      "options": [
+        "Nothing is wrong: mitigation corrects errors on the qubits during the circuit, as error correction does",
+        "Mitigation only relabels the output bitstrings, so it can never change an expectation value at all",
+        "Mitigation replaces the device by a noiseless simulator whenever the circuit is small enough",
+        "Mitigation corrects the estimate statistically from extra noisy runs; every single shot is still noisy"
+      ],
+      "answer": 3,
+      "why": "Mitigation is post-processing on aggregated data: it runs additional or modified circuits and combines them to cancel part of the bias in an expectation value, paying with more executions and larger variance. No individual shot becomes correct, which is the difference from error correction. That is also why it is configured where expectation values are computed and not on raw bitstrings."
+    },
+    {
+      "concept": "Designing for a small processor-time budget",
+      "q": "Your access plan gives a few minutes of processor time per month and no way to reserve the device for a series of jobs, so each job queues separately. You are developing a variational algorithm that needs several hundred circuit evaluations. Which plan is sound?",
+      "options": [
+        "Debug the loop on the device from the first iteration, because a simulator hides the real behaviour",
+        "Develop and tune on a simulator, then send one prepared batch to the device to check a final point",
+        "Submit one circuit at a time and wait for each result, so no processor time is spent on bad jobs",
+        "Raise the shot count of every job as far as allowed, so that fewer iterations are needed overall"
+      ],
+      "answer": 1,
+      "why": "Processor time and queueing are the scarce resources. A loop that submits one job per iteration spends hours in queues and exhausts the budget on bugs a simulator finds for free. Design, debug and optimise on a simulator, then use the device once for the measurement that needs it. More shots per job spends the budget faster and does not reduce iterations."
+    },
+    {
+      "concept": "A shared instrument that drifts",
+      "q": "The same compiled circuit is run on the same device on Monday and on Thursday with the same shot count. The two histograms differ by far more than sampling noise allows. What is the most plausible reading?",
+      "options": [
+        "One of the two runs must have been executed on a simulator by mistake and should be discarded",
+        "The circuit is non-deterministic, so its ideal output distribution changes from one day to the next",
+        "The shot count was too low, since with enough shots two runs on any device agree exactly",
+        "The device's error rates changed between the runs, as calibrations of a physical instrument drift"
+      ],
+      "answer": 3,
+      "why": "A processor is a physical instrument that is recalibrated regularly and whose qubit and gate quality drift between calibrations. Results are therefore tied to the device state at run time, which is why the date and calibration data belong with every result. The ideal distribution of a fixed circuit does not change, and more shots only reduce sampling noise, not drift."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The gap between the drawn circuit and the executed one",
+      "q": "Name the three hardware constraints that separate the circuit you write from the experiment that runs, and explain how each one changes what is executed or what comes back.",
+      "reference": "Connectivity: the device applies two-qubit gates only between coupled neighbours, so the compiler inserts SWAPs to bring states together, and the executed circuit has more two-qubit gates and more depth than the drawing. Native gates: every operation is rewritten into the device's small basis set, which keeps the unitary but changes the gate count and duration. Noise: gate error, readout error and decoherence accumulate with gates and time, so only a limited depth returns a usable signal, and what comes back is a distribution distorted away from the ideal one. Together they mean the drawn circuit is not what should be used to predict the result.",
+      "rubric": [
+        "Connectivity: only neighbours interact, so SWAPs are inserted and depth grows",
+        "Native gates: all operations are decomposed into the device's basis set, same unitary but different cost",
+        "Noise: gate error, readout error and decoherence limit the depth that gives a usable result",
+        "Concludes that the executed circuit, not the drawn one, determines the outcome"
+      ]
+    },
+    {
+      "concept": "Comparing hardware results with a noiseless simulation",
+      "q": "A colleague presents a histogram from a device as 'the result' of an algorithm, with no simulation beside it. Explain why that is not enough, and what comparison you would ask for.",
+      "reference": "A device returns a distribution shaped by both the algorithm and the noise, and the histogram alone cannot say which part is which. A peak may be the answer or an artefact, and a flat distribution may be the ideal output or a signal destroyed by noise. The reference is a noiseless simulation of the same circuit: weight on outcomes the ideal distribution excludes is error, and the distance between the two distributions measures how much of the signal survived. Where the circuit is too large to simulate, a smaller instance or a circuit with a known answer plays that role. Shot noise should also be quoted so differences are not over-read.",
+      "rubric": [
+        "Says the hardware output mixes the algorithm's signal with noise and cannot be interpreted alone",
+        "Asks for a noiseless simulation of the same circuit as the reference",
+        "Says weight on outcomes the ideal excludes, or the distance between distributions, quantifies the error",
+        "Mentions sampling uncertainty, or a known-answer or smaller instance when simulation is infeasible"
+      ]
+    },
+    {
+      "concept": "Judging whether a circuit will survive on a device",
+      "q": "A colleague argues that their circuit will run well on a device because 'it is only 20 layers deep as drawn'. Explain which quantities you would look at instead and how you would use them to make a rough prediction.",
+      "reference": "The drawn depth ignores connectivity and native gates. After compilation for the specific device, the relevant numbers are the two-qubit gate count, the depth and the total duration. Two-qubit gates dominate the error, so multiplying the per-gate fidelity over their count gives a first estimate of the chance of an error-free run: at 1 percent error, about a hundred gates already leave roughly a third. The duration should be compared with the coherence times, since idle qubits decay too, and readout error applies to every measured qubit. If the estimate is poor, the circuit needs a better layout, fewer entangling gates or a smaller instance.",
+      "rubric": [
+        "Says the drawn depth is not what executes; compilation adds SWAPs and decompositions",
+        "Names the compiled two-qubit gate count and depth or duration as the quantities to check",
+        "Estimates success by multiplying gate fidelities, or an equivalent error-budget argument",
+        "Compares duration with coherence times, or includes readout error"
+      ]
+    },
+    {
+      "concept": "Working within a queued, limited-time instrument",
+      "q": "You have a small monthly allowance of processor time on a shared device, jobs queue individually, and you want a hardware data point for a variational experiment. Describe how you would organise the work and why.",
+      "reference": "Everything that does not need the device is done on simulators: correctness on a statevector simulator, shot budget on a shot-based one, and expected degradation on a noisy one. The optimization loop is run there too, because hundreds of separately queued jobs would take days and spend the allowance on debugging. The circuit is compiled for the target and its two-qubit count checked before anything is sent. The device is then used once, with a prepared batch: the circuit at the optimised parameters, plus a known-answer circuit as a reference. The result is stored with the date and calibration data and compared with the noiseless value.",
+      "rubric": [
+        "Does design, debugging and the optimization loop on simulators, because queue and budget make device iteration impractical",
+        "Compiles and checks the circuit's cost for the target before submitting",
+        "Sends a single prepared batch for the data point that needs hardware",
+        "Compares the result with a noiseless reference, or records calibration data or a known-answer circuit"
+      ]
+    }
+  ]
+}

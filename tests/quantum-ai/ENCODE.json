@@ -1,0 +1,161 @@
+{
+  "course": "ENCODE",
+  "label": "Quantum data encoding",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Qubit cost of angle and amplitude encoding",
+      "q": "A data point has 1,024 real features. How many qubits does it need under angle encoding with one feature per qubit, and under amplitude encoding?",
+      "options": [
+        "10 qubits for angle encoding and 1,024 qubits for amplitude encoding",
+        "1,024 qubits for angle encoding and 512 qubits for amplitude encoding",
+        "1,024 qubits for angle encoding and 10 qubits for amplitude encoding",
+        "32 qubits for angle encoding and 10 qubits for amplitude encoding"
+      ],
+      "answer": 2,
+      "why": "Angle encoding uses one rotation, and so one qubit, per feature: 1,024 qubits. Amplitude encoding places the features in the `2^n` amplitudes of n qubits, and `2^10 = 1,024`, so 10 qubits. The exponential compactness of amplitude encoding is real in qubit count. It says nothing yet about how many gates are needed to prepare that state, which is the other half of the cost."
+    },
+    {
+      "concept": "The loading cost of amplitude encoding",
+      "q": "A proposal says: 'amplitude encoding stores `2^n` features in n qubits, so loading a dataset into a quantum computer is exponentially cheaper than reading it classically'. What is wrong?",
+      "options": [
+        "Preparing an arbitrary such state generally takes a circuit that grows with the number of features",
+        "Amplitude encoding in fact needs `2^n` qubits, so there is no saving in qubit count either",
+        "The amplitudes can hold only binary values, so real-valued features cannot be stored",
+        "Nothing is wrong, since any state of n qubits can always be prepared exactly with about n gates in total"
+      ],
+      "answer": 0,
+      "why": "A generic state of n qubits has about `2^n` free parameters, and a circuit must contain a comparable number of gates to set them, so the depth scales with the number of features. The compactness in qubits is paid for in gates. Only special, structured states can be prepared cheaply. Amplitudes are complex numbers, so real features fit once the vector is normalised."
+    },
+    {
+      "concept": "Amplitude encoding normalises the data",
+      "q": "The vector `(3, 4)` is amplitude-encoded into one qubit as `a|0> + b|1>` with real, positive amplitudes proportional to the entries. What is the probability of measuring `|1>`?",
+      "options": [
+        "0.80",
+        "0.64",
+        "0.57",
+        "0.36"
+      ],
+      "answer": 1,
+      "why": "The vector has length 5, so the state is `0.6|0> + 0.8|1>` and the probability of `|1>` is `0.8^2 = 0.64`. The value 0.80 is the amplitude, not the probability, and 0.57 is `4/7`, which normalises by the sum and not by the length. Note that `(6, 8)` gives the same state: the overall scale of the data is lost."
+    },
+    {
+      "concept": "QRAM as a hidden assumption",
+      "q": "A paper claims an exponential speedup for a learning algorithm and states that the data is 'provided through QRAM as an amplitude-encoded state'. How should that sentence affect your reading of the claim?",
+      "options": [
+        "It strengthens the claim, since QRAM is a standard component available on current devices",
+        "It is irrelevant, since the cost of data access is the same for classical and quantum algorithms",
+        "It weakens the claim only for small datasets, since loading becomes free as the data grows",
+        "It makes the speedup conditional on free data loading, which is where the cost may be hiding"
+      ],
+      "answer": 3,
+      "why": "The speedup is counted from the moment the state exists. If preparing it takes time proportional to the size of the data, or a memory device that cannot be built at scale, the end-to-end advantage can disappear. Classical algorithms given comparable sampling access to the data sometimes match the quantum one. The sentence marks the assumption that needs scrutiny before the claim is believed."
+    },
+    {
+      "concept": "Basis encoding",
+      "q": "A record has 4 features, each quantised to an 8-bit integer. It is stored with basis encoding. How many qubits are used, and what kind of state results?",
+      "options": [
+        "4 qubits, one per feature, each holding its integer value as an amplitude of that qubit",
+        "5 qubits, since 32 bits fit in the `2^5` amplitudes of the register",
+        "32 qubits, in a single computational basis state that spells out the bits",
+        "256 qubits, one for every value that a feature could take"
+      ],
+      "answer": 2,
+      "why": "Basis encoding writes each classical bit into one qubit as `|0>` or `|1>`. Four features of 8 bits are 32 bits, so 32 qubits in one basis state, prepared with `X` gates. It is the simplest scheme and the least compact: one qubit per bit. Using amplitudes to hold the values is amplitude encoding, a different scheme with a different cost."
+    },
+    {
+      "concept": "Angle encoding is periodic",
+      "q": "A feature x is encoded by `Rx(x) = exp(-i*x*X/2)` applied to `|0>`. Two samples have the raw values `x = 0.3` and `x = 0.3 + 2*pi`. What does the model see, and what follows for preprocessing?",
+      "options": [
+        "The same state up to a global phase, so features must be rescaled into a range the rotation separates",
+        "Two orthogonal states, so large raw feature values are an advantage and need no rescaling before encoding",
+        "Two states that differ in norm, so features must be divided by their maximum before encoding",
+        "The same state only if the device is noisy, so no preprocessing is needed on a simulator"
+      ],
+      "answer": 0,
+      "why": "`Rx(x + 2*pi) = -Rx(x)`, and a global sign is unobservable, so the two samples are identical to the circuit. A rotation angle is periodic, so features spanning more than one period alias onto each other. Scaling each feature into an interval such as 0 to `pi` is part of the encoding design. Norm is not affected: every state has norm 1."
+    },
+    {
+      "concept": "The encoding fixes the function class",
+      "q": "A one-qubit model encodes a feature x with a single `Rx(x)` gate, surrounded by arbitrary trainable gates, and outputs `<Z>`. As a function of x, the output always has the form `a + b*cos(x) + c*sin(x)`. The target is `sin(3x)`. What will training achieve?",
+      "options": [
+        "A perfect fit, given enough trainable gates after the encoding gate",
+        "A perfect fit, given enough optimizer steps and a small learning rate",
+        "A good fit only if the measurement is changed from `<Z>` to `<X>`",
+        "A poor fit however long it trains: the model contains no frequency 3"
+      ],
+      "answer": 3,
+      "why": "The frequencies a model can express are set by how the data enters, and one Pauli rotation supplies only frequency 1. Trainable gates and the choice of observable change the coefficients a, b and c, never the available frequencies. `sin(3x)` is orthogonal to that function class over a period, so no amount of training or trainable depth reaches it."
+    },
+    {
+      "concept": "Data re-uploading",
+      "q": "A model with one encoding layer and twenty trainable layers underfits a rapidly oscillating one-dimensional target. Adding more trainable layers does not help. Which change addresses the cause?",
+      "options": [
+        "Increasing the shot count, so that the higher frequencies emerge from the sampling noise",
+        "Repeating the encoding gates between the trainable layers, which adds higher frequencies to the model",
+        "Switching to basis encoding, which represents every function of the input bits exactly",
+        "Initialising the trainable parameters closer to zero, so that gradients are larger at the start"
+      ],
+      "answer": 1,
+      "why": "Each repetition of the encoding raises the highest frequency the model can represent, so re-uploading the data several times enlarges the function class, while trainable layers only shape the coefficients. That is why data re-uploading works. More shots reduce noise but cannot create frequencies the circuit lacks, and initialisation affects trainability, not expressible functions."
+    },
+    {
+      "concept": "Why near-term work uses angle encoding",
+      "q": "A sample has 8 features and the device is a noisy 10-qubit processor. Amplitude encoding would need 3 qubits and angle encoding 8. Which is the sensible choice, and why?",
+      "options": [
+        "Angle encoding: one rotation per qubit is a depth-one circuit, while preparing a general 3-qubit state needs entangling gates",
+        "Amplitude encoding: fewer qubits always means less noise, whatever the circuit that prepares the state",
+        "Amplitude encoding: its preparation circuit has depth one, since all amplitudes are set in parallel",
+        "Angle encoding: it is the only scheme of the two that can represent real-valued features"
+      ],
+      "answer": 0,
+      "why": "On noisy hardware the scarce resource is depth, above all two-qubit gates. Angle encoding spends qubits and almost no depth: one single-qubit rotation each. A general amplitude-encoded state requires a preparation circuit with several entangling gates before the model has even started. With 10 qubits available, 8 is affordable. Both schemes handle real features; the difference is where the cost falls."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The three encoding schemes",
+      "q": "Compare basis encoding, angle encoding and amplitude encoding. For each, state how the data enters the state, how many qubits it needs for N features, and what it costs in circuit depth.",
+      "reference": "Basis encoding writes the bits of the data into computational basis states: one qubit per bit, prepared by `X` gates, trivial depth but the largest qubit count. Angle encoding uses each feature as the angle of a single-qubit rotation: one qubit per feature, so N qubits, with a depth-one layer of rotations, which is why near-term experiments use it. Amplitude encoding stores the normalised feature vector in the amplitudes: only `log2(N)` qubits, but preparing an arbitrary such state generally needs a circuit whose gate count grows with N, so the saving in qubits is spent in depth. The schemes trade qubits against depth, and they also differ in which functions of the data a model can then compute.",
+      "rubric": [
+        "Basis: bits to basis states, one qubit per bit, shallow",
+        "Angle: features as rotation angles, one qubit per feature, shallow circuit",
+        "Amplitude: features as amplitudes, `log2(N)` qubits, normalised vector",
+        "Amplitude encoding's state preparation generally needs gates growing with N, so compactness is paid for in depth"
+      ]
+    },
+    {
+      "concept": "Loading cost and QRAM",
+      "q": "Explain why the cost of loading classical data is central to judging any claimed exponential speedup in quantum machine learning, and what role the assumption of a QRAM plays in such claims.",
+      "reference": "Many quantum learning algorithms run in time polylogarithmic in the data size, but only after the data exists as an amplitude-encoded quantum state. Preparing an arbitrary state of that kind takes a number of gates proportional to the number of features, which is already the classical cost of reading the data, so the exponential gain is cancelled unless loading is assumed to be free. A QRAM is the hypothetical device that would deliver the data in superposition in logarithmic time. No such device can be built at useful scale today, and its error and hardware costs are unaccounted for. A claim that relies on it is a conditional result, and must be compared with classical algorithms given similar access.",
+      "rubric": [
+        "Says the speedups assume the data is already available as a quantum state",
+        "Says preparing an arbitrary amplitude-encoded state costs gates proportional to the data size, cancelling the gain",
+        "Describes QRAM as the assumed fast data-access device that cannot currently be built at scale",
+        "Concludes the claim is conditional, or must be compared with classical methods given comparable access"
+      ]
+    },
+    {
+      "concept": "The encoding fixes the function class",
+      "q": "Explain the statement 'the encoding fixes the function class' for a model that uses angle encoding. Describe the output as a function of the input, what the trainable gates can and cannot change, and why data re-uploading increases expressivity.",
+      "reference": "When a feature x enters through rotation gates, the model's expectation value is a sum of sines and cosines of x: a truncated Fourier series. The set of frequencies present is determined entirely by the encoding gates: a single Pauli rotation gives only the frequency 1, as in `a + b*cos(x) + c*sin(x)`. The trainable gates and the measured observable determine the coefficients of those terms, but cannot create a frequency the encoding did not supply. So a model with one encoding can only fit a single sinusoid, however deep its trainable part. Re-uploading, repeating the encoding in several layers or on several qubits, adds higher frequencies, one more per repetition, and so enlarges the class of functions.",
+      "rubric": [
+        "Says the output is a Fourier-type sum of sines and cosines of the input",
+        "Says the available frequencies are fixed by the encoding gates",
+        "Says trainable gates and the observable only set the coefficients",
+        "Says repeating the encoding adds higher frequencies, which is why re-uploading increases expressivity"
+      ]
+    },
+    {
+      "concept": "Choosing an encoding",
+      "q": "You must classify samples with 16 real-valued features on a noisy device with about 20 usable qubits. Choose an encoding, justify it against the alternatives, and describe the preprocessing the data needs before it is encoded.",
+      "reference": "Angle encoding is the sound choice: 16 qubits fit the device and the encoding is one layer of single-qubit rotations, leaving the limited depth for the trainable part. Amplitude encoding would need only 4 qubits, but preparing a general 16-amplitude state takes a circuit with many two-qubit gates, repeated for every sample, which a noisy device cannot afford; it also discards the vector's norm. Basis encoding would need many qubits per feature. Before encoding, each feature must be rescaled into a fixed interval, for example 0 to `pi`, because rotation angles are periodic and unscaled values alias. If the model underfits, the encoding can be repeated between trainable layers, or features reduced first, for example by PCA.",
+      "rubric": [
+        "Chooses angle encoding because it fits the qubit count and adds almost no depth",
+        "Rejects amplitude encoding because of the state-preparation depth on noisy hardware, or the lost norm",
+        "Requires rescaling features to a bounded interval because rotation angles are periodic",
+        "Mentions re-uploading, dimensionality reduction, or the qubit cost of basis encoding as a further consideration"
+      ]
+    }
+  ]
+}

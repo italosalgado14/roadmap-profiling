@@ -1,0 +1,161 @@
+{
+  "course": "RESEST",
+  "label": "Fault-tolerance & resource estimation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Why non-Clifford gates are counted",
+      "q": "A resource estimate for a surface-code machine reports the number of logical qubits and the number of T gates, and barely mentions the far more numerous Clifford gates. Why is that a reasonable summary?",
+      "options": [
+        "Clifford gates commute with everything, so they can be deleted from the circuit before it is run",
+        "T gates are the only gates that create entanglement, so they alone determine the size of the device",
+        "Clifford gates are free of errors on physical hardware, while T gates are the noisy ones",
+        "Clifford gates are cheap in the code, while each T gate consumes a costly distilled magic state"
+      ],
+      "answer": 3,
+      "why": "In a surface code Clifford operations are implemented at low cost, while a T gate cannot be done that way and is supplied by a magic state that a factory must distil. The T or Toffoli count therefore drives factory size and runtime. Cliffords are not removable, they are what creates entanglement, and they are not error-free physically."
+    },
+    {
+      "concept": "Physical qubits per logical qubit",
+      "q": "Using the rule of about `2*d^2` physical qubits per logical qubit, how many physical qubits do 100 logical qubits at code distance `d = 25` need, before counting any magic-state factories?",
+      "options": [
+        "About 5,000",
+        "About 125,000",
+        "About 62,500",
+        "About 250,000"
+      ],
+      "answer": 1,
+      "why": "`25^2` is 625, doubled is 1,250 physical qubits per logical qubit, and 100 of them need 125,000. The cost is quadratic in the distance, which is why the distance matters so much. 5,000 treats the cost as linear in `d`; 62,500 forgets the factor of two for the measurement qubits; 250,000 squares `2*d` instead of doubling `d^2`."
+    },
+    {
+      "concept": "The target error rate fixes the distance",
+      "q": "Assume the logical error rate per operation is `p_L = 0.1 * (p/p_th)^((d+1)/2)` and the hardware runs at `p/p_th = 0.1`. What is the smallest odd distance `d` that reaches `p_L <= 1e-10`?",
+      "options": [
+        "`d = 9`",
+        "`d = 15`",
+        "`d = 17`",
+        "`d = 21`"
+      ],
+      "answer": 2,
+      "why": "The prefactor contributes one factor of ten, so the power must contribute nine: `(d+1)/2 = 9`, giving `d = 17`. At `d = 15` the exponent is 8 and `p_L` is `1e-9`, ten times too high. `d = 9` confuses the exponent with the distance, and `d = 21` meets the target but is not the smallest."
+    },
+    {
+      "concept": "Exponential suppression needs to be below threshold",
+      "q": "A device has a physical error rate slightly above the threshold of its code. To lower the logical error rate, the team increases the code distance from 5 to 9. What happens?",
+      "options": [
+        "The logical error rate gets worse, because more qubits add errors faster than the code removes them",
+        "The logical error rate improves, only more slowly than it would for a device that is well below threshold",
+        "The logical error rate stays exactly the same, because distance has no effect near threshold",
+        "The logical error rate improves, provided the decoder is given more time for the larger code"
+      ],
+      "answer": 0,
+      "why": "The threshold is the physical error rate at which adding distance stops helping. Below it the logical error rate falls exponentially with `d`; above it a larger code only brings more places for faults, and the logical error rate rises with `d`. There is no slower-but-positive regime above threshold, and decoder time cannot change which side the hardware is on."
+    },
+    {
+      "concept": "Magic-state factories",
+      "q": "In an estimate, 55% of the physical qubits are not used to store the algorithm's logical qubits. They are assigned to magic-state factories. What do these factories do?",
+      "options": [
+        "They copy one high-quality magic state many times, so each T gate receives an identical clone",
+        "They store spare logical qubits that replace data qubits when those have suffered too many errors",
+        "They consume many noisy magic states to output fewer states of much higher fidelity",
+        "They run the classical decoder, which needs qubits of its own to keep pace with the syndromes"
+      ],
+      "answer": 2,
+      "why": "Distillation takes many low-fidelity magic states and, using Clifford operations and measurements that detect errors, outputs fewer and better ones; each T gate consumes one. Because an algorithm may need billions, factories are often a large share of the machine. Unknown quantum states cannot be cloned, and decoding is classical computation that uses no qubits."
+    },
+    {
+      "concept": "Runtime from cycle time, distance and T depth",
+      "q": "Assume one logical operation takes `d` code cycles. A machine has a code cycle of 1 microsecond and distance `d = 20`, and the algorithm's T-gate schedule has a depth of `1e9` logical steps. Roughly how long does the computation run?",
+      "options": [
+        "About 17 minutes",
+        "About 5.5 hours",
+        "About 2.3 days",
+        "About 20 seconds"
+      ],
+      "answer": 1,
+      "why": "One logical step lasts 20 cycles of 1 microsecond, so `2e-5` seconds. Multiplying by `1e9` steps gives `2e4` seconds, about 5.5 hours. Seventeen minutes is the result of forgetting the factor `d`. The point is that runtime scales with cycle time, distance and T depth together, so a slow cycle or a larger distance directly stretches it."
+    },
+    {
+      "concept": "A trade-off between qubits and time",
+      "q": "Two estimates for the same algorithm, under the same hardware assumptions, read: 1.2 million physical qubits for 8 hours, and 400,000 physical qubits for 4 days. Which reading is sound?",
+      "options": [
+        "One of them contains an arithmetic mistake, since an algorithm has a single resource requirement",
+        "The second is the correct one, because estimates should always report the minimum number of qubits",
+        "The first must assume a lower physical error rate, since only that reduces the runtime",
+        "Both can be right: fewer factories save qubits but supply magic states more slowly"
+      ],
+      "answer": 3,
+      "why": "An estimate is a curve, not a point. Adding factories raises the rate at which T gates can be executed and shortens the run at the price of qubits; removing them does the reverse. Both figures can come from identical assumptions. Which point is preferable depends on what is scarce, so neither the minimum-qubit nor the minimum-time layout is the correct one in general."
+    },
+    {
+      "concept": "An estimate depends on the assumed physical error rate",
+      "q": "A press release says an algorithm 'needs only 100,000 physical qubits'. Which missing piece of information most decides whether the number means anything?",
+      "options": [
+        "The physical error rate the estimate assumes, since the distance and overhead follow from it",
+        "The programming language the algorithm was written in before it was compiled",
+        "The number of classical bits in the answer the algorithm returns at the end",
+        "The year in which the estimate was published, since newer estimates are always lower than older ones"
+      ],
+      "answer": 0,
+      "why": "The assumed physical error rate, relative to threshold, sets the code distance, and the qubit count goes as the distance squared for data qubits and factories alike. The same algorithm can need several times more qubits under a slightly worse assumption, so a count quoted without it cannot be compared with any device. Cycle time and connectivity assumptions matter next."
+    },
+    {
+      "concept": "How a better physical error rate pays off",
+      "q": "Assume `p_L = 0.1 * (p/p_th)^((d+1)/2)` and a target of `p_L = 1e-13`. Hardware improves from `p/p_th = 0.1` to `p/p_th = 0.01`. With about `2*d^2` physical qubits per logical qubit, by roughly what factor does the cost of a logical qubit fall?",
+      "options": [
+        "About 10, in direct proportion to the improvement in the error rate",
+        "About 2, because the required distance is halved",
+        "About 4, because the required distance is roughly halved",
+        "About 100, in proportion to the error rate squared"
+      ],
+      "answer": 2,
+      "why": "At ratio 0.1 the exponent must be 12, so `d = 23`; at ratio 0.01 each unit of exponent is worth two decades, so it must be 6 and `d = 11`. The qubit cost goes as `d^2`: 529 against 121, a factor of about 4. Halving the distance quarters the qubits, which is the step the factor-2 answer misses."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The four links of a resource estimate",
+      "q": "Describe the chain of steps that turns an algorithm into an estimate of the physical hardware it needs on a surface-code machine. State what each step takes as input and what it produces.",
+      "reference": "First, the algorithm is compiled to a logical circuit, giving a number of logical qubits and a count of non-Clifford gates, T or Toffoli, since Clifford gates are cheap in the code. Second, a target for the total failure probability, spread over all logical operations, gives a required logical error rate, and together with the assumed physical error rate that fixes the code distance `d`; each logical qubit then costs about `2*d^2` physical qubits. Third, the non-Clifford gates are supplied by magic-state factories, whose number and size add a large share of physical qubits. Fourth, runtime is the code cycle time, times `d` cycles per logical step, times the depth of the T-gate schedule. The output is a pair, qubits and time, under stated assumptions.",
+      "rubric": [
+        "Compilation yields logical qubit count and non-Clifford gate count",
+        "Target logical error rate plus physical error rate fixes the distance, at about `2*d^2` physical qubits per logical qubit",
+        "Magic-state factories supply the non-Clifford gates and add a large qubit cost",
+        "Runtime is cycle time times distance times T-schedule depth"
+      ]
+    },
+    {
+      "concept": "An estimate without its assumptions means nothing",
+      "q": "Explain why a physical-qubit count quoted without the assumed physical error rate cannot be interpreted, and list what else an honest estimate must state.",
+      "reference": "The physical error rate, compared with the threshold of the code, determines how quickly the logical error rate falls as the distance grows. A device far below threshold reaches a given logical error rate with a small distance; one just below threshold needs a much larger distance, and since the cost per logical qubit grows as `d^2`, and factories grow as well, the total can differ by a large factor for the same algorithm. Above threshold no finite number suffices. So the count is a function of the assumption, not a property of the algorithm. An honest estimate also states the code and the cycle time, the target failure probability, the runtime that goes with the qubit count, and how many factories were assumed.",
+      "rubric": [
+        "Physical error rate relative to threshold sets how fast logical error falls with distance",
+        "Distance sets the qubit count roughly quadratically, so the count changes strongly with the assumption",
+        "Names the runtime, or the qubit and time trade-off, as something that must accompany the count",
+        "Names at least one more assumption: cycle time, target failure probability, code or factory count"
+      ]
+    },
+    {
+      "concept": "Qubits against time",
+      "q": "Explain why a resource estimate is a trade-off between qubits and time, not a single number. Say what you would change to move along the trade-off, and what limits each end.",
+      "reference": "The speed of a fault-tolerant computation is usually set by how fast T gates can be executed, and that is set by the rate at which factories deliver magic states. Adding factories costs physical qubits and lets more T gates run per unit time, shortening the computation; removing factories saves qubits and makes the algorithm wait for states. So the same algorithm has a family of layouts from small and slow to large and fast. The fast end is limited by the algorithm itself: once T gates arrive as fast as the circuit's T depth allows, more factories do nothing. The slow end is limited because a longer run has more idle logical operations to protect, which eventually requires a larger distance and gives back some of the saving.",
+      "rubric": [
+        "Runtime is governed by the supply rate of magic states from factories",
+        "More factories trade physical qubits for shorter runtime, and fewer do the reverse",
+        "Fast end is limited by the T depth of the circuit",
+        "Slow end is limited because longer runs need more error protection, or simply become impractically long"
+      ]
+    },
+    {
+      "concept": "Threshold and choosing the distance",
+      "q": "An algorithm needs `1e10` logical operations and should succeed with high probability. Explain how this leads to a choice of code distance, and what role the threshold plays in whether that choice is possible.",
+      "reference": "If any logical operation fails the result is wrong, so the failure probabilities add up: with `1e10` operations, each must fail with probability well below `1e-10`, for example `1e-12` for a total near one percent. That per-operation target is the required logical error rate. Below threshold the logical error rate falls exponentially with the distance, roughly as a power `(d+1)/2` of the ratio between the physical error rate and the threshold, so a moderate distance reaches even very small targets, and the further below threshold the hardware is, the smaller the distance. At or above threshold, increasing the distance does not reduce the logical error rate, so no distance meets the target and the computation is not possible on that hardware.",
+      "rubric": [
+        "Per-operation logical error must be well below one over the number of operations",
+        "Below threshold, logical error falls exponentially with distance, so a moderate distance suffices",
+        "A lower physical error rate relative to threshold means a smaller distance",
+        "Above threshold, no distance works"
+      ]
+    }
+  ]
+}

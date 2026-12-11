@@ -1,0 +1,161 @@
+{
+  "course": "HSIM",
+  "label": "Hamiltonian simulation & Trotterization",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Non-commuting terms",
+      "q": "For a Hamiltonian `H = A + B`, the product `e^(-i*A*t) * e^(-i*B*t)` equals `e^(-i*H*t)` exactly when `A` and `B` commute. `X0` means Pauli X on qubit 0, and so on. For which Hamiltonian is the product exact for the two or three terms shown?",
+      "options": [
+        "`H = X0 + Z0`",
+        "`H = X0 X1 + Z1`",
+        "`H = Z0 Z1 + Z1 Z2`",
+        "`H = Z0 Z1 + X0 + X1`"
+      ],
+      "answer": 2,
+      "why": "`Z0 Z1` and `Z1 Z2` are both diagonal in the computational basis, so they commute and the exponential factorises exactly. `X0` and `Z0` anticommute. `X0 X1` and `Z1` anticommute on qubit 1 and share nothing else. In the last case `Z0 Z1` fails to commute with either single `X`. Whenever a pair fails to commute, the product is only an approximation for finite `t`."
+    },
+    {
+      "concept": "First-order error and the number of steps",
+      "q": "A first-order Trotter simulation of total time `t` uses `n` equal steps. The error of each step is proportional to the square of the step size, and step errors add. With 100 steps the total error is 0.02. Roughly what is it with 400 steps?",
+      "options": [
+        "About 0.005",
+        "About 0.00125",
+        "About 0.01",
+        "About 0.02"
+      ],
+      "answer": 0,
+      "why": "Each step has error proportional to `(t/n)^2`, and there are `n` of them, so the total scales as `t^2/n`. Four times as many steps gives a quarter of the error: `0.02 / 4 = 0.005`. A factor of 16, giving 0.00125, is the behaviour of the second-order formula, whose total error falls as `1/n^2`. The error is not unchanged, because the smaller steps more than offset their greater number."
+    },
+    {
+      "concept": "Second-order scaling",
+      "q": "Step errors add. The first-order formula has error per step proportional to `dt^2`, and the symmetric second-order formula proportional to `dt^3`, where `dt = t/n`. To cut the total error by a factor of 100 at fixed `t`, by what factor must the number of steps `n` grow in each case?",
+      "options": [
+        "By 10 for first order and by 100 for second order",
+        "By 100 for first order and by about 4.6 for second order",
+        "By 100 for both, since the total time simulated is the same",
+        "By 100 for first order and by 10 for second order"
+      ],
+      "answer": 3,
+      "why": "Total error is `n` times the error per step: `t^2/n` for first order and `t^3/n^2` for second. A hundredfold reduction needs `n` multiplied by 100 in the first case and by `sqrt(100) = 10` in the second. The cube root, about 4.6, would apply to the error per step, not the total. Higher order buys accuracy with fewer steps, at more gates per step."
+    },
+    {
+      "concept": "The error is set by commutators",
+      "q": "Two Hamiltonians have the same number of terms, each of similar size. In the first the terms nearly commute with one another; in the second they are far from commuting. Both are simulated with the same first-order formula to the same accuracy over the same time. What should you expect?",
+      "options": [
+        "The same number of steps, because the Trotter error depends only on the step size and the number of terms",
+        "Fewer steps for the first, because the error is proportional to the commutators of the terms",
+        "Fewer steps for the second, because non-commuting terms mix the state faster and converge sooner",
+        "No steps at all are needed for the second, because the formula is exact when terms do not commute"
+      ],
+      "answer": 1,
+      "why": "The leading Trotter error is built from commutators of the terms multiplied by a power of the step size. Small commutators mean a small error at a given step, hence fewer steps; fully commuting terms give zero error. Bounds that use only term count and norm are valid but pessimistic. The last option reverses the condition: the formula is exact when the terms do commute."
+    },
+    {
+      "concept": "Exponentiating a Pauli string",
+      "q": "The standard circuit for `e^(-i*theta*Z0 Z1 Z2)` is a ladder of CNOTs, one `Rz` rotation on the last qubit, and the same ladder reversed. What is the job of the CNOT ladder?",
+      "options": [
+        "To entangle the three qubits, since the exponential of a Pauli string always produces an entangled state",
+        "To apply the three `Z` operators one at a time, with the rotation supplying the angle to each of them in turn",
+        "To copy the state of the first qubit onto the others, so the rotation acts on three identical qubits",
+        "To write the parity of the three qubits onto one qubit, so one rotation applies the parity-dependent phase"
+      ],
+      "answer": 3,
+      "why": "`Z0 Z1 Z2` has eigenvalue +1 or -1 according to the parity of the three bits. The ladder computes that parity into the last qubit, the `Rz` applies a phase depending on it, and the reversed ladder restores the qubits. Entanglement is not the purpose: on a basis state the circuit only adds a phase. Quantum states cannot be copied, and the operator is a product, not three separate rotations."
+    },
+    {
+      "concept": "Accuracy is bought with depth",
+      "q": "A Hamiltonian has 10 terms, each a Pauli string acting on 4 qubits. Each string is exponentiated with a CNOT ladder that uses `2*(k - 1)` CNOTs for a string on `k` qubits. A first-order simulation uses 50 Trotter steps. How many CNOTs does it contain?",
+      "options": [
+        "300",
+        "3,000",
+        "4,000",
+        "1,500"
+      ],
+      "answer": 1,
+      "why": "One string on 4 qubits costs `2 * 3 = 6` CNOTs. Ten terms cost 60 per step, and 50 steps cost `60 * 50 = 3,000`. At a two-qubit error rate near one in a thousand that is several expected errors per run, which shows why Trotter accuracy is paid for in exactly the resource noisy hardware lacks. 4,000 counts 8 per string, 1,500 counts 3, and 300 drops the factor of ten terms."
+    },
+    {
+      "concept": "Trotter error against hardware noise",
+      "q": "On a noisy device, a Trotter simulation of a fixed evolution time is run with 4 steps and again with 40 steps. The 4-step result is closer to the exact answer. What is the most plausible explanation?",
+      "options": [
+        "With 40 steps the added gate errors outweigh the reduction in Trotter error",
+        "The Trotter formula becomes less accurate as the step size shrinks towards zero",
+        "With 40 steps the simulated time is ten times longer, so the state has drifted away",
+        "The device ran the two circuits identically, so the difference can only be shot noise"
+      ],
+      "answer": 0,
+      "why": "More steps lower the approximation error but lengthen the circuit, and each extra gate adds noise. The total error is the sum of a term that falls with the number of steps and one that rises, so there is an optimum, which on today's noisy devices can be very few steps. The formula does improve with smaller steps in exact arithmetic, and the simulated time is fixed: only its subdivision changed."
+    },
+    {
+      "concept": "Why simulation is the strongest candidate for advantage",
+      "q": "Why is simulating the time evolution of a general quantum system regarded as the task with the strongest evidence for a quantum advantage?",
+      "options": [
+        "It has been proved mathematically that no classical algorithm can ever simulate any quantum system efficiently",
+        "The state vector has exponentially many amplitudes, which by itself rules out every classical method",
+        "An efficient classical algorithm for it would let classical computers efficiently simulate all of quantum computing",
+        "Classical computers cannot represent complex numbers, which quantum evolution requires at every step"
+      ],
+      "answer": 2,
+      "why": "Any quantum circuit can be viewed as evolution under suitable Hamiltonians, so an efficient classical method for general Hamiltonian simulation would make quantum computers no more powerful than classical ones. That is evidence, not proof: no unconditional separation is known. The size of the state vector alone does not rule out cleverer methods, and many special systems are classically tractable. Complex arithmetic is routine on classical machines."
+    },
+    {
+      "concept": "The symmetric second-order formula",
+      "q": "For `H = A + B`, the symmetric second-order step is `e^(-i*A*dt/2) * e^(-i*B*dt) * e^(-i*A*dt/2)`. Over many consecutive steps, how does its gate cost compare with the first-order step `e^(-i*A*dt) * e^(-i*B*dt)`?",
+      "options": [
+        "About three times higher, because each step contains three exponentials and none of them can be combined",
+        "About the same, because the half steps of `A` at the end of one step and the start of the next merge into one",
+        "About half, because each exponential of `A` runs for only half of the step and so needs half of the gates",
+        "Exactly the same in every case, because the two formulas are the same circuit written in a different order"
+      ],
+      "answer": 1,
+      "why": "Adjacent half steps under `A` combine into a single full step, so apart from the two ends the sequence alternates full `A` and full `B` evolutions just like first order, yet the error per step drops from order `dt^2` to order `dt^3`. A rotation by half the angle costs the same gates as a full one. The circuits are not identical: the half steps at the two ends are what change the error."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The Trotter product formula",
+      "q": "Explain why `e^(-i*(A + B)*t)` cannot in general be implemented as `e^(-i*A*t)` followed by `e^(-i*B*t)`, how the Trotter formula deals with this, and what two things control its error.",
+      "reference": "The exponential of a sum equals the product of the exponentials only when the terms commute. Physical Hamiltonians are sums of terms that do not commute, so the simple product evolves the system under the wrong dynamics, with a discrepancy that starts at second order in the time and involves the commutator of `A` and `B`. The Trotter formula divides the time into `n` short steps and alternates the short evolutions under each term; for a short step the discrepancy is small, and it vanishes as `n` grows. The error is controlled by the size of the commutators between the terms and by the step size: for the first-order formula each step contributes an error proportional to the step size squared.",
+      "rubric": [
+        "Says the product equals the exponential of the sum only when the terms commute",
+        "Says the Trotter formula alternates short evolutions under each term over many steps",
+        "Says the error depends on the commutators of the terms",
+        "Says the error depends on the step size, quadratically per step at first order"
+      ]
+    },
+    {
+      "concept": "How many steps a simulation needs",
+      "q": "For `H = A + B`, take the first-order total error bound to be `(t^2 / (2*n)) * c`, where `c` is the norm of the commutator of `A` and `B`. With `t = 2` and `c = 1`, find the number of steps `n` that brings the bound down to 0.01. Then say how the answer would change qualitatively with a second-order formula and why the step count matters on noisy hardware.",
+      "reference": "Setting `(t^2 / (2*n)) * c = 0.01` with `t = 2` and `c = 1` gives `4 / (2*n) = 0.01`, so `n = 200` steps. With the symmetric second-order formula the total error falls as `1/n^2` and not as `1/n`, so the same accuracy is reached with far fewer steps, at a similar gate cost per step. The step count matters because every step is a block of gates: circuit depth is proportional to `n`, and on hardware without error correction each gate adds noise. Two hundred steps of several entangling gates each is beyond what such devices run reliably, so the achievable accuracy is set by a balance between Trotter error and gate error.",
+      "rubric": [
+        "Obtains `n = 200` from the stated bound",
+        "Says the second-order error falls as `1/n^2`, so fewer steps are needed",
+        "Says depth grows in proportion to the number of steps",
+        "Says gate noise grows with depth, so noisy hardware limits the reachable accuracy"
+      ]
+    },
+    {
+      "concept": "Circuit for a Pauli-string exponential",
+      "q": "Describe the circuit that implements the exponential of a Pauli string such as `X0 Z1 Z2` with a given angle, and explain why it works. You do not need to give the exact rotation angle convention.",
+      "reference": "First change basis on every qubit whose Pauli is not `Z`: here a Hadamard on qubit 0 turns `X` into `Z`, so the problem becomes a string of `Z` operators. A product of `Z` operators has eigenvalue +1 or -1 given by the parity of the bits. A ladder of CNOTs computes that parity into one qubit, a single `Rz` rotation on that qubit applies a phase whose sign depends on the parity, and the reversed ladder uncomputes the parity. Finally the basis change is undone with another Hadamard. The whole circuit therefore uses `2*(k - 1)` CNOTs and one rotation for a string on `k` qubits, and a Trotter step repeats this for every term.",
+      "rubric": [
+        "Says single-qubit basis changes turn `X` or `Y` factors into `Z` and are undone afterwards",
+        "Says a CNOT ladder computes the parity of the qubits onto one qubit",
+        "Says a single `Rz` on that qubit applies the parity-dependent phase",
+        "Says the ladder is reversed to uncompute the parity"
+      ]
+    },
+    {
+      "concept": "Advantage in principle, depth in practice",
+      "q": "Hamiltonian simulation is described both as the most convincing application of quantum computers and as out of reach of current devices for interesting sizes. Explain both halves of that statement.",
+      "reference": "It is the most convincing because it is the task quantum computers were proposed for and no efficient classical algorithm is known for general systems; one would imply that classical computers can efficiently simulate every quantum computation, which is widely doubted. That is strong evidence, though not a proof, and specific systems can still be classically easy. It is out of reach because product formulas pay for accuracy with circuit depth: reducing the Trotter error means more steps, each step exponentiates every term with entangling gates, and without error correction the accumulated gate noise swamps the result long before the step count needed for useful accuracy. Methods with better asymptotic scaling exist but need even more machinery, so they belong to fault-tolerant machines.",
+      "rubric": [
+        "Says no efficient classical algorithm is known, and one would imply classical simulation of all quantum computing",
+        "Says this is evidence and not a proof, or notes that special cases are classically tractable",
+        "Says Trotter accuracy requires more steps and therefore more depth",
+        "Says noise on current hardware limits depth, so useful accuracy is not reached"
+      ]
+    }
+  ]
+}

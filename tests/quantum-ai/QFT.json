@@ -1,0 +1,161 @@
+{
+  "course": "QFT",
+  "label": "QFT & phase estimation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The QFT is the DFT acting on amplitudes",
+      "q": "A colleague proposes loading a classical signal of `2^n` samples into the amplitudes of n qubits and applying the QFT, 'to get the whole spectrum faster than a classical FFT'. Leaving aside the cost of loading, what is the flaw?",
+      "options": [
+        "The QFT computes a different transform from the discrete Fourier transform, so the spectrum it produces is wrong",
+        "The QFT needs `2^n` gates, so it is no cheaper than computing the transform classically",
+        "The spectrum ends up in amplitudes, and a measurement returns one sampled index, not the coefficients",
+        "The QFT acts only on computational basis states and fails on a superposition of them"
+      ],
+      "answer": 2,
+      "why": "The QFT does apply the discrete Fourier transform to the amplitude vector, with a number of gates polynomial in n. But amplitudes are not readable: each measurement gives one index, with probability equal to the squared magnitude of its coefficient. Recovering all coefficients would take a number of repetitions that removes the gain. The QFT is useful inside algorithms that need only a sample."
+    },
+    {
+      "concept": "What phase estimation reads out",
+      "q": "A unitary `U` has an eigenstate with eigenvalue `e^(2*pi*i*phi)` and `phi = 3/8`. Phase estimation is run with that eigenstate and 3 counting qubits. The counting register is read as the binary fraction `0.b1 b2 b3`, with `b1` the most significant bit and printed first. What is measured on a noiseless device?",
+      "options": [
+        "`011` on every shot",
+        "`110` on every shot",
+        "`101` on every shot",
+        "`001` on every shot"
+      ],
+      "answer": 0,
+      "why": "The register holds the best 3-bit binary fraction of `phi`. `3/8 = 1/4 + 1/8 = 0.011` in binary, which is exactly representable, so the outcome is `011` with certainty. `110` reads the bits in reverse order, which is the classic ordering mistake, and `101` and `001` are 5/8 and 1/8. Stating the bit order is part of reading any phase estimation result."
+    },
+    {
+      "concept": "Phases that are not exact binary fractions",
+      "q": "The same phase estimation circuit, with 3 counting qubits and an exact eigenstate, is run for a phase `phi = 1/3`. What does the counting register return on a noiseless device?",
+      "options": [
+        "A uniformly random 3-bit string, because 1/3 has no finite binary expansion",
+        "The string for 3/8 on every shot, because the circuit always rounds to the nearest fraction",
+        "The strings for 2/8 and 3/8 with equal probability, and never any other string",
+        "A distribution peaked on the nearest 3-bit fractions, with small weight on the other strings"
+      ],
+      "answer": 3,
+      "why": "When `phi` is not a multiple of `1/8` the inverse QFT cannot map the register onto a single basis state. The amplitudes interfere mostly constructively at the closest fractions, so the nearest value is the most likely outcome, but every string keeps some probability. Rounding is not deterministic, and the two neighbours are not equally likely since 1/3 is closer to 3/8."
+    },
+    {
+      "concept": "Precision against ancilla count",
+      "q": "In textbook phase estimation, counting qubit k controls `U` applied `2^k` times, for `k = 0` to `t - 1`. A design with `t = 5` counting qubits is extended to `t = 6`. What does the extra qubit buy and what does it cost?",
+      "options": [
+        "One more bit of the phase, for one additional application of controlled-`U`",
+        "One more bit of the phase, for roughly twice as many applications of controlled-`U`",
+        "Twice as many bits of the phase, for roughly twice as many applications of controlled-`U`",
+        "No extra precision, only a higher probability that the existing five bits are correct"
+      ],
+      "answer": 1,
+      "why": "The total number of applications is `2^t - 1`: 31 for five qubits and 63 for six. Each added counting qubit contributes one more binary digit and its controlled power alone costs as much as all the previous ones together. Precision is therefore linear in ancillas but exponential in applications of `U`, which is what makes high precision expensive in depth."
+    },
+    {
+      "concept": "Phase estimation needs an eigenstate",
+      "q": "Phase estimation is run with the target register in `a|u1> + b|u2>`, a superposition of two eigenstates of `U` with different phases `phi1` and `phi2`, both exact binary fractions. What does the counting register return over many shots?",
+      "options": [
+        "The weighted average of the two phases, `|a|^2 * phi1 + |b|^2 * phi2`, on every shot",
+        "The sum of the two phases modulo 1, since the phases of a superposition add",
+        "`phi1` on a fraction `|a|^2` of the shots and `phi2` on a fraction `|b|^2`",
+        "A uniformly random string, because the algorithm fails without an exact eigenstate"
+      ],
+      "answer": 2,
+      "why": "The circuit is linear, so each eigenstate component produces its own phase in the counting register, entangled with that component. Measurement then picks one branch with probability given by its squared amplitude. No averaging occurs. This is why a starting state with good overlap on the wanted eigenstate is enough, and why a poor overlap means many repetitions."
+    },
+    {
+      "concept": "The inverse QFT turns a phase into a bitstring",
+      "q": "A student builds phase estimation but forgets the inverse QFT and measures the counting register right after the controlled-`U` stage. The target was an exact eigenstate. What do they see?",
+      "options": [
+        "The correct phase, but with its bits printed in the reverse order",
+        "A uniformly random string, since the phase sits in relative phases that measurement ignores",
+        "The correct phase on half of the shots and the all-zeros string on the other half, at random",
+        "The all-zeros string on every shot, since the counting qubits were never rotated"
+      ],
+      "answer": 1,
+      "why": "After the controlled powers each counting qubit is `(|0> + e^(i*angle)|1>)/sqrt(2)`: the information is entirely in relative phases, and every bitstring has the same probability. The inverse QFT is the interference step that converts those phases into a peak on one basis state. Without it nothing is recovered, not even a permuted answer."
+    },
+    {
+      "concept": "Approximate QFT",
+      "q": "The exact QFT on n qubits contains controlled-phase rotations with angles down to `2*pi/2^n`. The approximate QFT removes the rotations below a chosen angle. Why is that a good trade on noisy hardware?",
+      "options": [
+        "Because small-angle rotations cancel each other exactly, so removing them changes nothing at all",
+        "Because the removed rotations are the only ones that need two-qubit gates on the device",
+        "Because small rotations matter only for the most significant output bit, which is rarely used",
+        "Because each removed rotation changes the state less than the error its gate would introduce"
+      ],
+      "answer": 3,
+      "why": "A rotation by an exponentially small angle is almost the identity, so omitting it introduces a small, controlled error, while executing it costs a full noisy two-qubit gate and demands angle precision the hardware lacks. Dropping them reduces the gate count from quadratic towards nearly linear in n. They do not cancel exactly, and the kept rotations are two-qubit gates too."
+    },
+    {
+      "concept": "Building the QFT from controlled-phase rotations",
+      "q": "In the standard construction, each qubit of the QFT receives one Hadamard followed by one controlled-phase rotation from every qubit after it. Ignoring the final swaps, how many controlled-phase rotations does the exact QFT on 8 qubits use?",
+      "options": [
+        "8",
+        "28",
+        "64",
+        "256"
+      ],
+      "answer": 1,
+      "why": "The first qubit receives 7 rotations, the next 6, and so on down to 0, so the total is `7 + 6 + ... + 1 = 8 * 7 / 2 = 28`. In general it is `n(n-1)/2`, quadratic in the number of qubits. Eight counts only the Hadamards, 64 is `n^2` and 256 is `2^n`, the size of the vector the transform acts on, not of the circuit."
+    },
+    {
+      "concept": "Verifying phase estimation on a known unitary",
+      "q": "To test a phase estimation circuit, a student uses the single-qubit gate `P = diag(1, e^(i*pi/2))` as `U`. They leave the target qubit in `|0>` and the counting register returns all zeros on every shot. What is the correct reading?",
+      "options": [
+        "The circuit may be right: `|0>` is an eigenstate of `P` with eigenvalue 1, so the phase is 0",
+        "The circuit is broken, because a phase gate with angle `pi/2` must give a non-zero readout",
+        "The counting register is too small, and adding qubits would reveal the phase of `pi/2`",
+        "The controlled gates were skipped, because a phase gate acts identically on `|0>` and `|1>`"
+      ],
+      "answer": 0,
+      "why": "`P` leaves `|0>` untouched, so that eigenstate has phase 0 and all zeros is the correct answer. The phase `pi/2`, read as `phi = 1/4`, belongs to the eigenstate `|1>`, and the test should prepare that state to see `01`, the binary fraction 0.01, with two counting qubits. Knowing the eigenvalue in advance is the point of testing on a trivial unitary."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What phase estimation does",
+      "q": "Describe what quantum phase estimation takes as input, what it returns, and the role of each of its three stages: preparing the counting register, the controlled powers of `U`, and the inverse QFT.",
+      "reference": "The inputs are a unitary `U` and a state that is an eigenstate of `U`, or has good overlap with one. The eigenvalue is `e^(2*pi*i*phi)`, and the output is a bitstring that approximates `phi` as a binary fraction. Hadamards put the counting qubits in a uniform superposition. Each counting qubit then controls a power `U^(2^k)`; by phase kickback it acquires a relative phase proportional to `2^k * phi`, while the target stays in its eigenstate. The register is now a Fourier state that encodes `phi`. The inverse QFT is the interference step that maps this state onto the basis state whose bits are the digits of `phi`.",
+      "rubric": [
+        "Inputs are a unitary and an eigenstate, or a state overlapping one; output is a binary estimate of the eigenphase",
+        "Controlled powers of `U` write phases onto the counting qubits by kickback, leaving the target unchanged",
+        "The counting register then holds the phase in relative phases, a Fourier state",
+        "The inverse QFT converts those phases into a measurable bitstring"
+      ]
+    },
+    {
+      "concept": "Precision against ancilla count",
+      "q": "You need an eigenphase to 10 binary digits. Explain how the number of counting qubits, the number of applications of `U` and the circuit depth relate, and why this makes high precision hard on noisy hardware.",
+      "reference": "Each counting qubit supplies one binary digit, so ten digits need about ten counting qubits, a few more if a high success probability is wanted for phases that are not exact fractions. Qubit k controls `U` applied `2^k` times, so the total is `2^10 - 1`, about a thousand applications, in one coherent circuit. Precision is linear in qubits but exponential in applications of `U`: every extra digit doubles the depth. On noisy hardware the whole sequence must finish within the coherence time and survive the accumulated gate error, and the inverse QFT adds small-angle rotations on top. So precision is bounded by depth, not by the number of ancillas.",
+      "rubric": [
+        "About one counting qubit per binary digit of precision",
+        "Applications of `U` total about `2^t`, roughly a thousand for ten digits",
+        "States the trade: each extra digit doubles the depth",
+        "Connects the depth to coherence time and accumulated gate error as the limiting factor"
+      ]
+    },
+    {
+      "concept": "The QFT is the DFT acting on amplitudes",
+      "q": "Explain in what sense the QFT is 'just the classical DFT', why it is exponentially cheaper in gate count than an FFT on the same vector, and why it is still not a faster way to compute a spectrum.",
+      "reference": "The QFT maps the amplitude vector of n qubits, which has `2^n` entries, to its discrete Fourier transform: the linear map is the same one a classical DFT applies. It needs about `n^2/2` gates, built from Hadamards and controlled-phase rotations, where an FFT needs on the order of `n * 2^n` operations, because the circuit acts on all amplitudes at once. The catch is access. The input must first be prepared as a quantum state, and the output coefficients are amplitudes that cannot be read; a measurement samples one index. The QFT therefore pays off only as a step inside an algorithm, such as phase estimation, that needs a sample from the transformed state.",
+      "rubric": [
+        "Says the QFT applies the discrete Fourier transform to the vector of amplitudes",
+        "Gives the gate count as polynomial in n, about `n^2`, against a classical cost that grows with `2^n`",
+        "Says the output coefficients cannot be read out; measurement samples one index",
+        "Concludes it is useful as a subroutine, for example in phase estimation, or notes the input loading cost"
+      ]
+    },
+    {
+      "concept": "Approximate QFT and recognising phase estimation",
+      "q": "Explain why the exact QFT is hard to run on noisy hardware and what the approximate QFT changes. Then state how you would recognise that an algorithm you are studying contains phase estimation.",
+      "reference": "The exact QFT uses controlled rotations whose angles shrink as `2*pi/2^k`. For many qubits the smallest angles are below what the control hardware can resolve, and each still costs a noisy two-qubit gate, so the gates add more error than the information they carry. The approximate QFT omits rotations below a threshold, cutting the gate count from quadratic to nearly linear at a small, bounded loss of accuracy. Phase estimation is recognisable by its signature: a register in superposition that controls repeated powers of a unitary on a second register, followed by an inverse QFT and a measurement whose result is interpreted as an eigenvalue, a period or an energy.",
+      "rubric": [
+        "Says the exact QFT needs exponentially small rotation angles, each costing a noisy two-qubit gate",
+        "Says the approximate QFT drops rotations below a threshold with small, bounded error",
+        "Notes the saving in gate count or depth",
+        "Describes the signature: controlled powers of a unitary, then an inverse QFT, read as an eigenvalue or period"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "GROVER",
+  "label": "Grover search & amplitude amplification",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "About sqrt(N) iterations",
+      "q": "Grover's algorithm searches 1,000,000 candidates for a single marked one. The optimal number of iterations is close to `(pi/4) * sqrt(N)`. Roughly how many oracle calls is that?",
+      "options": [
+        "About 20",
+        "About 785",
+        "About 500,000",
+        "About 1,000,000"
+      ],
+      "answer": 1,
+      "why": "`sqrt(1,000,000) = 1,000` and `pi/4` is about 0.785, so about 785 iterations, each with one oracle call. Twenty is `log2(N)`, which would be an exponential speedup that Grover does not give. Half a million is the classical average for checking candidates one by one, and a million is the classical worst case."
+    },
+    {
+      "concept": "Over-rotating makes it worse",
+      "q": "For 4 candidates with one marked, the rotation angle `theta` satisfies `sin(theta) = 1/2`, and the success probability after k iterations is `sin^2((2k + 1) * theta)`. A student runs 2 iterations 'to be safe'. What is the success probability?",
+      "options": [
+        "1",
+        "0.75",
+        "0.25",
+        "0"
+      ],
+      "answer": 2,
+      "why": "`theta` is 30 degrees. After two iterations the angle is `5 * 30 = 150` degrees, and `sin^2(150 degrees) = 0.25`, no better than a random guess among four. One iteration gives 90 degrees and certainty. Each iteration is a fixed rotation, so continuing past the target moves the state away from it again: more iterations are not safer."
+    },
+    {
+      "concept": "The rotation depends on the number of solutions",
+      "q": "Grover's algorithm is applied to a problem where the number of marked items is unknown, and the iteration count is fixed as if there were exactly one. What is the risk?",
+      "options": [
+        "With more marked items each step rotates further, so the fixed count can overshoot the target",
+        "With more marked items the oracle marks none of them, so the state never leaves its start",
+        "With more marked items the diffusion operator must be redesigned, or it stops being a reflection",
+        "There is no risk, since extra marked items can only raise the success probability at any count"
+      ],
+      "answer": 0,
+      "why": "The rotation angle per iteration grows with the fraction of marked items, and the optimal count falls as `sqrt(N/M)`. A count tuned for one solution may rotate well past the good subspace when there are several, giving a low success probability. The oracle and the diffusion operator are unchanged. Handling an unknown count needs a strategy such as trying increasing iteration numbers."
+    },
+    {
+      "concept": "The oracle alone changes nothing measurable",
+      "q": "A student prepares the uniform superposition, applies the phase oracle ten times with no diffusion step in between, and measures. What do they observe on a noiseless device?",
+      "options": [
+        "The marked item on every shot, since ten sign flips accumulate on its amplitude",
+        "The marked item slightly more often than the others, growing with every oracle call",
+        "Every item except the marked one, since the oracle removes its amplitude",
+        "A uniformly random item, since a sign flip leaves every probability unchanged"
+      ],
+      "answer": 3,
+      "why": "The oracle multiplies the marked amplitude by -1. The magnitude, and so the measurement probability, is untouched, and an even number of calls even restores the original state. The sign becomes useful only when the diffusion operator interferes the amplitudes with each other. Grover's gain comes from the pair of reflections together, never from marking alone."
+    },
+    {
+      "concept": "The diffusion operator is a reflection about the mean",
+      "q": "The diffusion operator reflects every amplitude about the mean of all amplitudes, which is the same as reflecting the state about the uniform superposition. What does it need to know about the marked item?",
+      "options": [
+        "Its index, because the reflection must be centred on the marked basis state",
+        "Its amplitude after the oracle, which has to be measured before each reflection",
+        "Nothing: it is a fixed operation, and only the oracle depends on the problem",
+        "The number of iterations already done, because the reflection axis moves every step"
+      ],
+      "answer": 2,
+      "why": "The diffusion operator is `2|s><s| - I` with `|s>` the uniform superposition, built from Hadamards and a reflection about `|0...0>`. It is identical for every search problem. All knowledge of the solution enters through the oracle's sign flip; the reflection about the mean then raises whichever amplitude lies below it. Nothing is measured mid-algorithm and the axis is fixed."
+    },
+    {
+      "concept": "Amplitude amplification",
+      "q": "A quantum subroutine produces a state that, when measured, passes a checkable success test with probability 0.01. Repeating it classically until success takes about 100 runs on average. Roughly how many applications of the subroutine does amplitude amplification need to make success likely?",
+      "options": [
+        "On the order of 10",
+        "On the order of 50",
+        "On the order of 100",
+        "Exactly 1, with certainty"
+      ],
+      "answer": 0,
+      "why": "Amplitude amplification replaces Grover's uniform superposition by the subroutine's output state and rotates towards the successful part. The number of applications scales as `1/sqrt(p)`, here `1/sqrt(0.01) = 10`, against `1/p = 100` for plain repetition. The gain is quadratic, as for search, and it requires that success can be marked by a circuit. It is never a single application."
+    },
+    {
+      "concept": "Quadratic, not exponential",
+      "q": "A proposal says Grover's algorithm makes a brute-force problem over `2^n` candidates 'tractable', with no further structure to exploit. For `n = 100`, what does Grover actually require?",
+      "options": [
+        "About 100 oracle calls, since the cost becomes linear in the number of bits",
+        "About 10,000 oracle calls, since the cost becomes quadratic in the number of bits",
+        "About 50 oracle calls, since the square root halves the number of bits",
+        "About `2^50` oracle calls, which is still exponential in the number of bits"
+      ],
+      "answer": 3,
+      "why": "The square root of `2^100` is `2^50`, around a million billion calls, each a full coherent circuit. Grover halves the exponent; it does not remove it. Without structure to exploit, that quadratic gain is also the best any quantum algorithm can do for black-box search, so 'tractable' overstates the result. Confusing the number of bits with the number of candidates gives the small figures."
+    },
+    {
+      "concept": "The oracle must be cheap",
+      "q": "A vendor claims Grover's algorithm will search an unsorted classical database of N records in `sqrt(N)` time. What is the main weakness of the claim?",
+      "options": [
+        "Grover's algorithm applies only when N is a power of four, which few databases satisfy",
+        "Each oracle call must query the stored data in superposition, and that access cost can cancel the gain",
+        "The algorithm returns only whether a record exists and never the index of the record",
+        "A classical search of unsorted data already needs only `sqrt(N)` lookups on average"
+      ],
+      "answer": 1,
+      "why": "The `sqrt(N)` figure counts oracle calls. If the oracle must consult N stored classical records, each call needs hardware or gates that touch all of them, and the total work is no longer below the classical N. The speedup is real when the oracle is a cheap computation on the index, such as checking a candidate solution. Counting oracle calls, then pricing one call, exposes this."
+    },
+    {
+      "concept": "Amplitude estimation",
+      "q": "Classical Monte Carlo estimates a mean with error falling as `1/sqrt(samples)`. Amplitude estimation reaches error falling as `1/calls`, where calls counts uses of the state-preparation circuit. Ignoring constants, for a target error of 0.001 what are the two costs?",
+      "options": [
+        "About 1,000,000 classical samples against about 1,000 quantum calls",
+        "About 1,000 classical samples against about 32 quantum calls",
+        "About 1,000,000 classical samples against about 20 quantum calls",
+        "About 1,000 classical samples against about 1,000 quantum calls"
+      ],
+      "answer": 0,
+      "why": "Classically `1/sqrt(samples) = 0.001` needs `10^6` samples. With error proportional to `1/calls`, about `10^3` calls suffice. The advantage is quadratic, the same as Grover's, because amplitude estimation is built on the same rotation. Twenty calls would be a logarithmic cost that it does not achieve, and the quantum calls run in long coherent sequences."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Grover as a rotation",
+      "q": "Explain Grover's algorithm as a rotation in a two-dimensional plane. Use the picture to justify why about `sqrt(N)` iterations are needed and why running more iterations than that reduces the success probability.",
+      "reference": "The state stays in the plane spanned by the uniform superposition of marked items, 'good', and that of unmarked items, 'bad'. The starting state is almost entirely bad: its angle from the bad axis is `theta` with `sin(theta) = sqrt(M/N)`, about `1/sqrt(N)` for one marked item. The oracle reflects the state about the bad axis and the diffusion operator reflects it about the starting state; two reflections make a rotation by `2*theta` towards good. Reaching 90 degrees therefore takes about `(pi/4) * sqrt(N)` steps. The rotation does not stop at the good axis: further iterations carry the state past it, and the success probability, `sin^2` of the angle, falls again.",
+      "rubric": [
+        "Identifies the plane spanned by the good and bad superpositions, with initial angle about `1/sqrt(N)`",
+        "Says oracle and diffusion are two reflections that compose into a rotation by `2*theta`",
+        "Derives a count of about `(pi/4) * sqrt(N)` from covering 90 degrees in steps of `2*theta`",
+        "Explains over-rotation: the state passes the good axis and the success probability decreases"
+      ]
+    },
+    {
+      "concept": "The diffusion operator",
+      "q": "Explain what the diffusion operator does to the amplitudes and why it is described as a reflection about the mean. Then explain why neither the oracle alone nor the diffusion operator alone increases the probability of the marked item.",
+      "reference": "The diffusion operator replaces each amplitude a by `2*mean - a`, where mean is the average of all amplitudes: values above the mean go as far below it, and values below go above. The oracle alone only flips the sign of the marked amplitude, which changes no probability. The diffusion operator alone leaves the uniform state unchanged, since every amplitude equals the mean. Together they work: after the oracle, the marked amplitude is negative and far below a mean that is still close to the common value, so the reflection lifts it to roughly three times its size, while the others shrink slightly. Repetition accumulates this growth.",
+      "rubric": [
+        "States the action as `2*mean - a` on each amplitude, or as a reflection about the uniform superposition",
+        "Says the oracle alone changes a sign and no probability",
+        "Says diffusion alone leaves the uniform superposition unchanged",
+        "Explains that after the sign flip the marked amplitude lies below the mean and is raised by the reflection"
+      ]
+    },
+    {
+      "concept": "Amplitude amplification and estimation",
+      "q": "Explain how amplitude amplification generalises Grover's algorithm, what it requires of the subroutine it speeds up, and how amplitude estimation uses the same structure for a different purpose.",
+      "reference": "Grover starts from the uniform superposition; amplitude amplification starts from the output of any quantum subroutine A that yields a good state with probability p. It alternates a reflection that marks good states with a reflection about A's output state, built from A and its inverse, and rotates towards the good part in about `1/sqrt(p)` applications in place of `1/p` repetitions. The requirements are that success can be recognised by a circuit and that A is reversible, with no measurement inside. Amplitude estimation does not rotate to the target: it estimates the rotation angle, and so p itself, with error falling as one over the number of calls, which is the quadratic speedup behind quantum Monte Carlo.",
+      "rubric": [
+        "Replaces the uniform start by the output state of an arbitrary subroutine with success probability p",
+        "Gives the cost as about `1/sqrt(p)` applications against `1/p` classically",
+        "Requires a checkable success condition implemented as a circuit, and a reversible subroutine",
+        "Says amplitude estimation estimates p, or the angle, with quadratically fewer calls, as in Monte Carlo"
+      ]
+    },
+    {
+      "concept": "Honest limits of the speedup",
+      "q": "You are asked to assess a proposal that uses Grover's algorithm to speed up a search over `10^12` candidates. Describe the questions you would ask and the reasoning that decides whether a real advantage is plausible.",
+      "reference": "First count oracle calls: about `(pi/4) * 10^6` against up to `10^12` classical checks. The gain is quadratic, never exponential, so it only matters at large sizes. Then price one oracle call. If checking a candidate is a short computation on its index, the oracle is a modest circuit and the query saving can survive. If it needs access to stored classical data, each call must touch that data in superposition and the saving evaporates. Next, the million iterations run as one coherent circuit, so depth and error rates matter, while the classical search parallelises trivially. Finally, ask whether the problem has structure that a classical algorithm exploits better than brute force.",
+      "rubric": [
+        "Counts oracle calls, about `sqrt(N)`, and states the gain is only quadratic",
+        "Asks what one oracle call costs, and says data lookup or an expensive oracle cancels the speedup",
+        "Notes the iterations form one long coherent circuit, or that classical search parallelises",
+        "Asks whether classical methods exploiting problem structure beat brute force as the baseline"
+      ]
+    }
+  ]
+}

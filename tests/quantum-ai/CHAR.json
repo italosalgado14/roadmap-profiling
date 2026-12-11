@@ -1,0 +1,161 @@
+{
+  "course": "CHAR",
+  "label": "Characterization & calibration",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "T1 as energy relaxation",
+      "q": "A qubit with `T1 = 100` microseconds is prepared in `|1>` and measured after a delay of 100 microseconds. Ignoring readout error, what is the probability of still finding `|1>`?",
+      "options": [
+        "About 0.50, since T1 is the half-life of the excited state",
+        "About 0.63, since that fraction survives one time constant",
+        "About 0.37, since the population decays as `e^(-t/T1)`",
+        "About 0.14, since both amplitude and population decay"
+      ],
+      "answer": 2,
+      "why": "Relaxation is exponential with time constant T1, so after one T1 the excited population is `e^(-1)`, about 0.37. T1 is not a half-life, which would be `T1 * ln 2`. The value 0.63 is the fraction that has decayed, and 0.14 is `e^(-2)`, the population after two time constants."
+    },
+    {
+      "concept": "Ramsey against echo",
+      "q": "On one qubit a Ramsey experiment gives a dephasing time of 20 microseconds and a Hahn echo experiment gives 80 microseconds. What does the gap tell you?",
+      "options": [
+        "The echo result is wrong, because adding a pulse can only add error and shorten coherence",
+        "Slow frequency fluctuations dominate the Ramsey decay, and the echo pulse refocuses them",
+        "The qubit relaxes four times faster during Ramsey because it spends more time in `|1>`",
+        "The readout is miscalibrated, since both experiments should return the same number"
+      ],
+      "answer": 1,
+      "why": "Ramsey is sensitive to any change in qubit frequency between or during shots, including slow drift. The echo's middle pulse reverses the phase accumulated in the first half, cancelling noise that is nearly constant over one sequence, so the echo time is longer. A large gap points to low-frequency noise. The two experiments measure different things and need not agree."
+    },
+    {
+      "concept": "The limit T2 <= 2*T1",
+      "q": "A data sheet lists `T1 = 50` microseconds and an echo `T2 = 150` microseconds for the same qubit. How should you read it?",
+      "options": [
+        "As suspicious: T2 cannot exceed twice T1, so one of the fits or labels is wrong",
+        "As excellent: the echo sequence has extended coherence to three times the relaxation time",
+        "As normal: T2 is always larger than T1 because phase is more robust than energy",
+        "As irrelevant: T1 and T2 describe different qubits' properties and are never compared"
+      ],
+      "answer": 0,
+      "why": "Energy relaxation also destroys phase coherence, which bounds T2 at `2*T1` even with no other dephasing. A reported 150 against a T1 of 50 breaks the bound, so a fit, a unit or a label is wrong, or the two values were taken under different conditions. Echo removes slow dephasing; it cannot remove the contribution of relaxation."
+    },
+    {
+      "concept": "Ramsey fringes measure detuning",
+      "q": "A Ramsey experiment is run with the drive deliberately detuned by 1.0 MHz from the assumed qubit frequency. The measured fringes oscillate at 1.2 MHz. What follows?",
+      "options": [
+        "The dephasing time is 1.2 microseconds, since the fringe frequency sets the decay rate",
+        "The pulses are 20% too long, since fringe frequency measures the rotation angle",
+        "The qubit relaxes during the delay, since relaxation speeds up the fringes",
+        "The assumed qubit frequency is off by about 0.2 MHz and should be corrected"
+      ],
+      "answer": 3,
+      "why": "Between the two pulses the qubit precesses relative to the drive at their frequency difference, so the fringe frequency is the true detuning. Measuring 1.2 MHz when 1.0 MHz was intended means the frequency estimate is wrong by 0.2 MHz. The decay envelope, not the fringe frequency, gives the dephasing time, and pulse length errors change contrast, not frequency."
+    },
+    {
+      "concept": "Why randomized benchmarking is robust to SPAM",
+      "q": "In randomized benchmarking the survival probability is fitted to `A*p^m + B`, where `m` is the number of Clifford gates in the sequence. Why is the resulting gate error insensitive to state-preparation and measurement errors?",
+      "options": [
+        "Those errors are averaged to zero by the random choice of gates in each sequence that is run",
+        "Those errors change `A` and `B`, while the gate error is read from the decay rate `p`",
+        "Those errors are removed by the final inversion gate, which undoes the preparation",
+        "Those errors are measured separately first and subtracted from every data point"
+      ],
+      "answer": 1,
+      "why": "Preparation and measurement happen once per sequence whatever its length, so their imperfections scale and shift the curve, which the fit absorbs in `A` and `B`. Gate errors compound with every added gate and set how fast the curve decays. No subtraction or separate calibration is needed, and the inversion gate undoes the ideal sequence, not the errors."
+    },
+    {
+      "concept": "From decay rate to error per gate",
+      "q": "For a single qubit, the average error per Clifford is `r = (1 - p)/2`, where `p` is the decay parameter of the fit `A*p^m + B`. A fit returns `p = 0.998`. What is the error per Clifford?",
+      "options": [
+        "0.002",
+        "0.998",
+        "0.0005",
+        "0.001"
+      ],
+      "answer": 3,
+      "why": "`1 - 0.998` is 0.002 and half of that is 0.001, an average fidelity of 99.9% per Clifford. The factor of one half comes from the dimension of a single qubit: a fully depolarised qubit still returns the right answer half the time. Quoting `1 - p` directly as the error doubles it, and 0.998 is the decay parameter, not a fidelity."
+    },
+    {
+      "concept": "What an average gate error does not capture",
+      "q": "Randomized benchmarking reports 99.9% average fidelity for a single-qubit gate set. A circuit that applies the same X rotation 200 times in a row performs far worse than that figure suggests. What is the most likely explanation?",
+      "options": [
+        "Randomized benchmarking overestimates fidelity whenever readout errors are present",
+        "A small coherent over-rotation adds up in amplitude when the same gate is repeated",
+        "The qubit's T1 must have dropped by a large factor between the two experiments",
+        "Benchmarking results apply only to circuits of fewer than 100 gates in total"
+      ],
+      "answer": 1,
+      "why": "Random sequences scramble coherent errors so they behave like random ones, and the benchmark reports an average. In a structured circuit a systematic over-rotation accumulates linearly in angle, so the error probability grows quadratically with repetitions. The average number is honest about what it measures and silent on the kind of error. Readout error does not bias the decay rate."
+    },
+    {
+      "concept": "When to pay for tomography or GST",
+      "q": "Standard process tomography on a gate returns 97% fidelity, while randomized benchmarking of the same gate returns 99.8%. What most plausibly explains the difference?",
+      "options": [
+        "Tomography assumes perfect preparation and measurement, so their errors are blamed on the gate",
+        "Tomography is the more rigorous method, so the benchmarking figure should be discarded as optimistic",
+        "Benchmarking measures a different gate, since it only ever applies the identity operation",
+        "Tomography uses fewer shots, and fewer shots always bias a fidelity estimate downwards"
+      ],
+      "answer": 0,
+      "why": "Standard tomography reconstructs the process using preparations and measurements that it takes to be ideal, so any error in them is folded into the reconstructed gate. Benchmarking separates them out through its fit. Gate-set tomography exists to remove that assumption by estimating gates, preparations and measurements together. More detail is not more rigour when the method's assumptions are violated."
+    },
+    {
+      "concept": "Confidence intervals on fitted values",
+      "q": "Yesterday's benchmarking gave an error per gate of `1.0e-3` with a 95% interval of plus or minus `0.4e-3`. After a recalibration, today's gives `0.8e-3` plus or minus `0.4e-3`. A colleague reports a 20% improvement. What is the sound response?",
+      "options": [
+        "Accept it, because the fitted value is the best estimate and it went down",
+        "Reject it, because a gate error can never change from one calibration to the next",
+        "Withhold judgement: the intervals overlap widely, so more data is needed to resolve the change",
+        "Accept it, because two measurements with the same interval width are always directly comparable"
+      ],
+      "answer": 2,
+      "why": "A fitted decay comes with uncertainty from finite sequences and shots. A difference of `0.2e-3` when each estimate is uncertain by `0.4e-3` is not resolved; it is consistent with no change at all. The right move is more random sequences or shots, or interleaving the two settings. Gate errors do drift, so rejecting the possibility outright is also wrong."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The metrology ladder",
+      "q": "Describe the characterization ladder from coherence times to randomized benchmarking to tomography. For each rung say what it tells you and why the ladder is climbed in that order.",
+      "reference": "The first rung is coherence: T1 from the decay of the excited state, Ramsey for the dephasing time and the qubit frequency, and echo for dephasing with slow noise removed. These are quick, need only simple pulses, and tell you whether the qubit is healthy and correctly tuned. The second rung is randomized benchmarking, which gives an average gate error from the decay of survival probability over random Clifford sequences; it costs more but is insensitive to preparation and measurement errors and scales to several qubits. The third rung is process or gate-set tomography, which reconstructs what each gate does and shows which errors dominate. It is by far the most expensive, so it is used only when a diagnosis is needed that the cheaper rungs cannot give.",
+      "rubric": [
+        "T1, Ramsey and echo come first and give relaxation, dephasing and frequency at low cost",
+        "Randomized benchmarking gives an average gate error, robust to preparation and measurement errors",
+        "Tomography or GST gives detailed error information at much higher cost",
+        "Orders the rungs by cost and uses the expensive one only for diagnosis"
+      ]
+    },
+    {
+      "concept": "What randomized benchmarking does and does not tell you",
+      "q": "Explain how randomized benchmarking produces a gate error, why it is preferred in practice, and two things the number does not tell you.",
+      "reference": "Random sequences of Clifford gates of increasing length are applied, each followed by the gate that would return the qubit to its starting state, and the probability of finding that state is recorded. Averaged over sequences it decays exponentially with length, and the decay rate gives the average error per Clifford. It is preferred because preparation and measurement errors affect only the offset and amplitude of the curve, not its rate, and because the cost does not explode with the number of qubits as tomography does. What it does not give: the nature of the error, coherent or incoherent, or which gate is responsible, since everything is averaged; and the worst case, since coherent errors can accumulate in a structured circuit far faster than the average suggests.",
+      "rubric": [
+        "Random Clifford sequences with an inversion, survival probability fitted to an exponential decay in length",
+        "Robust to preparation and measurement errors because they do not affect the decay rate",
+        "Scales better than tomography",
+        "Names two limits, such as no error type or per-gate detail, or no worst-case behaviour"
+      ]
+    },
+    {
+      "concept": "Why gate-set tomography exists",
+      "q": "Standard process tomography already reconstructs a gate. Explain what is wrong with it and how gate-set tomography addresses the problem, including what is meant by self-consistency and by detecting model violation.",
+      "reference": "Standard process tomography characterises a gate by applying it between known input states and known measurements. But those states and measurements are produced by the same imperfect hardware, so the method assumes what it has not verified, and their errors are attributed to the gate. Gate-set tomography removes the assumption: it treats the preparation, the measurement and all the gates as unknowns and fits them together from many circuits of different lengths, so the result is self-consistent and needs no pre-calibrated reference. Long sequences amplify small errors, which makes it precise. It also checks whether the data can be explained at all by a fixed, memoryless model of the gates; a poor fit reveals drift, leakage or other effects outside the model.",
+      "rubric": [
+        "Standard tomography assumes ideal preparation and measurement, so their errors contaminate the gate estimate",
+        "GST estimates preparations, measurements and gates together, with no trusted reference",
+        "Self-consistency explained as fitting the whole gate set from the data alone",
+        "Model violation explained as data that no fixed memoryless model fits, signalling drift or similar effects"
+      ]
+    },
+    {
+      "concept": "Never quote a fidelity without its method",
+      "q": "A slide states 'two-qubit gate fidelity: 99.5%'. Explain why this statement is incomplete and what must accompany it before the number can be compared with another device or used to predict circuit performance.",
+      "reference": "A fidelity is the output of a particular experiment and means only what that experiment captures. The slide should say how it was measured: standard or interleaved randomized benchmarking, tomography, or an estimate from coherence times, which is only a limit. It should say what was running at the time, since a gate benchmarked in isolation ignores crosstalk from simultaneous gates on neighbours. It should give the uncertainty of the fit and whether the value is a best pair, a median or an average over the device, and when it was taken, since calibrations drift. Finally it should be clear that an average fidelity does not describe coherent errors or leakage, so it predicts the performance of structured circuits only roughly.",
+      "rubric": [
+        "States that the measurement method must be named, with at least one example",
+        "Asks for the conditions, such as isolated or simultaneous operation, or which qubits",
+        "Asks for the uncertainty, or for whether the figure is a best, median or average value",
+        "Says an average fidelity misses error types such as coherent errors, crosstalk or leakage"
+      ]
+    }
+  ]
+}

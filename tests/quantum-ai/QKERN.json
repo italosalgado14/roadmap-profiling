@@ -1,0 +1,161 @@
+{
+  "course": "QKERN",
+  "label": "Quantum kernels & quantum SVM",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What the quantum device does in a quantum SVM",
+      "q": "A slide says 'the quantum computer trains the support vector machine'. In a quantum-kernel SVM, which description of the division of work is accurate?",
+      "options": [
+        "The device finds the support vectors by searching over the training set in superposition",
+        "The device estimates the kernel entries as state overlaps; an ordinary classical SVM is trained on that matrix",
+        "The device stores the feature vectors of the data, and a classical computer reads them all out in order to train",
+        "The device runs the whole optimisation, and the classical computer only loads the data into it"
+      ],
+      "answer": 1,
+      "why": "A kernel method needs only inner products between data points. The device supplies those numbers, one overlap per pair of points, and everything after that, the convex optimisation and the prediction rule, is a standard classical SVM. The feature vectors are never read out; they are exponentially large, which is the point of using overlaps. No search in superposition is involved."
+    },
+    {
+      "concept": "The cost of building the kernel matrix",
+      "q": "A training set has 200 points. The kernel is symmetric and its diagonal entries `k(x, x) = 1` are known in advance. How many distinct kernel entries must be estimated on the device to train?",
+      "options": [
+        "200",
+        "19,900",
+        "39,800",
+        "40,000"
+      ],
+      "answer": 1,
+      "why": "Every unordered pair of distinct points needs one entry: `200 * 199 / 2 = 19,900`. Each is a separate circuit run for many shots, so the cost grows quadratically with the training set, which limits quantum kernels to modest dataset sizes. 40,000 counts the full matrix, 39,800 ignores the symmetry, and 200 would be one circuit per point, which is not how overlaps work."
+    },
+    {
+      "concept": "Reading the diagonal as a noise check",
+      "q": "A kernel entry is estimated by applying the encoding circuit for x, then the inverse encoding circuit for y, and recording the fraction of shots that return the all-zeros string. On a real device, `k(x, x)` comes out near 0.8 for every x. What does this tell you?",
+      "options": [
+        "The feature map is not normalised, so every kernel value should be divided by 0.64",
+        "The data points are only 80 percent similar to themselves, which is a genuine property of this feature map",
+        "The shot count is too low, since with enough shots the device would return exactly 1",
+        "Hardware errors are shrinking the measured overlaps, since the ideal value of `k(x, x)` is exactly 1"
+      ],
+      "answer": 3,
+      "why": "A circuit followed by its own inverse is the identity, so a noiseless device returns all zeros every time. Any shortfall is gate, decoherence and readout error, and the off-diagonal entries are distorted by a similar amount. The diagonal is thus a free noise diagnostic. More shots sharpen the estimate of 0.8; they do not move it to 1, because it is a bias."
+    },
+    {
+      "concept": "Shot noise can make the kernel matrix non-positive",
+      "q": "A kernel matrix estimated on a noiseless shot-based simulator has a few small negative eigenvalues, and the SVM solver complains. The exact kernel is known to be positive semidefinite. What is the cause and a sound remedy?",
+      "options": [
+        "Sampling error in each entry perturbs the matrix; use more shots or project it onto the positive semidefinite matrices",
+        "The feature map is invalid, because a correct quantum kernel can never yield such a matrix; redesign the encoding circuit",
+        "The labels are inconsistent with the kernel geometry; relabel the training points nearest the boundary",
+        "The training set is too small for the matrix to be well defined; duplicate points until it is positive"
+      ],
+      "answer": 0,
+      "why": "Each entry is an average over a finite number of shots, so the estimated matrix is the true one plus a random perturbation, and eigenvalues near zero can be pushed below it. The exact matrix remains valid. Increasing shots reduces the perturbation, and clipping negative eigenvalues is a standard regularisation. Labels do not enter the kernel matrix, and duplicating points adds exact zero eigenvalues, making it worse."
+    },
+    {
+      "concept": "Each kernel entry is a statistical estimate",
+      "q": "A kernel entry with true value 0.5 is estimated as the fraction of 400 shots that return the all-zeros string. What is the standard error of that estimate?",
+      "options": [
+        "About 0.0025",
+        "About 0.025",
+        "About 0.05",
+        "About 0.25"
+      ],
+      "answer": 1,
+      "why": "The estimate is a binomial proportion with standard error `sqrt(p * (1 - p) / shots) = sqrt(0.25 / 400) = 0.025`. Dividing 1 by the shot count gives 0.0025, which is the error scaling one would wish for and not the one sampling gives. An error of 0.025 on every entry of a large matrix is what makes the noise questions of this course practical."
+    },
+    {
+      "concept": "Exponential concentration",
+      "q": "A very expressive feature map on 40 qubits sends almost any two different data points to nearly orthogonal states, so the off-diagonal kernel values all lie within a tiny band whose width shrinks exponentially with the number of qubits. What is the practical consequence?",
+      "options": [
+        "The kernel is ideal, since orthogonal states mean the classes are perfectly separated",
+        "The kernel values can be rescaled classically after measurement, which restores their differences at no cost",
+        "Telling the entries apart needs exponentially many shots; otherwise the matrix carries no usable information",
+        "The SVM converges faster, since a matrix close to the identity is well conditioned"
+      ],
+      "answer": 2,
+      "why": "The useful information is in the differences between kernel values. If those differences are exponentially small, the shot noise of any feasible budget swamps them, and the estimated matrix is effectively the identity plus noise. Rescaling multiplies the noise by the same factor as the signal. Orthogonality of all points is the opposite of useful similarity structure: it is the kernel form of a barren plateau."
+    },
+    {
+      "concept": "Recognising a concentrated kernel",
+      "q": "A quantum-kernel SVM reaches 100 percent training accuracy and chance-level test accuracy. Inspecting the kernel matrix shows a diagonal of 1 and off-diagonal entries all near 0. What is the best diagnosis?",
+      "options": [
+        "The test set was drawn from a different distribution, a problem which the kernel matrix itself cannot reveal",
+        "The regularisation is too strong, so the SVM has been prevented from fitting the data",
+        "The kernel needs more qubits, so that the feature space becomes large enough to generalise",
+        "Each point is similar only to itself, so the model memorises the training set and cannot generalise"
+      ],
+      "answer": 3,
+      "why": "A kernel close to the identity says every point is unrelated to every other. The SVM can then fit any labels on the training set, but a new point is similar to nothing, so predictions are uninformed. That is overfitting caused by the feature map's geometry, not by the optimiser. More qubits or expressivity would deepen the problem; a less expressive, better aligned map is the direction."
+    },
+    {
+      "concept": "Kernel-target alignment",
+      "q": "Two candidate feature maps are compared before any SVM is trained. Map A gives a kernel-target alignment near 0 on the training data, map B a clearly higher one. What does that tell you?",
+      "options": [
+        "Under B, points with the same label tend to be similar and points with different labels dissimilar; A's geometry ignores the labels",
+        "Map A will run with less hardware noise than map B, since alignment measures circuit fidelity",
+        "Map B has a provable quantum advantage over classical kernels, since alignment measures hardness",
+        "Map A is more expressive than map B, so it should be preferred once more shots are available"
+      ],
+      "answer": 0,
+      "why": "Kernel-target alignment compares the kernel matrix with the ideal matrix built from the labels. A high value means the similarity structure matches the classes, which is a precondition for the kernel to help; a value near zero means the feature map organises the data in a way unrelated to the task. It says nothing about noise, classical hardness or advantage."
+    },
+    {
+      "concept": "The classical baseline",
+      "q": "A paper reports that a quantum-kernel SVM reaches 92 percent accuracy on a small tabular dataset, against 85 percent for a linear SVM, and concludes that the quantum kernel is advantageous. What is the main gap in the evidence?",
+      "options": [
+        "The quantum model should first be compared with random guessing to establish significance",
+        "The experiment should be repeated with more qubits before any comparison is meaningful",
+        "No tuned non-linear classical kernel, such as an RBF kernel, was used as the baseline to beat",
+        "The linear SVM should be run on the quantum device as well, to make the hardware equal"
+      ],
+      "answer": 2,
+      "why": "A quantum kernel is a non-linear kernel, so beating a linear model shows only that non-linearity helps. The meaningful opponent is a well-tuned classical non-linear kernel, and on ordinary datasets a tuned RBF kernel is typically as good or better. Provable quantum-kernel advantages exist only for specially constructed problems, so without that baseline the result says nothing about quantum advantage."
+    }
+  ],
+  "open": [
+    {
+      "concept": "From kernel methods to quantum kernels",
+      "q": "Explain what it means that a kernel method 'never needs the feature vectors themselves', and how a quantum kernel uses that fact. Describe the full pipeline from two data points to a trained classifier.",
+      "reference": "A kernel method such as an SVM uses the data only through inner products between pairs of points in a feature space, so it is enough to be able to compute a similarity `k(x, y)`; the feature vectors can be huge or implicit. A quantum kernel takes the feature vector to be a quantum state prepared by a data-dependent circuit, and the similarity to be the overlap of two such states, for example the squared magnitude of `<phi(x)|phi(y)>`. The device estimates this for each pair, typically by running one encoding followed by the inverse of the other and counting all-zeros outcomes. The resulting matrix is passed to a standard classical SVM, which trains and predicts as usual; new points need their overlaps with the support vectors.",
+      "rubric": [
+        "Says kernel methods depend on the data only through pairwise inner products",
+        "Defines the quantum kernel as the overlap between states that encode the two points",
+        "Says the device estimates each entry from repeated measurements of a circuit",
+        "Says the kernel matrix is then used by an ordinary classical SVM for training and prediction"
+      ]
+    },
+    {
+      "concept": "Shot noise in the kernel matrix",
+      "q": "Each entry of a quantum kernel matrix is estimated from a finite number of shots. Explain how this affects the matrix, why it can stop being positive semidefinite, what you would do about it, and how the cost scales with the size of the training set.",
+      "reference": "An entry is a proportion of shots, with standard error about `sqrt(p(1-p)/shots)`, so the estimated matrix equals the true one plus a random symmetric perturbation. The true kernel matrix is positive semidefinite, but if it has eigenvalues close to zero the perturbation can make some negative, and the SVM's optimisation problem is then no longer convex. Remedies are more shots, which shrink the error only as the inverse square root, and regularising the matrix by clipping negative eigenvalues or adding a small multiple of the identity. The cost is one circuit per pair of points, so it grows quadratically with the training set, multiplied by the shots per entry; halving the error quadruples the total.",
+      "rubric": [
+        "Says each entry has a sampling error falling as `1/sqrt(shots)`",
+        "Explains that the perturbation can push small eigenvalues negative although the true matrix is positive semidefinite",
+        "Proposes more shots and/or projecting or regularising the matrix",
+        "States the cost: number of pairs, quadratic in the training set, times shots per entry"
+      ]
+    },
+    {
+      "concept": "Exponential concentration",
+      "q": "Explain what exponential concentration of a quantum kernel is, why very expressive feature maps cause it, what it does to a trained model, and why it is called the kernel version of a barren plateau.",
+      "reference": "A highly expressive feature map spreads the data states almost uniformly over an exponentially large Hilbert space. Two random states in such a space are nearly orthogonal, so the overlap between any two different points is close to the same tiny value, with fluctuations that shrink exponentially in the number of qubits. The information a kernel carries is in the differences between its entries, and resolving exponentially small differences needs exponentially many shots. With a feasible budget the matrix is indistinguishable from the identity: the model fits the training set and generalises to nothing. It mirrors a barren plateau, where gradients concentrate exponentially around zero and also need exponentially many shots: in both, excess expressivity erases the measurable signal.",
+      "rubric": [
+        "Defines concentration: kernel values for different points cluster exponentially close to a fixed value",
+        "Attributes it to expressive maps making states nearly orthogonal in a large Hilbert space",
+        "Says resolving the differences needs exponentially many shots, else the matrix is near identity and the model does not generalise",
+        "Draws the parallel with barren plateaus: an exponentially small signal that sampling cannot resolve"
+      ]
+    },
+    {
+      "concept": "Judging a quantum-kernel result",
+      "q": "A colleague wants to report that a quantum kernel 'outperforms classical methods' on a dataset from your company. Describe the evidence you would require before agreeing, and summarise what is honestly known about quantum-kernel advantage.",
+      "reference": "First a fair baseline: a classical SVM with an RBF kernel, with its hyperparameters tuned on the same splits, and ideally other strong classical models. Beating a linear or untuned model shows nothing. Second, statistics: several train-test splits, with the variation from splits and from shot noise reported. Third, diagnostics of the kernel itself: kernel-target alignment to show its geometry matches the labels, and a check that the entries are not concentrated near a constant. Fourth, the result on hardware or with realistic noise and shot counts, not only exact simulation. What is known is that provable advantages exist for specially constructed problems, and that on ordinary datasets tuned classical kernels are generally not beaten.",
+      "rubric": [
+        "Requires a tuned classical non-linear baseline such as an RBF-kernel SVM",
+        "Requires statistical care: repeated splits or uncertainty including shot noise",
+        "Uses kernel-target alignment or a concentration check to examine the kernel",
+        "States that provable advantage is limited to specially constructed problems, not ordinary datasets"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "VQE",
+  "label": "Variational quantum eigensolver",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The variational principle is an upper bound",
+      "q": "A noiseless simulation of VQE for H2 reports an energy 30 millihartree below the ground-state energy that exact diagonalization gives for the same qubit Hamiltonian. The shot error is about 1 millihartree. What is the sound reading?",
+      "options": [
+        "The ansatz found a state better than the true ground state, which a sufficiently expressive circuit is able to do",
+        "There is a bug, for example in the Hamiltonian or the measurement code, since no state can lie below the minimum",
+        "The optimizer overshot the minimum, which is normal and averages out over further iterations of the loop",
+        "Exact diagonalization is only approximate for molecules, so VQE is the more trustworthy of the two numbers"
+      ],
+      "answer": 1,
+      "why": "The variational principle says the expectation value of the Hamiltonian in any state is at or above its lowest eigenvalue. A gap of thirty standard errors below it cannot be noise, so the code or the Hamiltonian is wrong. No circuit reaches below the minimum, an optimizer cannot overshoot a bound, and diagonalization is exact for the given matrix."
+    },
+    {
+      "concept": "The ansatz decides which states are reachable",
+      "q": "The optimizer converges cleanly and shot noise is negligible, yet the VQE energy stays 8 millihartree above the exact ground-state energy for every random restart. What is the most likely cause?",
+      "options": [
+        "The variational principle only holds approximately, so a gap of this size is to be expected for molecules",
+        "Too few Pauli terms were grouped together, which biases the energy estimate upward by a fixed amount",
+        "The Jordan-Wigner mapping loses part of the Hamiltonian, so the qubit problem has a higher minimum",
+        "The ansatz cannot represent the ground state, so the best reachable state has a higher energy"
+      ],
+      "answer": 3,
+      "why": "VQE minimizes only over states the circuit can prepare. If the ground state is outside that set, the converged energy is the best reachable one and sits above the true minimum however well the optimizer works. The principle is exact, grouping changes cost and not the expected value, and the mapping preserves the spectrum."
+    },
+    {
+      "concept": "Pauli terms grow as the fourth power of orbitals",
+      "q": "A molecular Hamiltonian mapped to qubits has a number of Pauli strings that grows roughly as the fourth power of the number of orbitals. Going from 10 to 20 orbitals multiplies the number of strings by about how much?",
+      "options": [
+        "About 2 times",
+        "About 4 times",
+        "About 16 times",
+        "About 1,000 times"
+      ],
+      "answer": 2,
+      "why": "Doubling the orbitals multiplies a fourth-power quantity by 2^4, which is 16. A factor of 2 would be linear growth and 4 quadratic. A factor near 1,000 confuses the number of terms with the size of the state space, which grows as 2^n and is a different quantity."
+    },
+    {
+      "concept": "The fermion-to-qubit mapping",
+      "q": "What does the Jordan-Wigner or Bravyi-Kitaev step produce, and why is it needed before a quantum device can estimate a molecular energy?",
+      "options": [
+        "A sum of Pauli strings equal to the fermionic Hamiltonian, because a device measures qubit operators",
+        "A shorter ansatz circuit, because the molecular Hamiltonian is otherwise too deep to run on hardware",
+        "A classical approximation of the ground state, which the circuit then only has to refine slightly",
+        "A reduced set of orbitals, because most orbitals contribute nothing to the ground-state energy"
+      ],
+      "answer": 0,
+      "why": "The molecular Hamiltonian is written in fermionic operators. The mapping rewrites it exactly as a weighted sum of Pauli strings, whose expectation values a device can measure term by term. It does not build the ansatz, it supplies no starting state, and dropping orbitals is the separate choice of an active space."
+    },
+    {
+      "concept": "UCCSD against hardware-efficient ansatz",
+      "q": "In noiseless simulation a UCCSD ansatz reaches chemical accuracy for a small molecule and a shallow hardware-efficient ansatz does not. On a noisy device the ranking reverses. What explains the reversal?",
+      "options": [
+        "UCCSD is not a valid variational ansatz on real hardware, so its energies are no longer upper bounds",
+        "The hardware-efficient circuit encodes more of the chemistry, which only shows once noise is present",
+        "UCCSD compiles to a much deeper circuit, so accumulated gate errors outweigh its better expressivity",
+        "The device measures fewer Pauli terms for a shallow circuit, which lowers the estimated energy"
+      ],
+      "answer": 2,
+      "why": "UCCSD is built from the physics and can represent the ground state well, but it needs many gates. On a noisy device every gate adds error, and a deep circuit loses more than its accuracy gains. The shallow circuit survives the noise. It is not tied to the chemistry, and the Hamiltonian terms measured are the same for both."
+    },
+    {
+      "concept": "Shot cost of chemical accuracy",
+      "q": "An energy estimate has a statistical standard error of 16 millihartree using 10,000 shots in total. Shot noise is the only error source and the error scales as `1/sqrt(shots)`. Roughly how many shots bring it to 1.6 millihartree?",
+      "options": [
+        "About 31,600 shots",
+        "About 100,000 shots",
+        "About 316,000 shots",
+        "About 1,000,000 shots"
+      ],
+      "answer": 3,
+      "why": "The error must fall by a factor of 10, and with `1/sqrt(shots)` scaling that takes 10^2 = 100 times the shots: 1,000,000. Ten times the shots, 100,000, only improves the error by about 3.2. This quadratic price is why reaching chemical accuracy dominates the cost of VQE."
+    },
+    {
+      "concept": "Grouping commuting terms",
+      "q": "A Hamiltonian has 600 Pauli terms. Grouping commuting terms lets them be measured in 90 circuit settings instead of 600. What has grouping achieved?",
+      "options": [
+        "It has removed the shot noise from the grouped terms, since they are now measured exactly once",
+        "It has cut the number of distinct measurement settings, while each still needs many shots",
+        "It has shortened the ansatz circuit, because fewer terms need to be prepared on the device",
+        "It has lowered the ground-state energy, because commuting terms can be minimized separately"
+      ],
+      "answer": 1,
+      "why": "Terms that commute can be estimated from the same measurement outcomes, so fewer distinct circuits are needed. Every estimate still carries `1/sqrt(shots)` noise, so the cost is softened and not removed. Grouping touches only the measurement step: the ansatz and the Hamiltonian, and so the energy being estimated, are unchanged."
+    },
+    {
+      "concept": "Why VQE replaced phase estimation on noisy hardware",
+      "q": "Phase estimation can return a ground-state energy from far fewer circuit repetitions than VQE. Why is VQE still the method used on noisy devices?",
+      "options": [
+        "It needs only short circuits that finish within the coherence time, and pays with many repetitions",
+        "It needs no classical computer in the loop, which removes the latency of the hybrid iteration",
+        "It gives a lower energy than phase estimation, because it searches over more candidate states",
+        "It measures the full Hamiltonian in one shot, while phase estimation measures term by term"
+      ],
+      "answer": 0,
+      "why": "Phase estimation needs long coherent circuits that noisy devices cannot run before errors destroy the state. VQE splits the work into many short circuits and moves the rest to a classical optimizer, at the price of a very large number of repetitions. VQE depends on a classical loop and measures term by term."
+    },
+    {
+      "concept": "Validation is not advantage",
+      "q": "A report says: VQE on a 4-qubit H2 Hamiltonian matched the exact energy to chemical accuracy on a real device, demonstrating quantum advantage in chemistry. Which part of the sentence is overstated?",
+      "options": [
+        "The match itself, because VQE energies cannot agree with exact diagonalization on any device",
+        "The qubit count, because a correct H2 Hamiltonian cannot be written with as few as 4 qubits",
+        "The mention of chemical accuracy, because that threshold only applies to large molecules",
+        "The advantage claim, because a problem checked by exact diagonalization is classically trivial"
+      ],
+      "answer": 3,
+      "why": "H2 is a good first target exactly because a classical computer solves it exactly, so every number can be checked. That same fact means the run validates the pipeline and shows no advantage. VQE has not beaten classical methods at a useful scale. The match, the qubit count and the accuracy threshold are all plausible."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The three parts of VQE",
+      "q": "Describe the three parts of a VQE calculation for a molecule: the mapping, the ansatz and the measurement. For each, say what it does and what it costs or limits.",
+      "reference": "The mapping rewrites the fermionic molecular Hamiltonian as a weighted sum of Pauli strings, by Jordan-Wigner or Bravyi-Kitaev; the number of strings grows roughly as the fourth power of the number of orbitals. The ansatz is the parameterized circuit and decides which states are reachable: UCCSD follows the chemistry and is accurate but deep, a hardware-efficient circuit is shallow but harder to train and not tied to the physics. Measurement estimates the energy by measuring the Pauli terms over many shots. This is where the real cost lies, because statistical error falls only as `1/sqrt(shots)` and chemical accuracy is a tight target.",
+      "rubric": [
+        "Mapping turns the fermionic Hamiltonian into a sum of Pauli strings, with the term count growing steeply with orbitals",
+        "Ansatz sets the reachable states, and contrasts UCCSD (accurate, deep) with hardware-efficient (shallow, hard to train)",
+        "Measurement estimates each term from shots and is the dominant cost",
+        "Gives a reason for the measurement cost: many terms, or error falling as 1/sqrt(shots)"
+      ]
+    },
+    {
+      "concept": "Diagnosing a VQE error with an exact reference",
+      "q": "Your VQE run for H2 on a noisy device ends 20 millihartree above the exact energy. Name the possible sources of the gap and explain how you would separate them, using the fact that H2 can be diagonalized exactly.",
+      "reference": "The gap can come from the ansatz not containing the ground state, from the optimizer stopping in a poor point, from shot noise, or from hardware noise. Exact diagonalization gives the target. Run the same ansatz in a noiseless statevector simulation: if the optimized energy still sits above the target, the ansatz or the optimizer is at fault, and restarts from different initial parameters tell those two apart. If the noiseless energy matches, add shots only: an error that shrinks as `1/sqrt(shots)` is statistical. What remains when moving to the device or a noise model is hardware noise. The variational principle says none of these should give an energy below the exact value.",
+      "rubric": [
+        "Lists at least three sources: ansatz reach, optimizer, shot noise, hardware noise",
+        "Uses a noiseless exact simulation of the same ansatz to isolate ansatz and optimizer error",
+        "Separates statistical error by its dependence on the number of shots",
+        "Attributes the remainder to device noise, or notes the exact energy as a lower bound for checking"
+      ]
+    },
+    {
+      "concept": "VQE against phase estimation",
+      "q": "Compare VQE and quantum phase estimation as ways to obtain a ground-state energy. What does each demand from the hardware, and what does VQE pay for running on noisy devices?",
+      "reference": "Phase estimation reads the energy from a long coherent circuit: its depth grows with the precision wanted, so it needs gate error rates and coherence times that noisy devices do not have. VQE instead prepares a trial state with a short parameterized circuit, measures the energy term by term, and lets a classical optimizer adjust the parameters. Each circuit fits within the coherence time, which is why it replaced phase estimation on current hardware. The price is the number of repetitions: every Pauli term needs its own shots at every optimizer step, precision improves only as `1/sqrt(shots)`, and the answer is limited by the ansatz. It has not beaten classical methods at a useful scale.",
+      "rubric": [
+        "Phase estimation needs long coherent circuits that noisy hardware cannot run",
+        "VQE uses short circuits plus a classical optimization loop",
+        "VQE pays with a very large number of measurements or repetitions",
+        "Notes a further limit of VQE: the ansatz bounds accuracy, or no useful-scale advantage has been shown"
+      ]
+    },
+    {
+      "concept": "Measurement cost and grouping",
+      "q": "Explain why measurement, and not circuit depth, is the real cost of VQE, and what grouping commuting Pauli terms does and does not fix.",
+      "reference": "The energy is a weighted sum of expectation values of Pauli strings, and each must be estimated from repeated shots. The number of strings grows roughly as the fourth power of the number of orbitals, the statistical error of each estimate falls only as `1/sqrt(shots)`, and chemical accuracy, about 1.6 millihartree, is a tight target, so the shot count is very large and is paid again at every optimizer iteration. Grouping collects terms that commute so that one set of measurement outcomes serves several terms. That reduces the number of distinct circuit settings, often by a large factor, but the square-root scaling stays, so the cost is softened and not removed.",
+      "rubric": [
+        "Energy is assembled from many Pauli expectation values, each estimated from shots",
+        "Error falls as 1/sqrt(shots), so chemical accuracy needs very many shots",
+        "Grouping lets commuting terms share measurements and reduces the number of settings",
+        "States that grouping softens the cost and leaves the shot-noise scaling in place"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "course": "SHOR",
+  "label": "Shor's algorithm & quantum arithmetic",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Factoring reduces to order finding",
+      "q": "To factor `N = 15` you pick `a = 7` and the order-finding step returns `r = 4`, the smallest positive integer with `7^r = 1 mod 15`. Which classical step now yields the factors?",
+      "options": [
+        "Compute `gcd(r, N)`, since the order always shares a factor with the number being factored",
+        "Compute `gcd(a^r - 1, N)`, which here is `gcd(2400, 15)` and splits 15",
+        "Compute `gcd(a^(r/2) - 1, N)` and `gcd(a^(r/2) + 1, N)`, which here give 3 and 5",
+        "Divide `N` by `r` and round, since the order is close to one of the prime factors"
+      ],
+      "answer": 2,
+      "why": "Since `7^4 - 1 = (7^2 - 1)(7^2 + 1) = 48 * 50` is a multiple of 15, the factors of 15 are split between 48 and 50: `gcd(48, 15) = 3` and `gcd(50, 15) = 5`. `gcd(4, 15)` is 1. `gcd(2400, 15)` is 15 itself, the trivial answer, because `a^r - 1` is a multiple of `N` by definition. The order has no reason to be near a factor."
+    },
+    {
+      "concept": "When the classical step fails",
+      "q": "For `N = 15` you pick `a = 14`. Its order is `r = 2`, because `14^2 = 196 = 1 mod 15`. The step `gcd(a^(r/2) - 1, N)` and `gcd(a^(r/2) + 1, N)` returns 1 and 15. What is the correct reading?",
+      "options": [
+        "This choice of `a` is unlucky, since `a^(r/2) = -1 mod N`; pick another random `a` and repeat",
+        "The order-finding step must have returned a wrong value, since a correct order always gives factors",
+        "The number 15 cannot be factored by this method, and a different algorithm is needed for it",
+        "The result shows that 15 is prime, since the only divisors the procedure found are 1 and 15"
+      ],
+      "answer": 0,
+      "why": "The reduction works only when `r` is even and `a^(r/2)` is not congruent to -1 modulo `N`. Here `14 = -1 mod 15`, so `a^(r/2) + 1` is a multiple of `N` and the split is trivial. This happens for a bounded fraction of choices, so the algorithm simply retries with a new `a`. The order 2 is correct, and `a = 7` factors 15 without trouble."
+    },
+    {
+      "concept": "Continued fractions recover the order",
+      "q": "Phase estimation with an 8-bit register (256 values) returns an integer `y` such that `y/256` is close to `s/r` for a random integer `s`. The true order is `r = 4`. One run returns `y = 128`, and continued fractions give the fraction 1/2. What explains the denominator 2?",
+      "options": [
+        "The phase register is too short, and a register with more bits would have returned the denominator 4",
+        "The run drew `s = 2`, which shares a factor with `r`, so the fraction reduced and shows only a divisor of `r`",
+        "The continued-fraction step is unreliable for small denominators and must be replaced by trial division",
+        "The true order must be 2 after all, since the measured phase determines the order uniquely in one run"
+      ],
+      "answer": 1,
+      "why": "`128/256 = 2/4 = 1/2`. The measurement returns `s/r` in lowest terms, so when `s` and `r` share a factor the denominator is only a divisor of `r`. The remedy is to check the candidate, repeat, and combine denominators through their least common multiple. A longer register returns the same reduced fraction. One run does not fix `r`: a run with `s = 1` or `s = 3` would have shown 4."
+    },
+    {
+      "concept": "The quantum half is phase estimation",
+      "q": "The quantum part applies phase estimation to the unitary `U` that maps `|y>` to `|a*y mod N>`. Its eigenvectors depend on the unknown order `r`, so they cannot be prepared. How does the algorithm get round this?",
+      "options": [
+        "It prepares a uniform superposition of all `|y>`, which is an eigenvector of every modular multiplication",
+        "It first runs a classical search for one eigenvector and then loads it into the register",
+        "It skips the eigenvector and applies the inverse Fourier transform directly to `|a>`",
+        "It starts in `|1>`, a superposition of the eigenvectors, so a run returns `s/r` for random `s`"
+      ],
+      "answer": 3,
+      "why": "The state `|1>` is an equal-weight superposition of the `r` eigenvectors of `U` on the orbit of 1, whose eigenvalues are `e^(2*pi*i*s/r)`. Phase estimation acts on each component, so a measurement returns an estimate of `s/r` for a uniformly random `s`, and that is enough for continued fractions. The uniform superposition has eigenvalue 1 and reveals nothing. A classical search for an eigenvector would require knowing `r` already."
+    },
+    {
+      "concept": "Modular exponentiation dominates the cost",
+      "q": "A team halves the gate count of the quantum Fourier transform in its implementation of Shor's algorithm and expects the whole circuit to become roughly half as deep. What should it expect?",
+      "options": [
+        "About half the depth, because the Fourier transform is the step that provides the speedup",
+        "About half the depth and half the qubits, because the Fourier transform acts on every register",
+        "Almost no change, because the reversible modular exponentiation holds nearly all the gates",
+        "A deeper circuit overall, because a shorter Fourier transform needs more repetitions of the experiment"
+      ],
+      "answer": 2,
+      "why": "The Fourier transform acts on one register and costs a number of gates roughly quadratic in its length, or less when approximated. The controlled modular multiplications that implement `a^x mod N` need work registers and a far larger number of gates, and they set both width and depth. Being essential to the speedup is not the same as dominating the cost. Optimisation effort therefore goes into the arithmetic."
+    },
+    {
+      "concept": "Arithmetic must be reversible",
+      "q": "A modular multiplier leaves intermediate results in scratch qubits. To save gates, a designer proposes simply discarding those scratch qubits at the end instead of uncomputing them back to `|0>`. What goes wrong?",
+      "options": [
+        "Nothing, as long as the scratch qubits are never measured, since unmeasured qubits cannot affect the result",
+        "The answer register becomes classical, because discarding any qubit collapses the whole computer",
+        "The circuit can no longer be compiled, because every quantum gate needs a scratch qubit in `|0>`",
+        "The scratch qubits stay entangled with the phase register, which destroys the interference"
+      ],
+      "answer": 3,
+      "why": "Scratch values depend on the exponent, so the scratch qubits are entangled with the phase register. Ignoring them is a partial trace: the register is left in a mixture, and the interference that produces sharp peaks at multiples of `1/r` is lost. It does not matter whether they are measured. Uncomputation exists to disentangle them. The loss is of coherence between branches, not a wholesale collapse, and compilation is unaffected."
+    },
+    {
+      "concept": "Why small demonstrations mislead",
+      "q": "A paper reports that a small device factored 21 with a handful of qubits. The modular exponentiation circuit had been simplified in advance using properties that follow from the known factors. What does the experiment establish?",
+      "options": [
+        "That the same device could factor cryptographic numbers given a proportionally longer running time",
+        "That the hardware can run a small specially prepared circuit, not that the general method works at scale",
+        "That the algorithm needs far fewer qubits than textbook estimates say, once the circuit is optimised",
+        "That nothing quantum took place, because the circuit could also have been simulated on a laptop"
+      ],
+      "answer": 1,
+      "why": "A circuit compiled with knowledge of the answer skips the part that makes the problem hard: general reversible arithmetic on a number whose factors are unknown. The run is a valid test of gates and coherence on a tiny instance and nothing more. Such shortcuts are unavailable for an unknown number, so the low qubit count does not transfer. Being classically simulable does not make the device's operation classical."
+    },
+    {
+      "concept": "Resource estimates, not asymptotics",
+      "q": "A resource estimate says that factoring a 2048-bit RSA modulus needs a few thousand logical qubits. A vendor announces a processor with more physical qubits than that. Why does the announcement not mean that RSA is within reach?",
+      "options": [
+        "Each logical qubit is built from many noisy physical qubits, because the circuit needs error correction",
+        "Logical qubits are a different technology from physical qubits and cannot be made out of them at any scale",
+        "The estimate counts only the Fourier transform, and the remaining steps need no qubits of their own",
+        "Shor's algorithm has exponential running time, so the qubit count is not the binding constraint"
+      ],
+      "answer": 0,
+      "why": "The circuit contains so many gates that physical error rates would ruin it many times over, so it must run on error-corrected logical qubits, each encoded in many physical ones, with further overhead for producing non-Clifford gates. Physical qubit count alone ignores that factor and the required error rate. Logical qubits are made of physical qubits. The running time is polynomial, which is exactly why the threat is taken seriously."
+    },
+    {
+      "concept": "The consequence is post-quantum cryptography",
+      "q": "No existing machine can run Shor's algorithm on a real RSA key. Which statement correctly describes the standardised response, post-quantum cryptography?",
+      "options": [
+        "RSA with much longer keys, which restores security because the attack is exponential in the key length",
+        "Key distribution over quantum channels, which needs dedicated optical hardware between the two parties",
+        "Encryption performed on a quantum computer, so that only another quantum computer can decrypt it",
+        "Classical public-key schemes on ordinary computers, built on problems with no known quantum attack"
+      ],
+      "answer": 3,
+      "why": "Post-quantum schemes are classical algorithms, deployable in software, whose hardness rests on problems such as those on lattices, for which no efficient quantum algorithm is known. Longer RSA keys do not help, because Shor's attack is polynomial in the key length. Quantum key distribution is a different technology with different requirements. The migration starts early because data recorded today can be decrypted later and replacing deployed cryptography takes years."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The two halves of Shor's algorithm",
+      "q": "Describe the two halves of Shor's algorithm and what each contributes: the classical number theory and the quantum subroutine. State clearly which part needs a quantum computer and why.",
+      "reference": "The classical half reduces factoring `N` to order finding: pick a random `a` coprime to `N`, find the smallest `r` with `a^r = 1 mod N`, and if `r` is even and `a^(r/2)` is not -1 modulo `N`, the greatest common divisors of `a^(r/2) - 1` and `a^(r/2) + 1` with `N` are nontrivial factors; otherwise retry with another `a`. The quantum half finds `r`. It is phase estimation on the unitary that multiplies by `a` modulo `N`, whose eigenphases are `s/r`; starting from `|1>` gives a random `s`. Continued fractions, again classical, recover `r` from the measured phase. Only order finding needs the quantum computer, because no efficient classical method for it is known.",
+      "rubric": [
+        "Says factoring reduces to finding the order of a random `a` modulo `N`, with factors from a gcd step",
+        "Says the quantum part is phase estimation on multiplication by `a` modulo `N`, with phases `s/r`",
+        "Says continued fractions recover `r` from the measured phase, classically",
+        "Says only order finding is quantum, because it is the step with no known efficient classical algorithm"
+      ]
+    },
+    {
+      "concept": "Quantum arithmetic sets the cost",
+      "q": "Explain why modular exponentiation, and not the quantum Fourier transform, determines the qubit count and depth of Shor's algorithm. Include what it means for the arithmetic to be reversible and why intermediate results must be uncomputed.",
+      "reference": "Phase estimation needs controlled powers of the multiplication unitary, which together compute `a^x mod N` in superposition over `x`. Classical arithmetic uses irreversible operations that erase information; a quantum circuit must be unitary, so every adder, multiplier and modular reduction is rebuilt from reversible gates, keeping intermediate values in extra work qubits. Those values are entangled with the exponent register, so they must be uncomputed back to `|0>`; left alone they would destroy the interference the Fourier transform relies on. Building and undoing this arithmetic costs a number of gates growing roughly as the cube of the bit length with standard methods, plus work registers, while the Fourier transform is a small quadratic term on one register.",
+      "rubric": [
+        "Says the controlled multiplications implement modular exponentiation in superposition",
+        "Says the arithmetic must be reversible, which adds work qubits and gates",
+        "Says scratch results are entangled with the exponent and must be uncomputed to keep interference",
+        "Says the Fourier transform is a small part of the total gate count by comparison"
+      ]
+    },
+    {
+      "concept": "Reading a factoring headline",
+      "q": "A headline announces that a quantum computer has factored a small number such as 15 or 21. Explain why this says little about the threat to cryptography, and what kind of figure you would ask for instead.",
+      "reference": "Demonstrations on tiny numbers use circuits simplified with knowledge of the answer: the modular exponentiation is compiled down to a few gates using facts that are only available when the factors or the order are already known. The general reversible arithmetic, which is the expensive part, is never run. The result shows that a few gates and some coherence work, not that the method scales, and the size of the number factored is not a progress metric. The honest measure is a fault-tolerant resource estimate for a cryptographic key size: the number of logical and physical qubits, the physical error rate assumed, and the running time, which can be compared with what machines actually offer.",
+      "rubric": [
+        "Says the demonstration circuits were simplified using knowledge of the answer",
+        "Says the general modular arithmetic, the costly part, was not executed, so the result does not scale",
+        "Asks for a fault-tolerant resource estimate: qubits, assumed error rate and running time for a real key size"
+      ]
+    },
+    {
+      "concept": "Quoting the threat to RSA honestly",
+      "q": "Two colleagues disagree. One says RSA is safe for decades because no machine can factor even a 50-bit number with Shor's algorithm. The other says RSA is already broken because Shor's algorithm is polynomial. Explain what each gets wrong and what a balanced statement looks like.",
+      "reference": "The first treats the size of numbers factored so far as the measure. It is not: the relevant figure is the gap between published resource estimates and available hardware, and those estimates have fallen by large factors through better algorithms and error correction alone, so the gap can close from both sides. Encrypted data recorded today can also be decrypted later, and migration takes years. The second confuses asymptotic complexity with capability: polynomial scaling says nothing about constants, and the circuit needs error-corrected logical qubits far beyond current machines. A balanced statement quotes a resource estimate with its assumptions, notes that it is moving, and concludes that migrating to post-quantum cryptography now is the prudent response.",
+      "rubric": [
+        "Says the size of numbers factored to date is not the measure, and resource estimates have been falling",
+        "Mentions recorded data being decrypted later or the long migration time as a reason to act early",
+        "Says polynomial complexity does not imply present capability, because of error-correction overhead",
+        "Concludes with resource estimates plus migration to post-quantum cryptography"
+      ]
+    }
+  ]
+}

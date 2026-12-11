@@ -26,6 +26,7 @@ GRAPHS = {
     "edge-ai": "edge_ai_malla_v3.js",
     "control-robotics": "control_robotics_malla.js",
     "applied-ai": "applied_ai_malla.js",
+    "quantum-ai": "quantum_ai_malla.js",
 }
 
 MCQ_COUNT = (8, 10)

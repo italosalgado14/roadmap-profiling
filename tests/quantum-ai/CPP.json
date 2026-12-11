@@ -1,0 +1,161 @@
+{
+  "course": "CPP",
+  "label": "C++",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "RAII ties a resource to an object's lifetime",
+      "q": "A simulator function allocates a large amplitude buffer, then calls a routine that throws an exception halfway through. In which design is the buffer released?",
+      "options": [
+        "A raw pointer from `new[]`, with `delete[]` written on the function's last line",
+        "A raw pointer from `new[]`, with `delete[]` placed after the catch in the caller",
+        "A buffer owned by a local object whose destructor frees it, such as `std::vector`",
+        "Any of these, because the runtime frees heap memory when an exception is thrown"
+      ],
+      "answer": 2,
+      "why": "When an exception leaves a scope, the destructors of its local objects run during stack unwinding, so a buffer owned by such an object is freed on every exit path. A `delete[]` on the last line is skipped by the throw, and the caller no longer has the pointer. C++ has no garbage collector: heap memory nobody owns is leaked."
+    },
+    {
+      "concept": "What a move costs",
+      "q": "A function returns a `std::vector` holding 2^30 complex amplitudes, and the caller takes it by move. What work does the move do?",
+      "options": [
+        "It hands over the pointer, size and capacity: constant time, no amplitudes copied",
+        "It copies all 2^30 amplitudes into new storage, then frees the original buffer",
+        "It copies the amplitudes lazily, one page at a time, when they are first read",
+        "It shares one buffer between both vectors and counts the references to it"
+      ],
+      "answer": 0,
+      "why": "A vector is a small handle to a heap buffer. Moving transfers the handle and leaves the source empty but valid, so the cost does not depend on the size. That is what makes passing a 16 GB state around affordable. Copying everything is what a copy does; `std::vector` has neither copy-on-write nor reference counting."
+    },
+    {
+      "concept": "std::move is a cast, not an action",
+      "q": "A state is declared `const std::vector<std::complex<double>> state = build();` and later passed on with `auto next = std::move(state);`. Profiling shows a full copy of the buffer at that line. Why?",
+      "options": [
+        "`std::move` always copies first and frees the source object afterwards",
+        "`auto` deduces a reference type here, and binding a reference forces a copy",
+        "Vectors of complex numbers have no move constructor, only a copy constructor",
+        "A const object cannot be moved from, so the copy constructor is selected"
+      ],
+      "answer": 3,
+      "why": "`std::move` only casts its argument to an rvalue; the constructor chosen afterwards does the work. Moving must modify the source, which a const object forbids, so overload resolution falls back to the copy constructor without any warning. The fix is to drop the `const`. `auto` deduces a plain vector here, and vectors of any element type can be moved."
+    },
+    {
+      "concept": "Templates are resolved at compile time",
+      "q": "A gate kernel is written as a template over the floating-point type so it runs in single or double precision. Compared with choosing the precision through a virtual function called per amplitude, what does the template cost and gain?",
+      "options": [
+        "It costs run time, since the type must be looked up again on every call",
+        "It costs compile time and code size; the inner loop has no dispatch and can be inlined",
+        "It costs precision, since both versions must share the narrower of the types",
+        "It costs nothing and gains nothing; the compiler emits identical machine code for both designs"
+      ],
+      "answer": 1,
+      "why": "The compiler generates a separate, fully typed copy of the kernel for each precision, so the hot loop has no indirect call and can be inlined and vectorized. The price is longer compilation and a larger binary. A virtual call per amplitude adds an indirect branch inside the loop that blocks those optimisations. Each instantiation keeps its own type."
+    },
+    {
+      "concept": "Precision and the number of qubits that fit",
+      "q": "A machine's memory holds exactly a 30-qubit state vector in complex double precision, 16 bytes per amplitude. If the simulator switches to complex single precision, 8 bytes per amplitude, how many qubits fit in the same memory?",
+      "options": [
+        "30 qubits, because the count depends only on the number of amplitudes",
+        "32 qubits, because each halving of the size adds two qubits",
+        "31 qubits, because half the bytes allow twice the amplitudes",
+        "60 qubits, because half the bytes allow twice as many qubits"
+      ],
+      "answer": 2,
+      "why": "The same memory now holds twice as many amplitudes, 2^31 in place of 2^30, and each extra qubit doubles the amplitude count, so exactly one qubit is gained. Sixty qubits would need 2^60 amplitudes. This is why precision is a compile-time choice in simulators, and why even large engineering gains buy only a few qubits."
+    },
+    {
+      "concept": "Profile before optimizing",
+      "q": "A profiler shows that the gate kernel accounts for 10% of a simulation's run time. A developer spends a week rewriting it and makes it 5 times faster. What is the overall speedup?",
+      "options": [
+        "About 5 times, since the kernel is the core of a simulator",
+        "About 1.5 times, since half of the kernel time is recovered",
+        "About 2 times, since the kernel runs once for every gate",
+        "About 1.09 times, since 90% of the run time is untouched"
+      ],
+      "answer": 3,
+      "why": "The new run time is 0.90 + 0.10/5 = 0.92 of the old one, a speedup of 1/0.92, about 1.09. Even an infinitely fast kernel could not exceed 1/0.90, about 1.11. The profile had already said the week was better spent on the other 90%, which is the whole argument for measuring first."
+    },
+    {
+      "concept": "Reading a latency budget",
+      "q": "A feedback loop that resets a qubit has these stages: readout signal integration 400 ns, state classification 50 ns, decision logic 30 ns, pulse generation and output 120 ns. Where does the budget stand, and where should effort go first?",
+      "options": [
+        "Total 600 ns; the readout integration is two thirds of it and is the first target",
+        "Total 600 ns; the decision logic is the first target, since it is the easiest to change",
+        "Total 400 ns, because the stages overlap in time and only the longest one counts",
+        "Total 200 ns, because the readout happens before the loop starts and is not counted"
+      ],
+      "answer": 0,
+      "why": "The stages run in sequence, so the latencies add: 400 + 50 + 30 + 120 = 600 ns. Removing the decision logic entirely saves 5%; shortening the integration by a quarter saves 100 ns. The qubit decoheres during the whole loop, readout included, so every stage belongs in the budget and the largest term is where the gain is."
+    },
+    {
+      "concept": "Real time means bounded worst-case latency",
+      "q": "A feedback loop runs in a process on a general-purpose operating system. Its average response time is 50 microseconds, with occasional pauses of 5 milliseconds. The qubit's coherence time is 100 microseconds. Is this loop adequate?",
+      "options": [
+        "Yes, because the average response is well inside the coherence time",
+        "No, because the worst case matters: each long pause loses the qubit's state",
+        "Yes, provided the code is recompiled with full compiler optimisation",
+        "No, because C++ cannot be used for feedback and an interpreter is needed"
+      ],
+      "answer": 1,
+      "why": "A real-time requirement is a bound on the worst case, not the mean. A 5 ms pause is fifty coherence times, so the feedback acts on a state that no longer exists. Scheduler preemption is not removed by compiler flags. Loops this tight run on dedicated hardware such as an FPGA, with deterministic timing, often programmed alongside C++ firmware."
+    },
+    {
+      "concept": "No unbounded operations in the hot loop",
+      "q": "A firmware control loop usually meets its deadline but misses it at irregular intervals. Each iteration appends a sample to a `std::vector` with `push_back`. What is the likely cause, and the fix?",
+      "options": [
+        "Integer overflow of the loop counter; use a wider counter type",
+        "Cache misses on the newest sample; shrink the element type",
+        "Destructor calls for each sample; store raw pointers instead",
+        "Occasional reallocation and copy; preallocate a fixed buffer"
+      ],
+      "answer": 3,
+      "why": "`push_back` is cheap on average but, when capacity runs out, it allocates a larger block and moves every element: a rare, long, data-dependent delay. Heap allocation itself has no bounded worst-case time. A control loop needs every iteration bounded, so storage is reserved up front or a fixed-size ring buffer is used. Counter overflow would not produce irregular misses."
+    }
+  ],
+  "open": [
+    {
+      "concept": "RAII in a simulator backend",
+      "q": "Explain RAII and why it matters in a high-performance simulator backend that manages large aligned memory buffers, thread pools and device handles. Include what happens on an error path.",
+      "reference": "RAII means a resource is acquired in an object's constructor and released in its destructor, so its lifetime is the lifetime of the object. Because destructors of local and member objects run automatically when a scope is left, by return or by exception, the resource is released on every path without any cleanup code at the call site. In a simulator the resources are large: a leaked multi-gigabyte buffer, an unjoined thread or an unreleased device handle quickly exhausts the machine. Wrapping each in an owning type makes ownership explicit, makes leaks and double frees structurally impossible, and lets an exception thrown in the middle of a circuit unwind cleanly.",
+      "rubric": [
+        "Defines RAII as acquiring in the constructor and releasing in the destructor",
+        "Says destructors run on every exit from a scope, including by exception",
+        "Says no manual cleanup is needed at call sites, so leaks and double frees are prevented",
+        "Relates it to simulator resources such as large buffers, threads or device handles"
+      ]
+    },
+    {
+      "concept": "Move semantics for large state",
+      "q": "A simulator API has a function that takes a state vector of many gigabytes, applies a circuit and returns the result. Explain the difference between copying and moving the state across that interface, what state a moved-from object is left in, and one way a move silently turns into a copy.",
+      "reference": "A copy allocates a second buffer and duplicates every amplitude: time and memory proportional to 2^n, which for a state near the machine's capacity is impossible. A move transfers ownership of the existing buffer by copying a pointer and two sizes, in constant time. The moved-from vector stays valid but unspecified, in practice empty; it may be destroyed or assigned to, but its contents must not be relied on. A move silently becomes a copy when the source is const, since a move must modify it, or when the type has no move constructor, for example because a user-declared copy constructor or destructor suppressed the implicit one.",
+      "rubric": [
+        "Says a copy duplicates the whole buffer, costing time and memory proportional to the state size",
+        "Says a move transfers the buffer pointer in constant time",
+        "Says the moved-from object is valid but its contents are unspecified or empty",
+        "Names a silent-copy case: a const source, or a type lacking a move constructor"
+      ]
+    },
+    {
+      "concept": "Profile before optimizing",
+      "q": "A colleague wants to rewrite a simulator's inner loop with hand-written vector instructions because 'it must be the bottleneck'. Describe the method you would follow instead, and use the idea of a bounded overall gain to justify it.",
+      "reference": "Measure first. Run a representative workload under a profiler and find where the time goes: the inner loop, memory traffic, allocation, thread coordination or something outside the kernel entirely. The gain from speeding up one part is bounded by its share of the run time: if a part takes a fraction p, making it infinitely fast gives at most 1/(1 - p), so a part at 10% can never yield more than about 11%. Optimize the largest contributor, change one thing, and measure again on the same workload to confirm the gain and catch regressions. Check that results are unchanged. Only then consider hand-written vector code, and only for the measured hot spot.",
+      "rubric": [
+        "Profiles a representative workload before changing code",
+        "States the bound: speeding up a part with share p gains at most 1/(1 - p)",
+        "Targets the largest measured contributor and changes one thing at a time",
+        "Measures again afterwards and verifies that the results are still correct"
+      ]
+    },
+    {
+      "concept": "Latency budget of a control loop",
+      "q": "You are responsible for the firmware of a loop that measures a qubit and conditionally applies a correcting pulse. Explain what a latency budget is, what sets its upper limit, what kinds of stage it contains, and why such loops run on FPGA logic and not in a program on a host computer.",
+      "reference": "A latency budget is the list of every delay between the start of the measurement and the correcting pulse reaching the qubit, with a time assigned to each and a total. The upper limit comes from the qubit: the total must be a small fraction of its coherence time, or the state has decayed before the correction lands. Typical stages are readout integration, signal conversion, state classification, decision logic and pulse generation and output. The loop needs deterministic timing with a bounded worst case at the scale of nanoseconds to microseconds. A host program is subject to operating-system scheduling, communication links and memory allocation, with pauses of milliseconds; FPGA logic responds in a fixed number of clock cycles.",
+      "rubric": [
+        "Defines the budget as an itemised sum of every delay from measurement to applied pulse",
+        "Says the limit is set by the qubit's coherence time, of which the total must be a small part",
+        "Names stages such as readout integration, classification, decision logic and pulse output",
+        "Says the worst case must be bounded and deterministic, which a host operating system cannot guarantee"
+      ]
+    }
+  ]
+}

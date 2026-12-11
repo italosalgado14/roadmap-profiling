@@ -1,0 +1,161 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A state vector has 2^n complex amplitudes",
+      "q": "A dense state-vector simulator stores every amplitude as `complex128`, which takes 16 bytes. Roughly how much memory does the state of 30 qubits need?",
+      "options": [
+        "About 480 bytes, 16 for each of the 30 qubits",
+        "About 1 GB, one byte for each basis state",
+        "About 16 GB, 16 bytes for each of 2^30 amplitudes",
+        "About 14 kB, 16 bytes for each of 30^2 entries"
+      ],
+      "answer": 2,
+      "why": "The state of n qubits has 2^n amplitudes, not n. 2^30 is about 1.07 billion, and at 16 bytes each that is about 16 GB. Counting 16 bytes per qubit describes only product states. Every added qubit doubles the figure, which is why memory, not speed, usually sets the limit of a dense simulator."
+    },
+    {
+      "concept": "Complex inner products need a conjugate",
+      "q": "With `psi = np.array([1, 1j]) / np.sqrt(2)`, a student checks normalisation with `psi @ psi` and gets 0, not 1. What is the correct reading?",
+      "options": [
+        "The product does not conjugate the left vector; `np.vdot(psi, psi)` gives 1",
+        "The state really has zero norm, so it must be rescaled before any use",
+        "Floating-point cancellation lost the result; a higher precision fixes it",
+        "The `@` operator is only defined for matrices and returns 0 on vectors"
+      ],
+      "answer": 0,
+      "why": "The plain product sums `psi[k] * psi[k]`, giving 1/2 + (1j)^2/2 = 0. A complex norm needs the conjugate on one side: 1/2 + 1/2 = 1, which `np.vdot` does. The state is perfectly normalised, the cancellation is exact algebra and not rounding, and `@` is well defined for one-dimensional arrays."
+    },
+    {
+      "concept": "The dtype of the array decides what is stored",
+      "q": "A student writes `state = np.array([1, 0])` and later `state[:] = H @ state`, where `H` is the Hadamard matrix as a float array. Every later probability comes out as 0. What happened?",
+      "options": [
+        "The Hadamard matrix maps this state to the zero vector, so the output is right",
+        "Slice assignment made `state` a view of `H`, so later gates overwrote it",
+        "The product returned a 2x2 matrix that could not be stored in two slots",
+        "The array was created with an integer dtype, so 0.707 was truncated to 0"
+      ],
+      "answer": 3,
+      "why": "An array built from Python integers has an integer dtype, and assigning floats into it truncates them silently: both amplitudes of about 0.707 become 0. Create states with `dtype=complex` from the start. A unitary never maps a unit vector to zero, the slice assignment copies values, and a matrix times a vector is a vector."
+    },
+    {
+      "concept": "kron composes systems and fixes the ordering",
+      "q": "A two-qubit state is built as `np.kron(left, right)`, so index 1 of the result is the basis state `|01>` (left qubit 0, right qubit 1). Which matrix applies `X` to the right qubit only?",
+      "options": [
+        "`np.kron(X, I)`, because the gate is listed first",
+        "`np.kron(I, X)`, matching the order of the state",
+        "`np.kron(X, X)`, since both factors must be gates",
+        "`X + I`, the sum of the two single-qubit actions"
+      ],
+      "answer": 1,
+      "why": "Operators compose with the same Kronecker order as the states they act on: `kron(I, X)` applied to `kron(a, b)` gives `kron(a, X b)`. `kron(X, I)` flips the left qubit instead, a mistake that silently produces a valid but wrong state. `kron(X, X)` flips both, and a sum of 2x2 matrices is not even the right size."
+    },
+    {
+      "concept": "Whole-array operations against Python loops",
+      "q": "Two versions of the same update on 2^20 amplitudes give identical results. One is a Python `for` loop over indices, the other a single NumPy expression, and the second is several hundred times faster. What is the main reason?",
+      "options": [
+        "NumPy sends whole-array expressions to the graphics card when one is present",
+        "The loop pays interpreter and object overhead per element; NumPy runs compiled",
+        "NumPy lowers the precision of the amplitudes to single precision for speed",
+        "NumPy skips amplitudes that are zero, and most of a state vector is zeros"
+      ],
+      "answer": 1,
+      "why": "Each loop iteration is interpreted: an index lookup, a boxed complex object, a dynamic dispatch. The array expression runs one compiled loop over contiguous memory. NumPy does not use a graphics card, does not change the dtype behind your back, and does not exploit sparsity: it touches every amplitude, just far more cheaply."
+    },
+    {
+      "concept": "Applying a gate without building the full matrix",
+      "q": "You must apply a single-qubit gate to qubit 7 of a 25-qubit state vector. Which approach is sound?",
+      "options": [
+        "Build the 2^25 by 2^25 matrix with repeated `np.kron` and multiply the state by it",
+        "Multiply the whole state vector elementwise by the four entries of the gate in turn",
+        "Apply the gate to the first two amplitudes only, since a 2x2 gate acts on two numbers",
+        "Reshape the state to 25 axes of length 2 and contract the gate with the axis of qubit 7"
+      ],
+      "answer": 3,
+      "why": "Viewed as a tensor with one axis per qubit, the state lets a 2x2 gate act on one axis with `einsum` or `tensordot`, at a cost proportional to 2^25. The full matrix would need 2^50 entries, far beyond any memory. An elementwise product is not a matrix action, and the gate mixes every pair of amplitudes that differ in that qubit."
+    },
+    {
+      "concept": "Reading an einsum expression",
+      "q": "For two square complex matrices of the same size, what does `np.einsum('ij,ij->', A.conj(), B)` compute?",
+      "options": [
+        "The trace of `A.conj().T @ B`, a matrix inner product",
+        "The trace of `A @ B`, with no conjugation involved",
+        "The matrix product `A.conj() @ B`, flattened to a sum",
+        "The determinant of the elementwise product of both"
+      ],
+      "answer": 0,
+      "why": "Both operands share both indices and nothing remains in the output, so the expression sums `conj(A[i,j]) * B[i,j]` over all entries. That equals the trace of A dagger times B, the inner product used to compare operators. The trace of `A @ B` would pair `A[i,j]` with `B[j,i]`, and a matrix product needs a shared inner index such as `'ij,jk'`."
+    },
+    {
+      "concept": "Matrix exponential against elementwise exponential",
+      "q": "To build the evolution `U = e^(-i*X*t)` for the Pauli matrix `X`, a student writes `U = np.exp(-1j * X * t)`. The result is not unitary. Why?",
+      "options": [
+        "The Pauli matrix `X` is not Hermitian, so its exponential cannot be unitary",
+        "The exponent needs a real argument, and `-1j` makes the routine return garbage",
+        "`np.exp` exponentiates each entry separately; `scipy.linalg.expm` is needed",
+        "Rounding error in the exponential breaks unitarity for any non-zero `t`"
+      ],
+      "answer": 2,
+      "why": "`np.exp` acts entry by entry, so the zeros on the diagonal of `X` become ones and the result is not the matrix power series. The matrix exponential, from `expm` or from an eigendecomposition, gives `cos(t) I - i sin(t) X`, which is unitary. `X` is Hermitian, complex arguments are fine, and the error is structural, not rounding."
+    },
+    {
+      "concept": "Choosing the Hermitian eigenvalue routine",
+      "q": "A Hermitian matrix with a repeated eigenvalue is passed to a general eigenvalue routine. The projectors built from the returned eigenvectors do not sum to the identity. What is the likely cause?",
+      "options": [
+        "Hermitian matrices with repeated eigenvalues cannot be diagonalised at all",
+        "Vectors within the repeated eigenspace are not guaranteed to come back orthogonal",
+        "The general routine returns singular vectors, which are unrelated to eigenvectors",
+        "The eigenvalues came back unsorted, and projectors depend on the sort order"
+      ],
+      "answer": 1,
+      "why": "Inside a degenerate eigenspace any basis is a valid answer, and a general routine does not promise an orthonormal one. The routine for Hermitian input (`eigh`) returns real eigenvalues and an orthonormal set, which is what a projector sum needs. Every Hermitian matrix is diagonalisable, and the order of the eigenvalues does not affect the sum."
+    }
+  ],
+  "open": [
+    {
+      "concept": "A notebook must run from a fresh kernel",
+      "q": "A colleague sends a notebook whose plots look right, but when you restart the kernel and run all cells it fails halfway. Explain how a notebook gets into that state and what rule prevents it.",
+      "reference": "A notebook kernel keeps every variable ever defined, whatever happened to the cell that defined it. Cells run out of order, cells edited after running, and cells deleted after running all leave state in memory that the saved file no longer produces. The visible outputs then come from a history nobody can replay. The rule is that a notebook only counts if it runs top to bottom from a fresh kernel: restart and run all before trusting or sharing a result. Fixing random seeds and keeping definitions above their uses make that run repeatable.",
+      "rubric": [
+        "Says the kernel holds state from cells that were run out of order, edited or deleted",
+        "Says the saved outputs can therefore differ from what the file produces when rerun",
+        "States the rule: restart the kernel and run everything top to bottom before trusting it",
+        "Mentions seeds or definition order as part of making the run repeatable"
+      ]
+    },
+    {
+      "concept": "Checking vectorized code against closed forms",
+      "q": "You have written a vectorized function that applies a single-qubit gate to any qubit of an n-qubit state. Describe three independent checks, each against a known answer, that you would run before trusting it.",
+      "reference": "First, the norm: any gate is unitary, so the output of a random normalised state must still have norm 1. Second, a closed-form case: applying H to every qubit of the all-zeros state must give all 2^n amplitudes equal to 1/sqrt(2^n), and applying X to qubit k of a basis state must move the amplitude to the index with that bit flipped, which also checks the qubit ordering. Third, an independent implementation: for small n, build the full matrix with `kron` and compare with `np.allclose`. Applying a gate and then its inverse should also return the input.",
+      "rubric": [
+        "Checks that the norm is preserved, because gates are unitary",
+        "Uses a case with a closed-form answer, such as H on all qubits or X on a basis state",
+        "Compares against a slow reference built with `kron` on a small system",
+        "Includes a check that would expose a wrong qubit ordering"
+      ]
+    },
+    {
+      "concept": "Cost of a gate on a state vector",
+      "q": "Compare two ways of applying a single-qubit gate to a 20-qubit state: multiplying by the full operator built with `kron`, and reshaping the state so the gate acts on one axis. Give the memory and time cost of each and say what a Python loop over amplitudes would add.",
+      "reference": "The full operator is a 2^20 by 2^20 matrix: 2^40 complex entries, about 16 terabytes at 16 bytes each, and the multiplication costs on the order of 2^40 operations. It cannot be built. Reshaping the state to 20 axes of length 2 lets the 2x2 gate be contracted with one axis using `einsum` or `tensordot`; memory stays at 2^20 amplitudes, about 16 MB, and the work is proportional to 2^20. A Python loop has the same good scaling but pays interpreter overhead on every amplitude, which makes it orders of magnitude slower than the single array operation.",
+      "rubric": [
+        "Says the full matrix has 2^40 entries and cannot be stored",
+        "Says the reshape approach keeps memory and work proportional to 2^20",
+        "Names contraction along one axis (`einsum`, `tensordot` or equivalent) as the mechanism",
+        "Says an explicit Python loop is far slower because of per-element interpreter overhead"
+      ]
+    },
+    {
+      "concept": "Matrix exponential through the eigendecomposition",
+      "q": "Explain how to compute `U = e^(-i*H*t)` for a Hermitian matrix `H` from its eigendecomposition, and name two numerical checks that the result is right.",
+      "reference": "A Hermitian matrix factors as `H = V D V^dagger`, with `D` a real diagonal matrix of eigenvalues and `V` a unitary matrix of orthonormal eigenvectors, which the Hermitian routine `eigh` returns. A function of `H` acts on the eigenvalues only, so `U = V e^(-i*D*t) V^dagger`, where the middle factor is diagonal with entries `e^(-i*E_k*t)`. Checks: `U^dagger U` must equal the identity within rounding, since each eigenvalue of `U` has modulus 1; the result must agree with `scipy.linalg.expm(-1j*H*t)`; and at `t = 0` it must be the identity.",
+      "rubric": [
+        "Writes H as eigenvectors times a real diagonal matrix times the conjugate transpose",
+        "Says the exponential is applied to the eigenvalues only, giving phases `e^(-i*E*t)`",
+        "Checks unitarity, `U^dagger U = I`",
+        "Gives a second check: agreement with `expm`, the identity at t = 0, or a known closed form"
+      ]
+    }
+  ]
+}

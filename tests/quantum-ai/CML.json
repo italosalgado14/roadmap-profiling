@@ -1,0 +1,161 @@
+{
+  "course": "CML",
+  "label": "Classical machine learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What the kernel trick avoids",
+      "q": "A support vector machine uses a degree-2 polynomial kernel on inputs with 1,000 features. The matching feature space has about 500,000 dimensions. What does the kernel trick let the algorithm do?",
+      "options": [
+        "Compress the 500,000 features down to the 1,000 most informative before training starts",
+        "Work from inner products given by the kernel, never building the 500,000-dimensional vectors",
+        "Train a separate linear model per feature and combine them by a majority vote at the end",
+        "Replace the non-linear decision boundary by a linear one drawn in the original input space"
+      ],
+      "answer": 1,
+      "why": "The algorithm only ever needs inner products between feature vectors, and the kernel returns each one directly from the two original inputs at the cost of a 1,000-dimensional dot product. Nothing is compressed or selected. The boundary is linear in the feature space, which makes it non-linear in the input space: that is the purpose."
+    },
+    {
+      "concept": "A kernel is an inner product in feature space",
+      "q": "Take the kernel `k(x, y) = (x . y)^2` with `x = (1, 2)` and `y = (3, 1)`. What is `k(x, y)`, and what does that number equal?",
+      "options": [
+        "25, the inner product of the degree-2 feature vectors of x and y",
+        "5, the inner product of the raw inputs, squared only at prediction",
+        "10, the product of the two squared lengths of the input vectors",
+        "25, the squared Euclidean distance between the two input vectors"
+      ],
+      "answer": 0,
+      "why": "The dot product is 1*3 + 2*1 = 5 and its square is 25. With the feature map `(a^2, sqrt(2)*a*b, b^2)`, x maps to (1, 2*sqrt(2), 4) and y to (9, 3*sqrt(2), 1), whose inner product is 9 + 12 + 4 = 25. The kernel is that inner product, computed without the map. The squared distance between the inputs is 5."
+    },
+    {
+      "concept": "The Gram matrix grows with the square of the data",
+      "q": "A kernel method is trained on 2,000 points. The kernel is symmetric and its value for a point with itself is known. About how many kernel evaluations does the training Gram matrix need?",
+      "options": [
+        "About 2,000, one per training point",
+        "About 4,000, two per training point",
+        "About 2 million, one per pair of points",
+        "About 8 billion, one per triple of points"
+      ],
+      "answer": 2,
+      "why": "The Gram matrix has one entry per pair of points. With symmetry and a known diagonal that is 2000 * 1999 / 2 = 1,999,000 evaluations. The quadratic growth is the main cost of kernel methods on large data, and it matters most when a single kernel value is expensive to obtain, as when each one must be estimated from repeated measurements."
+    },
+    {
+      "concept": "A valid kernel gives a positive semidefinite Gram matrix",
+      "q": "Each entry of a Gram matrix is estimated from noisy measurements, and the resulting matrix has a clearly negative eigenvalue. What does that mean?",
+      "options": [
+        "Nothing: negative eigenvalues are normal for the Gram matrix of any non-linear kernel",
+        "The training labels are wrong, since the eigenvalues of the Gram matrix encode the classes",
+        "The feature space has too few dimensions, and a higher-degree kernel will remove it",
+        "The estimate is no longer a true inner-product matrix, so training may lose convexity"
+      ],
+      "answer": 3,
+      "why": "A matrix of inner products is always positive semidefinite, whatever the kernel. A negative eigenvalue means the noisy estimate is no longer the Gram matrix of any feature map, and the support vector machine loses the convexity its solver relies on. The usual repairs are more measurements or projecting to the nearest valid matrix. Labels do not enter the Gram matrix."
+    },
+    {
+      "concept": "A kernel that is too narrow memorises",
+      "q": "With a Gaussian kernel of very small width, the training Gram matrix is almost the identity. The model reaches 100% training accuracy and chance-level test accuracy. What is the reading?",
+      "options": [
+        "The kernel is too expressive to train, and the optimizer failed to converge on it",
+        "Every point looks similar only to itself, so the model memorises and cannot generalise",
+        "The test set comes from a different distribution, since the training fit is perfect",
+        "The kernel is close to linear at that width, so it underfits a non-linear boundary"
+      ],
+      "answer": 1,
+      "why": "A near-identity Gram matrix says no two different points are similar. The model can then fit any labels, including noise, but has no notion of similarity to carry to new points. The optimizer converged, as the perfect training fit shows. A linear-like kernel is the opposite extreme, a very large width, and it would underfit the training set too."
+    },
+    {
+      "concept": "Reading training and validation curves",
+      "q": "A small neural network is trained by gradient descent. After epoch 20 the training loss keeps falling while the validation loss rises steadily. What is happening, and what is the standard response?",
+      "options": [
+        "The learning rate is too high; lower it until both losses fall at the same pace",
+        "The model is underfitting; add layers and continue training for more epochs",
+        "The model is overfitting; stop near the validation minimum or regularise",
+        "The validation set is too easy; replace it with harder examples and retrain"
+      ],
+      "answer": 2,
+      "why": "A falling training loss with a rising validation loss means the model is fitting particulars of the training set that do not transfer. Early stopping, regularisation or more data address it. A learning rate that is too high shows up as an unstable training loss, and underfitting shows up as a training loss that stays high."
+    },
+    {
+      "concept": "Training works with noisy gradient estimates",
+      "q": "Stochastic gradient descent uses the gradient of a small random batch, a noisy estimate of the full gradient, yet training still converges. Why?",
+      "options": [
+        "The batch gradient is right on average, and small steps let the noise average out",
+        "The batch gradient equals the full gradient whenever the batch is drawn at random",
+        "The noise is removed by the optimizer, which stores and replays every past batch",
+        "The loss of a neural network is convex, so any descent direction reaches the minimum"
+      ],
+      "answer": 0,
+      "why": "A random batch gives an unbiased estimate: its expectation is the full gradient. Each step is slightly wrong, but over many small steps the errors cancel while the true direction accumulates. The same argument is what lets a model be trained when each gradient comes from a finite number of noisy measurements. The loss is not convex."
+    },
+    {
+      "concept": "A fair comparison tunes both sides equally",
+      "q": "A paper tunes its new model over 50 hyperparameter settings and compares it with a support vector machine at library default settings. The new model wins by one accuracy point. What is the main objection?",
+      "options": [
+        "A support vector machine is too old a method to serve as a meaningful baseline",
+        "One accuracy point is too small a margin to be worth publishing in any case",
+        "The new model should have been tuned over more than 50 settings to be credible",
+        "The baseline got no tuning, so the gap may measure tuning effort and not the model"
+      ],
+      "answer": 3,
+      "why": "Selecting the best of 50 settings is itself worth accuracy, so the comparison mixes the model with the search. A baseline deserves the same tuning budget on the same validation split before any claim. A well-tuned classical model is exactly the right baseline, and the size of the margin is a separate question from whether the comparison is fair."
+    },
+    {
+      "concept": "Differences must exceed the test-set noise",
+      "q": "On a test set of 100 examples a new model scores 91% and logistic regression scores 89%. The standard error of an accuracy near 90% measured on 100 examples is about 3 points. What can be concluded?",
+      "options": [
+        "The new model is better, since it classified more test examples correctly",
+        "The new model is better by 2 points, give or take about 0.3 points",
+        "The two are indistinguishable: the gap is smaller than the sampling error",
+        "The logistic regression is better, since simpler models generalise more"
+      ],
+      "answer": 2,
+      "why": "The standard error is sqrt(0.9 * 0.1 / 100) = 0.03, or 3 points, so a 2-point gap is two test examples and well inside the noise. A larger test set, repeated splits or several seeds are needed before ranking the models. Until then the honest statement is that the simple baseline matches the new model."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The kernel trick",
+      "q": "Explain the kernel trick: what a kernel method needs from the data, what the trick avoids, and what condition a function must satisfy to be a valid kernel.",
+      "reference": "Methods such as the support vector machine can be written so that the data appear only through inner products between pairs of points. Mapping inputs to a high-dimensional feature space makes a linear method non-linear in the original space, and a kernel is a function that returns the inner product of two mapped points directly from the original inputs. The feature vectors, which may have a huge or infinite dimension, are never built; training needs only the Gram matrix of kernel values between all pairs of training points. A valid kernel must be symmetric and give a positive semidefinite Gram matrix for any set of points, which is equivalent to being an inner product in some feature space.",
+      "rubric": [
+        "Says the algorithm depends on the data only through pairwise inner products",
+        "Says the kernel returns the feature-space inner product without building the feature vectors",
+        "Says training works from the Gram matrix of all pairs",
+        "States the validity condition: symmetric and positive semidefinite"
+      ]
+    },
+    {
+      "concept": "The gradient-descent training loop",
+      "q": "Describe the gradient-descent training loop step by step. Then say which parts would stay unchanged if the model were replaced by a black box that returns only noisy estimates of its output for a given set of parameters.",
+      "reference": "The loop holds a parameter vector. Each iteration evaluates the model on data, computes a loss comparing predictions with targets, obtains the gradient of the loss with respect to the parameters, and moves the parameters a small step against the gradient, scaled by a learning rate. It repeats until the loss or a validation metric stops improving. With a black-box model, the loop, the loss, the optimizer and its update rule all stay the same. Only the model evaluation and the way the gradient is obtained change: the gradient must be estimated from extra evaluations of the box, and it is noisy, which the loop tolerates as it tolerates mini-batch noise.",
+      "rubric": [
+        "Lists the steps: evaluate the model, compute the loss, get the gradient, update the parameters",
+        "Mentions the learning rate and a stopping criterion such as validation performance",
+        "Says the loss, optimizer and update rule are unchanged when the model becomes a black box",
+        "Says only the evaluation and gradient estimation change, and that gradients become noisy estimates"
+      ]
+    },
+    {
+      "concept": "Establishing strong classical baselines",
+      "q": "You are about to test a new kind of model on a small tabular dataset. Describe the baseline protocol you would run first, and what you would conclude if a linear model already scores within noise of the new one.",
+      "reference": "Fit at least three baselines of increasing capacity: a linear model such as logistic regression, a kernel method such as a support vector machine with a Gaussian kernel, and a small neural network. Use the same train, validation and test split for all models, tune each baseline's hyperparameters on the validation set with a budget comparable to the new model's, and touch the test set once. Log every score, with a spread from several seeds or splits, before running the new model. If the linear model is within noise of the new one, the dataset does not need the new model's capacity; the result shows no advantage, and a harder dataset is needed to make any claim.",
+      "rubric": [
+        "Names linear, kernel and small neural-network baselines",
+        "Requires the same data splits and a comparable tuning budget for every model",
+        "Keeps the test set out of tuning and reports a spread over seeds or splits",
+        "Concludes that matching a linear model means no demonstrated advantage on that dataset"
+      ]
+    },
+    {
+      "concept": "Kernel width and generalisation",
+      "q": "For a Gaussian kernel, explain how the width parameter moves a model between underfitting and overfitting. Describe what the Gram matrix looks like at each extreme and how you would choose the width.",
+      "reference": "The Gaussian kernel measures similarity that decays with distance, and the width sets how fast. With a very small width every point is similar only to itself: the Gram matrix approaches the identity, the model can fit any training labels, and it predicts nothing useful for new points, which is overfitting. With a very large width all points look alike: the Gram matrix approaches a constant matrix of ones, the model cannot separate the classes, and it underfits. Useful widths are comparable to typical distances between nearby points. The width is chosen, together with the regularisation strength, by validation or cross-validation, never by test-set performance.",
+      "rubric": [
+        "Says a very small width gives a near-identity Gram matrix and overfitting",
+        "Says a very large width gives a near-constant Gram matrix and underfitting",
+        "Links the useful range to the scale of distances in the data",
+        "Says the width is selected by validation or cross-validation, not on the test set"
+      ]
+    }
+  ]
+}

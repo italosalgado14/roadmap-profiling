@@ -1,0 +1,161 @@
+{
+  "course": "DJ",
+  "label": "Oracles & early algorithms",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Phase kickback",
+      "q": "Two qubits are written as `|control>|target>`, with `|+> = (|0> + |1>)/sqrt(2)` and `|-> = (|0> - |1>)/sqrt(2)`. A `CNOT` is applied to the state `|+>|->`. What is the state afterwards?",
+      "options": [
+        "`|+>|->`",
+        "`|->|->`",
+        "`|->|+>`",
+        "`|+>|+>`"
+      ],
+      "answer": 1,
+      "why": "`|->` is an eigenstate of `X` with eigenvalue -1. The `|0>` part of the control does nothing and the `|1>` part applies `X` to the target, which only multiplies that branch by -1. The sign attaches to the control, turning `|+>` into `|->`, while the target is unchanged. Reading the `CNOT` as acting only on the target gives the wrong options."
+    },
+    {
+      "concept": "Phase kickback",
+      "q": "A controlled-`U` gate acts with its control in `(|0> + |1>)/sqrt(2)` and its target in an eigenstate of `U` with eigenvalue `e^(i*phi)`. Which description of the result is correct?",
+      "options": [
+        "The control becomes `(|0> + e^(i*phi)|1>)/sqrt(2)` and the target is left in its eigenstate",
+        "The target is multiplied by `e^(i*phi)`, a global phase, so nothing measurable has changed",
+        "The two qubits become entangled, and the phase can be found only by measuring both together",
+        "The control is unchanged and the target rotates by the angle `phi` away from its eigenstate"
+      ],
+      "answer": 0,
+      "why": "Only the `|1>` branch of the control applies `U`, and on an eigenstate `U` just multiplies by `e^(i*phi)`. The phase therefore sits on one branch of the control: a relative phase, which interference can turn into a measurable difference. It would be a global phase only if both branches received it. The target stays in its eigenstate, so no entanglement is created."
+    },
+    {
+      "concept": "Why the target is prepared in `|->`",
+      "q": "An oracle acts as `|x>|y> -> |x>|y XOR f(x)>`. A student runs Deutsch-Jozsa on a balanced `f` but leaves the target qubit in `|0>` and not in `|->`. Hadamards are still applied to the input register before and after the query. What goes wrong?",
+      "options": [
+        "Nothing goes wrong, because the target qubit is discarded and never affects the input register",
+        "The oracle now acts as the identity, so the input register always returns the all-zeros string",
+        "The circuit still works but needs two queries, one to compute `f` and one to uncompute it",
+        "The oracle writes `f(x)` into the target and entangles it with the input, so no phase is kicked back"
+      ],
+      "answer": 3,
+      "why": "With the target in `|0>` the query produces a sum of `|x>|f(x)>`: the value is recorded in the target, not as a sign on `|x>`. The input register is entangled with that record, and the final Hadamards no longer cancel the all-zeros amplitude completely; for a balanced `f` it appears with probability 1/2. The `|->` target is what converts a bit flip into a phase."
+    },
+    {
+      "concept": "Query complexity of Deutsch-Jozsa",
+      "q": "A function on 10-bit inputs is promised to be constant or balanced. A deterministic classical algorithm must answer with certainty. In the worst case, how many evaluations of the function does it need, against one query for Deutsch-Jozsa?",
+      "options": [
+        "10",
+        "11",
+        "513",
+        "1024"
+      ],
+      "answer": 2,
+      "why": "There are `2^10 = 1024` inputs. A balanced function can return the same value on 512 of them, so seeing 512 equal values proves nothing; the 513th settles it. That is `2^(n-1) + 1`. Ten or eleven confuses the number of input bits with the number of inputs, and 1024 evaluates every input, which is more than certainty requires."
+    },
+    {
+      "concept": "Oracles as a query-cost abstraction",
+      "q": "A colleague objects that oracle algorithms are 'cheating', since whoever builds the oracle already knows the function. Which reply states correctly what an oracle result claims?",
+      "options": [
+        "The objection is right, so oracle results carry no information about quantum computation",
+        "It counts queries to a black box given to both models, and says nothing about the cost of building it",
+        "It claims the oracle is free to build on quantum hardware but expensive on classical hardware",
+        "It claims a total running-time advantage, since each query is defined to take exactly one elementary time step"
+      ],
+      "answer": 1,
+      "why": "An oracle result compares how many times each model must call the same black box. It is a statement about queries, rigorous because both sides get identical access. Whether the box is cheap to implement, and so whether the query saving becomes a time saving, is a separate question that the abstraction leaves open on purpose. It is neither meaningless nor a running-time claim."
+    },
+    {
+      "concept": "Bernstein-Vazirani",
+      "q": "An oracle computes `f(x) = s.x mod 2` for a hidden 3-bit string `s = 101`, where `s.x` is the bitwise dot product and strings are written with bit 1 leftmost. The Bernstein-Vazirani circuit makes one query. What does measuring the input register give on a noiseless device?",
+      "options": [
+        "`101` on every shot",
+        "`010` on every shot",
+        "`101` on half the shots",
+        "A uniformly random string"
+      ],
+      "answer": 0,
+      "why": "After the query each `|x>` carries the sign `(-1)^(s.x)`, which is exactly the state that Hadamards applied to `|s>` would create. The final Hadamards undo that and return `|s>` with certainty, so one query reveals all bits where a classical method needs one query per bit. The complement, a probabilistic answer or a random string all miss that the interference is complete."
+    },
+    {
+      "concept": "Where the destructive interference happens",
+      "q": "In Deutsch-Jozsa with a balanced function, the all-zeros string is never measured on a noiseless device. What is the mechanism?",
+      "options": [
+        "The oracle deletes the all-zeros basis state from the superposition during the query",
+        "The measurement of the target qubit collapses the input register away from the all-zeros string",
+        "In the final Hadamards its amplitude is a sum of equal terms, half with each sign, which cancel",
+        "The promise forbids that outcome, so the device is configured never to report it"
+      ],
+      "answer": 2,
+      "why": "The final Hadamard layer makes the all-zeros amplitude the average of the signs `(-1)^f(x)` over all inputs. A balanced function gives as many plus signs as minus signs, so the sum is exactly zero. That is destructive interference, and it happens in the last layer, not in the oracle. The oracle only sets signs; it removes nothing, and no measurement is needed."
+    },
+    {
+      "concept": "The promise matters",
+      "q": "Deutsch-Jozsa is run on a 3-bit function that breaks the promise: it returns 1 on exactly one of the 8 inputs and 0 on the others. With probability amplitude for the all-zeros string equal to the average of `(-1)^f(x)` over all inputs, how often is all-zeros measured?",
+      "options": [
+        "On none of the shots",
+        "On 1/8 of the shots",
+        "On 9/16 of the shots",
+        "On every one of the shots"
+      ],
+      "answer": 2,
+      "why": "Seven inputs contribute +1 and one contributes -1, so the amplitude is `(7 - 1)/8 = 3/4` and the probability is `9/16`. The outcome is neither certain nor impossible, so a single shot cannot be interpreted: the clean one-query answer exists only under the promise. Zero and one are the balanced and constant cases, and 1/8 confuses the amplitude with the fraction of marked inputs."
+    },
+    {
+      "concept": "Toy problems, not practical speedups",
+      "q": "A slide claims that Deutsch-Jozsa demonstrates 'an exponential quantum speedup on a practical problem'. Which objection is the most accurate?",
+      "options": [
+        "The algorithm needs exponentially many qubits, which cancels the saving it makes in the number of queries",
+        "The algorithm gives the wrong answer on balanced functions about half of the time",
+        "The quantum algorithm also needs exponentially many queries once the oracle is counted",
+        "A classical algorithm that samples a few random inputs is already right with high probability"
+      ],
+      "answer": 3,
+      "why": "The exponential gap holds only against deterministic classical algorithms that must be certain. Sampling a handful of random inputs and checking whether they agree fails with a probability that halves with each extra sample, so with bounded error the classical cost is constant too. The problem is also contrived. The algorithm uses n+1 qubits, one query, and is exact under the promise."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Phase kickback",
+      "q": "Derive phase kickback for a `CNOT` whose control is in `a|0> + b|1>` and whose target is in `|-> = (|0> - |1>)/sqrt(2)`. State what changed, what did not, and why the effect is called a kickback.",
+      "reference": "Write the state as `a|0>|-> + b|1>|->`. The `CNOT` does nothing to the first term. In the second it applies `X` to the target, and `X|-> = -|->`, because `|->` is an eigenstate of `X` with eigenvalue -1. The result is `a|0>|-> - b|1>|->`, which factors as `(a|0> - b|1>)|->`. The target is unchanged and the control has acquired a relative phase of -1 on its `|1>` component. It is called kickback because the gate nominally acts on the target, yet the only effect lands on the control. The qubits stay unentangled.",
+      "rubric": [
+        "Expands the state into the two control branches and applies `X` to the target only in the `|1>` branch",
+        "Uses `X|-> = -|->`, that is, the target is an eigenstate with eigenvalue -1",
+        "Arrives at `(a|0> - b|1>)|->`: relative phase on the control, target unchanged",
+        "Explains the name: the action is on the target but the effect appears on the control"
+      ]
+    },
+    {
+      "concept": "Where the destructive interference happens",
+      "q": "Trace the one-bit Deutsch algorithm step by step, starting from `|0>|1>` with the oracle `|x>|y> -> |x>|y XOR f(x)>`, and point out exactly where interference separates constant from balanced functions.",
+      "reference": "Hadamards on both qubits give `|+>|->`. The oracle kicks back a sign: the state becomes `((-1)^f(0)|0> + (-1)^f(1)|1>)/sqrt(2)` times `|->`. If `f` is constant, both signs agree and the first qubit is `|+>` up to a global sign; if balanced, they differ and it is `|->`. The final Hadamard maps `|+>` to `|0>` and `|->` to `|1>`. The interference is in that last gate: the amplitude of `|0>` is the sum of the two signs and the amplitude of `|1>` is their difference, so one of them cancels exactly. One query decides a question that classically needs two.",
+      "rubric": [
+        "Reaches `|+>|->` after the first Hadamards",
+        "Writes the state after the oracle with signs `(-1)^f(0)` and `(-1)^f(1)` on the input qubit",
+        "Shows the final Hadamard gives `|0>` for constant and `|1>` for balanced",
+        "Locates the cancellation in the final Hadamard, as a sum or difference of the two signs"
+      ]
+    },
+    {
+      "concept": "Oracles as a query-cost abstraction",
+      "q": "Explain what an oracle is in the analysis of quantum algorithms, what a statement such as 'one query against n queries' establishes, and what it leaves unproven.",
+      "reference": "An oracle is a black box that evaluates an unknown function, used so that an algorithm's cost can be measured as the number of calls it makes. Both the classical and the quantum algorithm get the same box; the quantum one may call it on a superposition. A separation in queries is rigorous: it shows that quantum access extracts a global property of the function with fewer calls. It does not show a running-time advantage, because the cost of implementing the box as a circuit is not counted, nor that the problem is useful. For a real application the oracle must be built cheaply or the saving disappears.",
+      "rubric": [
+        "Defines the oracle as a black box for the function, with cost counted in calls",
+        "Says both models use the same oracle, the quantum one in superposition",
+        "Says a query separation is rigorous but is about queries only",
+        "Says the cost of implementing the oracle, or practical usefulness, is not established"
+      ]
+    },
+    {
+      "concept": "Bernstein-Vazirani",
+      "q": "For `f(x) = s.x mod 2` with a hidden n-bit string `s`, explain why the best classical strategy needs n queries, and why one quantum query followed by Hadamards returns `s` with certainty.",
+      "reference": "Classically each query returns a single bit, and `s` holds n unknown bits, so at least n queries are needed; querying the strings with a single 1 reads the bits one at a time. In the quantum circuit the input register starts in a uniform superposition and the target in `|->`, so the query kicks back the sign `(-1)^(s.x)` onto each `|x>`. That signed superposition is exactly what Hadamards produce when applied to `|s>`. Since the Hadamard layer is its own inverse, applying it again gives `|s>`: the amplitudes of every other string cancel and those of `s` add up. Measurement then reads `s` directly.",
+      "rubric": [
+        "Classical: each query yields one bit of information, so n queries are needed, for example the unit strings",
+        "Quantum: uniform superposition plus a `|->` target gives the phase `(-1)^(s.x)` on each `|x>`",
+        "Recognises that state as the Hadamard transform of `|s>`, so the final Hadamards return `|s>`",
+        "Says the other strings vanish by destructive interference, making the result certain"
+      ]
+    }
+  ]
+}

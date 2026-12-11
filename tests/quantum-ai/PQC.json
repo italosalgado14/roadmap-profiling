@@ -1,0 +1,161 @@
+{
+  "course": "PQC",
+  "label": "Post-quantum cryptography",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What Shor's algorithm breaks",
+      "q": "A product encrypts bulk data with AES-256, hashes with SHA-384, agrees session keys with elliptic-curve Diffie-Hellman and signs updates with ECDSA. Which parts must be replaced to withstand a large fault-tolerant quantum computer?",
+      "options": [
+        "All four, because a quantum computer breaks every classical cryptographic algorithm in use",
+        "AES-256 and SHA-384, because Grover's algorithm searches their key and output spaces",
+        "The key agreement and the signatures, because both rest on a problem Shor's algorithm solves",
+        "Only the signatures, because key agreement produces fresh keys that are thrown away afterwards"
+      ],
+      "answer": 2,
+      "why": "Shor's algorithm solves factoring and discrete logarithms efficiently, which removes the security of RSA, Diffie-Hellman and elliptic-curve schemes, the public-key layer. Symmetric ciphers and hashes face only Grover's quadratic speedup, and at these sizes that leaves an ample margin. Ephemeral session keys do not help: an attacker who recorded the exchange can recompute them."
+    },
+    {
+      "concept": "Grover's quadratic factor on symmetric keys",
+      "q": "Treat Grover's algorithm as an ideal search needing about `sqrt(N)` cipher evaluations over `N` candidate keys. Roughly how many evaluations does a search over all 128-bit keys take, and what is the standard response?",
+      "options": [
+        "About `2^64`; moving to 256-bit keys restores a work factor of about `2^128`",
+        "About `2^127`; no response is needed since Grover saves only one bit of security",
+        "About `128^2`; symmetric ciphers must be abandoned for lattice-based encryption",
+        "About `2^32`; keys must grow to 512 bits to restore the original work factor"
+      ],
+      "answer": 0,
+      "why": "There are `2^128` keys and the square root of that is `2^64`. Doubling the key length to 256 bits makes the square root `2^128` again, which is why symmetric cryptography survives with larger keys. Halving the exponent is not subtracting one bit, and nothing here is polynomial in the key length, which is what `128^2` would mean."
+    },
+    {
+      "concept": "Why larger keys do not save RSA",
+      "q": "Doubling an AES key answers Grover. An engineer proposes the same remedy for RSA: keep doubling the modulus until Shor's algorithm is out of reach. Why does this fail?",
+      "options": [
+        "RSA moduli cannot be made longer than the block size of the hash used with them",
+        "Shor's cost grows only polynomially with key length, about as fast as the cost of using the key",
+        "Shor's algorithm runs in constant time, so the length of the modulus has no effect on it at all",
+        "Longer RSA keys are weaker against quantum attack, because they contain more structure"
+      ],
+      "answer": 1,
+      "why": "Against Grover the attacker still faces exponential work, so each added key bit multiplies it. Shor's algorithm is polynomial in the number of bits, so enlarging the key raises the attacker's cost by a polynomial factor while the legitimate user's cost rises similarly. No practical key size restores an exponential gap. The cost is not constant, and longer keys are not weaker."
+    },
+    {
+      "concept": "Harvest now, decrypt later",
+      "q": "No quantum computer able to break elliptic-curve key exchange exists today. Which data is nevertheless already exposed by continuing to use that key exchange?",
+      "options": [
+        "Session cookies that expire within an hour, because they are transmitted most frequently",
+        "Data encrypted at rest with AES-256 under a key that never left the device",
+        "Software updates signed last year, because old signatures can be forged retroactively",
+        "Medical records sent today that must stay confidential for the next thirty years"
+      ],
+      "answer": 3,
+      "why": "An adversary can record encrypted traffic now and decrypt it when the machine exists, so the exposure is to data whose secrecy must outlive the wait. A cookie is worthless within the hour. Data at rest under a symmetric key that was never exchanged involves no breakable public-key step. A future forgery cannot change what was verified and installed in the past."
+    },
+    {
+      "concept": "Why key establishment migrates first",
+      "q": "In a live handshake that both exchanges a key and authenticates the server with a signature, most migration plans move the key exchange to a post-quantum scheme before the signature. What justifies this order?",
+      "options": [
+        "Recorded key exchanges can be broken later, but forging a handshake signature needs the machine at that moment",
+        "Post-quantum signatures are smaller than post-quantum key exchange messages, so they are less urgent",
+        "Shor's algorithm breaks key exchange but leaves elliptic-curve signatures fully secure",
+        "Signatures are protected by the hash function inside them, which only Grover's algorithm can attack"
+      ],
+      "answer": 0,
+      "why": "Confidentiality can be attacked retroactively from a recording, so the key exchange is exposed from today. Authentication of a live session is checked at the time; an attacker must forge the signature during the handshake, which requires the quantum computer to exist then. Elliptic-curve signatures are broken by Shor just as key exchange is, and hashing does not protect them."
+    },
+    {
+      "concept": "Hybrid key exchange",
+      "q": "A hybrid key exchange runs an elliptic-curve exchange and a lattice-based KEM together and derives the session key from both shared secrets. What does this achieve?",
+      "options": [
+        "The session is secure only if both schemes hold, which doubles the attack surface during transition",
+        "The two secrets cancel part of each other, so the handshake is smaller than either scheme alone",
+        "The session key stays secret as long as at least one of the two schemes remains unbroken",
+        "The lattice scheme authenticates the elliptic-curve one, so no signature is needed any more"
+      ],
+      "answer": 2,
+      "why": "Because the key is derived from both secrets, an attacker must recover both. If the newer lattice scheme turns out to have a flaw, the classical exchange still protects against today's attackers; if a quantum computer arrives, the lattice part protects the recording. The cost is a larger handshake, not a smaller one, and key exchange does not replace authentication."
+    },
+    {
+      "concept": "Size is what breaks protocols",
+      "q": "Elliptic-curve public keys are tens of bytes; lattice-based keys, ciphertexts and signatures are on the order of a kilobyte or more. After enabling post-quantum algorithms, some embedded clients fail to connect while servers and desktops work. What is the most likely cause?",
+      "options": [
+        "The embedded processors cannot perform lattice arithmetic, which needs quantum hardware to run",
+        "Larger messages overflow fixed buffers or packet-size assumptions built around small keys",
+        "The new algorithms are mathematically incompatible with the symmetric cipher used afterwards",
+        "The embedded clients have weaker random number generators, which lattice schemes always reject"
+      ],
+      "answer": 1,
+      "why": "Post-quantum schemes are ordinary classical computations and are often fast; what changes is size. Fields, buffers, certificate chains and single-packet handshakes sized for elliptic curves no longer fit, and constrained devices and old middleboxes are where that shows first. The algorithms run on normal hardware and are independent of the symmetric cipher that follows."
+    },
+    {
+      "concept": "Diversity of assumptions",
+      "q": "A standards body adopts a lattice-based signature as its main scheme and also a signature scheme whose security rests only on hash functions, although the hash-based one has much larger signatures. What is the reason to keep both?",
+      "options": [
+        "The hash-based scheme is required for key establishment, which lattice schemes cannot do",
+        "Lattice signatures are only secure against classical attackers and need a quantum-safe partner",
+        "Hash-based signatures are the only ones that can be verified by devices without a quantum chip",
+        "If lattice problems are ever attacked, a scheme with a different and conservative assumption remains"
+      ],
+      "answer": 3,
+      "why": "The lattice schemes rest on problems with no known quantum attack, which is weaker than a proof. A scheme that depends only on the security of a hash function, a much older and better-studied assumption, is a fallback if lattices fail. It is a signature scheme, not a key establishment one, and every scheme here runs on ordinary classical devices."
+    },
+    {
+      "concept": "Crypto-agility",
+      "q": "Two device families must survive a future change of algorithm. Family A hard-codes one signature scheme and a 64-byte signature field in its boot ROM. Family B stores an algorithm identifier and a length with each signature and can update its verifier. Which statement is correct?",
+      "options": [
+        "A is safer, because a fixed algorithm cannot be downgraded by an attacker to a weaker one",
+        "Both are equally agile, since any device can be migrated by issuing longer keys for the same scheme",
+        "B is crypto-agile: its algorithm can be swapped without redesign, while A needs new hardware",
+        "Neither needs agility, because post-quantum algorithms are proven secure against all future attacks"
+      ],
+      "answer": 2,
+      "why": "Crypto-agility is the ability to replace an algorithm without redesigning the system: identifiers, variable-length fields and an update path. Family A fails twice, since its scheme is fixed and a kilobyte-scale signature cannot fit its field. Downgrade attacks are handled by policy, not by freezing the algorithm. No deployed scheme is proven secure against all future attacks, which is why agility matters."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The threat is specific",
+      "q": "Explain why a large quantum computer threatens public-key cryptography and symmetric cryptography in different ways, and what the practical consequence is for each.",
+      "reference": "RSA, Diffie-Hellman and elliptic-curve schemes rest on factoring and discrete logarithms. Shor's algorithm solves both in polynomial time, so these schemes are broken outright and larger keys do not help: the attacker's cost grows only polynomially with key size. They must be replaced by schemes built on different problems. Symmetric ciphers and hash functions have no such structure to exploit. The best generic attack is Grover's search, which gives a quadratic speedup, turning a search over `2^n` keys into about `2^(n/2)` steps. Doubling the key length, or using a longer hash output, restores the margin, so the symmetric layer is kept with larger parameters. The consequence is that migration is about key establishment and signatures, not about bulk encryption.",
+      "rubric": [
+        "Shor solves factoring and discrete logarithm efficiently, breaking RSA, Diffie-Hellman and elliptic curves",
+        "Larger public-key sizes do not help because the attack is polynomial",
+        "Grover gives only a quadratic speedup against symmetric ciphers and hashes",
+        "Consequence: replace public-key schemes, keep symmetric ones with larger keys"
+      ]
+    },
+    {
+      "concept": "Harvest now, decrypt later and timelines",
+      "q": "An organisation argues it can wait to migrate until a cryptographically relevant quantum computer is announced. Using harvest-now-decrypt-later and the way timelines should be estimated, explain why this reasoning is flawed and how to decide when to act.",
+      "reference": "Waiting assumes the damage starts when the machine appears. For confidentiality it starts earlier: traffic protected by classical key exchange can be recorded today and decrypted once the machine exists, so any data that must still be secret on that day is already exposed. The decision compares three durations: how long the data must stay secret, how long the migration will take, and how long until the machine exists. If the first two together exceed the third, the organisation is already late. The third cannot be known, and it should be argued from current resource estimates, which have fallen sharply as algorithms and error correction improved, not from the absence of a machine today. Long-lived secrets and slow-to-update systems therefore move first.",
+      "rubric": [
+        "Recorded traffic can be decrypted later, so exposure begins before the machine exists",
+        "Compares secrecy lifetime plus migration time against the time until the machine",
+        "Timelines should follow current resource estimates, which keep changing, not today's hardware",
+        "Prioritises long-lived data or systems that are slow to update"
+      ]
+    },
+    {
+      "concept": "Why size breaks migrations",
+      "q": "The post-quantum schemes are fast enough on ordinary hardware. Explain why migrations still break protocols, and name three places in a system where you would expect trouble.",
+      "reference": "The new schemes differ from elliptic curves mainly in size: public keys, ciphertexts and signatures grow from tens of bytes to roughly a kilobyte or several, and hash-based signatures are larger still. Protocols and implementations were designed around small values, so the failures are in engineering assumptions, not mathematics. Likely trouble spots: handshakes that used to fit in one network packet and now fragment or exceed limits enforced by middleboxes; certificate chains, which carry several keys and signatures and grow severalfold; fixed-size fields and buffers in firmware, smart cards and boot ROMs; storage and bandwidth on constrained or battery-powered devices; and databases or message formats with length limits. Testing must therefore cover real network paths and the smallest devices, not only correctness on a server.",
+      "rubric": [
+        "Says the difference that matters is the size of keys, ciphertexts and signatures",
+        "Says failures come from size assumptions in protocols and implementations, not from the mathematics",
+        "Names three plausible trouble spots such as packet limits, certificate chains or fixed buffers",
+        "Notes constrained devices or real network paths as where to test"
+      ]
+    },
+    {
+      "concept": "Hybrid key exchange and crypto-agility",
+      "q": "Describe hybrid key exchange and crypto-agility, and explain why each is recommended during the transition to post-quantum cryptography.",
+      "reference": "Hybrid key exchange runs a classical exchange, usually elliptic-curve, alongside a post-quantum KEM and derives the session key from both secrets. The key is safe if either component holds: the classical part covers the possibility that the newer lattice scheme or its implementation has an undiscovered flaw, and the post-quantum part covers recordings decrypted later by a quantum computer. Its cost is a larger handshake. Crypto-agility is a design property: algorithms are identified and negotiated, field lengths are not fixed, and there is an update path, so a scheme can be replaced without redesigning the system. It is recommended because the new schemes rest on the absence of known attacks, not on proofs, and because parameters and standards will continue to change over a device's lifetime.",
+      "rubric": [
+        "Hybrid combines a classical and a post-quantum exchange and derives one key from both",
+        "Security holds if at least one of the two remains unbroken, with the reason this matters now",
+        "Crypto-agility means algorithms can be swapped without redesign, through identifiers, flexible sizes or updates",
+        "Motivates agility by the possibility that a new scheme is later weakened or replaced"
+      ]
+    }
+  ]
+}

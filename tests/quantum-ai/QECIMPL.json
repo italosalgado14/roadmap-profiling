@@ -1,0 +1,161 @@
+{
+  "course": "QECIMPL",
+  "label": "Implementing QEC codes & decoders",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Match the decoder to the code",
+      "q": "Minimum-weight perfect matching pairs up fired detectors along the edges of a graph. It decodes repetition and surface codes well. Why is it not the natural decoder for the Steane [[7,1,3]] code?",
+      "options": [
+        "The Steane code has too few qubits, and matching needs at least a few dozen detectors to work",
+        "The Steane code corrects phase flips as well as bit flips, and matching handles bit flips only",
+        "A single error in the Steane code can flip three checks, so errors are not edges of a graph",
+        "The Steane code has no stabilizers, so there are no syndromes for a matching decoder to pair"
+      ],
+      "answer": 2,
+      "why": "Matching assumes each error flips at most two detectors, so an error is an edge and decoding is pairing endpoints. In the repetition and surface codes this holds. In the Steane code some qubits sit in three checks of the same type, so one error fires three, which is not an edge. A lookup table of syndromes fits it instead. Size and error type are not the obstacle."
+    },
+    {
+      "concept": "What a repetition code can show",
+      "q": "A repetition-code experiment shows the logical error rate falling as the distance grows from 3 to 11. A press summary says the device now protects arbitrary quantum states. What is wrong with the summary?",
+      "options": [
+        "A repetition code guards against one error type only, so the other type is entirely unprotected",
+        "A repetition code cannot show any suppression with distance, so the plotted data must be mistaken",
+        "A repetition code protects arbitrary states only for even distances, and 3 and 11 are odd",
+        "A repetition code needs no decoder, so the experiment says nothing about error correction"
+      ],
+      "answer": 0,
+      "why": "The bit-flip repetition code checks `ZZ` parities and corrects `X` errors; a single `Z` error is an undetected logical error. Suppression with distance is real evidence about one error type and about the decoding pipeline, which is why it is the first rung, but protecting arbitrary states needs a full code such as Steane or the surface code."
+    },
+    {
+      "concept": "Lookup-table decoding",
+      "q": "In the Steane code, `X` errors are detected by three parity checks, giving a 3-bit syndrome. How many distinct nonzero syndromes exist, and what does that allow?",
+      "options": [
+        "3, one per check, which identifies which of three blocks of qubits holds the error",
+        "6, one per ordered pair of checks, which identifies every two-qubit `X` error",
+        "8, counting the all-zero syndrome, which identifies every error on up to two of the qubits",
+        "7, exactly one for each of the seven qubits, so a table maps each to a single-qubit fix"
+      ],
+      "answer": 3,
+      "why": "Three bits give 2^3 = 8 patterns, and removing the all-zero one leaves 7. The checks are arranged so that an `X` error on each of the seven qubits produces a different nonzero pattern, so a seven-entry table decodes every single error. There are no patterns left over to tell two-qubit errors apart, consistent with distance 3."
+    },
+    {
+      "concept": "Why lookup tables do not scale",
+      "q": "A lookup-table decoder works well for the Steane code. Why is the same approach not used for a distance-11 surface code?",
+      "options": [
+        "Surface-code syndromes are continuous values, and a table can only be indexed by bits",
+        "The number of possible syndromes grows exponentially with the number of checks",
+        "A lookup table can only correct bit flips, and the surface code also has phase flips",
+        "Surface-code errors never repeat, so a table built in advance would never be consulted"
+      ],
+      "answer": 1,
+      "why": "A table needs an entry for every syndrome pattern. With a handful of checks that is a few entries; with dozens of checks, repeated over many rounds, it is astronomically many. The surface code's matching structure lets an algorithm compute the correction instead of storing it. Syndromes are bits in both cases, and tables are not limited to one error type."
+    },
+    {
+      "concept": "Reading a threshold plot",
+      "q": "Logical error rate is plotted against physical error rate for surface-code distances 3, 5 and 7. At a physical rate of 2 percent the distance-7 curve is the highest; at 0.2 percent it is the lowest. What does this show?",
+      "options": [
+        "The threshold lies between those rates: below it more distance helps, above it more distance hurts",
+        "The decoder is faulty, since a larger distance must give a lower logical error rate at every physical rate",
+        "Distance 7 has too many qubits to be useful, since it loses at one of the two tested rates",
+        "The simulation has too few shots, since curves for different distances should never cross"
+      ],
+      "answer": 0,
+      "why": "The crossing of the curves is the threshold. Below it, each increase in distance suppresses the logical error further; above it, a larger code collects more faults than it can correct and does worse. The crossing is the expected signature of a working code and decoder, and finding it is the reason to sweep the physical error rate."
+    },
+    {
+      "concept": "Always sweep the physical error rate",
+      "q": "A report gives one number: a distance-5 code reached a logical error rate of 3 percent per round at a physical error rate of 1 percent. What can and cannot be concluded?",
+      "options": [
+        "The code is below threshold, because a logical error rate of 3 percent is a small number",
+        "The code is above threshold, because the logical rate is higher than the physical rate",
+        "The decoder is optimal, because it was able to produce a logical error rate at all",
+        "Little: one point at one distance cannot show whether increasing the distance would help"
+      ],
+      "answer": 3,
+      "why": "Whether error correction is working is a question about trends: does the logical error fall as distance grows, and where do the curves for different distances cross? A single point answers neither. Comparing the logical rate per round with a physical rate per gate mixes different units, so even that comparison is not a threshold test."
+    },
+    {
+      "concept": "Detectors and noisy syndrome measurement",
+      "q": "In a noisy memory experiment the stabilizers are measured over many rounds, and the decoder is fed detectors instead of raw measurement outcomes. What is a detector?",
+      "options": [
+        "A dedicated physical qubit that signals when a neighbouring data qubit has decohered",
+        "A classical flag raised by the control hardware whenever a gate exceeds its error budget",
+        "A parity of measurement outcomes that is fixed without noise, so a change signals an error",
+        "A logical measurement at the end of the circuit that says whether the run succeeded"
+      ],
+      "answer": 2,
+      "why": "A detector is a combination of measurement results, typically the same stabilizer in two consecutive rounds, whose parity is deterministic when nothing goes wrong. A flip localizes an error in space and time, including a faulty measurement, which is why rounds are repeated and decoded together. It is a property of the outcomes, not an extra qubit or hardware flag."
+    },
+    {
+      "concept": "Why a stabilizer simulator",
+      "q": "A rotated surface code of distance d uses `d^2` data qubits and `d^2 - 1` measurement qubits. You want to sample syndromes at distance 7. How many qubits is that, and what does it imply for simulation?",
+      "options": [
+        "49 qubits, which a full statevector simulator handles easily on a laptop",
+        "97 qubits, far beyond statevector simulation, so a stabilizer simulator is needed",
+        "97 qubits, which no classical method can simulate at all, so real hardware is required",
+        "343 qubits, which requires sampling the syndromes on a real quantum device"
+      ],
+      "answer": 1,
+      "why": "49 data plus 48 measurement qubits make 97. A statevector would need 2^97 amplitudes, which is impossible. Syndrome-extraction circuits are Clifford circuits with Pauli noise, and stabilizer simulators handle those efficiently at hundreds or thousands of qubits. That is why a dedicated tool is used instead of hand-rolled noisy simulation."
+    },
+    {
+      "concept": "Sampling at scale",
+      "q": "You want to estimate a logical error rate that is about 1e-6 per shot, and you want to observe roughly 100 logical failures so the estimate is statistically meaningful. About how many shots must be sampled?",
+      "options": [
+        "About 10,000 shots",
+        "About 1,000,000 shots",
+        "About 10,000,000 shots",
+        "About 100,000,000 shots"
+      ],
+      "answer": 3,
+      "why": "The expected number of failures is shots times rate, so 100 failures at 1e-6 need 100 / 1e-6 = 1e8 shots. A million shots would show about one failure, too few to estimate anything. Low logical error rates are exactly where fast bulk sampling and fast decoding become necessary."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The memory-experiment pipeline",
+      "q": "Describe the pipeline of a simulated repetition-code memory experiment, from the circuit to a logical error rate. Say what each stage produces.",
+      "reference": "The circuit prepares the data qubits in a logical state, then repeats syndrome extraction for several rounds: each ancilla is entangled with two neighbouring data qubits and measured to give their parity. Finally the data qubits are measured. Noise is added to gates, idling and measurements. Detectors are defined as parities of consecutive measurements of the same check, deterministic without noise, and the logical observable is defined from the final data measurements. A stabilizer simulator samples many shots, giving the fired detectors and the observed logical value for each. The decoder, matching for this code, predicts from the detectors whether the logical value was flipped. The fraction of shots where prediction and observation disagree is the logical error rate.",
+      "rubric": [
+        "Syndrome extraction uses ancillas to measure parities of data qubits, repeated over rounds",
+        "Detectors compare measurements so that a flip signals an error, and a logical observable is defined",
+        "A simulator samples shots and a decoder predicts the logical flip from the detectors",
+        "Logical error rate is the fraction of shots where the decoder's prediction is wrong"
+      ]
+    },
+    {
+      "concept": "Matching the decoder to the code",
+      "q": "Explain why minimum-weight perfect matching suits the repetition and surface codes while the Steane code is decoded with a syndrome table. What property of the code decides it?",
+      "reference": "Matching treats detectors as nodes of a graph and each possible error as an edge joining the detectors it flips, or one detector and a boundary. Given the fired detectors, it finds the lowest-weight set of edges that explains them. This requires that every error flips at most two detectors. Repetition and surface codes have that property for each error type. In the Steane code some qubits belong to three checks of the same type, so one error fires three checks and cannot be an edge. But the code is small: three syndrome bits per error type give seven nonzero syndromes, one per qubit, so a lookup table is exact and trivial. Tables grow exponentially, which is why they stop at small codes.",
+      "rubric": [
+        "Matching models errors as graph edges between the detectors they flip",
+        "This needs each error to flip at most two detectors, true for repetition and surface codes",
+        "In the Steane code a single error can flip three checks, so it is not graph-like",
+        "A lookup table works for Steane because the syndrome space is tiny, and does not scale"
+      ]
+    },
+    {
+      "concept": "The threshold sweep",
+      "q": "Describe the experiment that locates the threshold of a code and decoder, how the plot is read, and why a single operating point is not enough.",
+      "reference": "Choose several code distances, for example 3, 5 and 7, and a range of physical error rates. For each pair, sample many shots of the noisy memory circuit, decode, and record the logical error rate with its statistical uncertainty. Plot logical against physical error rate, one curve per distance, on logarithmic axes. Above the threshold the larger distances are worse; below it they are better, and the gap widens as the physical rate falls. The curves cross near the threshold. A single point cannot show this: the claim that error correction works is the claim that more distance gives fewer logical errors, which only the comparison across distances and rates reveals.",
+      "rubric": [
+        "Sweeps physical error rate for several distances and records the logical error rate for each",
+        "Reads the crossing of the distance curves as the threshold",
+        "Below threshold larger distance lowers logical error; above it larger distance raises it",
+        "Says one point cannot show whether adding distance helps"
+      ]
+    },
+    {
+      "concept": "The ladder of codes",
+      "q": "Explain why the repetition code, the Steane code and the rotated surface code are implemented in that order, and what each rung adds.",
+      "reference": "The repetition code is the simplest complete pipeline: parity checks, repeated rounds, detectors, a matching decoder and a logical error rate that falls with distance. It protects against bit flips only, so it teaches the mechanics without being a real quantum code. The Steane code is a full CSS code: separate checks for `X` and `Z` errors protect an arbitrary logical qubit at distance 3, and its structure forces a different decoder, a syndrome table, which teaches that decoder and code must match. The rotated surface code combines both lessons at scale: full protection, local checks on a grid, graph-like errors that matching decodes, and a distance that can grow, which makes the threshold visible.",
+      "rubric": [
+        "Repetition code: simplest full pipeline, but bit-flip protection only",
+        "Steane: a full CSS code protecting against both error types, decoded by lookup table",
+        "Surface code: full protection with scalable distance and a matching decoder",
+        "Says what is learned by the progression, such as decoder matching or seeing the threshold"
+      ]
+    }
+  ]
+}
