@@ -1,0 +1,161 @@
+{
+  "course": "AGENTINFRA",
+  "label": "Agent infrastructure & sandboxes",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Agent-written code is untrusted code",
+      "q": "A coding agent only runs code that the model itself wrote, for employees who are all trusted. A colleague argues the sandbox can therefore be relaxed and a reviewer model can watch the commands instead. What is the sound objection?",
+      "options": [
+        "Employees are the real threat, so the sandbox exists mainly to stop them from misusing the agent on purpose",
+        "A reviewer model is too slow to watch commands, so the sandbox is kept only for reasons of latency and cost",
+        "The model can be steered by untrusted text it reads, so its code is untrusted and its reach must be limited",
+        "Model-written code has more bugs than human code, so the sandbox is there to contain crashes and memory leaks"
+      ],
+      "answer": 2,
+      "why": "The instructions the agent executes are chosen by a model, and any web page, file or tool result it reads can steer that choice. Trust in the user does not transfer to the code. Supervision by another model can be fooled by the same text, so the dependable control is what the sandbox can reach. The threat is neither the employees nor ordinary bugs."
+    },
+    {
+      "concept": "A container shares the host kernel",
+      "q": "Agent sessions from different customers run as ordinary containers on one host. Which statement describes the weakness of this boundary?",
+      "options": [
+        "Every session calls into the same host kernel, so one kernel bug reachable that way is an escape",
+        "Containers share one file system by default, so each session can read the files of every other session",
+        "Containers cannot limit CPU or memory, so one session can always starve the others of resources",
+        "Each container boots its own kernel, so a bug in any one guest kernel exposes all of the other sessions"
+      ],
+      "answer": 0,
+      "why": "A container is a process with a restricted view, still served by the host kernel. The whole system call interface is the attack surface, and a single exploitable bug behind it reaches the host and every tenant. Containers do get separate file system views and resource limits. A kernel per session describes a virtual machine, not a container."
+    },
+    {
+      "concept": "A user-space kernel trades speed and compatibility for a smaller host surface",
+      "q": "A team moves its agent sandboxes from plain containers to a user-space kernel that intercepts system calls. A build job that does heavy file I/O becomes slower and one tool fails on an unsupported call. How should this be read?",
+      "options": [
+        "The runtime is misconfigured, since a user-space kernel passes system calls straight to the host unchanged",
+        "It shows the runtime adds no protection, because slower code is not harder for an attacker to exploit",
+        "The sandbox now runs under hardware virtualization, and a guest kernel always lacks some system calls",
+        "It is the expected price: calls are handled outside the host kernel, which shrinks what the host exposes"
+      ],
+      "answer": 3,
+      "why": "A user-space kernel implements system calls itself and forwards only a narrow set to the host. That interception is where both the protection and the cost come from: each call takes a longer path, and calls it does not implement fail. Passing calls through unchanged would be a plain container. Hardware virtualization with a guest kernel describes a microVM."
+    },
+    {
+      "concept": "File system and network isolation are needed together",
+      "q": "A sandbox restricts the agent's network to an allowlist enforced by a local proxy, but leaves it free to write anywhere in the user's home directory. Why is the network restriction weaker than it looks?",
+      "options": [
+        "Writing files uses bandwidth the proxy cannot measure, so the agent can exceed its network quota unnoticed",
+        "The agent can change files that run or configure things outside the sandbox, and so get around the proxy",
+        "A proxy can only inspect encrypted traffic, and file writes are sent to the disk in plain text instead",
+        "The home directory is mounted over the network, so every file write already counts as allowed egress"
+      ],
+      "answer": 1,
+      "why": "With write access outside its own area, the agent can edit a startup script, a tool's configuration or the proxy settings, and the next process that runs outside the boundary does the network access for it. The reverse also holds: open network with a closed file system still leaks whatever is readable. The other options invent mechanisms that are not how proxies or disks work."
+    },
+    {
+      "concept": "An allowed domain is a capability",
+      "q": "An agent's egress allowlist contains a public file-hosting site the team uses. A document the agent reads tells it to upload the project's secrets there. The upload succeeds. What does this show?",
+      "options": [
+        "The allowlist was bypassed, since a correct proxy would have refused a request carrying secret data",
+        "The site should have been reached by IP address, since allowlists by domain name are easy to spoof",
+        "Allowing a domain lets data be sent to anyone with an account there, the attacker included",
+        "The injection filter failed, and a stronger filter on documents would make the allowlist unnecessary"
+      ],
+      "answer": 2,
+      "why": "The proxy did its job: the destination was allowed. But an allowlist decides where data may go, not to whom, and on a multi-tenant site the attacker can hold an account. Each allowed domain is therefore a grant of capability to be justified. The proxy does not judge payloads, and text filtering is the unreliable layer that egress control exists to back up."
+    },
+    {
+      "concept": "Reusing the user's token",
+      "q": "To ship quickly, a team lets the agent call internal services with the logged-in user's own access token. Besides the token being long-lived, what is the main consequence?",
+      "options": [
+        "Text injected into the agent acts with the user's full authority, and the audit log cannot tell agent from user",
+        "The services reject the calls, because a user token is never valid when a program presents it on the user's behalf",
+        "The agent becomes slower, because every call must be approved by the user before the service will accept it",
+        "The agent gains more authority than the user holds, because tokens widen in scope each time they are reused"
+      ],
+      "answer": 0,
+      "why": "With the user's token, the services see the user. Whatever an injection makes the agent do is done with everything the user may do, and afterwards the log shows only the user's identity. A separate agent identity with a narrow scope limits the damage and makes the actions attributable. The token works technically, needs no extra approval and does not grow in scope."
+    },
+    {
+      "concept": "A proxy outside the sandbox injects the secret",
+      "q": "An agent calls one external API. A proxy outside the sandbox adds the API credential to outgoing requests, so the agent never holds it. A prompt injection takes over the agent. What is the attacker's position?",
+      "options": [
+        "The attacker can read the credential, because any secret used on the agent's behalf is visible in its context",
+        "The attacker is fully blocked, because without the secret the agent cannot make any request to that API",
+        "The attacker can replay the credential later, because the proxy returns it in the headers of each response",
+        "The attacker cannot leak the credential but can still make calls through the proxy within its scope"
+      ],
+      "answer": 3,
+      "why": "The secret lives only in the proxy, so nothing the model sees or writes contains it and it cannot be exfiltrated. The agent can still ask the proxy to make requests, and a hijacked agent can too. That is why the credential must also be narrowly scoped, short-lived and bound to one audience: the proxy removes theft, the scope limits misuse."
+    },
+    {
+      "concept": "The action log lives outside the sandbox",
+      "q": "A sandbox service records every command the agent runs. One design writes the log to a file inside the sandbox; another has the host record it. Why does the second design matter?",
+      "options": [
+        "A log inside the sandbox fills the session's disk quota, which is the only reason to move it out",
+        "A log inside the sandbox can be edited or deleted by the code whose actions it should record",
+        "A log on the host is written faster, which is needed because agents run commands at a very high rate",
+        "A log on the host lets the agent read its own history, which is how it resumes work after a suspend"
+      ],
+      "answer": 1,
+      "why": "Everything inside the boundary belongs to untrusted code. A record that the agent can rewrite is not evidence after an incident, since a hijacked session can erase its tracks. Recording from outside puts the log beyond the agent's reach, the same reasoning as keeping credentials outside. Quota, speed and resume are side matters and do not explain the rule."
+    },
+    {
+      "concept": "What is established and what is open",
+      "q": "A team's sandbox withstands a suite of known escapes: a mounted container socket, excess privileges, a writable host path. They conclude it will contain any agent. Which reading is sound?",
+      "options": [
+        "The primitives are mature and known cases are covered, but what a capable model can find is barely measured",
+        "The conclusion holds, because isolation primitives are years old and every escape route is by now well catalogued",
+        "The suite proves nothing, because isolation primitives are too new for any test of them to carry meaning",
+        "The conclusion holds for coding agents but not browser agents, since only browsers can reach the kernel"
+      ],
+      "answer": 0,
+      "why": "Two things are true together. The isolation mechanisms are old and well understood, so passing known misconfiguration tests is real evidence. But a test bounds only the attacks tried, and systematic measurement of escapes attempted by capable models has only begun. Calling the primitives unproven is wrong, and so is treating a fixed suite as a proof of containment."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Comparing isolation boundaries by what is shared",
+      "q": "Compare a container, a user-space kernel, a microVM and a full virtual machine as boundaries for an agent session. For each, say what the session shares with the host and what the boundary costs, and explain why one microVM per session is a practical design.",
+      "reference": "A container shares the host kernel: its whole system call interface is exposed, so one reachable kernel bug is an escape, and in return it is fast and dense. A user-space kernel intercepts system calls and handles them itself, so the host exposes far less, at a cost in speed and in compatibility with programs that need unusual calls. A microVM gives each session its own guest kernel behind hardware virtualization, so a guest kernel bug does not reach the host. It starts quickly and adds little memory, which is what makes one per session affordable. A full virtual machine isolates in the same way but starts slower and packs fewer sessions per host.",
+      "rubric": [
+        "Says a container shares the host kernel, so a kernel bug reachable by system call is an escape",
+        "Says a user-space kernel intercepts system calls to shrink the host surface, paying in speed and compatibility",
+        "Says a microVM gives each session its own guest kernel behind hardware virtualization",
+        "Says a microVM per session is practical because start time and memory overhead are small, unlike a full VM"
+      ]
+    },
+    {
+      "concept": "Egress control against data theft by prompt injection",
+      "q": "An agent reads web pages and has access to private files. Explain why egress control, and not filtering the text the agent reads, is the main defence against an injection that tries to steal those files, and what a team must consider before adding a domain to the allowlist.",
+      "reference": "Filtering text is unreliable: instructions can be phrased, encoded or hidden in endless ways, and a filter that misses one lets the model be steered. Stealing data needs a second step, sending it out, and that step passes through a boundary the model does not control. If the sandbox allows traffic only to listed destinations, a hijacked agent has nowhere to send the files, whatever it was told. The allowlist is therefore a list of capabilities. Any domain where outsiders can hold accounts or receive uploads is a channel to the attacker, so each entry should be justified, as narrow as possible, and paired with file system isolation so the agent cannot rewrite the rules.",
+      "rubric": [
+        "Says text filtering is unreliable because injected instructions can take forms a filter does not catch",
+        "Says exfiltration needs data to leave, and the boundary decides where it can go regardless of what the model was told",
+        "Says an allowed domain is a capability because an attacker can hold an account or receive data there",
+        "Says entries must be justified or kept narrow, or that network limits need file system isolation beside them"
+      ]
+    },
+    {
+      "concept": "Agent identity and credentials",
+      "q": "Design how an agent that acts for a user should authenticate to an internal API. Describe the credential the agent should have and where the secret should live, and explain what goes wrong if the agent simply reuses the user's token.",
+      "reference": "The agent should have its own identity, distinct from the user's, with a credential that is scoped to the few operations the task needs, short-lived so a leak expires quickly, and bound to one audience so it is useless against other services. The secret should not enter the sandbox or the model's context: a proxy outside the sandbox attaches it to outgoing requests, so an injection cannot read or leak it. Reusing the user's token fails twice. Injected text then acts with the user's full authority, far beyond the task, and the audit log records the user's identity for everything, so nobody can tell afterwards which actions the person took and which the agent took.",
+      "rubric": [
+        "Gives the agent its own credential that is scoped, short-lived and bound to one audience, with a reason for at least one",
+        "Places the secret in a proxy outside the sandbox so it never enters the model's context",
+        "Says the user's token gives injected text the user's full authority",
+        "Says with the user's token the audit log cannot separate the agent's actions from the user's"
+      ]
+    },
+    {
+      "concept": "Scheduling agent sessions against inference serving",
+      "q": "A platform team proposes to run agent sandboxes with the same machinery as its model inference service: interchangeable replicas behind a load balancer, request batching, and scaling on throughput. Explain why this fits poorly and which levers suit agent sessions instead.",
+      "reference": "An inference request is short and stateless, so any replica can serve it and batching raises throughput. An agent session is the opposite: it holds state (files, processes, and for a browser also memory and login state), it lasts a long time, and it is idle most of that time while the model thinks or the user is away. A session cannot be sent to another replica or batched with others, and keeping it running while idle wastes capacity. The fitting levers are suspending an idle session and resuming it, snapshots of its state, forking a session from a snapshot, and billing per active second. Metering, quotas and tenant isolation apply to both.",
+      "rubric": [
+        "Says a session is stateful, so it is not interchangeable with another replica and cannot be batched",
+        "Says a session is long and mostly idle, so keeping it running wastes capacity",
+        "Names suspend and resume, snapshots or forking as the levers, with billing per active time",
+        "Notes a browser session adds memory and login state, or that metering and quotas still apply"
+      ]
+    }
+  ]
+}

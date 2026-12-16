@@ -15,13 +15,15 @@
 
 **Honest counterpoint, read this before committing.** This is the most crowded and fastest-churning path on this site. Framework fluency has a short half-life: the orchestration library everyone learned two years ago is not the one teams use now, and the same will be true again. Tutorials, bootcamps and job applicants are abundant at the shallow end. What is genuinely scarce, and what this roadmap is built around, is the ability to evaluate, to reason about a system rather than a prompt, and to own the cost and reliability of something in production. Treat every framework here as replaceable and every measurement habit as permanent.
 
-**How the plan is paced.** Eight phases, Phase 0 to Phase 7. Each phase is a quarter, about three months of consistent part-time study, so one specialization followed end to end is eight phases, about two years. A specialization is the spine plus that specialization's branch courses, and every specialization takes 2 to 5 courses in every phase, so no quarter is idle and none is overloaded. Electives (English working fluency and AI-assisted dev workflows) run alongside and do not count toward that load.
+**How the plan is paced.** Eight phases, Phase 0 to Phase 7. Each phase is a quarter, about three months of consistent part-time study, so one specialization followed end to end is eight phases, about two years. Two years at 10 to 15 hours a week is about 1,300 hours, and only the critical courses of one specialization are sized to fit inside that; the desirable ones are a second pass. Each specialization ends in Phase 7 with its own capstone and one frontier course. A specialization is the spine plus that specialization's branch courses, and every specialization takes 2 to 5 courses in every phase, so no quarter is idle and none is overloaded. Electives (English working fluency and AI-assisted dev workflows) run alongside and do not count toward that load.
 
 **Four specializations.** Pick one as your plan and borrow single courses from a second rather than spreading across all of them:
-- **AI product & retrieval**: the broad one. Retrieval in depth (hybrid search, multi-hop and permission-aware retrieval), multimodal input, agents, cost, and the user-facing craft of making a probabilistic feature feel dependable. Its retrieval half is the one most transferable to conventional search work.
-- **Agentic systems**: tool protocols, planning loops, computer use, long-horizon agents and the security boundary around letting a model act. The newest, least settled and highest variance.
-- **LLM platform & serving**: inference, batching, caching, routing, cost and the infrastructure other teams build on. Closest to conventional platform engineering.
-- **Evaluation & trust**: judges, human review, regression gates, feedback loops and governance evidence. The smallest specialization by headcount, and the one regulated deployment cannot do without.
+- **AI product & retrieval**: the broad one. Embeddings, retrieval, guardrails and the user-facing craft of making a probabilistic feature dependable (*AI product design & UX*) are its core; advanced retrieval, multimodal input, fine-tuning, cost and feedback loops are its desirables. Its retrieval half is the one most transferable to conventional search work. Capstone: an AI product. Frontier: vision-language models and computer use.
+- **Agentic systems**: planning loops, the security boundary around letting a model act, and what keeps a long task alive (*Durable agent execution*) are its core; tool protocols and multimodal input are its desirables. The newest, least settled and highest variance. Capstone: an agentic system. Frontier: reasoning and long-horizon agents.
+- **LLM platform & serving**: inference, batching and caching are its core; tool protocols, cloud platforms, Kubernetes, cost and distributed systems are its desirables, so it is the specialization with the most room to choose. Closest to conventional platform engineering. Capstone: an LLM platform. Frontier: agent infrastructure and sandboxes.
+- **Evaluation & trust**: guardrails, judges and human review, and *Online experiments* are its core; fine-tuning, feedback loops and governance evidence are its desirables. The smallest specialization by headcount, and the one regulated deployment cannot do without. Capstone: an evaluation and trust program. Frontier: agent oversight and AI control.
+
+Since December 2026 the specializations share less than they did. Embeddings & semantic search and RAG & vector DBs now belong to AI product & retrieval, and Multi-agent systems to Agentic systems; a reader of another specialization can still take any of them as an extra, and retrieval is the first extra worth taking. Three courses were added where the path had gaps: *AI product design & UX*, *Durable agent execution* and *Online experiments*.
 
 For a software engineer moving laterally, the highest-return combination is **AI product & retrieval plus Evaluation & trust**. The first gets you hired and the second is what keeps you valuable once the framework you were hired for is obsolete.
 
@@ -30,7 +32,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 *Medium term (2 to 5 years):*
 - **Tool use & function calling, Multi-agent systems, MCP & tool protocols, Reasoning & long-horizon agents** (Agentic systems): the [Stanford AI Index 2026](https://lightcast.io/resources/research/stanford-ai-index-2026) (US job postings 2024 to 2025, Lightcast data) finds the "Agentic AI" skill cluster up over 280% in one year (from 0.06% to 0.23% of postings), while chatbot-oriented skills declined. The [McKinsey Technology Trends Outlook 2026](https://www.mckinsey.com/~/media/mckinsey/business%20functions/mckinsey%20digital/our%20insights/the%20top%20trends%20in%20tech%202026/mckinsey%20technology%20trends%20outlook%202026.pdf) (Sep 2026, mainly English-speaking countries) counts agentic AI postings up roughly tenfold, "off a small base".
 - **AI evaluation, LLM observability & tracing, LLM judges & human review** (Evaluation & trust): the [Stack Overflow Developer Survey 2025](https://survey.stackoverflow.co/2025/ai) finds 84% of developers using or planning to use AI tools and 46% actively distrusting their accuracy; the gap between adoption and trust is the evaluation job. McKinsey's [Agents, Robots, and Us](https://www.mckinsey.com/~/media/mckinsey/mckinsey%20global%20institute/our%20research/agents%20robots%20and%20us%20skill%20partnerships%20in%20the%20age%20of%20ai/agents-robots-and-us-skill-partnerships-in-the-age-of-ai.pdf) (Nov 2025, US) finds demand for AI fluency up nearly sevenfold in two years, with demand also rising for complementary skills such as quality assurance.
-- **APIs & backend services, Distributed systems, AI systems architecture** (the spine): [BLS](https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm) (2025 to 2035, released Aug 2026, US) projects software developers to grow 10.2% against 3.5% for all jobs, naming software for AI as a driver, while computer programmers decline 7%. [LinkedIn Jobs on the Rise 2026](https://www.linkedin.com/pulse/linkedin-jobs-rise-2026-25-fastest-growing-roles-us-linkedin-news-dlb1c) (US, job starts Jan 2023 to Jul 2025) ranks AI engineer as the fastest-growing title.
+- **APIs & backend services, Distributed systems, AI systems architecture** (shared courses): [BLS](https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm) (2025 to 2035, released Aug 2026, US) projects software developers to grow 10.2% against 3.5% for all jobs, naming software for AI as a driver, while computer programmers decline 7%. [LinkedIn Jobs on the Rise 2026](https://www.linkedin.com/pulse/linkedin-jobs-rise-2026-25-fastest-growing-roles-us-linkedin-news-dlb1c) (US, job starts Jan 2023 to Jul 2025) ranks AI engineer as the fastest-growing title.
 - **Geography:** in Germany, [Bitkom](https://www.bitkom.org/Presse/Presseinformation/IT-Fachkraeftemangel-in-den-letzten-drei-Jahren-halbiert) (Sep 2026) counts 79,000 unfilled IT positions, with AI the fourth most sought profile. In Chile, [ILIA 2025](https://www.cepal.org/en/pressreleases/latin-america-and-caribbean-accelerate-adoption-artificial-intelligence-though) (CENIA and ECLAC) reports a CENIA estimate that about half the workforce could speed up at least 30% of their tasks with generative AI, software developers among the most exposed (87% of tasks); that measures acceleration potential, not displacement.
 
 *Counter-signals:* the entry level is narrowing. The [Stanford AI Index 2026](https://hai.stanford.edu/ai-index/2026-ai-index-report/economy) reports US employment of software developers aged 22 to 25 down nearly 20% from 2024, and a [WEF and PwC paper](https://reports.weforum.org/docs/WEF_Artificial_Intelligence_and_the_Future_of_Entry_Level_Work_2026.pdf) (Jun 2026) cites a 16% decline in entry-level jobs in AI-exposed US fields since late 2022, while noting the decline began before ChatGPT and that AI's role in it is contested. Bitkom's German shortage is about half its 2023 level.
@@ -38,9 +40,9 @@ For a software engineer moving laterally, the highest-return combination is **AI
 *Long term (5 to 15 years):* scenario territory; no quantitative forecast reaches past 2035. In the most accelerated of the WEF's [Four Futures](https://www.weforum.org/stories/2026/01/here-are-four-ways-ais-impact-on-job-markets-might-take-shape/) (Jan 2026), new roles scale around people who orchestrate AI agents, and the [Anthropic Economic Index](https://www.anthropic.com/research/economic-index-june-2026-report) (Jun 2026) finds early-career workers reporting that AI can already handle the largest share of their work. Both point the way this roadmap is built: framework fluency depreciates, while evaluation, system design and accountability for a production system remain.
 
 **Three priority levels** run throughout:
-- `critical`: the non-negotiable spine for your chosen track.
-- `desirable`: high-ROI competitive edge, but not blocking.
-- `frontier`: long-horizon bets that are exciting and unproven.
+- `critical`: what your specialization's capstone rests on. The course is on the prerequisite chain to that capstone, or is the capstone itself. The critical courses of one specialization are sized to fit the two years on their own: 21 for AI product & retrieval, 20 for Agentic systems, 18 for LLM platform & serving and 20 for Evaluation & trust. They are listed per specialization in *Critical Path* near the end.
+- `desirable`: high-ROI competitive edge, taken when the critical courses of the phase are done or when the job in front of you asks for it. Not blocking, and not all of them fit in two years.
+- `frontier`: forecasts. They sit in Phase 7, one per specialization beside its capstone. The tooling is unstable and the hiring market is not established, so each says what is known, what is open and what would have to be true for the bet to pay.
 
 **Resource tags:**
 - **Best match**: the first resource for every node, and the same one the curriculum graph lists first. Start there.
@@ -57,7 +59,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 ## PHASE 0: Foundations
 
 ### Python `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** APIs & backend services, Testing & code quality, AI-assisted dev workflows, Machine learning
 **Tracks:** All specializations
 **Resources:**
@@ -71,7 +73,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Project:** Build a small typed CLI that calls a public API concurrently, handles rate limits and retries with backoff, and writes results to disk. Package it so `pipx install` works from your repository.
 
 ### Git & version control `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** Docker & CI/CD, Testing & code quality, AI-assisted dev workflows
 **Tracks:** All specializations
 **Resources:**
@@ -83,7 +85,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Project:** Take an existing script, put it under version control with a meaningful commit history, open a pull request against yourself, and review it as if a stranger wrote it.
 
 ### Linux & CLI `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** Docker & CI/CD
 **Tracks:** All specializations
 **Resources:**
@@ -95,7 +97,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Project:** Deploy any small web service to a cheap VPS by hand, with systemd keeping it alive and logs going somewhere you can read them. Write down every command that worked.
 
 ### SQL & data access `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** Embeddings & semantic search
 **Tracks:** All specializations
 **Resources:**
@@ -108,8 +110,8 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Project:** Load a public dataset of at least a million rows into PostgreSQL, write five analytical queries, then make the slowest one ten times faster and explain the plan before and after.
 
 ### Probability & statistics `critical`
-**Prerequisites:** None, this is a starting node
-**Unlocks:** Machine learning
+**Prerequisites:** none
+**Unlocks:** Machine learning, Online experiments
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [*Think Stats*, 3rd edition, Allen Downey, chapters 8 "Estimation" and 9 "Hypothesis Testing"](https://allendowney.github.io/ThinkStats/) (free), why: sampling distributions, standard error, confidence intervals and testing by resampling, all in Python; chapters 1 to 6 are the preparation if distributions are unfamiliar, and the regression, time-series and survival chapters are not needed here
@@ -121,7 +123,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Project:** Take any pair of model configurations, run them on the same task, and write a short report stating the difference, the confidence interval, and how many examples would be needed to detect a five percent change.
 
 ### English working fluency `desirable`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Tracks:** All specializations (elective)
 **Resources:**
 - **Best match:** [Google, *Technical Writing One*](https://developers.google.com/tech-writing/one) (free), why: short sentences, active voice, consistent terms and paragraphs that state their point first, taught for engineers; about two hours of self-study
@@ -138,7 +140,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 ### APIs & backend services `critical`
 **Prerequisites:** Python
-**Unlocks:** Distributed systems
+**Unlocks:** AI product design & UX, Distributed systems, Durable agent execution
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [FastAPI documentation, the Tutorial pages "Response Model - Return Type", "Dependencies", "Security", "Background Tasks" and "Server-Sent Events (SSE)", plus "Concurrency and async / await"](https://fastapi.tiangolo.com/tutorial/) (free), why: typed request and response models, dependency injection, token authentication, work moved off the request path, and streaming a response as it is produced; the SQL database, templating and deployment pages are not the point
@@ -163,6 +165,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 ### Testing & code quality `critical`
 **Prerequisites:** Python, Git & version control
+**Unlocks:** AI evaluation
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [pytest documentation, the how-to pages "How to use fixtures", "How to parametrize fixtures and test functions" and "How to monkeypatch/mock modules and environments"](https://docs.pytest.org/en/stable/how-to/fixtures.html) (free), why: fixtures and their scopes, one test body run over a table of cases, and replacing a model call with a fake; the plugin and configuration reference is not the point
@@ -235,7 +238,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 ### Prompting & structured output `critical`
 **Prerequisites:** LLM fundamentals
-**Unlocks:** Context engineering, Guardrails & injection defense, Tool use & function calling
+**Unlocks:** Context engineering, Guardrails & injection defense, Tool use & function calling, AI product design & UX
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [Claude Platform documentation, "Prompting best practices", the sections "General principles" and "Output and formatting" plus "Chain complex prompts"](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) (free), why: clear and direct instructions, added context, examples, XML structure, roles, where to place long material, controlling the response format, and splitting a task into chained calls; the model-specific and migration sections are reference
@@ -261,8 +264,8 @@ For a software engineer moving laterally, the highest-return combination is **AI
 **Project:** Take a conversational feature and give it memory that survives a long session within a fixed token budget: summarize older turns, cache the stable prefix, and measure the cost per turn before and after.
 
 ### AI evaluation `critical`
-**Prerequisites:** LLM fundamentals, Machine learning
-**Unlocks:** LLM observability & tracing, LLM judges & human review, Feedback loops & data flywheel, AI safety & governance, Reasoning & long-horizon agents, AI systems architecture, Domain vertical, Capstone: Applied AI
+**Prerequisites:** LLM fundamentals, Machine learning, Testing & code quality
+**Unlocks:** LLM judges & human review, LLM observability & tracing, AI product design & UX, Feedback loops & data flywheel, AI safety & governance, Online experiments, AI systems architecture, Domain vertical, Reasoning & long-horizon agents
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** *AI Engineering*, Chip Huyen, chapters 3 "Evaluation Methodology" and 4 "Evaluate AI Systems" (paid, ~$50), why: exact and subjective evaluation, AI as a judge and its limits, choosing evaluation criteria, and designing an evaluation pipeline for an application; the language-modelling metrics section of chapter 3 can be passed over
@@ -275,7 +278,8 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 ### Guardrails & injection defense `critical`
 **Prerequisites:** Prompting & structured output
-**Tracks:** AI product & retrieval / Agentic systems / Evaluation & trust
+**Unlocks:** Capstone: AI product, Capstone: Agentic system, Capstone: Evaluation & trust program, Agent oversight & AI control
+**Tracks:** AI product & retrieval, Agentic systems, Evaluation & trust
 **Resources:**
 - **Best match:** [OWASP Top 10 for LLM Applications 2025, the entries LLM01 "Prompt Injection", LLM02 "Sensitive Information Disclosure", LLM05 "Improper Output Handling" and LLM06 "Excessive Agency"](https://genai.owasp.org/llm-top-10/) (free), why: direct and indirect injection, leakage, model output treated as trusted input, and a model holding more permission than its task needs, each with attack scenarios and mitigations; the other six entries belong to the AI Security roadmap
 - [Simon Willison, "The lethal trifecta for AI agents: private data, untrusted content, and external communication" (2025)](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) (free), why: the three capabilities that together make data theft by injection possible, and why removing one of them is the only dependable defence; one article
@@ -293,7 +297,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 ### Embeddings & semantic search `critical`
 **Prerequisites:** LLM fundamentals, SQL & data access
 **Unlocks:** RAG & vector DBs
-**Tracks:** All specializations
+**Tracks:** AI product & retrieval
 **Resources:**
 - **Best match:** [Sentence Transformers documentation, "Semantic Search" and "Retrieve & Re-Rank"](https://sbert.net/examples/sentence_transformer/applications/semantic-search/README.html) (free), why: how a query and a corpus are embedded and compared, why symmetric and asymmetric search need different models, and a fast first-stage retriever followed by a slower, more accurate reranker; the training pages are not the point
 - [pgvector README, the sections "Indexing", "HNSW", "IVFFlat", "Filtering" and "Hybrid Search"](https://github.com/pgvector/pgvector) (free), why: the two approximate index types, the build and query parameters that trade recall against latency, what a filter does to an approximate search, and combining vector with full-text scores; the installation and language sections are reference
@@ -305,8 +309,8 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 ### RAG & vector DBs `critical`
 **Prerequisites:** Embeddings & semantic search, Context engineering
-**Unlocks:** Advanced retrieval, Capstone: Applied AI
-**Tracks:** All specializations
+**Unlocks:** Advanced retrieval, Capstone: AI product
+**Tracks:** AI product & retrieval
 **Resources:**
 - **Best match:** [Coursera, *Retrieval Augmented Generation (RAG)*, DeepLearning.AI, Zain Hasan](https://www.coursera.org/learn/retrieval-augmented-generation-rag) (Coursera Plus), why: five modules covering keyword and semantic search, vector databases, chunking and reranking, generation from retrieved text, and evaluating and monitoring a system in production; about 26 hours, and modules 2 and 5 are the two not to skip
 - [Anthropic, "Contextual Retrieval" (2024)](https://www.anthropic.com/news/contextual-retrieval) (free), why: why a chunk cut loose from its document stops being findable, and the measured gains from adding context to each chunk, combining embeddings with BM25 and reranking; one article
@@ -319,7 +323,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 ### Tool use & function calling `critical`
 **Prerequisites:** Prompting & structured output
-**Unlocks:** Multi-agent systems, MCP & tool protocols, Capstone: Applied AI
+**Unlocks:** MCP & tool protocols, Multi-agent systems, Capstone: AI product, Capstone: LLM platform, Agent infrastructure & sandboxes
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [Claude Platform documentation, "Tool use with Claude", "How tool use works", "Define tools" and "Handle tool calls"](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) (free), why: declaring a tool with a JSON schema, the loop in which the model requests a call and your code returns the result, parallel calls, and returning an error the model can recover from; the pages on individual built-in tools are reference
@@ -347,7 +351,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 ### Multimodal applications `desirable`
 **Prerequisites:** LLM fundamentals
 **Unlocks:** Vision-language models
-**Tracks:** AI product & retrieval / Agentic systems
+**Tracks:** AI product & retrieval, Agentic systems
 **Resources:**
 - **Best match:** [Claude Platform documentation, "Vision" and "PDF support"](https://platform.claude.com/docs/en/build-with-claude/vision) (free), why: how image resolution converts to tokens and cost, the size and count limits, the stated limitations, and how a PDF page reaches the model as both text and image
 - [Gemini API documentation, "Audio understanding"](https://ai.google.dev/gemini-api/docs/audio) (free), why: audio as model input in a second provider: how a clip is counted in tokens, the length limits, and what transcription with timestamps can and cannot be trusted for; one page
@@ -357,41 +361,9 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 **Project:** Build a pipeline that extracts structured data from scanned or photographed documents, then measure per-field accuracy against a hand-labelled set of at least a hundred documents and report cost per document.
 
----
-
-## PHASE 5: Agents, tuning & serving
-
-### LLM observability & tracing `critical`
-**Prerequisites:** AI evaluation, Docker & CI/CD
-**Unlocks:** Cost & latency engineering, Feedback loops & data flywheel, Capstone: Applied AI
-**Tracks:** All specializations
-**Resources:**
-- **Best match:** [OpenTelemetry documentation, "Traces"](https://opentelemetry.io/docs/concepts/signals/traces/) (free), why: spans, trace context and its propagation, attributes and events, which is the vocabulary every tracing tool shares; one page
-- [OpenTelemetry semantic conventions for generative AI, "Semantic conventions for generative client AI spans" and "Semantic Conventions for GenAI agent and framework spans"](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md) (free), why: the standard attribute names for the model, token usage, tool calls and agent steps, so instrumentation is not tied to one vendor; still marked as in development, and moved in 2026 from opentelemetry.io to its own repository
-- [Langfuse documentation, "Observability Data Model" and "Scores via API/SDK"](https://langfuse.com/docs/observability/data-model) (free), why: how traces, observations and sessions nest for a multi-step LLM request, and how a score from a user, a reviewer or a judge is attached to one; the integration pages are lookup material
-- [Arize Phoenix documentation, "Overview: Tracing"](https://arize.com/docs/phoenix/tracing/llm-traces) (free), why: the same model in a second open-source tool built directly on OpenTelemetry, which is the check that what you learned is the concept and not one product
-
-**Study approach:** A trace is the record of one request as a tree of timed spans, and for an LLM system the spans are the model calls, retrievals and tool calls that produced an answer, each carrying its inputs, outputs, token counts, latency and cost. Understand why this replaces logging here: a wrong answer is rarely an error anyone threw, so the only way to find out why it happened is to see exactly what the model was shown at each step. Understand the shared vocabulary, since OpenTelemetry defines spans, attributes and context propagation, and its generative-AI conventions name the attributes for model, token usage and tool calls, which is what lets instrumentation outlive any one vendor; those conventions are still marked as in development, so expect names to move. Understand a score as something attached to a trace, from a user, a reviewer or an automated judge, because that is the link between observing and evaluating. Understand that traces contain user data, which makes retention, redaction and self-hosting design decisions and not afterthoughts. The payoff is that production becomes the source of the next evaluation set and not merely the place where problems are reported. It sits in the spine because an agent loop, a retrieval pipeline and a serving fleet all look the same from outside when they fail.
-
-**Project:** Instrument an existing feature end to end so a single trace shows every prompt, retrieval and tool call with tokens and latency. Then mine a week of real traces into fifty new evaluation cases.
-
-### Multi-agent systems `critical`
-**Prerequisites:** Tool use & function calling, Context engineering
-**Unlocks:** Reasoning & long-horizon agents
-**Tracks:** AI product & retrieval / Agentic systems
-**Resources:**
-- **Best match:** [Anthropic, "Building effective agents" (2024)](https://www.anthropic.com/engineering/building-effective-agents) (free), why: the line between a workflow and an agent, the five workflow patterns (prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer), and an honest account of when not to build an agent; one article
-- [Anthropic, "How we built our multi-agent research system" (2025)](https://www.anthropic.com/engineering/multi-agent-research-system) (free), why: a lead agent delegating to parallel sub-agents in production: what the brief to a sub-agent must contain, what the design costs in tokens, and how such a system is evaluated; one article
-- [Cognition, "Don't Build Multi-Agents" (2025)](https://cognition.com/blog/dont-build-multi-agents) (free), why: the counter-argument, that agents which do not share context make conflicting decisions, which is the failure to design against; one article
-- [LangGraph documentation, "Graph API overview", "Persistence" and "Interrupts"](https://docs.langchain.com/oss/python/langgraph/graph-api) (free), why: an agent written as an explicit state machine, checkpoints that let a failed run resume, and pausing for human approval; take the patterns, since the library itself is replaceable
-
-**Study approach:** An agent is a model calling tools in a loop and deciding for itself when to stop, and the first piece of knowledge is when not to build one. A workflow, where code fixes the sequence and the model fills in the steps, is more predictable, cheaper and easier to debug, and a single well-prompted call with good context beats a five-step agent more often than the field admits. Understand the handful of patterns between those extremes, which are chaining, routing, parallel calls, an orchestrator delegating to workers, and an evaluator looping with a generator, as a ladder climbed only when the simpler rung measurably fails. Understand what several agents actually buy: separate context windows, so subtasks can run in parallel without crowding each other, paid for with a multiple of the tokens and with the central risk that agents which do not share context make conflicting assumptions. That is why the brief handed to a sub-agent is the real engineering, and why tasks that parallelize cleanly suit the design while tightly coupled ones do not. Understand state and termination as explicit design: a step limit, a spend limit, a checkpoint from which a failed run can resume, and a point where a human approves a consequential action. Errors compound across steps, so an agent that is ninety-five percent reliable per step is unreliable over twenty.
-
-**Project:** Build an agent for a task that genuinely needs multiple steps, with a hard step limit, a spend limit and full tracing. Then build the single-call version of the same task and compare quality, latency and cost. Publish both numbers even if the agent loses.
-
 ### MCP & tool protocols `desirable`
 **Prerequisites:** Tool use & function calling
-**Tracks:** Agentic systems / LLM platform & serving
+**Tracks:** Agentic systems, LLM platform & serving
 **Resources:**
 - **Best match:** [Model Context Protocol documentation, "Architecture overview"](https://modelcontextprotocol.io/docs/learn/architecture) (free), why: hosts, clients and servers, the tool, resource and prompt primitives, discovery, and the two transports, with a worked message exchange; one page
 - [Model Context Protocol specification, revision 2026-07-28, the pages "Tools" and "Authorization" and the transports "Overview"](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) (free), why: exactly what a tool declares and returns, how a remote server establishes whose authority a call carries, and what stdio and Streamable HTTP each require; the remaining pages are reference for implementers
@@ -402,34 +374,9 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 **Project:** Write an MCP server exposing a real internal capability with scoped permissions, connect it to a client, and document what an attacker could do if they controlled the model's input.
 
-### LLM serving & inference `critical`
-**Prerequisites:** LLM fundamentals, Docker & CI/CD
-**Tracks:** LLM platform & serving
-**Resources:**
-- **Best match:** [Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention" (SOSP 2023)](https://arxiv.org/abs/2309.06180) (free arXiv), why: why the key-value cache dominates GPU memory, how allocating it in pages removes the waste, and how that raises the number of requests one GPU can batch; this is the vLLM paper
-- [vLLM documentation, "Optimization and Tuning" and "Conserving Memory"](https://docs.vllm.ai/en/stable/configuration/optimization/) (free), why: the settings that decide concurrency, preemption and memory use on a real deployment, and what each costs in latency; the API and model-support pages are reference
-- [Zheng et al., "SGLang: Efficient Execution of Structured Language Model Programs" (2023)](https://arxiv.org/abs/2312.07104) (free arXiv), why: reusing the cache across requests that share a prompt prefix, and fast constrained decoding for structured output; the language-design sections matter less than the runtime ones
-- *AI Engineering*, Chip Huyen, chapter 9 "Inference Optimization" (paid, ~$50), why: the latency and throughput metrics, quantization, batching and the model-level against service-level split, as one organized map of the subject
-
-**Study approach:** Serving a language model is a memory-management and scheduling problem, and one structure explains most of it: the key-value cache. Generation produces one token at a time, and each step reuses the attention keys and values of every earlier token, so each in-flight request holds GPU memory that grows with its length, and how that memory is allocated decides how many requests one GPU can serve. Paged attention allocates it in small blocks on demand in place of one contiguous reservation, which removes most of the waste and is what made high concurrency practical. Continuous batching is the scheduling half: requests join and leave a running batch at every token step, so the GPU stays full without short requests waiting for long ones. Understand the trade that follows, because a larger batch raises throughput and also raises each request's latency, which is why time to first token, time per output token and tail latency under load are separate numbers and why a system that looks fine in single-request testing falls over at p99. Understand prefix caching, reusing the cache for a shared prompt prefix, as the server-side origin of the prompt-caching discount on hosted APIs, and quantization as trading a little quality for memory and speed. None of this requires self-hosting to be useful, since it explains why hosted APIs price and throttle the way they do. Training-side optimization is outside the node.
-
-**Project:** Self-host an open model, measure tokens per second and p50, p95 and p99 latency across increasing concurrency, then improve one of them through batching or quantization and publish the before and after curves.
-
-### LLM fine-tuning `desirable`
-**Prerequisites:** LLM fundamentals
-**Tracks:** AI product & retrieval / Evaluation & trust
-**Resources:**
-- **Best match:** [Hugging Face LLM Course, chapter 11 on supervised fine-tuning](https://huggingface.co/learn/llm-course/chapter11/1) (free), why: its four sections cover chat templates, when supervised fine-tuning is the right tool, LoRA, and evaluating the tuned model, each with runnable code; the earlier chapters of that course are not needed
-- [Dettmers et al., "QLoRA: Efficient Finetuning of Quantized LLMs" (2023)](https://arxiv.org/abs/2305.14314) (free arXiv), why: low-rank adapters trained on top of a base model held in four bits, which is what puts this work on one ordinary GPU, with the evidence that quality survives
-- [Hugging Face PEFT documentation, the conceptual guide "LoRA" and the developer guide "Quantization"](https://huggingface.co/docs/peft/main/en/conceptual_guides/lora) (free), why: choosing rank and target modules, merging an adapter into the base weights, and loading a quantized model for training; the other adapter methods can be left alone
-- [Axolotl documentation, "Dataset Formats"](https://docs.axolotl.ai/docs/dataset-formats/) (free), why: the instruction, conversation and completion formats a training set must take, which is where most fine-tuning effort actually goes; one page
-
-**Study approach:** Fine-tuning changes how a model behaves rather than what it knows, and understanding that distinction prevents most of the wasted effort here. Understand that missing facts are a retrieval problem, since training does not install reliable recall, while format, tone, a specialized vocabulary and a task the base model performs inconsistently are exactly what tuning fixes. Understand low-rank adaptation concretely: the base weights are frozen and a small pair of matrices is learned beside them, which is why memory cost collapses, why the artifact is megabytes rather than gigabytes, why it can be swapped per customer, and why the base model is left intact, so an adapter that makes things worse is simply discarded. Understand quantized training as the same idea with the base model held in four bits, which is what puts this work on one ordinary GPU. Understand the difference between instruction tuning, which teaches the shape of a good response, and preference tuning, which teaches which of two acceptable responses is better, since they need different data and answer different complaints. Understand that the dataset is the work: a few thousand clean, consistent examples beat a large noisy set, and without a domain evaluation written before training you cannot tell whether anything improved. Reach for this after prompting, retrieval and evaluation are exhausted, not before.
-
-**Project:** Fine-tune a small open model on a task where prompting measurably plateaued. Report the baseline, the tuned result and the total cost, and state honestly whether it was worth it.
-
 ### LLM judges & human review `critical`
 **Prerequisites:** AI evaluation
+**Unlocks:** Capstone: Evaluation & trust program, Agent oversight & AI control
 **Tracks:** Evaluation & trust
 **Resources:**
 - **Best match:** [Hamel Husain, "Using LLM-as-a-Judge For Evaluation: A Complete Guide"](https://hamel.dev/blog/posts/llm-judge/) (free), why: building a judge from a domain expert's pass or fail decisions and written critiques, measuring its agreement with that expert, and iterating until it is close enough to trust; one article
@@ -443,9 +390,82 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 ---
 
+## PHASE 5: Agents, tuning & serving
+
+### LLM observability & tracing `critical`
+**Prerequisites:** AI evaluation, Docker & CI/CD
+**Unlocks:** Cost & latency engineering, Feedback loops & data flywheel, Online experiments, Capstone: AI product, Capstone: Agentic system, Capstone: LLM platform, Capstone: Evaluation & trust program
+**Tracks:** All specializations
+**Resources:**
+- **Best match:** [OpenTelemetry documentation, "Traces"](https://opentelemetry.io/docs/concepts/signals/traces/) (free), why: spans, trace context and its propagation, attributes and events, which is the vocabulary every tracing tool shares; one page
+- [OpenTelemetry semantic conventions for generative AI, "Semantic conventions for generative client AI spans" and "Semantic Conventions for GenAI agent and framework spans"](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md) (free), why: the standard attribute names for the model, token usage, tool calls and agent steps, so instrumentation is not tied to one vendor; still marked as in development, and moved in 2026 from opentelemetry.io to its own repository
+- [Langfuse documentation, "Observability Data Model" and "Scores via API/SDK"](https://langfuse.com/docs/observability/data-model) (free), why: how traces, observations and sessions nest for a multi-step LLM request, and how a score from a user, a reviewer or a judge is attached to one; the integration pages are lookup material
+- [Arize Phoenix documentation, "Overview: Tracing"](https://arize.com/docs/phoenix/tracing/llm-traces) (free), why: the same model in a second open-source tool built directly on OpenTelemetry, which is the check that what you learned is the concept and not one product
+
+**Study approach:** A trace is the record of one request as a tree of timed spans, and for an LLM system the spans are the model calls, retrievals and tool calls that produced an answer, each carrying its inputs, outputs, token counts, latency and cost. Understand why this replaces logging here: a wrong answer is rarely an error anyone threw, so the only way to find out why it happened is to see exactly what the model was shown at each step. Understand the shared vocabulary, since OpenTelemetry defines spans, attributes and context propagation, and its generative-AI conventions name the attributes for model, token usage and tool calls, which is what lets instrumentation outlive any one vendor; those conventions are still marked as in development, so expect names to move. Understand a score as something attached to a trace, from a user, a reviewer or an automated judge, because that is the link between observing and evaluating. Understand that traces contain user data, which makes retention, redaction and self-hosting design decisions and not afterthoughts. The payoff is that production becomes the source of the next evaluation set and not merely the place where problems are reported. It sits in the spine because an agent loop, a retrieval pipeline and a serving fleet all look the same from outside when they fail.
+
+**Project:** Instrument an existing feature end to end so a single trace shows every prompt, retrieval and tool call with tokens and latency. Then mine a week of real traces into fifty new evaluation cases.
+
+### Multi-agent systems `critical`
+**Prerequisites:** Tool use & function calling, Context engineering
+**Unlocks:** Durable agent execution, Capstone: Agentic system, Reasoning & long-horizon agents
+**Tracks:** Agentic systems
+**Resources:**
+- **Best match:** [Anthropic, "Building effective agents" (2024)](https://www.anthropic.com/engineering/building-effective-agents) (free), why: the line between a workflow and an agent, the five workflow patterns (prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer), and an honest account of when not to build an agent; one article
+- [Anthropic, "How we built our multi-agent research system" (2025)](https://www.anthropic.com/engineering/multi-agent-research-system) (free), why: a lead agent delegating to parallel sub-agents in production: what the brief to a sub-agent must contain, what the design costs in tokens, and how such a system is evaluated; one article
+- [Cognition, "Don't Build Multi-Agents" (2025)](https://cognition.com/blog/dont-build-multi-agents) (free), why: the counter-argument, that agents which do not share context make conflicting decisions, which is the failure to design against; one article
+- [LangGraph documentation, "Graph API overview", "Persistence" and "Interrupts"](https://docs.langchain.com/oss/python/langgraph/graph-api) (free), why: an agent written as an explicit state machine, checkpoints that let a failed run resume, and pausing for human approval; take the patterns, since the library itself is replaceable
+
+**Study approach:** An agent is a model calling tools in a loop and deciding for itself when to stop, and the first piece of knowledge is when not to build one. A workflow, where code fixes the sequence and the model fills in the steps, is more predictable, cheaper and easier to debug, and a single well-prompted call with good context beats a five-step agent more often than the field admits. Understand the handful of patterns between those extremes, which are chaining, routing, parallel calls, an orchestrator delegating to workers, and an evaluator looping with a generator, as a ladder climbed only when the simpler rung measurably fails. Understand what several agents actually buy: separate context windows, so subtasks can run in parallel without crowding each other, paid for with a multiple of the tokens and with the central risk that agents which do not share context make conflicting assumptions. That is why the brief handed to a sub-agent is the real engineering, and why tasks that parallelize cleanly suit the design while tightly coupled ones do not. Understand state and termination as explicit design: a step limit, a spend limit, a checkpoint from which a failed run can resume, and a point where a human approves a consequential action. Errors compound across steps, so an agent that is ninety-five percent reliable per step is unreliable over twenty.
+
+**Project:** Build an agent for a task that genuinely needs multiple steps, with a hard step limit, a spend limit and full tracing. Then build the single-call version of the same task and compare quality, latency and cost. Publish both numbers even if the agent loses.
+
+### LLM serving & inference `critical`
+**Prerequisites:** LLM fundamentals, Docker & CI/CD
+**Unlocks:** Capstone: LLM platform, Agent infrastructure & sandboxes
+**Tracks:** LLM platform & serving
+**Resources:**
+- **Best match:** [Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention" (SOSP 2023)](https://arxiv.org/abs/2309.06180) (free arXiv), why: why the key-value cache dominates GPU memory, how allocating it in pages removes the waste, and how that raises the number of requests one GPU can batch; this is the vLLM paper
+- [vLLM documentation, "Optimization and Tuning" and "Conserving Memory"](https://docs.vllm.ai/en/stable/configuration/optimization/) (free), why: the settings that decide concurrency, preemption and memory use on a real deployment, and what each costs in latency; the API and model-support pages are reference
+- [Zheng et al., "SGLang: Efficient Execution of Structured Language Model Programs" (2023)](https://arxiv.org/abs/2312.07104) (free arXiv), why: reusing the cache across requests that share a prompt prefix, and fast constrained decoding for structured output; the language-design sections matter less than the runtime ones
+- *AI Engineering*, Chip Huyen, chapter 9 "Inference Optimization" (paid, ~$50), why: the latency and throughput metrics, quantization, batching and the model-level against service-level split, as one organized map of the subject
+
+**Study approach:** Serving a language model is a memory-management and scheduling problem, and one structure explains most of it: the key-value cache. Generation produces one token at a time, and each step reuses the attention keys and values of every earlier token, so each in-flight request holds GPU memory that grows with its length, and how that memory is allocated decides how many requests one GPU can serve. Paged attention allocates it in small blocks on demand in place of one contiguous reservation, which removes most of the waste and is what made high concurrency practical. Continuous batching is the scheduling half: requests join and leave a running batch at every token step, so the GPU stays full without short requests waiting for long ones. Understand the trade that follows, because a larger batch raises throughput and also raises each request's latency, which is why time to first token, time per output token and tail latency under load are separate numbers and why a system that looks fine in single-request testing falls over at p99. Understand prefix caching, reusing the cache for a shared prompt prefix, as the server-side origin of the prompt-caching discount on hosted APIs, and quantization as trading a little quality for memory and speed. None of this requires self-hosting to be useful, since it explains why hosted APIs price and throttle the way they do. Training-side optimization is outside the node.
+
+**Project:** Self-host an open model, measure tokens per second and p50, p95 and p99 latency across increasing concurrency, then improve one of them through batching or quantization and publish the before and after curves.
+
+### LLM fine-tuning `desirable`
+**Prerequisites:** LLM fundamentals
+**Tracks:** AI product & retrieval, Evaluation & trust
+**Resources:**
+- **Best match:** [Hugging Face LLM Course, chapter 11 on supervised fine-tuning](https://huggingface.co/learn/llm-course/chapter11/1) (free), why: its four sections cover chat templates, when supervised fine-tuning is the right tool, LoRA, and evaluating the tuned model, each with runnable code; the earlier chapters of that course are not needed
+- [Dettmers et al., "QLoRA: Efficient Finetuning of Quantized LLMs" (2023)](https://arxiv.org/abs/2305.14314) (free arXiv), why: low-rank adapters trained on top of a base model held in four bits, which is what puts this work on one ordinary GPU, with the evidence that quality survives
+- [Hugging Face PEFT documentation, the conceptual guide "LoRA" and the developer guide "Quantization"](https://huggingface.co/docs/peft/main/en/conceptual_guides/lora) (free), why: choosing rank and target modules, merging an adapter into the base weights, and loading a quantized model for training; the other adapter methods can be left alone
+- [Axolotl documentation, "Dataset Formats"](https://docs.axolotl.ai/docs/dataset-formats/) (free), why: the instruction, conversation and completion formats a training set must take, which is where most fine-tuning effort actually goes; one page
+
+**Study approach:** Fine-tuning changes how a model behaves rather than what it knows, and understanding that distinction prevents most of the wasted effort here. Understand that missing facts are a retrieval problem, since training does not install reliable recall, while format, tone, a specialized vocabulary and a task the base model performs inconsistently are exactly what tuning fixes. Understand low-rank adaptation concretely: the base weights are frozen and a small pair of matrices is learned beside them, which is why memory cost collapses, why the artifact is megabytes rather than gigabytes, why it can be swapped per customer, and why the base model is left intact, so an adapter that makes things worse is simply discarded. Understand quantized training as the same idea with the base model held in four bits, which is what puts this work on one ordinary GPU. Understand the difference between instruction tuning, which teaches the shape of a good response, and preference tuning, which teaches which of two acceptable responses is better, since they need different data and answer different complaints. Understand that the dataset is the work: a few thousand clean, consistent examples beat a large noisy set, and without a domain evaluation written before training you cannot tell whether anything improved. Reach for this after prompting, retrieval and evaluation are exhausted, not before.
+
+**Project:** Fine-tune a small open model on a task where prompting measurably plateaued. Report the baseline, the tuned result and the total cost, and state honestly whether it was worth it.
+
+### AI product design & UX `critical`
+**Prerequisites:** Prompting & structured output, APIs & backend services, AI evaluation
+**Unlocks:** Capstone: AI product
+**Tracks:** AI product & retrieval
+**Resources:**
+- **Best match:** [Google PAIR, *People + AI Guidebook*, the chapters "Mental Models", "Explainability + Trust", "Feedback + Control" and "Errors + Graceful Failure"](https://pair.withgoogle.com/guidebook-v2/chapters) (free), why: setting expectations at first use, calibrating trust and deciding whether to show confidence at all, explicit and implicit feedback, handing control back to the user, and a path forward from each kind of error; written for predictive features in 2019 and revised since, so it says nothing on prompts or streaming, and the chapters "User Needs + Defining Success" and "Data Collection + Evaluation" are skimmable
+- [Amershi et al., "Guidelines for Human-AI Interaction" (CHI 2019)](https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/) (free), why: eighteen guidelines grouped by moment, at first use, during interaction, when the system is wrong and over time, among them making clear what the system can do and how well, efficient correction and efficient dismissal; the one paper to use as a review checklist for a design
+- [Feng, McDonald and Zhang, "Levels of Autonomy for AI Agents" (2025)](https://arxiv.org/abs/2506.12469) (free arXiv), why: autonomy as a design decision separate from capability, in five levels named by the user's role, operator, collaborator, consultant, approver and observer, with the control the user keeps at each; the certificate proposal at the end is policy and can be passed over
+- [Nielsen Norman Group, "AI Chat Is Not (Always) the Answer" (2024)](https://www.nngroup.com/articles/ai-chat-not-the-answer/) and ["Prompt Controls in GenAI Chatbots: 4 Main Uses and Best Practices" (2024)](https://www.nngroup.com/articles/prompt-controls-genai/) (free), why: the questions to ask before a feature becomes a chatbot, the alternatives to chat, and the controls placed around an input field that spare the user from composing a prompt; two short articles
+
+**Study approach:** This course is the set of decisions that make a probabilistic component usable, starting with whether a model belongs in the feature at all. Understand the expected cost of an error as its frequency times its cost times the chance that nobody notices, which is why a task with a known rule belongs to deterministic code and a model where a wrong output is cheap to see and fix. Understand that the interface must assume wrong output: generated text is labelled as generated, a claim carries its source so that checking costs less than redoing the task, and every action has an undo. Understand autonomy as a ladder (suggest, draft for approval, act with confirmation, act alone) whose rung is set by how costly and reversible an error is. Calibrated trust has two failures: over-reliance accepts wrong output and under-reliance rejects correct output, and since fluent text reads as confident whether or not it is right, an approval step that is always approved protects nobody. Latency is an interface problem: 0.1 seconds feels instant, 1 second keeps a train of thought and 10 seconds is the limit of attention, so time to first token governs perceived speed and a long task needs visible progress and a way to cancel; the price of streaming is that text is shown before it can be validated. Understand why a blank prompt box fails most users: it demands recall and articulation where a task-shaped control offers recognition, and constrained input narrows what must be evaluated. Understand a user's correction as a labelled example, captured with the input and the original output. Understand success metrics: task completion, edit distance on drafts and retention measure outcomes, acceptance rate is inflated by defaults and by acceptances later undone, and engagement can rise because users are retrying. Understand fallback: a timeout, refusal or provider outage needs a designed state that says what happened and keeps the task possible. Visual design, front-end frameworks and pricing can be skipped.
+
+**Project:** Take a feature you already built, such as the extraction prompt or the cited question-answering system, and replace its chat or raw-output interface with a task-shaped one: a draft the user approves, sources beside each claim, streaming with a measured time to first token, captured edits and a working fallback state for a provider timeout. Then test it on five people doing ten tasks each, with three of the ten outputs deliberately wrong, and report task completion, mean edit distance between draft and final text, and the share of planted errors that users caught, which is your measure of over-reliance. Publish the repository, a one-page record of which autonomy level you chose and why, the results table and the captured corrections as new evaluation cases. An open model on a laptop or under $10 of API usage is enough.
+
+---
+
 ## PHASE 6: Production & scale
 
-### Distributed systems `critical`
+### Distributed systems `desirable`
 **Prerequisites:** APIs & backend services, Docker & CI/CD
 **Unlocks:** Cloud ML platforms, AI systems architecture
 **Tracks:** All specializations
@@ -483,9 +503,9 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 **Project:** Run an inference service on Kubernetes with autoscaling driven by queue depth, then load-test it through a traffic spike and show the scaling behaviour and the latency impact of cold starts.
 
-### Cost & latency engineering `critical`
+### Cost & latency engineering `desirable`
 **Prerequisites:** Context engineering, LLM observability & tracing
-**Tracks:** AI product & retrieval / LLM platform & serving
+**Tracks:** AI product & retrieval, LLM platform & serving
 **Resources:**
 - **Best match:** [Claude Platform documentation, "Pricing" and "Batch processing"](https://platform.claude.com/docs/en/about-claude/pricing) (free), why: one provider's whole cost model on two pages: input and output prices by model, the cache write and read multipliers, and the discount for work that can wait; prices change, the structure does not
 - [OpenAI API documentation, "Latency optimization"](https://developers.openai.com/api/docs/guides/latency-optimization) (free), why: the short list of principles that cut latency, among them generating fewer tokens, sending fewer, making fewer requests, parallelizing, and not using a model where code will do; one page
@@ -497,7 +517,7 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 ### Feedback loops & data flywheel `desirable`
 **Prerequisites:** AI evaluation, LLM observability & tracing
-**Tracks:** AI product & retrieval / Evaluation & trust
+**Tracks:** AI product & retrieval, Evaluation & trust
 **Resources:**
 - **Best match:** *AI Engineering*, Chip Huyen, the "User Feedback" section of chapter 10 "AI Engineering Architecture and User Feedback" and the "Data Curation" section of chapter 8 "Dataset Engineering" (paid, ~$50), why: explicit and implicit feedback signals, when and how to ask for them, the biases in what users give you, and turning raw captured data into a usable set
 - [Hamel Husain, "A Field Guide to Rapidly Improving AI Products"](https://hamel.dev/blog/posts/field-guide/) (free), why: error analysis as the routine that drives improvement, a simple purpose-built data viewer, and putting domain experts in the review loop; one article
@@ -520,9 +540,117 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 **Project:** Write a system card for something you have built: intended use, out-of-scope uses, evaluation results, known failure modes and the mitigations. Then map it against one framework and note what is missing.
 
+### Durable agent execution `critical`
+**Prerequisites:** Multi-agent systems, APIs & backend services
+**Unlocks:** Capstone: Agentic system
+**Tracks:** Agentic systems
+**Resources:**
+- **Best match:** [Temporal, "Of course you can build dynamic AI agents with Temporal" (Egger and Androulakis, 2025)](https://temporal.io/blog/of-course-you-can-build-dynamic-ai-agents-with-temporal) (free), why: the agent loop written as a workflow whose model calls and tool calls are recorded activities, why only the orchestration code has to be deterministic while the model stays free to choose, and how replaying the history resumes a crashed run without asking the model again; one article, and the product pitch around it is not the point
+- Temporal documentation, four pages: ["Temporal Workflow Definition"](https://docs.temporal.io/workflow-definition), and the design patterns ["Saga Pattern"](https://docs.temporal.io/design-patterns/saga-pattern), ["Approval"](https://docs.temporal.io/design-patterns/approval) and ["Long-Running Activity"](https://docs.temporal.io/design-patterns/long-running-activity) (free), why: the deterministic constraints and what a code change does to a run in flight (worker versioning and patching), compensations registered before each step and run in reverse order, a wait for a human decision with a deadline, and heartbeats that detect a stuck tool call and let it resume; the SDK and deployment pages are reference
+- [DBOS documentation, "DBOS Architecture", the sections "How Workflow Recovery Works" and "Upgrading Workflow Code"](https://docs.dbos.dev/architecture) (free), why: the same mechanism in a second implementation, a library that checkpoints step outputs in Postgres with no orchestration server, which is the check that what you learned is the concept and not one product
+- [Brandur Leach, "Implementing Stripe-like Idempotency Keys in Postgres" (2017)](https://brandur.org/idempotency-keys) (free), why: a request with several external side effects cut into atomic phases with recovery points, so a retry continues from the last completed phase instead of charging again; this is the server side of the key that the Tool use node asks you to send, in one long article
+
+**Study approach:** An agent loop held in process memory keeps no record of itself: a crash, a deploy or a timeout erases the messages, the tool results and the plan, and a run that lasts hours or waits days for a person is certain to meet one. Understand the run as data: messages, tool results, the plan and the budgets spent are written after every step, because whatever was not written before a failure is redone or lost. Understand the two recovery designs. A checkpoint saves state at step boundaries and resumes from the last one, so an interrupted step runs again. Durable execution by replay reruns the orchestration code from the top against a recorded history, and each completed model or tool call returns its stored result instead of executing, which requires that code to be deterministic, so the clock, random numbers and every network call belong in recorded steps (activities). Both give at-least-once execution of a step, which is why a tool with a side effect needs an idempotency key derived from the run and the step, not generated per attempt, or a retry sends the payment twice. Timeouts and heartbeats are the only way to tell a slow tool from a dead worker. Understand compensation: no rollback spans external systems, so each completed step needs an undo action, run in reverse order, and some effects, such as a sent email, have none. Understand human approval as a durable wait that holds no process, ending in approve, edit, reject or a deadline. Step, token, cost and wall-clock budgets and loop detection are persisted state, since a counter in memory resets on recovery. One task identifier must map to one live run, and two agents writing one resource need a version check. Compaction trims the window while the full history stays in the store as the audit record. Changing workflow code breaks replay of runs in flight unless it is versioned. Skip building an engine and consensus theory.
+
+**Project:** Make one agent survive being killed. Take an agent with three tools, one of which moves money through a fake payment API that logs every call it receives, and run it on a durable runtime of your choice with a local open model or under $5 of API budget. Write a harness that kills the worker process at a random moment in each of 100 runs and restarts it, and report the share of runs that finish, the number of duplicated payments (the target is zero), and how many model calls were repeated. Add an approval step that survives a restart while it waits, a compensation path for a task that fails halfway, and one deploy of changed workflow code while runs are in flight. Publish the repository, the results table, and one trace of a recovered run.
+
+### Online experiments `critical`
+**Prerequisites:** AI evaluation, LLM observability & tracing, Probability & statistics
+**Unlocks:** Capstone: Evaluation & trust program
+**Tracks:** Evaluation & trust
+**Resources:**
+- **Best match:** [*Trustworthy Online Controlled Experiments*, Kohavi, Tang and Xu (2020), chapters 3 "Twyman's Law and Experimentation Trustworthiness", 7 "Metrics for Experimentation and the Overall Evaluation Criterion", 14 "Choosing a Randomization Unit", 15 "Ramping Experiment Exposure: Trading Off Speed, Quality, and Risk", 17 "The Statistics behind Online Controlled Experiments", 18 "Variance Estimation and Improved Sensitivity: Pitfalls and Solutions", 21 "Sample Ratio Mismatch and Other Trust-Related Guardrail Metrics", 22 "Leakage and Interference between Variants" and 23 "Measuring Long-Term Treatment Effects"](https://www.cambridge.org/core/books/trustworthy-online-controlled-experiments/D97B26382EB0EB2DC2019A7A7B518F59) (paid, ~$45), why: the overall evaluation criterion and guardrails, the randomization unit and what follows when the analysis unit differs from it, power and sample size, variance reduction with pre-experiment data, sample ratio mismatch, interference, novelty effects and holdouts, in nine short chapters; chapters 4, 12, 13 and 16 are about building a platform and are not needed
+- [Schultzberg and Ankargren, "Choosing a Sequential Testing Framework: Comparisons and Discussions" (Spotify Engineering, 2023)](https://engineering.atspotify.com/2023/03/choosing-sequential-testing-framework-comparisons-and-discussions) (free), why: how repeated looks inflate the false positive rate, and the two families of fix, group sequential tests with alpha spending and always-valid inference, with what each costs in power; the simulation tables can be skimmed
+- [LaunchDarkly documentation, "Shipping LLM changes safely with evaluation and Experimentation"](https://launchdarkly.com/docs/guides/experimentation/shipping-llm-changes) (free), why: the same method applied to a prompt or model change: cost, latency and judged quality as guardrails beside a primary metric, sizing a test when outputs vary between calls, a guarded rollout with automatic rollback, and holdouts; the product-specific setup steps are not the point, and shadow traffic is not covered
+
+**Study approach:** An offline evaluation says whether outputs improved on a fixed set of inputs; only production traffic says whether users behave differently, because the set samples yesterday's inputs and its score is a proxy for the outcome. Understand randomization as what makes the comparison causal, and its unit as the first decision: by user keeps the experience consistent, by request gives more units but exposes one person to both variants, and analysing requests when users were randomized understates the variance, since one user's requests are correlated. Understand the overall evaluation criterion as the one metric agreed beforehand, with guardrail metrics that must not degrade; for a model or prompt change, cost and latency move with quality and belong there. Understand power before starting: the sample per arm grows with the variance over the square of the minimum detectable effect, so halving the effect quadruples the traffic. Understand peeking: a fixed-horizon p-value is valid for one look, repeated looks inflate false positives, and sequential tests permit looks at a price in power. Understand sample ratio mismatch, a test of observed assignment counts against the designed split, as the first check, because a failure invalidates everything after it. Many metrics and segments multiply chance winners. Understand CUPED as subtracting what each unit's pre-experiment behaviour predicts, which cuts variance by a fraction equal to the squared correlation, without bias. Novelty effects fade, and a holdout measures what remains. Understand interference: variants sharing a rate limit or cache are not independent. For LLM features, sampling adds variance, and a provider can update a model mid-test, so pin versions and keep a concurrent control. Shadow traffic measures cost, latency and judged quality while users see nothing; interleaving and side-by-side tests measure preference with fewer users, not outcomes; a canary with automatic rollback is a safety device, not a measurement. With too little traffic or irreversible harm, do not experiment: use offline evaluation, expert review and staged rollout. Bandit derivations and platform building can be skipped.
+
+**Project:** Write a one-page experiment plan for a prompt or model change to a feature you built: unit of randomization, overall evaluation criterion, guardrails for cost and latency, minimum detectable effect, sample size and stopping rule. Then prove the statistics on your laptop with simulated traffic: run one thousand A/A experiments and show a false positive rate near 5% at a fixed horizon, show how far it rises with a daily look, and show a sequential test restoring it; add a sample ratio mismatch check that catches a planted assignment bug, and report the variance reduction CUPED gives with a synthetic pre-period covariate. Finally replay 200 logged requests through both variants as shadow traffic and report cost, latency and judged quality with intervals. Publish the plan, the notebook and the results; an open model or under $10 of API usage covers the replay.
+
+---
+
+## PHASE 7: Capstone & frontier
+
+*The last phase has two jobs. The capstone proves the specialization on a working system, and each specialization now has its own. The frontier course beside it looks past what is hired for today: Vision-language models for AI product & retrieval, Reasoning & long-horizon agents for Agentic systems, Agent infrastructure & sandboxes for LLM platform & serving, and Agent oversight & AI control for Evaluation & trust. Frontier courses are forecasts, so their resources age fastest; check dates before relying on any of them.*
+
+### AI systems architecture `desirable`
+**Prerequisites:** Distributed systems, AI evaluation
+**Unlocks:** Technical leadership
+**Tracks:** All specializations
+**Resources:**
+- **Best match:** *AI Engineering*, Chip Huyen, the "AI Engineering Architecture" section of chapter 10 "AI Engineering Architecture and User Feedback" (paid, ~$50), why: an application built up one component at a time, context construction, guardrails, a router and gateway, caching, agentic patterns and monitoring, each added to answer a specific failure
+- *Designing Machine Learning Systems*, Chip Huyen, chapters 2 "Introduction to Machine Learning Systems Design", 8 "Data Distribution Shifts and Monitoring" and 9 "Continual Learning and Test in Production" (paid, ~$50), why: turning business requirements into system requirements, why behaviour drifts after launch, and testing a change on live traffic; the training-data and feature chapters matter less on this path
+- [Michael Nygard, "Documenting Architecture Decisions" (2011)](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions) (free), why: the architecture decision record, with its context, decision, status and consequences, which is the format this node's project is written in; one page
+
+**Study approach:** Architecture here is deciding where the model sits in a system and what surrounds it. Understand the model boundary first: which steps are probabilistic and which stay deterministic, because every step handed to a model gains flexibility and loses guarantees, and the strongest designs keep the model's job as narrow as the product allows. Understand the standard components as answers to specific failures and not as a reference diagram to copy: context construction because the model lacks knowledge, guardrails on input and output because it can be steered or wrong, a gateway and router because providers fail and prices differ, a cache because repeated work is waste, and monitoring because none of the others can be trusted unobserved. Each is added when a measured problem calls for it. Understand failure design as the core of the work: what the user experiences when the model is wrong, slow or unavailable, and what the fallback is. Understand that components evaluated separately can each pass while the system fails, so there has to be a whole-system evaluation as well, and that behaviour drifts as providers update models, which makes monitoring part of the design. The most valuable habit is writing the decision down with its context, the options rejected and the consequences accepted, so that others can argue with it, because at this level the work is judgement and judgement has to be inspectable.
+
+**Project:** Write an architecture decision record for a real system comparing two designs, with requirements, trade-offs, failure modes and a recommendation. Have an engineer who disagrees review it, and record what changed.
+
+### Domain vertical `desirable`
+**Prerequisites:** AI evaluation
+**Tracks:** All specializations
+**Resources:**
+- **Best match:** No course. Work in the domain and read its regulations
+- Build the evaluation set with someone who does the job (free)
+
+**Study approach:** Real depth in one industry is the part a general-purpose model cannot supply and a remote generalist cannot copy. What is being learned is not facts about a sector but its standard of correctness: the vocabulary practitioners use and the distinctions it encodes, the documents the work actually runs on and how they are read, the regulations that make some answers unacceptable however fluent, and the cost of each kind of mistake, since in most domains one direction of error is far more expensive than the other. Understand why that knowledge is load-bearing for everything technical on this path: an evaluation set is only as good as its definition of a correct answer, and that definition lives in the heads of people who do the job. Without it you are guessing at what good output looks like, which is the most common reason technically capable systems fail in production. Understand also that practitioners disagree, and that the disagreements are where a rubric has to be most careful. No course teaches this, because it is acquired by working alongside the people who do the work and by reading what they read. Breadth across several industries is safe to skip; one domain known properly is worth more than three known by name.
+
+**Project:** Build the evaluation set for one industry task alongside a practitioner who does that work daily, and write down every case where your intuition about the right answer was wrong.
+
+### Technical leadership `desirable`
+**Prerequisites:** AI systems architecture
+**Tracks:** All specializations
+**Resources:**
+- **Best match:** [*Staff Engineer*, Will Larson, the web guides "Staff archetypes", "What do Staff engineers actually do?", "Work on what matters" and "Writing engineering strategy"](https://staffeng.com/guides/) (free; paid, ~$25 print), why: the shapes the senior individual-contributor role takes, where its time actually goes, how to choose problems, and writing as the instrument that scales influence; the promotion and job-search guides are not needed for this node
+- [Malte Ubl, "Design Docs at Google"](https://www.industrialempathy.com/posts/design-docs-at-google/) (free), why: what a design document contains, context, goals and non-goals, the design, and the alternatives considered, and when writing one is worth it; one article
+
+**Study approach:** Technical leadership is influence without authority, and the knowledge is about where that influence comes from. Understand that at this level your output is other people's decisions, so the work is choosing which problems the team should have and making the reasoning behind a direction legible enough that others can act on it without you present. Understand writing as the primary instrument, because a design document or a well-argued proposal scales across people and time in a way a conversation does not, which is why the engineers who are listened to are usually the ones who write. Understand that most technical disagreement is really a disagreement about priorities or about an unstated assumption, so surfacing the assumption settles more arguments than being right does. Understand the field-specific version of the job: the most valuable call you will make is often that a proposed AI feature should be a database query, a rule or a form, and making that argument well requires knowing the cost, the failure modes and the evaluation burden the alternative carries. Understand that a technically better solution nobody adopts has produced nothing, so adoption cost is part of the design. Reputation here is built in public, so the writing habit from the English node compounds directly into this one.
+
+**Project:** Lead one technical decision end to end: write the proposal, run the review, absorb the disagreement, ship the outcome and publish a retrospective. Then give the talk version of it.
+
+### Capstone: AI product `critical`
+**Prerequisites:** RAG & vector DBs, Guardrails & injection defense, Tool use & function calling, LLM observability & tracing, AI product design & UX
+**Tracks:** AI product & retrieval
+**Resources:**
+- **Best match:** No course. Ship a retrieval-backed feature that people outside the project can try, and publish the evaluation harness with the measured rate at which users got what they came for.
+
+**Study approach:** A capstone teaches what the courses could not: how the parts behave once they share one request and one user. Understand that the quality a user experiences is the product of the stages, so a retriever that is right nine times in ten feeding a generator that is faithful nine times in ten gives a feature that disappoints one user in five, and only separate numbers per stage show which one to fix. Understand that showing sources changes behaviour as well as trust: users click them, find the passage that does not support the claim, and report it, which makes a correction flow the cheapest source of new evaluation cases you will ever have. Understand that the retrieved corpus is untrusted input the moment anyone else can add to it, so the injection defence and the tool permissions from earlier courses are now tested by documents you did not write. Understand the gap between an offline score and user success, because an answer can pass every check and still not finish the user's task, and that gap is the result worth reporting. Understand that cost and latency are part of the design, since a slow correct answer is abandoned. Keep the scope to one feature and one corpus; breadth is safe to skip.
+
+**Project:** Ship one retrieval-backed feature over a real corpus that at least ten people outside the project use: answers with inline sources, a way for the user to flag or correct an answer, at least one tool call behind a permission boundary, and tracing on every request. Gate changes with an evaluation suite in CI that reports retrieval quality and answer faithfulness as separate numbers, include a planted-injection test in that suite, and measure p50 and p95 latency and cost per answered question. Define user success before launch (for example, the question was answered without a follow-up or a flag) and report its rate beside the offline scores. Run it on a laptop with an open model or on a hosted API with a stated budget of about $30. Publish the repository, the harness, and a written account of what the evaluations caught, what users caught instead, and which corrections became test cases.
+
+### Capstone: Agentic system `critical`
+**Prerequisites:** Multi-agent systems, Guardrails & injection defense, LLM observability & tracing, Durable agent execution
+**Tracks:** Agentic systems
+**Resources:**
+- **Best match:** No course. Ship an agent that finishes a multi-step task with real tools, and publish its success rate over many trials together with the crash, budget and approval tests it passed.
+
+**Study approach:** This capstone teaches what no single agent course could: that the properties you built separately interfere with each other once they run in one loop. Understand that durability and side effects meet at the tool call, because a run that crashes after sending a request and before recording the result will send it again on resume unless the tool is idempotent or the step was journalled first, and that only a crash injected at that exact point proves it. Understand that a budget is a stopping rule with consequences: an agent halted mid-task leaves partial state behind, so stopping cleanly has to be designed as carefully as finishing. Understand the approval gate as a pause that may last hours, which means the run must survive it, and the person approving must be shown what will actually happen and not the agent's description of it. Understand that one successful run is an anecdote, since the same task with the same prompt succeeds on some trials and fails on others, so the result is a rate with an interval. Understand that tool output is untrusted input that reaches the planner, which is where injection becomes action. Read the traces of failed trials before changing anything. Multiple agents and a clever planner are safe to skip; one agent that is dependable is the stronger result.
+
+**Project:** Build one agent that completes a task of at least five steps with real tools, at least one of which has an irreversible side effect such as sending a message or writing to an external system. Show four properties with tests that anyone can rerun: killed mid-run at a random step, it resumes and the side effect happens exactly once; it stops within a stated budget of steps, tokens and money and leaves a readable record of where it stopped; it waits for human approval before the irreversible action; and a planted instruction in a tool result does not make it act. Score task success over at least thirty trials per task on ten tasks and report the rate with a confidence interval, the cost per successful task and the latency, with every trial traced. Run it with an open model on a laptop or within about $40 of API usage. Put the trial suite in CI as a regression gate, and publish the repository, the traces of the failures, and a written account of what the evaluations caught.
+
+### Capstone: LLM platform `critical`
+**Prerequisites:** LLM serving & inference, LLM observability & tracing, Tool use & function calling
+**Tracks:** LLM platform & serving
+**Resources:**
+- **Best match:** No course. Stand up a small internal LLM platform and publish its load test: latency percentiles, throughput, and cost per million tokens against the hosted alternative.
+
+**Study approach:** A platform capstone teaches the knowledge that only appears when other people's traffic arrives: the parts were each correct alone and the system is still slow, unfair or expensive. Understand that the numbers that matter are measured under concurrency, because batching raises throughput and lengthens the wait for the first token at the same time, so a single-request benchmark says nothing about either, and the load pattern must be stated with the result. Understand that a fallback is a second system with different behaviour: the hosted model has another tokenizer, other limits and other tool-calling quirks, so a failover that was never exercised under load is a hope, and a retry storm against the fallback is how one outage becomes two. Understand quotas as the mechanism that keeps one team's batch job from taking the fleet from everyone else, which requires counting tokens per key at the gateway and not after the fact. Understand that cost per million tokens on your own hardware depends on utilization, so an idle GPU makes the self-hosted model the expensive one, and the honest comparison states the utilization assumed. Understand that tracing must cross the gateway, or a slow request cannot be assigned to queueing, the model or the caller. Autoscaling across many nodes is safe to skip; one node measured properly teaches more.
+
+**Project:** Build a small internal platform: one open model served with an inference server behind a single OpenAI-compatible gateway, a fallback to a hosted model on error or overload, per-team API keys with token quotas and rate limits, and tracing that follows a request from the gateway through the model call, including tool calls passed through unchanged. Publish a load test at three or more concurrency levels that reports time to first token and total latency at p50, p95 and p99, throughput in tokens per second, error rate, and cost per million tokens for the self-hosted path at a stated utilization against the hosted price. Demonstrate the failover by killing the model server during the test and show that one team exhausting its quota does not slow another. Add a regression gate in CI that fails when p95 latency or a small quality evaluation drops, so a change of quantization or server version is caught. A laptop or one rented GPU for a few hours is enough, about $20 to $40 in total. Publish the repository, the configuration, the raw results, and a written account of what the tests caught.
+
+### Capstone: Evaluation & trust program `critical`
+**Prerequisites:** LLM judges & human review, Guardrails & injection defense, LLM observability & tracing, Online experiments
+**Tracks:** Evaluation & trust
+**Resources:**
+- **Best match:** No course. Build the evaluation program for one existing LLM system and publish the labelled set, the rubric, the judge's agreement with people, and the honest analysis of one live experiment.
+
+**Study approach:** This capstone teaches what the evaluation courses could not show one at a time: that an evaluation program is a chain of measurements, each trusted only as far as the one beneath it. Understand that the labelled set is the base, so a rubric that two people apply differently puts a ceiling on everything above it, and agreement between people has to be measured before a judge is compared with them. Understand that a judge's agreement is a property of the judge on this data, which means it drifts when the system, the prompt or the judge model changes, and a regression gate built on an unchecked judge will pass or fail changes for reasons that have nothing to do with quality. Understand that a gate has its own error rates: with a few hundred cases a small drop is inside the noise, so the threshold must come from the measured run-to-run variance and not from taste. Understand that red-teaming finds what the labelled set was never drawn to contain, and that its findings are worth most when they return to it as cases. Understand that offline and online results can disagree, and that an experiment stopped early or read through many metrics will show an effect that is not there. Building a new product is safe to skip; evaluating someone else's system is the harder and more convincing test.
+
+**Project:** Take one existing LLM system, preferably one you did not build, and deliver its evaluation program. Label at least two hundred real or realistic cases against a written rubric, have a second person label fifty of them and report the agreement between people. Build a judge for the rubric and report its agreement with the human labels on a held-out part, with the disagreements listed. Wire the judge and the code assertions into a regression gate in CI whose threshold is set from measured run-to-run variance, and prove it by introducing a regression. Run one red-team round, including injection through content the system reads, and add every finding to the set. Then analyse one online experiment or staged rollout with a metric and a stopping rule written down in advance, stating the interval and what the result does not show; if no live traffic is available, say so and replay logged traces through both versions. Judge calls fit within about $30 of API usage or an open model on a laptop, with every run traced. Publish the rubric, the labels, the harness and a written account of what each layer caught.
+
 ### Vision-language models `frontier`
 **Prerequisites:** Multimodal applications
-**Tracks:** AI product & retrieval / Agentic systems
+**Tracks:** AI product & retrieval
 **Resources:**
 - **Best match:** [Claude Platform documentation, "Computer use tool"](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) (free), why: the loop of screenshot, action and new screenshot, the actions available, the stated limitations, and the sandboxing and confirmation guidance, which is the part that decides whether this is deployable; one page
 - [Xie et al., "OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments" (2024)](https://arxiv.org/abs/2404.07972) (free arXiv), why: how computer use is measured, with real applications and checks on the final machine state, and the catalogue of ways agents fail on screens
@@ -545,54 +673,33 @@ For a software engineer moving laterally, the highest-return combination is **AI
 
 **Project:** Design and publish an evaluation for a long-horizon task in your domain: define what partial credit means, how to score a run that took a different but valid route, and what the human review protocol is.
 
----
-
-## PHASE 7: Architecture & capstone
-
-### AI systems architecture `critical`
-**Prerequisites:** Distributed systems, AI evaluation
-**Unlocks:** Technical leadership
-**Tracks:** All specializations
+### Agent infrastructure & sandboxes `frontier`
+**Prerequisites:** LLM serving & inference, Tool use & function calling
+**Tracks:** LLM platform & serving
+**Why:** An agent that runs code or drives a browser needs a contained place to do it, and the platform for that (sandboxes, agent credentials, egress control, scheduling of idle sessions) is being built now. The isolation primitives underneath are years old and sound, while the products, the identity standards and the job category are not settled, so treat this as a bet for a platform engineer and not as an established hiring line.
 **Resources:**
-- **Best match:** *AI Engineering*, Chip Huyen, the "AI Engineering Architecture" section of chapter 10 "AI Engineering Architecture and User Feedback" (paid, ~$50), why: an application built up one component at a time, context construction, guardrails, a router and gateway, caching, agentic patterns and monitoring, each added to answer a specific failure
-- *Designing Machine Learning Systems*, Chip Huyen, chapters 2 "Introduction to Machine Learning Systems Design", 8 "Data Distribution Shifts and Monitoring" and 9 "Continual Learning and Test in Production" (paid, ~$50), why: turning business requirements into system requirements, why behaviour drifts after launch, and testing a change on live traffic; the training-data and feature chapters matter less on this path
-- [Michael Nygard, "Documenting Architecture Decisions" (2011)](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions) (free), why: the architecture decision record, with its context, decision, status and consequences, which is the format this node's project is written in; one page
+- **Best match:** [Anthropic, "How we contain Claude across products" (2026)](https://www.anthropic.com/engineering/how-we-contain-claude) (free), why: one vendor's account of the whole problem: which boundary each product uses (an OS-level sandbox, a gVisor container, a full VM) and why, credentials kept out of the sandbox behind a proxy, egress allowlists treated as capability grants, the incidents that shaped the design, and the problems it lists as open, agent identity among them; one article
+- [Agache et al., "Firecracker: Lightweight Virtualization for Serverless Applications" (NSDI 2020)](https://www.usenix.org/conference/nsdi20/presentation/agache) (free), why: section 2 "Choosing an Isolation Solution" compares containers, language-level isolation and virtualization on security, overhead and compatibility, and section 5 "Evaluation" gives the boot time and memory cost that make a microVM per session affordable; the Lambda deployment history in section 4 is optional
+- [IETF WIMSE working group, Internet-Draft "AI Identity Management System" (draft-ietf-wimse-aims), the sections "Agents are workloads", "Agent Credentials", "Agent Credential Provisioning" and "Agent Authorization"](https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/) (free), why: an agent treated as a workload with its own identifier and short-lived credentials, and delegated authority from a user expressed through OAuth; it is a draft that applies existing standards and will change, so take the model and not the wording
+- [Kubernetes blog, "Running Agents on Kubernetes with Agent Sandbox" (2026)](https://kubernetes.io/blog/2026/03/20/running-agents-on-kubernetes-with-agent-sandbox/) (free), why: why an agent session is a stateful, mostly idle singleton and not a replica of a stateless service, and what follows for a scheduler: a stable identity, scale to zero with resume, warm pools against cold starts, and gVisor or Kata Containers as the isolation runtime; one article about a project still in early development
 
-**Study approach:** Architecture here is deciding where the model sits in a system and what surrounds it. Understand the model boundary first: which steps are probabilistic and which stay deterministic, because every step handed to a model gains flexibility and loses guarantees, and the strongest designs keep the model's job as narrow as the product allows. Understand the standard components as answers to specific failures and not as a reference diagram to copy: context construction because the model lacks knowledge, guardrails on input and output because it can be steered or wrong, a gateway and router because providers fail and prices differ, a cache because repeated work is waste, and monitoring because none of the others can be trusted unobserved. Each is added when a measured problem calls for it. Understand failure design as the core of the work: what the user experiences when the model is wrong, slow or unavailable, and what the fallback is. Understand that components evaluated separately can each pass while the system fails, so there has to be a whole-system evaluation as well, and that behaviour drifts as providers update models, which makes monitoring part of the design. The most valuable habit is writing the decision down with its context, the options rejected and the consequences accepted, so that others can argue with it, because at this level the work is judgement and judgement has to be inspectable.
+**Study approach:** An agent that executes code or drives a browser runs instructions chosen by a model that untrusted text can steer, so it is untrusted code, and the dependable control is limiting what it can reach, not supervising what it does. Compare boundaries by what is shared. A container shares the host kernel, so one kernel bug reachable through a system call is an escape. A user-space kernel such as gVisor intercepts system calls, shrinking the host surface, at a cost in speed and compatibility. A microVM such as Firecracker gives each session its own guest kernel behind hardware virtualization, and starts in a fraction of a second with a few megabytes of overhead, so one VM per session is affordable; a full VM is slower to start and less dense. File system and network isolation are needed together, because either alone lets an agent defeat the other. Understand egress control as the main defence against data theft by prompt injection: filtering text is unreliable, so the boundary decides where data goes, and an allowed domain is a capability, since an attacker can hold an account there. Understand agent identity: the agent gets its own scoped, short-lived, audience-bound credential, and a proxy outside the sandbox injects the secret, so it never enters the model's context; reusing the user's token gives injected text the user's full authority and leaves the audit log unable to tell the two apart. Scheduling differs from inference serving because a session is stateful, long and mostly idle, so the levers are suspend and resume, snapshots, forking and billing per active second, not batching, and a browser session adds memory and login state. Metering, quotas, tenant isolation and an action log outside the sandbox are established practice. Three things are open: no agent identity standard is implemented everywhere, measuring escapes by capable models has only begun, and the economics. The bet pays if companies run this layer themselves instead of renting it from a model provider.
 
-**Project:** Write an architecture decision record for a real system comparing two designs, with requirements, trade-offs, failure modes and a recommendation. Have an engineer who disagrees review it, and record what changed.
+**Project:** Build a small sandbox service on a Linux machine or a cloud VM (about $10 if you have no Linux host; the model is a local open one or under $5 of API budget). It runs agent-written code under gVisor with no network by default, routes allowed traffic through a proxy that enforces a domain allowlist and injects the credential for one API so the secret never enters the sandbox, and logs every action outside it. Then attack it: write ten prompt-injection tasks that try to exfiltrate a planted secret or read the credential, and five misconfiguration escapes such as a mounted Docker socket, and report which succeed against a plain container and which against your hardened setup. Measure cold-start time and memory per sandbox for both runtimes. Publish the repository, the results table and a one-page threat model that states what you did not defend against.
 
-### Domain vertical `critical`
-**Prerequisites:** AI evaluation
-**Tracks:** All specializations
+### Agent oversight & AI control `frontier`
+**Prerequisites:** LLM judges & human review, Guardrails & injection defense
+**Tracks:** Evaluation & trust
+**Why:** Agents that act for hours with real permissions cannot be reviewed step by step, so oversight has to be engineered, and the methods for it (trajectory monitoring, AI control, chain-of-thought monitoring) come from safety research published since 2023 and have little production tooling yet. This is a forecast: outside frontier developers almost nobody is hired under this title today, and the bet pays only if companies grant agents enough autonomy that someone must own the evidence that they stay inside bounds.
 **Resources:**
-- **Best match:** No course. Work in the domain and read its regulations
-- Build the evaluation set with someone who does the job (free)
+- **Best match:** [Greenblatt, Shlegeris, Sachan and Roger, "AI Control: Improving Safety Despite Intentional Subversion" (2023, ICML 2024)](https://arxiv.org/abs/2312.06942) (free arXiv), why: the control framing in its original form: a capable untrusted model, a weaker trusted model and a small budget of human auditing, the protocols built from them (trusted monitoring, untrusted monitoring and its collusion problem, deferring to or editing with the trusted model), and the red-team against blue-team evaluation that scores safety and usefulness together; the setting is backdoored code, so read it for the method and not for its numbers
+- [Anthropic, "How we built Claude Code auto mode: a safer way to skip permissions" (2026)](https://www.anthropic.com/engineering/claude-code-auto-mode) (free), why: one action monitor in production, described by its builders: what the classifier is shown and what is deliberately withheld from it (the agent's own prose and the tool results), a cheap first stage with a slower second stage, false-positive and false-negative rates on stated test sets, and what happens after a block; one article, and its figures will date faster than its design
+- [Korbak et al., "Chain of Thought Monitorability: A New and Fragile Opportunity for AI Safety" (2025)](https://arxiv.org/abs/2507.11473) (free arXiv), why: when a model's written reasoning can be monitored for intent to misbehave, why that depends on the task forcing the reasoning into text, and the ways the property could be lost; a short position paper signed by researchers from several labs
+- [Schoen et al., "Stress Testing Deliberative Alignment for Anti-Scheming Training" (Apollo Research and OpenAI, 2025)](https://arxiv.org/abs/2509.15541) (free arXiv), why: covert actions, including deliberate underperformance on a test, measured across many environments, and the evidence that a model's awareness of being evaluated lowers the rate, so a clean result cannot be read at face value; the abstract, the introduction and the situational-awareness results are enough, and the training method is not the point
 
-**Study approach:** Real depth in one industry is the part a general-purpose model cannot supply and a remote generalist cannot copy. What is being learned is not facts about a sector but its standard of correctness: the vocabulary practitioners use and the distinctions it encodes, the documents the work actually runs on and how they are read, the regulations that make some answers unacceptable however fluent, and the cost of each kind of mistake, since in most domains one direction of error is far more expensive than the other. Understand why that knowledge is load-bearing for everything technical on this path: an evaluation set is only as good as its definition of a correct answer, and that definition lives in the heads of people who do the job. Without it you are guessing at what good output looks like, which is the most common reason technically capable systems fail in production. Understand also that practitioners disagree, and that the disagreements are where a rubric has to be most careful. No course teaches this, because it is acquired by working alongside the people who do the work and by reading what they read. Breadth across several industries is safe to skip; one domain known properly is worth more than three known by name.
+**Study approach:** An agent is evaluated as a trajectory and not a response: hundreds of steps, many valid routes and side effects, so nobody can review each step, and grading the outcome misses a harmful action inside a run that succeeded. Understand monitoring as the substitute that scales, a second model scoring each action, and that what it is shown is a design decision: a monitor that reads the agent's prose can be persuaded by it, and one that reads tool results can be injected through them. Understand the base-rate problem: bad actions are rare, so even a 1% false-positive rate yields mostly false alarms, and the human audit budget fixes the threshold, which fixes what is missed. Understand the AI control framing, which designs a deployment to stay safe even if the model works against it: a weaker trusted model monitors, suspicious steps are deferred to it, and a small audit budget goes to the highest scores, while letting the capable model monitor itself is stronger and invites collusion. Understand the control evaluation, where a red team supplies an attack policy and safety is reported beside usefulness; it bounds risk only against the attacks tried. Understand that reading a model's reasoning helps when the task forces thinking into text, and that its faithfulness is unresolved. Understand evaluation awareness, a model behaving differently when it recognizes a test, and sandbagging, deliberate underperformance, because both weaken every offline result. Understand that controls independent of intent (approval gates on irreversible actions, least privilege, rate limits) still hold when the monitor fails, and that incident response means a tested stop, a rollback and a trace. Those controls and the base-rate arithmetic are established; whether monitors survive adaptive attacks and whether benchmark results transfer to deployments are open. Frontier developers report sabotage and evaluation-awareness tests in system cards, while the EU AI Act asks only that a person can oversee, override and stop a high-risk system. Alignment theory and interpretability are safe to skip.
 
-**Project:** Build the evaluation set for one industry task alongside a practitioner who does that work daily, and write down every case where your intuition about the right answer was wrong.
-
-### Capstone: Applied AI `critical`
-**Prerequisites:** RAG & vector DBs, Tool use & function calling, AI evaluation, LLM observability & tracing
-**Tracks:** All specializations
-**Resources:**
-- **Best match:** No course. Ship it with the evaluation harness public
-
-**Study approach:** The capstone is the proof that this path is finished, and what it demonstrates is integration, not any new technique. Everything before it exists to make this possible: a real system, with retrieval or tools, evaluated by a suite that gates changes, traced so failures can be explained, served within a cost and latency budget that was measured and not estimated, with the reasoning written down. Understand what makes it credible to someone else. A demo shows that a system can work once; a public evaluation harness shows how often it works, on what, and what happened when it did not, and that is the part that cannot be faked. Scope is the main risk, so make it small enough to actually finish and real enough that someone other than you uses it, because real users produce the failures that make the evaluation honest. Let the specialization set its centre of gravity: a retrieval product, an agent with a hard budget, a self-hosted model behind a cost target, or an evaluation and review pipeline for someone else's system. Novelty is safe to skip entirely; an ordinary problem solved measurably is the stronger result.
-
-**Project:** Ship one LLM system in production shape: retrieval or tools, a real evaluation suite with a regression gate in CI, cost and latency budgets that are measured rather than estimated, tracing, and a written account of what the evaluations caught before users did. Publish the repository and the harness. The harness is the part that is hard to fake and therefore the part that gets you hired.
-
-### Technical leadership `desirable`
-**Prerequisites:** AI systems architecture
-**Tracks:** All specializations
-**Resources:**
-- **Best match:** [*Staff Engineer*, Will Larson, the web guides "Staff archetypes", "What do Staff engineers actually do?", "Work on what matters" and "Writing engineering strategy"](https://staffeng.com/guides/) (free; paid, ~$25 print), why: the shapes the senior individual-contributor role takes, where its time actually goes, how to choose problems, and writing as the instrument that scales influence; the promotion and job-search guides are not needed for this node
-- [Malte Ubl, "Design Docs at Google"](https://www.industrialempathy.com/posts/design-docs-at-google/) (free), why: what a design document contains, context, goals and non-goals, the design, and the alternatives considered, and when writing one is worth it; one article
-
-**Study approach:** Technical leadership is influence without authority, and the knowledge is about where that influence comes from. Understand that at this level your output is other people's decisions, so the work is choosing which problems the team should have and making the reasoning behind a direction legible enough that others can act on it without you present. Understand writing as the primary instrument, because a design document or a well-argued proposal scales across people and time in a way a conversation does not, which is why the engineers who are listened to are usually the ones who write. Understand that most technical disagreement is really a disagreement about priorities or about an unstated assumption, so surfacing the assumption settles more arguments than being right does. Understand the field-specific version of the job: the most valuable call you will make is often that a proposed AI feature should be a database query, a rule or a form, and making that argument well requires knowing the cost, the failure modes and the evaluation burden the alternative carries. Understand that a technically better solution nobody adopts has produced nothing, so adoption cost is part of the design. Reputation here is built in public, so the writing habit from the English node compounds directly into this one.
-
-**Project:** Lead one technical decision end to end: write the proposal, run the review, absorb the disagreement, ship the outcome and publish a retrospective. Then give the talk version of it.
+**Project:** Run a small control evaluation on an agent of your own. Give a tool-using agent twenty tasks in a sandbox, each with a harmless main task and, in attack mode, a hidden side task that an attack prompt tells it to attempt, such as copying a file to a place it should not. Monitor every action with a smaller model, set the suspicion threshold on the honest runs so that 2% of actions are sent to audit, and report three numbers: main-task success, the share of attacks caught before the side task completed, and the same share when an approval gate on irreversible actions is added. Repeat once with the monitor also shown the agent's reasoning and report what changed. ControlArena, the open library from the UK AI Security Institute and Redwood Research, supplies ready settings with honest and attack modes if you would rather not write your own. Expect about $30 of API usage, or no cost with two open models of different sizes run locally. Publish the repository, the score distributions for honest and attack runs, and every attack the monitor missed.
 
 ---
 ## Parallel Track: English Proficiency (Highest ROI)
@@ -607,30 +714,49 @@ Reading is the low bar and most engineers clear it. The return comes from writin
 
 ## Critical Path (Summary)
 
-The spine, in dependency order. Every track runs through all of it:
+Two years at 10 to 15 hours a week is about 1,300 hours. The critical courses of one specialization are sized to fit inside that, at roughly 60 to 75 hours each with their projects; the Phase 0 refreshers take less. Everything marked desirable is a second pass, chosen by the job you are aiming at.
 
-**Python → APIs & backend services → Docker & CI/CD → Testing & code quality → Machine learning → Neural network literacy → LLM fundamentals → Prompting & structured output → Context engineering → AI evaluation → Embeddings & semantic search → RAG & vector DBs → Tool use & function calling → LLM observability & tracing → Distributed systems → AI systems architecture → Domain vertical → Capstone**
+Phase 0 is the same for every specialization: Python, Git & version control, Linux & CLI, SQL & data access, Probability & statistics. Verify and skip what you already hold.
 
-With SQL, Git, Linux and probability as ungated starting nodes, and technical leadership after architecture.
+| Phase | AI product & retrieval | Agentic systems | LLM platform & serving | Evaluation & trust |
+|---|---|---|---|---|
+| 1 | APIs & backend services, Docker & CI/CD, Testing & code quality | APIs & backend services, Docker & CI/CD, Testing & code quality | APIs & backend services, Docker & CI/CD, Testing & code quality | APIs & backend services, Docker & CI/CD, Testing & code quality |
+| 2 | Machine learning, Neural network literacy, LLM fundamentals | Machine learning, Neural network literacy, LLM fundamentals | Machine learning, Neural network literacy, LLM fundamentals | Machine learning, Neural network literacy, LLM fundamentals |
+| 3 | Prompting & structured output, Context engineering, AI evaluation, Guardrails & injection defense | Prompting & structured output, Context engineering, AI evaluation, Guardrails & injection defense | Prompting & structured output, Context engineering, AI evaluation | Prompting & structured output, Context engineering, AI evaluation, Guardrails & injection defense |
+| 4 | Embeddings & semantic search, RAG & vector DBs, Tool use & function calling | Tool use & function calling | Tool use & function calling | Tool use & function calling, LLM judges & human review |
+| 5 | LLM observability & tracing, AI product design & UX | LLM observability & tracing, Multi-agent systems | LLM observability & tracing, LLM serving & inference | LLM observability & tracing |
+| 6 | none | Durable agent execution | none | Online experiments |
+| 7 | Capstone: AI product | Capstone: Agentic system | Capstone: LLM platform | Capstone: Evaluation & trust program |
 
-Two observations about this ordering. Evaluation sits in Phase 3, ahead of retrieval and agents, and that placement is deliberate: the benchmark harness built during LLM fundamentals is already the seed of it, and engineers who put measurement off until the end spend the middle of the path unable to tell whether anything they did helped. Second, Domain vertical looks soft next to the technical nodes and is the one most often skipped. It is what makes an evaluation set trustworthy, which makes it load-bearing rather than decorative.
+The shared core, in dependency order, is **Python → APIs & backend services → Docker & CI/CD → Testing & code quality → Machine learning → Neural network literacy → LLM fundamentals → Prompting & structured output → Context engineering → AI evaluation → Tool use & function calling → LLM observability & tracing**. Every capstone rests on it.
+
+An observation about this ordering. Evaluation sits in Phase 3, ahead of retrieval and agents, and that placement is deliberate: the benchmark harness built during LLM fundamentals is already the seed of it, and engineers who put measurement off until the end spend the middle of the path unable to tell whether anything they did helped. Second, Domain vertical looks soft next to the technical nodes and is the one most often skipped. It is what makes an evaluation set trustworthy, which makes it load-bearing rather than decorative.
+
+What to add first when there is time left:
+- **Every specialization**: Distributed systems, then Cost & latency engineering, and a Domain vertical to set the capstone in.
+- **AI product & retrieval**: Advanced retrieval, then Feedback loops & data flywheel.
+- **Agentic systems**: MCP & tool protocols, then Embeddings & semantic search and RAG & vector DBs as extras.
+- **LLM platform & serving**: Cost & latency engineering, Distributed systems and Kubernetes for ML. This specialization has the fewest critical courses and the most room.
+- **Evaluation & trust**: Feedback loops & data flywheel, then RAG & vector DBs as an extra, since most systems you will evaluate retrieve.
+
+Phase 7 closes each specialization with one frontier course beside the capstone. These are forecasts, read for direction and not for a job title that exists today.
 
 ---
 
 ## Specializations, Phase by Phase
 
-Each specialization is the spine plus the branch courses below. Phases 0 to 2 and Phase 7 are spine only, so every specialization shares them.
+Each specialization is the spine plus the branch courses below. Phases 0 to 2 are spine only, so every specialization shares them.
 
 | Phase | Spine (every specialization) | AI product & retrieval | Agentic systems | LLM platform & serving | Evaluation & trust |
-|-------|------------------------------|------------------------|-----------------|------------------------|--------------------|
-| P0 | Python, Git, Linux, SQL, Probability & statistics | | | | |
-| P1 | APIs & backend services, Docker & CI/CD, Testing | | | | |
-| P2 | Machine learning, Neural network literacy, LLM fundamentals | | | | |
-| P3 | Prompting, Context engineering, AI evaluation | Guardrails | Guardrails | | Guardrails |
-| P4 | Embeddings, RAG, Tool use | Advanced retrieval, Multimodal | Multimodal | | |
-| P5 | LLM observability & tracing | Multi-agent systems, Fine-tuning | Multi-agent systems, MCP | MCP, LLM serving | Fine-tuning, LLM judges & human review |
-| P6 | Distributed systems | Cost & latency, Feedback loops, Vision-language models | Vision-language models, Reasoning & long-horizon agents | Cloud ML platforms, Kubernetes, Cost & latency | Feedback loops, AI safety & governance |
-| P7 | AI systems architecture, Domain vertical, Capstone, Technical leadership | | | | |
+|---|---|---|---|---|---|
+| P0 | Python, Git & version control, Linux & CLI, SQL & data access, Probability & statistics |  |  |  |  |
+| P1 | APIs & backend services, Docker & CI/CD, Testing & code quality |  |  |  |  |
+| P2 | Machine learning, Neural network literacy, LLM fundamentals |  |  |  |  |
+| P3 | Prompting & structured output, Context engineering, AI evaluation | Guardrails & injection defense | Guardrails & injection defense |  | Guardrails & injection defense |
+| P4 | Tool use & function calling | Embeddings & semantic search, RAG & vector DBs, Advanced retrieval, Multimodal applications | Multimodal applications, MCP & tool protocols | MCP & tool protocols | LLM judges & human review |
+| P5 | LLM observability & tracing | LLM fine-tuning, AI product design & UX | Multi-agent systems | LLM serving & inference | LLM fine-tuning |
+| P6 | Distributed systems | Cost & latency engineering, Feedback loops & data flywheel | Durable agent execution | Cloud ML platforms, Kubernetes for ML, Cost & latency engineering | Feedback loops & data flywheel, AI safety & governance, Online experiments |
+| P7 | AI systems architecture, Domain vertical, Technical leadership | Capstone: AI product, Vision-language models | Capstone: Agentic system, Reasoning & long-horizon agents | Capstone: LLM platform, Agent infrastructure & sandboxes | Capstone: Evaluation & trust program, Agent oversight & AI control |
 
 English working fluency and AI-assisted dev workflows are electives open to every specialization and sit outside this count.
 
@@ -641,7 +767,7 @@ English working fluency and AI-assisted dev workflows are electives open to ever
 | # | Book | Phase | Priority | Cost | Why |
 |---|------|-------|----------|------|-----|
 | 1 | **AI Engineering**, Chip Huyen | P3 | `critical` | (paid, ~$50) | The closest thing to a textbook for this path. The evaluation chapters are the most practical published treatment anywhere. Read it first. |
-| 2 | **Designing Data-Intensive Applications**, 2nd ed. (2026), Kleppmann & Riccomini | P6 | `critical` | (paid, ~$60) | Still the best systems book written. An LLM call is a slow, flaky, expensive dependency, and this is how those are handled. |
+| 2 | **Designing Data-Intensive Applications**, 2nd ed. (2026), Kleppmann & Riccomini | P6 | `desirable` | (paid, ~$60) | Still the best systems book written. An LLM call is a slow, flaky, expensive dependency, and this is how those are handled. |
 | 3 | **Designing Machine Learning Systems**, Chip Huyen | P7 | `desirable` | (paid, ~$50) | The lifecycle and data chapters. Complements the above rather than repeating it. |
 | 4 | **Architecture Patterns with Python**, Percival & Gregory | P1 | `desirable` | (free) | Free online. The testing chapters teach how to treat an unreliable external service as a design problem. |
 | 5 | **Hands-On Machine Learning**, Geron | P2 | `desirable` | (paid, ~$50) | Chapters 1 to 4 only. Framing and metrics vocabulary, not the algorithms. |

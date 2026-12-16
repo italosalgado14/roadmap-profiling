@@ -1,0 +1,161 @@
+{
+  "course": "ONLINEXP",
+  "label": "Online experiments",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Offline evaluation against production traffic",
+      "q": "A new prompt scores clearly higher than the old one on the team's fixed evaluation set. In a properly run online experiment, the share of users who complete their task does not move. Which explanation fits best?",
+      "options": [
+        "The online experiment must be faulty, since an offline gain always carries over",
+        "The evaluation set was too large, which makes small offline differences look real",
+        "The set samples past inputs and its score is a proxy for behaviour",
+        "Users need several months to notice a better answer, so the test ended too early"
+      ],
+      "answer": 2,
+      "why": "An offline evaluation says outputs improved on a fixed sample of earlier inputs, under a score that stands in for the outcome. Whether users act differently is a separate question that only production traffic answers. A valid online null is information, not a fault. A larger set makes offline estimates more precise, not less, and nothing here shows a delayed effect."
+    },
+    {
+      "concept": "Randomization unit and analysis unit",
+      "q": "An experiment assigns users to variants, and each user makes many requests. The analyst computes the standard error as if every request were an independent observation. What is the effect?",
+      "options": [
+        "The standard error is too small, so false positives are inflated",
+        "The standard error is too large, so real effects are missed more often",
+        "The estimate of the effect itself is biased toward the control variant",
+        "Nothing changes, because the requests were produced by randomized users"
+      ],
+      "answer": 0,
+      "why": "Requests from one user are correlated, so they carry less information than the same number of independent observations. Treating them as independent understates the variance, narrows the interval and makes chance differences look significant. The point estimate is not pushed toward either variant. The fix is to analyse at the user level or use a variance estimate that respects the randomization unit."
+    },
+    {
+      "concept": "Overall evaluation criterion and guardrails",
+      "q": "A team tests a larger model against the current one. Before the test they agreed that task completion is the primary metric, and they wrote down limits on cost per request and on p95 latency as guardrail metrics. Completion rises significantly, cost per request doubles and p95 latency rises 60%. How should the result be read?",
+      "options": [
+        "Ship it, because the agreed criterion improved and other metrics are informational",
+        "Choose a new primary metric that combines the three, then re-read this same test",
+        "Discard the test, because a valid experiment moves only one metric at a time",
+        "The decision depends on whether cost and latency stayed inside those limits"
+      ],
+      "answer": 3,
+      "why": "For a model change, cost and latency move together with quality, which is why they belong among the guardrails: metrics that must not degrade past a limit agreed in advance. A win on the criterion that breaks a guardrail is not a clean win. Redefining the primary metric after seeing results is a way to manufacture a conclusion. Several metrics moving is normal."
+    },
+    {
+      "concept": "Power and sample size",
+      "q": "A power calculation gives 40,000 users per arm to detect a minimum effect of 2 percentage points. The team now wants to detect 1 percentage point, with the same variance, significance level and power. How many users per arm are needed?",
+      "options": [
+        "About 57,000",
+        "About 160,000",
+        "About 80,000",
+        "About 320,000"
+      ],
+      "answer": 1,
+      "why": "The sample per arm grows with the variance divided by the square of the minimum detectable effect. Halving the effect multiplies the sample by `2^2 = 4`, so `40,000 x 4 = 160,000`. Doubling to 80,000 assumes a linear relation, 57,000 scales by the square root of two, and 320,000 uses the cube of two where the relation is a square."
+    },
+    {
+      "concept": "Peeking",
+      "q": "An experiment was sized for a fixed horizon of 14 days at a 5% significance level. The team checks the ordinary p-value every morning and plans to stop the first day it falls below 0.05. Assume there is no true effect. What happens to the chance of declaring a winner?",
+      "options": [
+        "It stays at 5%, because each daily p-value is individually valid",
+        "It falls below 5%, because early looks use less data and are conservative",
+        "It rises well above 5%, because each look is another chance to cross the line",
+        "It stays at 5% as long as the team stops at the first crossing and never resumes"
+      ],
+      "answer": 2,
+      "why": "A fixed-horizon p-value is valid for one look at the planned sample. Under no effect it wanders, and stopping at the first crossing of 0.05 over fourteen looks catches far more than 5% of runs. Each look being valid alone does not make the stopping rule valid. Sequential tests allow the looks by widening the threshold, and pay for it in power."
+    },
+    {
+      "concept": "Sample ratio mismatch",
+      "q": "An experiment was designed as a 50/50 split. The logs show 50,000 users in control and 48,500 in treatment, and a test of these counts against the design gives a p-value below 0.0001. Treatment also shows a significant gain on the primary metric. What should the team do?",
+      "options": [
+        "Find the cause of the imbalance first; the gain is not valid until then",
+        "Report the gain, since a gap of 3% between the two arms is too small to matter",
+        "Report the gain after reweighting the treatment arm up to 50,000 users",
+        "Remove 1,500 control users at random and then rerun the analysis"
+      ],
+      "answer": 0,
+      "why": "With this much traffic, a 1,500-user gap is far beyond chance, so something in assignment or logging treats the arms differently, and the missing users are unlikely to be a random subset. Every comparison downstream inherits that bias, which is why the check comes first. Reweighting or trimming equalises the counts without restoring the users who went missing for a reason."
+    },
+    {
+      "concept": "Many metrics and segments",
+      "q": "A change has no true effect on anything. The team tests it on 20 independent metrics, each at a 5% significance level, with no correction. About how likely is it that at least one metric shows a significant result?",
+      "options": [
+        "About 5%",
+        "About 36%",
+        "About 100%",
+        "About 64%"
+      ],
+      "answer": 3,
+      "why": "Each metric stays quiet with probability 0.95, so all twenty stay quiet with probability `0.95^20`, about 0.36, and at least one fires with probability about 0.64. Five percent is the rate for a single test, and 36% is the chance of no false positive. The expected count of chance winners is one, which is not a certainty of seeing one."
+    },
+    {
+      "concept": "CUPED",
+      "q": "An experiment uses CUPED with each user's pre-experiment value of the metric as the covariate. The correlation between the pre-experiment value and the in-experiment value is 0.7. By about what fraction is the variance of the metric reduced?",
+      "options": [
+        "About 30%",
+        "About 49%",
+        "About 51%",
+        "About 70%"
+      ],
+      "answer": 1,
+      "why": "CUPED subtracts what each unit's earlier behaviour predicts, and the variance removed is a fraction equal to the squared correlation: `0.7^2 = 0.49`. Seventy percent mistakes the correlation for the reduction, 51% is the variance that remains, and 30% is one minus the correlation. Because the covariate predates assignment, the adjustment does not bias the effect estimate."
+    },
+    {
+      "concept": "Canary, shadow traffic and interleaving",
+      "q": "A new model was released to 2% of traffic as a canary with automatic rollback on error rate and latency. Nothing triggered in a week, and a manager concludes the new model improves user outcomes. What is wrong with that conclusion?",
+      "options": [
+        "A canary must run on at least half of traffic before its result means anything",
+        "A canary guards against harm; it was not designed to measure an effect",
+        "A canary shows outputs to no users, so it cannot say anything about outcomes",
+        "A canary result is valid only when it is confirmed by an interleaving test"
+      ],
+      "answer": 1,
+      "why": "A canary with rollback is a safety device: it shows the release did not break the thresholds it watches. No alarm is not evidence of improvement, since it has no agreed criterion, no power calculation and often no randomized comparison. Shadow traffic is the method that shows users nothing. Interleaving measures preference with fewer users and would not establish outcomes either."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Choosing the randomization unit",
+      "q": "You are testing a new prompt for an assistant that each user calls several times a day. Compare randomizing by user with randomizing by request: what each gives you, what each costs, and what goes wrong if you randomize by user but analyse requests as independent.",
+      "reference": "Randomizing by user keeps one person on one variant, so their experience is consistent and effects that build over a session or over days can be measured. It yields fewer units, so less power for the same traffic. Randomizing by request gives many more units, but one person sees both variants, which is a confusing experience and mixes the variants in any user-level outcome such as retention. If users are randomized and requests are analysed as independent, the variance is understated because one user's requests are correlated, so intervals are too narrow and false positives too frequent. The analysis unit should match the randomization unit, or the variance must be corrected.",
+      "rubric": [
+        "Says by-user randomization keeps the experience consistent, at the price of fewer units",
+        "Says by-request randomization gives more units but exposes one person to both variants",
+        "Says analysing requests under user randomization understates variance because a user's requests are correlated",
+        "Gives the consequence: intervals too narrow or false positives inflated"
+      ]
+    },
+    {
+      "concept": "Interference and LLM-specific variance",
+      "q": "An experiment compares two prompts that both call the same hosted model through one account with a shared rate limit. Halfway through, the provider updates the model behind the alias the team uses. Explain what each of these two facts does to the experiment, and how the design should have handled them.",
+      "reference": "The shared rate limit is interference: the variants are not independent. If the treatment prompt uses more tokens, it consumes quota and slows or throttles control requests, so the measured difference includes harm that treatment did to control. Separate quotas, or checking that the limit is never approached, restores independence. The provider update changes the model for both arms mid-test, so a before and after comparison would confuse the update with the prompt. Pinning the model version removes the change, and a concurrent control means that whatever still changes hits both arms at the same time. Sampling also adds variance between calls, which the sample size must allow for.",
+      "rubric": [
+        "Says a shared rate limit or cache makes the variants not independent, so one arm can affect the other's metrics",
+        "Proposes isolating the shared resource or verifying it is not binding",
+        "Says a mid-test provider update changes behaviour under the experiment and proposes pinning the version",
+        "Says a concurrent control keeps the comparison valid because both arms meet the same change at the same time"
+      ]
+    },
+    {
+      "concept": "Novelty effects and holdouts",
+      "q": "A redesigned assistant shows a 6% lift in daily use during a two-week experiment and is launched to everyone. Three months later, a colleague asks whether the lift is still there. Explain why the two-week result may not answer that, and how a holdout would.",
+      "reference": "A two-week lift can be a novelty effect: users try the new thing because it is new, and the extra use fades once it is familiar. The experiment measured the early period only, and after a full launch there is no control group left, so any later change in usage is mixed with seasonality, other launches and shifts in the user base. A holdout is a small randomized group kept on the old version after launch. Comparing it with everyone else months later gives a causal estimate of what remains of the effect, at the cost of withholding the feature from those users for that time.",
+      "rubric": [
+        "Says a novelty effect can inflate an early result and fade as users get used to the change",
+        "Says that after a full launch there is no concurrent control, so later trends are confounded",
+        "Defines a holdout as a randomized group kept on the old experience after launch",
+        "Says the holdout comparison measures the effect that remains in the long term"
+      ]
+    },
+    {
+      "concept": "When not to experiment, and what each alternative measures",
+      "q": "A feature has about 300 users a week, and a wrong output could cause harm that cannot be undone. A colleague still wants an A/B test of a new model. Explain why that is the wrong tool here, what you would do instead, and what shadow traffic and a side-by-side preference test can and cannot tell you.",
+      "reference": "With 300 users a week, the sample needed to detect a realistic effect would take months or years, so the test would be underpowered and its result noise. With irreversible harm, exposing a random half of users to an untested model is not acceptable either. Instead: offline evaluation on a representative set, expert review of outputs, and a staged rollout with monitoring and the ability to roll back. Shadow traffic runs the new model on real requests while users see nothing, so it measures cost, latency and judged quality, but not user behaviour. A side-by-side or interleaved test measures which output people prefer with few users, which is preference and not outcome.",
+      "rubric": [
+        "Says the traffic is too low for a test with adequate power, so the result would be uninformative",
+        "Says irreversible harm rules out exposing users at random, and names offline evaluation, expert review or staged rollout",
+        "Says shadow traffic measures cost, latency and judged quality without user exposure, not user outcomes",
+        "Says side-by-side or interleaving measures preference with fewer users, not outcomes"
+      ]
+    }
+  ]
+}
