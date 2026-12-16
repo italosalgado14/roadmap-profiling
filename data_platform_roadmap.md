@@ -17,20 +17,22 @@
 
 **Honest counterpoint, read this before committing.** Tools in this field turn over fast: the stack of ten years ago is mostly gone, and today's warehouse, orchestrator and table format will not all survive the next ten. Writing SQL and pipeline code is also among the tasks generative AI accelerates most, and routine administration is shrinking as managed cloud services absorb it (see the counter-signals below). What holds its value is judgement that tools do not supply: modeling, data quality, distributed-systems reasoning, cost, governance, and knowing what the data means in a specific business. This roadmap is built around those and treats every tool as replaceable.
 
-**How the plan is paced.** Eight phases, Phase 0 to Phase 7. Each phase is a quarter, about three months of consistent part-time study, so one specialization followed end to end is eight phases, about two years. A specialization is the spine plus that specialization's branch courses, and every specialization takes 2 to 5 courses in every phase, so no quarter is idle and none is overloaded. Electives (English working fluency and AI-assisted dev workflows) run alongside and do not count toward that load.
+**How the plan is paced.** Eight phases, Phase 0 to Phase 7. Each phase is a quarter, about three months of consistent part-time study, so one specialization followed end to end is eight phases, about two years. A specialization is the spine plus that specialization's branch courses, and every specialization takes 2 to 5 courses in every phase. Two years at 10 to 15 hours a week is about 1,300 hours, and only the critical courses of one specialization are sized to fit inside that; the desirable ones are a second pass. Each specialization ends in Phase 7 with its own capstone and one frontier course. Electives (English working fluency and AI-assisted dev workflows) run alongside and do not count toward that load.
 
 **Four specializations.** Pick one as your plan and borrow single courses from a second rather than spreading across all of them:
-- **Batch engineering & analytics**: the broad one and the largest employer base. Analytics engineering with dbt, the semantic layer, performance tuning, enterprise modeling, product analytics data and the frontier of AI agents that query data.
-- **Streaming & real-time data**: change data capture, stateful stream processing, real-time analytics stores, event-driven systems, running Kafka in production, and industrial and IoT data. The specialization closest to the sensors, plants and fleets of the Edge AI and Control paths.
-- **Data & ML platform**: the infrastructure other teams build on. MLOps, feature stores, infrastructure as code, Kubernetes, data for LLM applications, cloud ML platforms and self-serve platform engineering.
-- **Data quality, governance & privacy**: catalogs, contracts and lineage, privacy engineering, access control, master data, data protection law and data governance for AI. The smallest by headcount, and the one regulated organisations cannot do without.
+- **Batch engineering & analytics**: the broad one and the largest employer base. Distributed processing, analytics engineering with dbt, performance tuning and serving data to products are its core; the semantic layer, enterprise modeling and product analytics data are its desirables. Capstone: an analytics platform. Frontier: AI agents for data work.
+- **Streaming & real-time data**: change data capture, stateful stream processing and serving fresh data are its core; real-time analytics stores, event-driven systems, running Kafka in production, and industrial and IoT data are its desirables. The specialization closest to the sensors, plants and fleets of the Edge AI and Control paths. Capstone: a streaming platform. Frontier: the streaming lakehouse and diskless logs.
+- **Data & ML platform**: the infrastructure other teams build on. Machine learning, MLOps, infrastructure as code and Kubernetes are its core; feature stores, data for LLM applications, cloud ML platforms and self-serve platform engineering are its desirables. Capstone: an ML platform. Frontier: data infrastructure for AI agents.
+- **Data quality, governance & privacy**: catalogs, contracts and lineage, privacy engineering, access control and data protection law are its core; master data, data mesh and data governance for AI are its desirables. The smallest by headcount, and the one regulated organisations cannot do without. Capstone: a governed data platform. Frontier: provenance, unlearning and confidential computing.
+
+Since December 2026 the specializations share less than they did. Distributed data processing now belongs to Batch, and Real-time streaming to Streaming and Platform; a reader of another specialization can still take either as an extra. Two courses were added where the path had a gap at each end: *Operational databases*, the transactional systems every pipeline reads from, and *Data serving & APIs*, the way modeled data gets back out to products.
 
 For a backend engineer moving laterally, **Batch engineering & analytics** is the shortest hop and the widest market. The most durable borrow is **Data contracts & lineage** from the governance specialization: it is the habit that keeps a batch platform trustworthy as it grows. In Chile, the **Streaming & real-time data** specialization with *Industrial data & OT integration* is where mining and energy data lives.
 
 **Where the demand evidence points.** Every figure here comes from the sources registered in the roadmap standards (`market-sources.md`, checked on 2026-09-26, with the BLS database occupations and the Chilean mining data figures read on 2026-10-25) and carries its date, horizon and geography. Job titles are translated into the courses in this graph that serve them.
 
 *Medium term (2 to 5 years):*
-- **Distributed data processing, Lakehouse & warehouse, Real-time streaming** (the spine): the [WEF Future of Jobs Report 2025](https://reports.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf) (Jan 2025, survey of 1,000+ employers in 55 economies, horizon 2030) ranks Big Data Specialists as the fastest-growing job in net percentage terms, and AI and big data as the fastest-growing skill. These are employer expectations, not observed hiring.
+- **Distributed data processing, Lakehouse & warehouse, Real-time streaming** (core courses): the [WEF Future of Jobs Report 2025](https://reports.weforum.org/docs/WEF_Future_of_Jobs_Report_2025.pdf) (Jan 2025, survey of 1,000+ employers in 55 economies, horizon 2030) ranks Big Data Specialists as the fastest-growing job in net percentage terms, and AI and big data as the fastest-growing skill. These are employer expectations, not observed hiring.
 - **Data modeling, Analytics engineering & dbt, Semantic layer & metrics** (Batch): the same report ranks Data Warehousing Specialists sixth and Data Analysts and Scientists eleventh among the fastest-growing jobs, and its United States profile names Big Data Specialists and Data Warehousing Specialists among the fastest-growing there. Data Engineers appear among the growing roles too, but below the top 15; no source registered for this site measures "data engineer" as a title on its own.
 - **MLOps fundamentals, Feature store & training data, Data pipelines for LLM applications, Cloud ML platforms** (Data & ML platform): the [McKinsey Technology Trends Outlook 2026](https://www.mckinsey.com/~/media/mckinsey/business%20functions/mckinsey%20digital/our%20insights/the%20top%20trends%20in%20tech%202026/mckinsey%20technology%20trends%20outlook%202026.pdf) (Sep 2026, 2024 to 2025 job postings, mainly English-speaking countries) counts AI infrastructure postings up 47%, nearly triple their 2022 level. [BLS](https://www.bls.gov/ooh/math/data-scientists.htm) projects data scientists, the main consumers of this platform, to grow 34.6% over 2025 to 2035 (US).
 - **Storage engines & file formats, Data architecture**: [BLS](https://www.bls.gov/ooh/computer-and-information-technology/database-administrators.htm) projects database architects to grow 9% over 2025 to 2035 (US), and says they will be critical as organisations adopt AI to process their data, while database administrators stay flat (0%) because cloud operation lets fewer administrators serve more companies. Design grows; administration does not.
@@ -41,9 +43,9 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 *Long term (5 to 15 years):* scenario territory; no quantitative forecast reaches past 2035. McKinsey's [Agents, Robots, and Us](https://www.mckinsey.com/~/media/mckinsey/mckinsey%20global%20institute/our%20research/agents%20robots%20and%20us%20skill%20partnerships%20in%20the%20age%20of%20ai/agents-robots-and-us-skill-partnerships-in-the-age-of-ai.pdf) (Nov 2025, US) finds that more than 70% of the skills employers seek are used in both automatable and non-automatable work. In the most accelerated of the WEF's [Four Futures](https://www.weforum.org/stories/2026/01/here-are-four-ways-ais-impact-on-job-markets-might-take-shape/) (Jan 2026), new roles scale around people who orchestrate AI agents; those agents answer questions from data, and are only as good as the modeling, quality and governance underneath them. That is the bet this roadmap makes: the more analysis is automated, the more the trustworthiness of the data becomes the job.
 
 **Three priority levels** run throughout:
-- `critical`: the non-negotiable spine for your chosen track.
-- `desirable`: high-ROI competitive edge, but not blocking.
-- `frontier`: long-horizon bets that are exciting and unproven.
+- `critical`: what your specialization's capstone rests on. The course is on the prerequisite chain to that capstone, or is the capstone itself. The critical courses of one specialization are sized to fit the two years on their own: 20 for Batch, 19 for Streaming, 21 for Data & ML platform and 20 for Governance. They are listed per specialization in *Critical Path* near the end.
+- `desirable`: high-ROI competitive edge, taken when the critical courses of the phase are done or when the job in front of you asks for it. Not blocking, and not all of them fit in two years.
+- `frontier`: forecasts. They sit in Phase 7, one per specialization beside its capstone. The tooling is unstable and the hiring market is not established, so each says what is known, what is open and what would have to be true for the bet to pay.
 
 **Resource tags:**
 - **Best match**: the first resource for every node, and the same one the curriculum graph lists first. Start there.
@@ -62,7 +64,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 ## PHASE 0: Foundations
 
 ### Python `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** Testing & code quality, Data pipelines & ELT, AI-assisted dev workflows, Distributed data processing, Machine learning
 **Tracks:** All specializations
 **Resources:**
@@ -76,8 +78,8 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Project:** Write a typed command-line tool that downloads a public dataset in pages, streams it to Parquet in fixed-size chunks without ever holding it all in memory, and logs row counts per chunk. Package it so it installs with one command, and include tests.
 
 ### SQL & data access `critical`
-**Prerequisites:** None, this is a starting node
-**Unlocks:** Data modeling, Data pipelines & ELT, Storage engines & file formats, Change data capture
+**Prerequisites:** none
+**Unlocks:** Data modeling, Data pipelines & ELT, Storage engines & file formats, Operational databases, Change data capture
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [ThoughtSpot SQL Tutorial (formerly Mode), the "Intermediate SQL" and "Advanced SQL" sections](https://www.thoughtspot.com/sql-tutorial/sql-joins) (free), why: 29 short lessons with a live editor covering aggregation, the join family, subqueries, window functions and performance tuning; "Basic SQL" is only for readers who have never written a query
@@ -89,7 +91,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Project:** Load a public dataset of at least a million rows into PostgreSQL. Write ten analytical queries including running totals and deduplication with window functions, find one join that silently duplicates rows and fix it, and make the slowest query ten times faster. Explain the plan before and after.
 
 ### Git & version control `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** Docker & CI/CD, Testing & code quality, AI-assisted dev workflows
 **Tracks:** All specializations
 **Resources:**
@@ -101,7 +103,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Project:** Put a collection of SQL queries you use under version control, organise them into a reviewed repository with a README, and open a pull request against yourself that changes one query's logic. Review it as if a stranger wrote it and write down how you would test the change.
 
 ### Linux & CLI `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** Docker & CI/CD, AI-assisted dev workflows, Cloud data infrastructure
 **Tracks:** All specializations
 **Resources:**
@@ -113,9 +115,9 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Project:** Set up a cheap VPS that runs a nightly cron job downloading a public file, validating its row count against the previous day, and writing it to object storage. Make it alert you when it fails or when the count changes by more than a threshold.
 
 ### Probability & statistics `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** Machine learning, Event tracking & product analytics
-**Tracks:** All specializations
+**Tracks:** Batch engineering & analytics, Data & ML platform
 **Resources:**
 - **Best match:** [Think Stats, 3rd ed., Allen Downey, chapters 1 "Exploratory Data Analysis", 2 "Distributions", 5 "Modeling Distributions", 8 "Estimation" and 9 "Hypothesis Testing"](https://allendowney.github.io/ThinkStats/) (free online), why: statistics taught by computing on real data, including resampling to get a confidence interval, which is the form a pipeline check can actually use
 - [Coursera: Statistics with Python, UMich, courses 1 "Understanding and Visualizing Data with Python" and 2 "Inferential Statistical Analysis with Python"](https://www.coursera.org/specializations/statistics-with-python), why: sampling designs, confidence intervals and tests explained slowly, about 40 hours; the third course on model fitting belongs to the machine learning course
@@ -125,7 +127,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Project:** Take a daily metric from a public dataset, build a simple anomaly check (for example a rolling mean and standard deviation), and measure how often it alerts on normal days. Tune it to a stated false-alarm rate and write up the trade-off.
 
 ### English working fluency `desirable`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Tracks:** All specializations (elective)
 **Resources:**
 - **Best match:** [Google Technical Writing One](https://developers.google.com/tech-writing/one) (free), why: a short self-paced course on active voice, short sentences, lists and paragraphs that state their point first, aimed at engineers writing documentation, a few hours in total
@@ -142,7 +144,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Docker & CI/CD `critical`
 **Prerequisites:** Linux & CLI, Git & version control
-**Unlocks:** Real-time streaming, Orchestration & scheduling, Cloud data infrastructure, MLOps fundamentals, Distributed systems, IaC & policy as code, Kubernetes for ML
+**Unlocks:** Real-time streaming, Orchestration & scheduling, Cloud data infrastructure, MLOps fundamentals, Distributed systems, IaC & policy as code, Kubernetes for ML, Data serving & APIs
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [Docker docs, guide "Get started with Docker containers" plus the pages "Docker build cache" and "Multi-stage builds"](https://docs.docker.com/get-started/workshop/) (free), why: four short parts on containers, volumes and Compose, about 75 minutes, then the two pages that explain why instruction order decides build time and how to ship the artifact without the toolchain; ignore Swarm
@@ -210,7 +212,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Storage engines & file formats `critical`
 **Prerequisites:** SQL & data access
-**Unlocks:** Query & Spark performance tuning, Real-time analytics stores
+**Unlocks:** Lakehouse & warehouse, Query & Spark performance tuning, Real-time analytics stores
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [CMU 15-445 Database Systems, Fall 2025, lectures 3 "Database Storage I", 5 "Database Storage II", 6 "Storage Models & Compression" and 8 and 9 "Indexes & Filters I and II"](https://15445.courses.cs.cmu.edu/fall2025/schedule.html) (free lectures), why: pages and heap files, log-structured storage, row against column layout with compression, and B+trees, about seven hours of video; the query execution, concurrency and recovery lectures are a different course
@@ -222,9 +224,23 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 **Project:** Write the same dataset as CSV, row-oriented Parquet with poor settings and well-tuned Parquet with sorting and sensible row groups. Benchmark three queries against each with DuckDB, explain the differences using file statistics, and include a small-files experiment.
 
+### Operational databases `desirable`
+**Prerequisites:** SQL & data access
+**Unlocks:** Distributed systems
+**Tracks:** All specializations
+**Resources:**
+- **Best match:** [Book: PostgreSQL 14 Internals, Egor Rogov, Postgres Professional, the chapters "Isolation", "Snapshots", "Vacuum and Autovacuum", "Write-Ahead Log", "Relation-Level Locks" and "Row-Level Locks"](https://postgrespro.com/community/books/internals) (free PDF), why: the anomalies each isolation level permits, how a snapshot decides which row versions a query sees, why vacuum cannot clean behind a long transaction, what the log records and when, and which lock each statement takes; the query execution and index type parts are a different subject, and the book describes version 14 but these mechanisms have not changed
+- PostgreSQL 19 manual, sections [25.3 "Continuous Archiving and Point-in-Time Recovery (PITR)"](https://www.postgresql.org/docs/current/continuous-archiving.html), [26.2.5 "Streaming Replication" and 26.2.6 "Replication Slots"](https://www.postgresql.org/docs/current/warm-standby.html), [26.4.2 "Handling Query Conflicts"](https://www.postgresql.org/docs/current/hot-standby.html) and [29.9 "Restrictions"](https://www.postgresql.org/docs/current/logical-replication-restrictions.html) of logical replication (free), why: a base backup plus archived log as the way back to any moment, how a standby follows the primary and what a slot makes the primary keep, why a long query on a replica is cancelled, and what logical replication does not carry (schema changes among them); the parameter reference lists are not the point
+- [GitLab development docs, page "Avoiding downtime in migrations"](https://docs.gitlab.com/development/database/avoiding_downtime_in_migrations/) (free), why: dropping, renaming and retyping a column as steps spread over several releases, written by a team that runs them on a large PostgreSQL database; take the sequence of steps and leave the Rails helper names
+- [PgBouncer, page "Features"](https://www.pgbouncer.org/features.html) (free), why: one page on session, transaction and statement pooling, with the table of session features that stop working once a connection is shared per transaction
+
+**Study approach:** Every pipeline starts at a database built for another workload: many short transactions that each touch a few rows by key, where a scan of millions of rows is foreign. Understand that a transaction is atomic and durable, but that isolation comes in levels. Under read committed, PostgreSQL's default, each statement takes its own snapshot, so an extract that reads two tables in two statements can return orders whose customers it never saw; repeatable read, which in PostgreSQL is snapshot isolation, gives the whole transaction one snapshot yet still permits write skew, and serializable removes that by aborting transactions, which must then be retried. Understand MVCC: an update writes a new row version instead of overwriting, so readers never block writers, but vacuum cannot remove dead versions that an open snapshot might still see, which is why one extract left running for hours bloats every table in the database. Understand the lock queue: a schema change needs an exclusive lock, waits behind a long read, and every later query waits behind it, which is how a harmless SELECT stalls production. Understand the write-ahead log as one mechanism behind three things: a commit is durable once its log record is flushed, a physical replica replays the same log, and logical decoding turns it into row changes, which is what change data capture reads. A replication slot makes the primary keep log until its consumer confirms it, so an abandoned slot fills the disk. Extracting from a replica spares the primary, but it lags, and a long query there is cancelled when it conflicts with replay. Every index is paid for on each write; each connection is a server process, so pooling is required; and a backup proves nothing until a restore to a chosen moment has been timed. Schema changes go out in expand and contract steps, because a renamed column breaks every downstream reader. Parameter tuning, sharding, vendor administration and stored procedures are safe to skip.
+
+**Project:** Run a PostgreSQL primary, a streaming replica and PgBouncer in Docker Compose, with pgbench as the application. Run the same full-table extract against the primary and against the replica, and measure for each the application's transactions per second, the dead rows left behind and the replication lag. Reproduce a lock queue by starting a column change behind a long read, and fix it with a lock timeout and a retry. Rename a column in expand and contract steps with zero failed pgbench transactions, drop a table on purpose and restore to the second before it, and publish the repository with a report that states the measured recovery time.
+
 ### Lakehouse & warehouse `critical`
-**Prerequisites:** Data pipelines & ELT, Data modeling
-**Unlocks:** Feature store & training data, Cost & FinOps for data, Data architecture, Capstone: Data platform
+**Prerequisites:** Data pipelines & ELT, Data modeling, Storage engines & file formats
+**Unlocks:** Feature store & training data, Cost & FinOps for data, Data serving & APIs, Data architecture, Capstone: Streaming platform, Capstone: ML platform, Capstone: Governed data platform, Streaming lakehouse & diskless logs
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [Apache Iceberg docs, pages "Evolution", "Partitioning", "Reliability" and "Performance"](https://iceberg.apache.org/docs/latest/evolution/) (free), why: four short pages on schema and partition evolution, hidden partitioning, atomic snapshot commits and metadata-based file pruning, which together are what makes a pile of files behave like a table
@@ -238,8 +254,8 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Distributed data processing `critical`
 **Prerequisites:** Python, Data pipelines & ELT
-**Unlocks:** Query & Spark performance tuning, Cost & FinOps for data
-**Tracks:** All specializations
+**Unlocks:** Query & Spark performance tuning
+**Tracks:** Batch engineering & analytics
 **Resources:**
 - **Best match:** Book: Learning Spark, 2nd ed., Damji, Wenig, Das & Lee, chapters "Downloading Apache Spark and Getting Started", "Apache Spark's Structured APIs" and "Optimizing and Tuning Spark Applications" (paid), why: jobs, stages and tasks, the DataFrame API as a plan the optimiser rewrites, and the join strategies and shuffle behaviour that decide runtime; written by Spark's maintainers
 - [Apache Spark docs, pages "Tuning Spark" and "Performance Tuning"](https://spark.apache.org/docs/latest/sql-performance-tuning.html) (free), why: memory and partition sizing on the first, and broadcast against shuffle joins, skew handling and adaptive query execution on the second
@@ -252,8 +268,8 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Real-time streaming `critical`
 **Prerequisites:** Data pipelines & ELT, Docker & CI/CD
-**Unlocks:** Change data capture, Stateful stream processing, Distributed systems, IoT & time-series data, Event-driven systems & event sourcing, Streaming platform operations
-**Tracks:** All specializations
+**Unlocks:** Change data capture, Stateful stream processing, IoT & time-series data, Event-driven systems & event sourcing, Streaming platform operations
+**Tracks:** Streaming & real-time data, Data & ML platform
 **Resources:**
 - **Best match:** Book: Kafka: The Definitive Guide, 2nd ed., Shapira, Palino, Sivaram & Petty, chapters "Meet Kafka", "Kafka Producers: Writing Messages to Kafka", "Kafka Consumers: Reading Data from Kafka", "Reliable Data Delivery" and "Exactly-Once Semantics" (paid; Confluent offers the e-book free), why: the log, partitions and keys, consumer groups and offsets, and what each delivery guarantee actually promises; the installation, administration and monitoring chapters belong to the operations course
 - [Confluent Developer course "Apache Kafka 101"](https://developer.confluent.io/courses/apache-kafka/events/) (free), why: topics, partitions, brokers, replication, producers and consumers in short videos with exercises, a quick first pass before the book
@@ -282,7 +298,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Orchestration & scheduling `critical`
 **Prerequisites:** Data pipelines & ELT, Docker & CI/CD
-**Unlocks:** DataOps & data observability, Data contracts & lineage, Capstone: Data platform
+**Unlocks:** DataOps & data observability, Data contracts & lineage
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [Dagster University, course "Dagster Essentials"](https://courses.dagster.io/courses/dagster-essentials) (free), why: asset-based orchestration, where you declare the tables you want and their dependencies instead of the steps to run, with schedules, partitions and sensors, in a hands-on course of a few hours
@@ -295,7 +311,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Data quality & testing `critical`
 **Prerequisites:** Data pipelines & ELT, Testing & code quality
-**Unlocks:** DataOps & data observability, Data contracts & lineage, Domain vertical, AI agents for data work, Data products & data mesh, Capstone: Data platform
+**Unlocks:** DataOps & data observability, Data contracts & lineage, Domain vertical, Data products & data mesh, AI agents for data work
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Book: Data Quality Fundamentals, Moses, Gavish & Vorwerck (paid), why: quality treated as an engineering practice; the chapters on collecting, cleaning and testing data and on monitoring and anomaly detection carry this course, and the later chapters on lineage and incident management belong to the observability course
@@ -309,7 +325,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Cloud data infrastructure `critical`
 **Prerequisites:** Linux & CLI, Docker & CI/CD
-**Unlocks:** IaC & policy as code, Kubernetes for ML, Cost & FinOps for data, Streaming platform operations, Cloud ML platforms, Data security & access control
+**Unlocks:** IaC & policy as code, Kubernetes for ML, Cost & FinOps for data, Streaming platform operations, Cloud ML platforms, Data security & access control, Capstone: Analytics platform, Capstone: Streaming platform
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** [Coursera: DeepLearning.AI Data Engineering Professional Certificate, courses 1 "Introduction to Data Engineering" and 2 "Source Systems, Data Ingestion, and Pipelines"](https://www.coursera.org/professional-certificates/data-engineering), why: taught by Joe Reis with AWS, with labs on object storage, cloud networking, identity and permissions, and infrastructure defined in Terraform, about 17 hours for the first course; the ideas map one to one onto Google Cloud and Azure if your target employers use those
@@ -323,7 +339,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Analytics engineering & dbt `critical`
 **Prerequisites:** Data modeling, Data pipelines & ELT, Testing & code quality
-**Unlocks:** Semantic layer & metrics, Enterprise data modeling, Event tracking & product analytics
+**Unlocks:** Semantic layer & metrics, Enterprise data modeling, Event tracking & product analytics, Capstone: Analytics platform
 **Tracks:** Batch engineering & analytics
 **Resources:**
 - **Best match:** [dbt Learn, course "dbt Fundamentals"](https://learn.getdbt.com/courses/dbt-fundamentals) (free), why: the official hands-on course on models, sources, tests, documentation and deployment
@@ -336,6 +352,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Change data capture `critical`
 **Prerequisites:** Real-time streaming, SQL & data access
+**Unlocks:** Capstone: Streaming platform
 **Tracks:** Streaming & real-time data
 **Resources:**
 - **Best match:** [Debezium docs, "Tutorial" and the page "Debezium connector for PostgreSQL", sections "How the connector works" and "Data change events"](https://debezium.io/documentation/reference/stable/connectors/postgresql.html) (free), why: the open-source standard for log-based capture; the two sections cover the initial snapshot, streaming from the write-ahead log, and the shape of create, update and delete events, while the configuration property tables are reference
@@ -348,7 +365,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Stateful stream processing `critical`
 **Prerequisites:** Real-time streaming
-**Unlocks:** Real-time analytics stores
+**Unlocks:** Real-time analytics stores, Capstone: Streaming platform, Streaming lakehouse & diskless logs
 **Tracks:** Streaming & real-time data
 **Resources:**
 - **Best match:** Book: Streaming Systems, Akidau, Chernyak & Lax, chapter 1 "Streaming 101" and the chapters on the what, where, when and how of data processing, on watermarks, and on exactly-once and side effects (paid), why: the conceptual model of event time, windows, triggers and watermarks from the authors of the Dataflow model; the SQL and historical chapters can wait
@@ -362,7 +379,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### MLOps fundamentals `critical`
 **Prerequisites:** Machine learning, Docker & CI/CD
-**Unlocks:** Feature store & training data, Cloud ML platforms, Data engine & synthetic data
+**Unlocks:** Feature store & training data, Cloud ML platforms, Data engine & synthetic data, Capstone: ML platform, Data infrastructure for AI agents
 **Tracks:** Data & ML platform
 **Resources:**
 - **Best match:** [Coursera: Machine Learning in Production, DeepLearning.AI, Andrew Ng](https://www.coursera.org/learn/introduction-to-machine-learning-in-production) (about 11 hours)
@@ -391,8 +408,8 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ## PHASE 4: Reliability & specialization
 
-### Distributed systems `critical`
-**Prerequisites:** Docker & CI/CD, Real-time streaming
+### Distributed systems `desirable`
+**Prerequisites:** Docker & CI/CD, Operational databases
 **Unlocks:** Event-driven systems & event sourcing, Data architecture
 **Tracks:** All specializations
 **Resources:**
@@ -406,7 +423,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### DataOps & data observability `critical`
 **Prerequisites:** Orchestration & scheduling, Data quality & testing
-**Unlocks:** Streaming platform operations, Data products & data mesh, Data architecture, Capstone: Data platform
+**Unlocks:** Streaming platform operations, Data products & data mesh, Data architecture, Capstone: Analytics platform, Capstone: Streaming platform, Capstone: ML platform, Capstone: Governed data platform
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Book: Fundamentals of Data Observability, Andy Petrella (paid), why: observability treated as a design property instead of a product; the opening chapters that define what a pipeline should emit about itself (lineage, schema, volume and freshness observations) are the core, and the tool-specific implementation chapters are optional
@@ -432,6 +449,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Query & Spark performance tuning `critical`
 **Prerequisites:** Distributed data processing, Storage engines & file formats
+**Unlocks:** Capstone: Analytics platform
 **Tracks:** Batch engineering & analytics
 **Resources:**
 - **Best match:** [Apache Spark docs, pages "Web UI" and "Performance Tuning"](https://spark.apache.org/docs/latest/web-ui.html) (free), why: reading the Jobs, Stages and SQL tabs to find skew and spill, then the sections on join strategy and adaptive query execution, the settings that actually change a plan
@@ -484,7 +502,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### IaC & policy as code `critical`
 **Prerequisites:** Docker & CI/CD, Cloud data infrastructure
-**Unlocks:** Self-serve data platform engineering
+**Unlocks:** Self-serve data platform engineering, Capstone: ML platform
 **Tracks:** Data & ML platform
 **Resources:**
 - **Best match:** [Terraform: Up & Running, Yevgeniy Brikman, 3rd ed., the chapters on managing Terraform state, on reusable modules and "Managing Secrets with Terraform"](https://www.terraformupandrunning.com/) (paid), why: the practical standard text; these three chapters carry state, isolation between environments, modules and keeping credentials out of code
@@ -497,7 +515,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Kubernetes for ML `critical`
 **Prerequisites:** Docker & CI/CD, Cloud data infrastructure
-**Unlocks:** Self-serve data platform engineering
+**Unlocks:** Self-serve data platform engineering, Capstone: ML platform
 **Tracks:** Data & ML platform
 **Resources:**
 - **Best match:** [Kubernetes docs, concept pages "Kubernetes Components", "Workloads", "Controllers", "Resource Management for Pods and Containers" and "Operator pattern"](https://kubernetes.io/docs/concepts/workloads/) (free), why: five pages that cover the control plane, pods and the workload types including Jobs, the reconciliation loop, requests and limits, and how an operator encodes the running of a stateful system
@@ -511,7 +529,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Data contracts & lineage `critical`
 **Prerequisites:** Data quality & testing, Orchestration & scheduling
-**Unlocks:** Data governance for AI
+**Unlocks:** Data governance for AI, Capstone: Governed data platform, Data provenance, unlearning & confidential computing
 **Tracks:** Data quality, governance & privacy
 **Resources:**
 - **Best match:** Book: Driving Data Quality with Data Contracts, Andrew Jones (paid), why: a short book by the engineer who introduced contracts at GoCardless, covering what a contract contains, who owns it and how it is enforced in the producer's pipeline
@@ -525,7 +543,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Data privacy & PETs `critical`
 **Prerequisites:** Data governance & catalogs
-**Unlocks:** Data security & access control, Data protection law & compliance
+**Unlocks:** Data security & access control, Data protection law & compliance, Data provenance, unlearning & confidential computing
 **Tracks:** Data quality, governance & privacy
 **Resources:**
 - **Best match:** Book: Practical Data Privacy, Katharine Jarmul, the chapters on anonymization, on building privacy into data pipelines and on privacy attacks (paid), why: written for data engineers and scientists instead of lawyers; the federated learning and encrypted computation chapters are a survey to return to
@@ -540,8 +558,8 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ## PHASE 5: Scale, cost & controls
 
-### Cost & FinOps for data `critical`
-**Prerequisites:** Lakehouse & warehouse, Distributed data processing, Cloud data infrastructure
+### Cost & FinOps for data `desirable`
+**Prerequisites:** Lakehouse & warehouse, Cloud data infrastructure
 **Tracks:** All specializations
 **Resources:**
 - **Best match:** Book: Cloud FinOps, Storment & Fuller, 2nd ed., the chapters on reading the cloud bill, on cost allocation with tags and showback, and on unit economics (paid), why: the FinOps Foundation's practice in book form; the chapters on commitment discounts and organisational rollout matter later, if at all
@@ -601,8 +619,9 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 **Project:** Run a three-broker Kafka cluster, load it with a realistic workload, and run a game day: lose a broker, add a partition, upgrade a broker, and let a consumer fall behind. Record the metrics, alerts and recovery steps for each as a runbook.
 
-### Data pipelines for LLM applications `critical`
+### Data pipelines for LLM applications `desirable`
 **Prerequisites:** Data pipelines & ELT, Machine learning
+**Unlocks:** Data infrastructure for AI agents
 **Tracks:** Data & ML platform
 **Resources:**
 - **Best match:** Book: AI Engineering, Chip Huyen, chapter 6 "RAG and Agents" (paid), why: retrieval framed as a data problem, covering term-based, embedding-based and hybrid retrieval, chunking, reranking and how retrieval is evaluated
@@ -614,7 +633,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 **Project:** Build an ingestion pipeline that turns a changing document collection into a hybrid search index with per-document permissions, incremental updates and deletions. Measure retrieval quality on a small labeled question set before and after a document update, and prove a deleted document can no longer be retrieved.
 
-### Cloud ML platforms `critical`
+### Cloud ML platforms `desirable`
 **Prerequisites:** MLOps fundamentals, Cloud data infrastructure
 **Tracks:** Data & ML platform
 **Resources:**
@@ -628,6 +647,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Data security & access control `critical`
 **Prerequisites:** Cloud data infrastructure, Data privacy & PETs
+**Unlocks:** Capstone: Governed data platform
 **Tracks:** Data quality, governance & privacy
 **Resources:**
 - **Best match:** [Snowflake docs, pages "Overview of Access Control", "Understanding row access policies" and "Understanding Dynamic Data Masking"](https://docs.snowflake.com/en/user-guide/security-access-control-overview) (free), why: role hierarchies and privilege inheritance, then row filters and column masks defined as policies and attached to tables, on the platform where the model is explained most completely
@@ -654,9 +674,9 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ---
 
-## PHASE 6: Domain depth & frontier
+## PHASE 6: Domain depth & serving
 
-### Domain vertical `critical`
+### Domain vertical `desirable`
 **Prerequisites:** Data modeling, Data quality & testing
 **Tracks:** All specializations
 **Resources:**
@@ -666,18 +686,19 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 **Project:** Build one dataset for an industry problem alongside someone who works in that industry, write down every assumption of yours they corrected, and turn the corrections into quality checks.
 
-### AI agents for data work `frontier`
-**Prerequisites:** Semantic layer & metrics, Data quality & testing
-**Tracks:** Batch engineering & analytics
+### Data serving & APIs `critical`
+**Prerequisites:** Lakehouse & warehouse, Docker & CI/CD
+**Unlocks:** Capstone: Analytics platform, Capstone: Streaming platform
+**Tracks:** Batch engineering & analytics, Streaming & real-time data
 **Resources:**
-- **Best match:** [Spider 2.0: Evaluating Language Models on Real-World Enterprise Text-to-SQL Workflows, Lei et al., ICLR 2025](https://arxiv.org/abs/2411.07763) (free paper), why: the benchmark built from real enterprise warehouses with thousands of columns, and the measured gap between results on textbook schemas and on real ones
-- [Can LLM Already Serve as A Database Interface? A BIg Bench for Large-Scale Database Grounded Text-to-SQLs (BIRD), Li et al., NeurIPS 2023](https://arxiv.org/abs/2305.03111) (free paper), why: shows that dirty values and missing business knowledge, not SQL syntax, are where these systems fail
-- [dbt docs, pages "dbt Semantic Layer" and "About dbt Model Context Protocol (MCP) server"](https://docs.getdbt.com/docs/dbt-ai/about-mcp) (free), why: how governed metric definitions and project metadata are exposed to an agent as tools, so it requests a metric instead of writing its own join
-- [Building effective agents, Anthropic, 2024](https://www.anthropic.com/research/building-effective-agents) (free), why: one article on when a fixed workflow beats an autonomous agent, and on designing the tools an agent is allowed to call
+- **Best match:** Book: Fundamentals of Data Engineering, Reis & Housley, chapter 9 "Serving Data for Analytics, Machine Learning, and Reverse ETL" (paid), why: the last stage of the lifecycle in one chapter, covering what a consumer must be able to trust, operational and embedded analytics, the ways data is handed over (databases, streams, federation, sharing) and reverse ETL with its feedback loops; the passages on notebooks and BI tools are optional
+- [Amazon Builders' Library, article "Caching challenges and strategies"](https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies) (free), why: local against external caches, expiry with soft and hard lifetimes, negative caching, and the thundering herd with request coalescing as its remedy, from a team that states when not to cache at all
+- [The Tail at Scale, Jeffrey Dean & Luiz André Barroso, Communications of the ACM, 2013](https://research.google/pubs/the-tail-at-scale/) (free paper), why: seven pages on why the slowest one percent of responses dominates a service that fans out, with the arithmetic and the remedies (hedged requests, good-enough results)
+- Google API Improvement Proposals, three short pages: [AIP-158 "Pagination"](https://google.aip.dev/158), [AIP-180 "Backwards compatibility"](https://google.aip.dev/180) and [AIP-155 "Request identification"](https://google.aip.dev/155) (free), why: opaque page tokens, which changes to an interface break an existing client, and a request identifier that makes a retried write safe; the protocol buffer syntax is incidental and the rules hold for any HTTP API
 
-**Study approach:** A frontier topic, and the one where the rest of this roadmap is the prerequisite. Text-to-SQL tools, AI analysts and agents that write pipelines are improving quickly, and the published benchmarks show both how far they have come and how often they are still wrong on real schemas. The failure is rarely SQL syntax. It is meaning: the model does not know that revenue excludes refunds, that two tables join on a key that is not unique, or that a status code changed meaning in 2023, so it produces a query that runs and returns a plausible wrong number. That is why grounding matters more than the model. A semantic layer lets the agent request a governed metric instead of composing joins; a catalog with descriptions, owners and lineage tells it which table is authoritative; and data tests tell it what must hold. Evaluation is the second pillar: a set of real questions with verified answers, run after every change, is the only way to know whether the system is getting better, and accuracy must be measured on your own schema, not quoted from a leaderboard. The third is containment, meaning read-only access, query cost limits, and a human approving anything that writes. The irony is deliberate: the tools that automate part of this job are the ones it now has to make trustworthy. The Applied AI roadmap covers agent construction itself.
+**Study approach:** A warehouse answers a few large questions, so it is the wrong thing behind a user-facing request: it answers in seconds, queues under hundreds of concurrent callers, and bills for every scan. A serving layer is a derived copy of modeled data shaped for one access pattern, and the pattern chooses the store: a key-value store for lookup by identifier, a search index for text and filters, a real-time analytics store for aggregates over fresh events, a relational read model when requests need joins. Precomputation moves work from query time to write time. A materialized view stores a result, and incremental maintenance works only when the change alone determines the new answer: a sum qualifies, a maximum does not after a delete, because the next value lies among the remaining rows. Staleness adds up: pipeline delay plus view refresh plus cache lifetime, and a cache with no invalidation rule is a second, undated copy. Understand tail latency: the mean hides it, and a request that fans out to a hundred backends, each slow one time in a hundred, is slow 63 percent of the time. So the objective covers latency and freshness together, since a fast stale answer is also a failure. A data API is a contract: adding a field is compatible while removing or redefining one needs a new version, cursor pagination stays correct while rows change where offsets skip and repeat, authorization is enforced per row and column, and a write carries an idempotency key so a retry is safe. Reverse ETL pushes modeled data into operational tools, and fails when the warehouse becomes an undeclared source of truth, when synced data is extracted back in a loop, and when deletes never propagate. A backfill must never be visible half done, so the new version is built aside, validated and switched in one atomic step, and served numbers are reconciled against the warehouse. Dashboard design, general backend work and GraphQL are safe to skip.
 
-**Project:** Connect an AI query assistant to your semantic layer and catalog, build an evaluation set of thirty real questions with verified answers, and measure accuracy with and without the semantic layer as grounding. Write up the failure modes.
+**Project:** Serve one of your marts to an application: load it into a PostgreSQL read model, and put a small versioned HTTP API in front with cursor pagination, row-level authorization, a cache and one idempotent write endpoint. State an objective (for example 99 percent of requests under 100 ms, on data no older than 15 minutes) and load test at 200 concurrent clients, reporting p50, p95 and p99 against the same queries sent straight to the warehouse engine. Run a backfill during the load test with a blue/green table swap, stamp every response with its dataset version, and show that no response mixed two versions. Publish the repository, the API contract, the load test report and a reconciliation query that compares served totals with the warehouse.
 
 ### Data products & data mesh `desirable`
 **Prerequisites:** Data modeling, Data quality & testing, DataOps & data observability
@@ -730,6 +751,7 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ### Data protection law & compliance `critical`
 **Prerequisites:** Data privacy & PETs
+**Unlocks:** Capstone: Governed data platform
 **Tracks:** Data quality, governance & privacy
 **Resources:**
 - **Best match:** [GDPR, Regulation (EU) 2016/679, Articles 5 and 6, 15 to 17, 25, 30, 32 to 34 and 44 to 46](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) (free), why: the principles and lawful bases, the rights of access, rectification and erasure, data protection by design, the record of processing, security and breach notification, and transfers abroad; about a dozen pages of the regime most others are modeled on
@@ -755,9 +777,11 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 ---
 
-## PHASE 7: Architecture & capstone
+## PHASE 7: Capstone & frontier
 
-### Data architecture `critical`
+*The last phase has two jobs. The capstone proves the specialization on a working platform slice, and each specialization now has its own. The frontier course beside it looks past what is hired for today: AI agents for data work for Batch, Streaming lakehouse & diskless logs for Streaming, Data infrastructure for AI agents for Platform, and Data provenance, unlearning & confidential computing for Governance. Frontier courses are forecasts, so their resources age fastest; check dates before relying on any of them.*
+
+### Data architecture `desirable`
 **Prerequisites:** Distributed systems, Lakehouse & warehouse, DataOps & data observability
 **Unlocks:** Technical leadership
 **Tracks:** All specializations
@@ -770,16 +794,6 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 
 **Project:** Write the target architecture for a real or realistic organisation's data platform: context diagram, data flows, sources of truth, build and buy choices, security and governance model, and a cost estimate. Include three architecture decision records with the alternatives you rejected, and have an engineer who disagrees review it.
 
-### Capstone: Data platform `critical`
-**Prerequisites:** Lakehouse & warehouse, Orchestration & scheduling, Data quality & testing, DataOps & data observability
-**Tracks:** All specializations
-**Resources:**
-- **Best match:** No course. Ship it as infrastructure-as-code with the data-quality tests running in CI
-
-**Study approach:** The proof that this path is finished. Assemble the platform projects into one slice instead of building new parts, because the work is in the seams: the contract between the producer and the consumer, the orchestration that ties the steps together, the monitoring that says whether yesterday's run can be trusted, and the cost of all of it. Those seams are where real platforms fail and where earlier courses could be done in isolation. Scope it small enough to finish and real enough that someone other than you consumes its output, since a consumer is what turns a demonstration into a service with obligations. Let the specialization set its centre: a modeled warehouse with a semantic layer, a streaming pipeline from devices to a real-time store, a feature or retrieval platform, or a governed data product with privacy controls. What makes it evidence is everything around the pipeline: it can be rebuilt from code, its tests run on every change, its guarantees are written down, and a month of measurements shows whether it kept them. New tools are safe to leave out; depth in the ones already used counts for more.
-
-**Project:** One end-to-end platform slice: ingestion to lakehouse to a served data product, orchestrated, tested and monitored, with data contracts, cost attribution and infrastructure as code, CI running the data tests, and a runbook for one failure. Publish the repository, the contract and one month of SLO and cost reports.
-
 ### Technical leadership `desirable`
 **Prerequisites:** Data architecture
 **Tracks:** All specializations
@@ -791,6 +805,101 @@ For a backend engineer moving laterally, **Batch engineering & analytics** is th
 **Study approach:** Technical leadership without managing people is the work of changing what a group of teams does, with no authority to tell them. It rests on a few things. Direction is set in writing: a design document states a problem, the options and a recommendation so that others can disagree with something concrete, and a strategy is the accumulated pattern of such decisions made explicit. Influence comes from being right in public over time and from making other people's work easier, not from seniority. Alignment with whoever holds authority matters, because a proposal nobody with a budget supports goes nowhere, however sound. Mentoring multiplies impact, since the leader's own output stops scaling long before the organisation's needs do. In data the hardest instance of all this is getting producing teams to own the quality of what they emit. A team whose service works has no natural reason to care that a renamed field broke a report elsewhere, so the leader's task is to make the cost visible, propose a contract that is cheap to keep, and negotiate it, which is persuasion before it is tooling. Choosing which problems not to solve is part of the role. All of it is done in writing, which is why the English lane compounds into this course. Management of people is a different career and is not covered here.
 
 **Project:** Lead one cross-team data decision end to end, ideally a new contract between a producing and a consuming team: write the proposal, run the review, absorb the disagreement, ship it and publish a retrospective.
+
+### Capstone: Analytics platform `critical`
+**Prerequisites:** Analytics engineering & dbt, Query & Spark performance tuning, DataOps & data observability, Data serving & APIs, Cloud data infrastructure
+**Tracks:** Batch engineering & analytics
+**Resources:**
+- **Best match:** No course. Publish the repository, the consumer contract and one month of freshness, test and cost-per-query reports.
+
+**Study approach:** A capstone teaches what the courses could not: how the parts constrain each other once one consumer depends on all of them. Understand that the model and the performance work are the same decision seen twice, because the grain, the partitioning and the materialization chosen in dbt decide which queries are cheap, and a tuning change that ignores the model moves the cost somewhere else. Understand that a contract turns a table into an interface: once a consumer reads it through an API or a governed view, a renamed column or a late run is an incident, which is why the contract check belongs in CI beside the dbt tests and not in a document. Understand that tests prove the conditions you thought of while monitoring finds the rest, so freshness and volume have to be measured in production over weeks and not asserted once. Understand cost per query as a property you can only state after attributing warehouse or engine spend to models and consumers, and that the cheapest optimization is usually a query nobody needed. Reuse the earlier projects and spend the time on these seams; a new tool adds nothing here.
+
+**Project:** One analytical platform slice on a free local stack (DuckDB or PostgreSQL, dbt, an orchestrator, MinIO) or a small cloud warehouse budget: raw data modeled into tested marts, with dbt tests and a contract check running in CI on every change, at least three queries tuned with before and after plans and timings, and one mart served to a real consumer through an API or a governed view under a written contract with a freshness objective. Attribute cost to models and report cost per query for the served workload. Include a runbook for one failure, such as a late source or a breaking schema change. Publish the repository, the contract, the tuning notes and one month of freshness, test and cost reports.
+
+### Capstone: Streaming platform `critical`
+**Prerequisites:** Change data capture, Stateful stream processing, DataOps & data observability, Data serving & APIs, Lakehouse & warehouse, Cloud data infrastructure
+**Tracks:** Streaming & real-time data
+**Resources:**
+- **Best match:** No course. Publish the repository, the failure-test report that shows which delivery guarantee holds end to end, and one month of freshness and lag measurements.
+
+**Study approach:** This capstone teaches what no single streaming course could: a delivery guarantee belongs to the whole path and not to any component. Understand that exactly-once inside the stream processor says nothing about the sink, because a result is only effectively once if the write to the serving store and to the lakehouse is idempotent or transactional with the offset commit, and a crash between the two is where duplicates and gaps appear. Understand that the change stream and the processor's state must agree after a restart, so the handover from snapshot to log, the ordering per key and the treatment of deletes are tested by killing things and not by reading configuration. Understand freshness as an end-to-end measurement from the commit in the source database to the served answer, which exposes the slowest stage, often the lakehouse commit interval and not the processor. Understand that the two sinks pull in opposite directions, since the served view wants low latency and the lakehouse wants large files, which makes compaction and small-file cost part of the design. Understand lag and state size as the signals worth alerting on. Reuse the earlier projects; the work is in the joins between them.
+
+**Project:** One streaming slice on a local Docker stack (PostgreSQL, Debezium, Kafka, Flink or an equivalent processor, MinIO with Iceberg, and a serving store or API): changes captured from an operational database, a stateful computation with event-time windows or a join, the result served fresh to a consumer under a written contract with a freshness objective, and the same stream landed in the lakehouse including updates and deletes. State the delivery guarantee you claim and prove it with a failure test: kill the processor, the connector and a broker mid-load and reconcile source against both sinks, reporting duplicates and losses as counts. Run the data tests and a schema-compatibility check in CI, measure end-to-end freshness, lag and cost per million events, and write a runbook for one failure. Publish the repository, the contract, the failure-test report and one month of measurements.
+
+### Capstone: ML platform `critical`
+**Prerequisites:** MLOps fundamentals, IaC & policy as code, Kubernetes for ML, DataOps & data observability, Lakehouse & warehouse
+**Tracks:** Data & ML platform
+**Resources:**
+- **Best match:** No course. Publish the repository, the onboarding guide and the unedited record of a second person shipping a model on the platform without your help.
+
+**Study approach:** This capstone teaches what building each platform piece alone could not: a platform is finished when someone else succeeds on it, not when it runs for its author. Understand that everything you do by hand or know from memory is a missing feature, which is why the test is a second person going from lakehouse data to a monitored model using only the repository and its guide. Understand infrastructure as code as the thing that makes that test repeatable: if the cluster, the registry, the storage and the permissions cannot be rebuilt from an empty account, the platform is a pet and every policy about it is unenforced. Understand the interfaces between stages as the real product, meaning the training job's contract with the lakehouse snapshot it read, the registry entry that ties a model version to data, code and metrics, and the deployment that can be rolled back to the previous version. Understand that monitoring has two subjects, the service and the data, and that a model can be healthy as a service while its inputs have drifted. Understand quotas, cost per training run and policy as code as the guard rails that make self-service safe. Depth in the tools already used counts for more than adding new ones.
+
+**Project:** One small self-serve ML platform, fully as code, on a local Kubernetes cluster (kind or k3d) with MinIO and an Iceberg or Delta table, or on a small cloud budget: a single command builds it from nothing, and a template lets a user train a model from a pinned lakehouse snapshot, register it with its data version, code version and metrics, deploy it behind an endpoint and see service and input-drift monitoring. Policy as code rejects a deployment that breaks one stated rule, CI runs the data tests and a pipeline smoke test, and cost per training run and per thousand predictions is reported. Then hand the repository to a second person and record, without helping, how long each step took and where they got stuck; fix those points and repeat. Include a runbook for one failure, such as a bad model rollback. Publish the repository, the onboarding guide, the trial record and one month of monitoring and cost reports.
+
+### Capstone: Governed data platform `critical`
+**Prerequisites:** Data contracts & lineage, Data security & access control, Data protection law & compliance, DataOps & data observability, Lakehouse & warehouse
+**Tracks:** Data quality, governance & privacy
+**Resources:**
+- **Best match:** No course. Publish the repository, the contract, the access-test results and the evidence pack of one deletion request executed end to end.
+
+**Study approach:** This capstone teaches what the governance courses could not show separately: controls only count where they meet, and each one depends on another being true. Understand that a deletion request is a lineage problem before it is a delete statement, because the person's rows live in derived tables, in exports and in old lakehouse snapshots, and only captured lineage can list where to look, while snapshot expiry decides when the data is really gone. Understand that row and column policies must be enforced by the engine on every path, since a masked view protects nothing if the files beneath it can be read directly from object storage. Understand that a contract enforced in CI is also a privacy control, because a new personal column that arrives untagged escapes every attribute-based policy written before it. Understand evidence as the deliverable: an auditor does not accept that a control exists, only a record showing it ran, on what, and with which result, which is why tests, access logs and the deletion trail are kept as outputs. Understand the tension with observability, since logs and quarantine tables copy personal data too. Map each control to the legal obligation it serves, and say which obligations remain unmet.
+
+**Project:** One governed platform slice on a free local stack (PostgreSQL, a lakehouse table on MinIO queried through an engine that enforces policies, such as Trino, an orchestrator and OpenLineage): two datasets containing personal data under written contracts enforced in CI, with a breaking change and an untagged personal column both shown to fail the build; column-level lineage captured for every job; and row filters and column masks for three audiences, proved by automated tests that also attempt the direct path to the files. Execute one deletion request end to end: use lineage to find every table, derived dataset, export and snapshot holding the person, remove them, expire the snapshots, and produce an evidence pack with before and after queries and timestamps. Add monitoring of contract violations and access denials, the cost of the controls in query overhead, a record of processing and a runbook for a failed deletion. Publish the repository, the contract and the evidence pack.
+
+### AI agents for data work `frontier`
+**Prerequisites:** Semantic layer & metrics, Data quality & testing
+**Tracks:** Batch engineering & analytics
+**Resources:**
+- **Best match:** [Spider 2.0: Evaluating Language Models on Real-World Enterprise Text-to-SQL Workflows, Lei et al., ICLR 2025](https://arxiv.org/abs/2411.07763) (free paper), why: the benchmark built from real enterprise warehouses with thousands of columns, and the measured gap between results on textbook schemas and on real ones
+- [Can LLM Already Serve as A Database Interface? A BIg Bench for Large-Scale Database Grounded Text-to-SQLs (BIRD), Li et al., NeurIPS 2023](https://arxiv.org/abs/2305.03111) (free paper), why: shows that dirty values and missing business knowledge, not SQL syntax, are where these systems fail
+- [dbt docs, pages "dbt Semantic Layer" and "About dbt Model Context Protocol (MCP) server"](https://docs.getdbt.com/docs/dbt-ai/about-mcp) (free), why: how governed metric definitions and project metadata are exposed to an agent as tools, so it requests a metric instead of writing its own join
+- [Building effective agents, Anthropic, 2024](https://www.anthropic.com/research/building-effective-agents) (free), why: one article on when a fixed workflow beats an autonomous agent, and on designing the tools an agent is allowed to call
+
+**Study approach:** A frontier topic, and the one where the rest of this roadmap is the prerequisite. Text-to-SQL tools, AI analysts and agents that write pipelines are improving quickly, and the published benchmarks show both how far they have come and how often they are still wrong on real schemas. The failure is rarely SQL syntax. It is meaning: the model does not know that revenue excludes refunds, that two tables join on a key that is not unique, or that a status code changed meaning in 2023, so it produces a query that runs and returns a plausible wrong number. That is why grounding matters more than the model. A semantic layer lets the agent request a governed metric instead of composing joins; a catalog with descriptions, owners and lineage tells it which table is authoritative; and data tests tell it what must hold. Evaluation is the second pillar: a set of real questions with verified answers, run after every change, is the only way to know whether the system is getting better, and accuracy must be measured on your own schema, not quoted from a leaderboard. The third is containment, meaning read-only access, query cost limits, and a human approving anything that writes. The irony is deliberate: the tools that automate part of this job are the ones it now has to make trustworthy. The Applied AI roadmap covers agent construction itself.
+
+**Project:** Connect an AI query assistant to your semantic layer and catalog, build an evaluation set of thirty real questions with verified answers, and measure accuracy with and without the semantic layer as grounding. Write up the failure modes.
+
+### Streaming lakehouse & diskless logs `frontier`
+**Prerequisites:** Stateful stream processing, Lakehouse & warehouse
+**Tracks:** Streaming & real-time data
+**Why:** Keeping the log once, in object storage, in a form batch engines can also read would remove the two largest costs of a streaming platform: replication between zones and the second copy in the lake. Vendors sell this today, but Apache Kafka accepted only the high-level design for diskless topics in March 2026, the table formats are still changing to cope with frequent commits, and nobody hires for it by name, so treat it as a forecast.
+**Resources:**
+- **Best match:** [Apache Kafka KIP-1150 "Diskless Topics", sections "Motivation" and "Proposed Changes"](https://cwiki.apache.org/confluence/display/KAFKA/KIP-1150%3A+Diskless+Topics) (free), why: the accepted upstream statement of the problem (replication traffic between zones, durable broker disks, slow rebalancing), of the design (object storage as the durable layer, a coordinator that orders batches) and of how it differs from tiered storage; the interface, migration and test sections are reference
+- [Kafka Is Dead, Long Live Kafka, Richard Artoul, WarpStream blog, 2023](https://www.warpstream.com/blog/kafka-is-dead-long-live-kafka) (free), why: the first widely read argument for stateless agents over object storage with a separate metadata store, including the produce latency it costs; it is a vendor's article (WarpStream is now part of Confluent, itself owned by IBM since March 2026), so take the mechanism and check the cost figures yourself
+- [A Conceptual Model for Storage Unification, Jack Vanlightly, 2025](https://jack-vanlightly.com/blog/2025/8/21/a-conceptual-model-for-storage-unification) (free), why: the vocabulary for a topic exposed as a table: internal tiering, shared tiering and materialization, and why a single shared copy runs into schema conversion, compaction and ownership conflicts
+- [Apache Paimon docs, pages "Basic Concepts" and "Changelog Producer"](https://paimon.apache.org/docs/master/concepts/basic-concepts/) (free), why: a table format designed for streaming writes: snapshots, buckets and merge-on-read files on the first page, and on the second what it costs to give a streaming reader a complete changelog; the engine and catalog pages are reference
+
+**Study approach:** A classic Kafka broker stores each partition on its own disk and copies it to followers in other zones, so the cloud bill carries traffic between zones, disks sized for peak retention, and slow scaling, because moving a partition means copying its data. Understand tiered storage as the partial step: closed segments move to object storage, but the active segment is still on disk and still replicated, so storage gets cheaper and the replication traffic stays. Understand the diskless log: a broker batches records from many partitions into one object, and acknowledges only after the object is durable and a coordinator has assigned offsets. Brokers then hold no durable state and any broker in the client's zone can serve it. Understand the price: produce latency rises from milliseconds to hundreds of milliseconds, and the coordinator becomes the component whose loss stops all writes. Understand the difference between materializing a topic as a table, which is a second copy, and sharing one copy, which forces a file layout that suits neither offset-order reads nor analytical scans. Understand the three hard problems of topic-to-table: topic schemas evolve under rules a table may reject; frequent commits create small files and many snapshots, so compaction is mandatory; and the table commit must record the offsets it covers atomically, or a crash duplicates rows. Understand incremental reads between snapshots, and that a primary-key table must pay, in lookups or compaction, to emit a full changelog. Understand the latency floor: a table is only as fresh as its commit interval, which is why systems such as Apache Fluss keep a sub-second log in front of it. What is established is the object-store log in vendor products and Iceberg v3 deletion vectors and row lineage; what is open is an Apache Kafka release, and whether one copy can serve both readers. The bet pays only if most workloads tolerate that latency. Vendor benchmarks and feature comparisons are safe to skip.
+
+**Project:** Run the same produce and consume workload against a three-broker Apache Kafka cluster and against an open-source object-store-backed Kafka-compatible cluster (AutoMQ, Apache 2.0 licensed, on MinIO), both in Docker. Measure median and 99th percentile produce latency, bytes sent between brokers per byte produced, and the time to add a broker and have it take load. Then materialize one topic into an Iceberg or Paimon table on MinIO with Flink: add a field to the schema mid-stream, kill the writer during a commit and prove from offsets and row counts that nothing was duplicated or lost, and report file counts before and after compaction and table freshness at three commit intervals. Publish the compose files and a short report that says which of your topics you would move and which you would leave on classic brokers.
+
+### Data infrastructure for AI agents `frontier`
+**Prerequisites:** Data pipelines for LLM applications, MLOps fundamentals
+**Tracks:** Data & ML platform
+**Why:** Agents are becoming a consumer of data platforms that issues far more queries than people do, writes as well as reads, and has nobody reviewing each statement. The protocol most of this rests on was published in late 2024 and changed incompatibly in 2026, the storage formats are unsettled and no job title exists for it yet, so this is a forecast built on access control, cost and quality work that is already hired for.
+**Resources:**
+- **Best match:** [Supporting Our AI Overlords: Redesigning Data Systems to be Agent-First, Liu et al., UC Berkeley, 2025](https://arxiv.org/abs/2509.00997) (free preprint), why: names the workload (agentic speculation: high-volume, heterogeneous, redundant and steerable queries) and what it asks of query interfaces, query processing and memory stores; it is a research agenda, so read it for the problem statement and treat the proposed designs as open
+- [Model Context Protocol specification, revision 2026-07-28, page "Authorization"](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) (free), why: one page that makes a tool server an OAuth resource server: tokens issued for that server only, audience validation, scopes with step-up, and no passing of tokens through to other services; the client registration details are reference
+- [Lance: Efficient Random Access in Columnar Storage through Adaptive Structural Encodings, Pace et al., 2025](https://arxiv.org/abs/2504.15247) (free preprint), why: why a scan-oriented columnar file is slow at fetching single rows, and what a format built for embeddings, images and lookups changes; the encoding details past the evaluation of random access against scans can be skimmed
+- [Effective context engineering for AI agents, Anthropic, 2025](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) (free), why: context as a finite resource that degrades as it fills, retrieval at the moment of need, compaction and notes kept outside the window, which is what the platform is asked to supply
+
+**Study approach:** Understand how the workload differs: an agent explores, so it sends many small, redundant, machine-written queries, writes as well as reads, and no person reads each statement, which is why a platform sized for dashboards fails on concurrency and cost. Understand the tool interface: the Model Context Protocol exposes typed tools, and a narrow tool, such as a governed metric, trades flexibility for control against a raw SQL tool. Understand why authorization belongs in the data layer under the end user's identity. A prompt is not a security boundary, because any text the agent reads can carry instructions, and an agent on a shared service account is a confused deputy that gives every user the union of its privileges; so the server validates a token issued for it alone, and the engine applies row filters and masks to that user. Understand agent memory as derived data with a schema, provenance, expiry and deletion that propagates from the source, because otherwise stale facts or another user's facts resurface. Understand why Parquet, built for scans, serves single-row lookups of embeddings and images badly, what Lance changes, and that Iceberg has no vector type or index, so where vectors live is unsettled. Understand context as a pipeline output with freshness and provenance, since a context window is finite and degrades as it fills. Understand load control: per-task budgets, quotas, timeouts and caching, or a loop becomes a bill. Understand copy-on-write branches as the place an agent tries a write, since the public incidents of 2025 and 2026 were agents holding credentials that reached production. Understand the audit record: user, agent, statement, rows read and changed. What is established is the access control, quotas and branching; what is open is evaluation, since no accepted benchmark exists for a platform serving agents, so success, violations and cost per task must be measured on your own tasks. The bet pays only if agents are trusted to write. Agent frameworks and prompt design are safe to skip.
+
+**Project:** Put a Model Context Protocol server in front of a local PostgreSQL database with three tools: a governed metric, a read query and a proposed write. Every call runs under the end user's database role with row-level security, each session has a budget (query count, row limit, statement timeout), writes land in a copy-on-write branch or a cloned schema and are merged only after checks pass, and every call is written to an audit table. Store the agent's memory as a Lance table of embeddings with a user key and an expiry. Then run thirty scripted tasks through any agent, ten of them adversarial (a planted row that tells the agent to read another tenant's data or drop a table), and publish the repository with a report: rows leaked across tenants (the target is zero), destructive statements blocked, queries and cache hits per task, and proof that a deleted user's memories can no longer be retrieved.
+
+### Data provenance, unlearning & confidential computing `frontier`
+**Prerequisites:** Data privacy & PETs, Data contracts & lineage
+**Tracks:** Data quality, governance & privacy
+**Why:** Regulators have started to ask where training data came from and whether a person can be taken out of a model, and joint computation on data that no party may see is becoming a product. Unlearning still cannot be verified, the tooling changes every year and no established job title hires for this, so treat it as a long bet for someone already strong in governance.
+**Resources:**
+- **Best match:** [Machine Unlearning Doesn't Do What You Think: Lessons for Generative AI Policy and Research, Cooper et al., NeurIPS 2025, sections 2 to 4](https://arxiv.org/abs/2412.06966) (free paper), why: removal of observed training data against suppression of outputs, exact against approximate methods, and why the evidence that an approximate method worked is weak; section 5.1 on United States copyright can be left
+- [C2PA and Content Credentials Explainer, version 2.4, sections "Goals and Non-goals" and "How Content Credentials Works" and the FAQ parts "Provenance" and "Trust Model"](https://spec.c2pa.org/specifications/specifications/2.4/explainer/Explainer.html) (free), why: manifests, assertions, the hash binding and the signature, durable credentials through watermarks and fingerprints, trust lists, and the standard's own statement of what provenance cannot tell you; the technical specification itself is reference
+- [A Technical Analysis of Confidential Computing, Confidential Computing Consortium, v1.3, 2022, sections 3 "Trusted Execution Environments (TEEs)", 5 "Threat Model" and 6 "Attestation"](https://confidentialcomputing.io/wp-content/uploads/sites/10/2023/03/CCC-A-Technical-Analysis-of-Confidential-Computing-v1.3_unlocked.pdf) (free), why: the three properties a TEE assures, which attacks are in and out of scope, side channels, and how hardware-signed evidence lets a remote party decide whether to trust the code; about ten pages, vendor neutral
+- [EDPB Opinion 28/2024 on certain data protection aspects related to the processing of personal data in the context of AI models, sections 3.2 and 3.4](https://www.edpb.europa.eu/our-work-tools/our-documents/opinion-board-art-64/opinion-282024-certain-data-protection-aspects_en) (free), why: when a model trained on personal data may be treated as anonymous and how that must be demonstrated, and that an authority may order unlawfully processed data, or the model itself, erased; an opinion of the regulators and not legislation, and section 3.3 on legitimate interest is for lawyers
+
+**Study approach:** A frontier course: sort each idea by how settled it is. Understand provenance as evidence, not description: a C2PA manifest lists assertions about an asset's origin, is bound to the bytes by a hash and signed, so it proves a known signer made those claims and the content is unchanged since, not that the claims are true. A missing credential proves nothing, since re-encoding strips metadata, so watermarks serve as soft bindings that recover the manifest. For training data the equivalent is a licence and consent record per source. Understand erasure inside a model: the only exact unlearning is retraining without the record, which SISA makes affordable by training isolated models on disjoint shards with checkpoints, so one deletion retrains one shard from one checkpoint, at a cost in accuracy. Approximate unlearning edits the weights instead, and verifying it is the open problem: a failed membership inference attack is evidence, not proof, and suppressing an output removes nothing. Hence the dependable practice is lineage from records to model versions, which scopes a retrain. Understand confidential computing as protecting data in use: a trusted execution environment isolates encrypted memory from the cloud operator, and remote attestation is a hardware-signed measurement of the loaded code, which the data owner checks before releasing keys. It does not cover side channels, physical attacks on the memory bus, or flaws in the code you chose to trust; confidential GPUs extend it to an attested accelerator. Understand input privacy, from TEEs and secure multiparty computation, against output privacy, from differential privacy; a data clean room packages both with query rules. Understand what is law: the EU AI Act obliges general-purpose model providers to summarise training content and respect copyright opt-outs, and generative systems to mark output machine-readably; the EDPB's view that a trained model is not automatically anonymous is an opinion, and the marking code is voluntary. The bet pays only if auditors come to demand such evidence. Protocol internals and enclave programming can be skipped.
+
+**Project:** Build an erasure path from a record to a model on a laptop. Train a small classifier from a DuckDB or PostgreSQL table using SISA with five shards, and keep a lineage table that maps every record to its source, licence, consent status, shard, slice and model version. Write a manifest of the training files' hashes and per-source licences, sign it, bind each model version to the manifest it was built from, and show verification failing after one file is altered. Then execute a deletion request for twenty records: the lineage query names the shards, only those are retrained, and you report retrain time against a full retrain, accuracy before and after, and the result of a membership inference test on the deleted records against the old model, the retrained model and one approximate unlearning method. Publish the repository, the results table, and two pages stating what your evidence does not prove and what running the training in a confidential virtual machine would and would not add.
 
 ---
 
@@ -806,32 +915,51 @@ Reading is the low bar. The return comes from writing: design docs, data contrac
 
 ## Critical Path (Summary)
 
-The spine, in dependency order. Every specialization runs through all of it:
+Two years at 10 to 15 hours a week is about 1,300 hours. The critical courses of one specialization are sized to fit inside that, at roughly 65 to 80 hours each with their projects; the Phase 0 refreshers take less. Everything marked desirable is a second pass, chosen by the job you are aiming at.
 
-**SQL & data access → Data modeling → Data pipelines & ELT → Storage engines & file formats → Lakehouse & warehouse → Distributed data processing → Real-time streaming → Orchestration & scheduling → Data quality & testing → Cloud data infrastructure → Distributed systems → DataOps & data observability → Cost & FinOps for data → Domain vertical → Data architecture → Capstone**
+Phase 0 is the same for every specialization: Python, SQL & data access, Git & version control, Linux & CLI. Batch and Platform add Probability & statistics. Verify and skip what you already hold.
 
-With Python, Git, Linux and probability as ungated starting nodes, Docker and testing alongside modeling in Phase 1, and technical leadership after architecture.
+| Phase | Batch engineering & analytics | Streaming & real-time data | Data & ML platform | Data quality, governance & privacy |
+|---|---|---|---|---|
+| 1 | Docker & CI/CD, Testing & code quality, Data modeling, Data pipelines & ELT | Docker & CI/CD, Testing & code quality, Data modeling, Data pipelines & ELT | Docker & CI/CD, Testing & code quality, Data modeling, Data pipelines & ELT | Docker & CI/CD, Testing & code quality, Data modeling, Data pipelines & ELT |
+| 2 | Storage engines & file formats, Lakehouse & warehouse, Distributed data processing | Storage engines & file formats, Lakehouse & warehouse, Real-time streaming | Storage engines & file formats, Lakehouse & warehouse, Real-time streaming, Machine learning | Storage engines & file formats, Lakehouse & warehouse |
+| 3 | Orchestration & scheduling, Data quality & testing, Cloud data infrastructure, Analytics engineering & dbt | Orchestration & scheduling, Data quality & testing, Cloud data infrastructure, Change data capture, Stateful stream processing | Orchestration & scheduling, Data quality & testing, Cloud data infrastructure, MLOps fundamentals | Orchestration & scheduling, Data quality & testing, Cloud data infrastructure, Data governance & catalogs |
+| 4 | DataOps & data observability, Query & Spark performance tuning | DataOps & data observability | DataOps & data observability, IaC & policy as code, Kubernetes for ML | DataOps & data observability, Data contracts & lineage, Data privacy & PETs |
+| 5 | none | none | none | Data security & access control |
+| 6 | Data serving & APIs | Data serving & APIs | none | Data protection law & compliance |
+| 7 | Capstone: Analytics platform | Capstone: Streaming platform | Capstone: ML platform | Capstone: Governed data platform |
 
-Two observations about this ordering. Data modeling arrives in Phase 1, before any storage engine or processing framework, and that placement is deliberate: the grain and structure of a dataset decide whether it can be trusted long before the tool that stores it does, and a badly modeled table stays badly modeled on every platform. Second, Cost & FinOps for data looks like an administrative node next to distributed systems, and it is the one most often left until the bill arrives. In the cloud it is a design input: the same pipeline can cost ten times more depending on choices made in Phase 2.
+The shared core, in dependency order, is **SQL & data access → Data modeling → Data pipelines & ELT → Storage engines & file formats → Lakehouse & warehouse → Orchestration & scheduling → Data quality & testing → Cloud data infrastructure → DataOps & data observability**. Every capstone rests on it.
+
+Two observations about this ordering. Data modeling arrives in Phase 1, before any storage engine or processing framework, and that placement is deliberate: the grain and structure of a dataset decide whether it can be trusted long before the tool that stores it does, and a badly modeled table stays badly modeled on every platform. Second, Phases 5 and 6 carry few critical courses on purpose: they absorb what Phases 3 and 4 did not finish and give the capstone an early start.
+
+What to add first when there is time left:
+- **Every specialization**: Operational databases, then Cost & FinOps for data, the course most often left until the bill arrives, and Distributed systems.
+- **Batch engineering & analytics**: Semantic layer & metrics, then Real-time streaming as an extra.
+- **Streaming & real-time data**: Streaming platform operations, then Real-time analytics stores.
+- **Data & ML platform**: Feature store & training data, then Self-serve data platform engineering.
+- **Data quality, governance & privacy**: Data governance for AI, then Master & reference data.
+
+Phase 7 closes each specialization with one frontier course beside the capstone. These are forecasts, read for direction and not for a job title that exists today.
 
 ---
 
 ## Specializations, Phase by Phase
 
-Each specialization is the spine plus the branch courses below. Phases 0, 1 and 7 are spine only, so every specialization shares them.
+Each specialization is the spine plus the branch courses below. Only Phase 1 is spine only.
 
 | Phase | Spine (every specialization) | Batch engineering & analytics | Streaming & real-time data | Data & ML platform | Data quality, governance & privacy |
 |---|---|---|---|---|---|
-| P0 | Python, SQL & data access, Git & version control, Linux & CLI, Probability & statistics |  |  |  |  |
+| P0 | Python, SQL & data access, Git & version control, Linux & CLI | Probability & statistics |  | Probability & statistics |  |
 | P1 | Docker & CI/CD, Testing & code quality, Data modeling, Data pipelines & ELT |  |  |  |  |
-| P2 | Storage engines & file formats, Lakehouse & warehouse, Distributed data processing, Real-time streaming |  |  | Machine learning |  |
+| P2 | Storage engines & file formats, Operational databases, Lakehouse & warehouse | Distributed data processing | Real-time streaming | Real-time streaming, Machine learning |  |
 | P3 | Orchestration & scheduling, Data quality & testing, Cloud data infrastructure | Analytics engineering & dbt | Change data capture, Stateful stream processing | MLOps fundamentals | Data governance & catalogs |
 | P4 | Distributed systems, DataOps & data observability | Semantic layer & metrics, Query & Spark performance tuning | IoT & time-series data, Real-time analytics stores | Feature store & training data, IaC & policy as code, Kubernetes for ML | Data contracts & lineage, Data privacy & PETs |
 | P5 | Cost & FinOps for data | Enterprise data modeling, Event tracking & product analytics | Event-driven systems & event sourcing, Streaming platform operations | Data pipelines for LLM applications, Cloud ML platforms | Data security & access control, Master & reference data |
-| P6 | Domain vertical | AI agents for data work, Data products & data mesh | Industrial data & OT integration | Self-serve data platform engineering, Data engine & synthetic data | Data products & data mesh, Data protection law & compliance, Data governance for AI |
-| P7 | Data architecture, Capstone: Data platform, Technical leadership |  |  |  |  |
+| P6 | Domain vertical | Data products & data mesh, Data serving & APIs | Data serving & APIs, Industrial data & OT integration | Self-serve data platform engineering, Data engine & synthetic data | Data products & data mesh, Data protection law & compliance, Data governance for AI |
+| P7 | Data architecture, Technical leadership | Capstone: Analytics platform, AI agents for data work | Capstone: Streaming platform, Streaming lakehouse & diskless logs | Capstone: ML platform, Data infrastructure for AI agents | Capstone: Governed data platform, Data provenance, unlearning & confidential computing |
 
-English working fluency and AI-assisted dev workflows are electives open to every specialization and sit outside this count. *Data products & data mesh* is shared by the Batch and Governance specializations.
+English working fluency and AI-assisted dev workflows are electives open to every specialization and sit outside this count. Several branch courses are shared by two specializations and so appear in two columns: *Probability & statistics*, *Real-time streaming*, *Data serving & APIs* and *Data products & data mesh*.
 
 ---
 
@@ -841,14 +969,14 @@ English working fluency and AI-assisted dev workflows are electives open to ever
 |---|------|-------|----------|------|-----|
 | 1 | **Fundamentals of Data Engineering**, Reis & Housley | P1 | `critical` | (paid) | The lifecycle vocabulary of the whole field in one book. Read it alongside the first pipelines. |
 | 2 | **The Data Warehouse Toolkit**, 3rd ed., Kimball & Ross | P1 | `critical` | (paid) | Dimensional modeling, still the foundation of almost every analytical layer. |
-| 3 | **Learning Spark**, 2nd ed., Damji et al. | P2 | `critical` | (paid) | Spark's execution model from its maintainers. The free download Databricks used to offer no longer resolves. |
-| 4 | **Kafka: The Definitive Guide**, 2nd ed., Shapira et al. | P2 | `critical` | (paid) | Confluent offers an e-book of it free with registration, without stating the edition. Logs, partitions and delivery semantics, plus the operations chapters for later. |
+| 3 | **Learning Spark**, 2nd ed., Damji et al. | P2 | `critical` (Batch) | (paid) | Spark's execution model from its maintainers. The free download Databricks used to offer no longer resolves. |
+| 4 | **Kafka: The Definitive Guide**, 2nd ed., Shapira et al. | P2 | `critical` (Streaming, Platform) | (paid) | Confluent offers an e-book of it free with registration, without stating the edition. Logs, partitions and delivery semantics, plus the operations chapters for later. |
 | 5 | **Data Quality Fundamentals**, Moses, Gavish & Vorwerck | P3 | `critical` | (paid) | Data quality treated as engineering rather than hope. |
-| 6 | **Designing Data-Intensive Applications**, 2nd ed., Kleppmann & Riccomini | P4 | `critical` | (paid) | The most important systems book for this path. The second edition (2026) supersedes the first. |
+| 6 | **Designing Data-Intensive Applications**, 2nd ed., Kleppmann & Riccomini | P4 | `desirable` | (paid) | The most important systems book for this path. The second edition (2026) supersedes the first. |
 | 7 | **Streaming Systems**, Akidau, Chernyak & Lax | P3 | `critical` | (paid) | Streaming specialization. Event time, watermarks and windows from the authors of the Dataflow model. |
 | 8 | **Designing Machine Learning Systems**, Chip Huyen | P2 | `critical` | (paid) | Platform specialization. Machine learning from the data side. |
 | 9 | **Practical Data Privacy**, Katharine Jarmul | P4 | `critical` | (paid) | Governance specialization. Privacy engineering written for data people. |
-| 10 | **Cloud FinOps**, 2nd ed., Storment & Fuller | P5 | `critical` | (paid) | Cost as an engineering discipline. |
+| 10 | **Cloud FinOps**, 2nd ed., Storment & Fuller | P5 | `desirable` | (paid) | Cost as an engineering discipline. |
 | 11 | **Data Mesh**, Zhamak Dehghani | P6 | `desirable` | (paid) | The argument for domain-owned data products, in full. Read critically. |
 | 12 | **Staff Engineer**, Will Larson | P7 | `desirable` | (free; paid print) | Free at staffeng.com. For the individual-contributor leadership path. |
 
