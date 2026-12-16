@@ -1,0 +1,161 @@
+{
+  "course": "EVENTS",
+  "label": "Event-driven systems & event sourcing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The log: consumers keep their own position",
+      "q": "Payment events have been written to an append-only log for a year, and the log retains them. A new reporting service is now added that needs every payment since launch. Two existing consumers are reading the same log. What has to happen?",
+      "options": [
+        "The producers must send the year's events again, because each record is removed once a consumer has read it",
+        "The existing consumers must pause while the new one catches up, because the log has one shared read position",
+        "The new service must copy the data from an existing consumer's database, because a log only serves new records",
+        "The new service starts reading from the beginning at its own pace, and the other consumers are unaffected"
+      ],
+      "answer": 3,
+      "why": "A log keeps its records and each consumer remembers its own position, so reading does not consume anything. A new consumer simply starts at the first record and replays history while the others continue where they were. Removal on read and a single shared position describe a queue, which is the model the log replaces."
+    },
+    {
+      "concept": "Ordering holds only within a partition",
+      "q": "A topic has six partitions, and events are keyed by a random event id. An account receives a deposit and then a withdrawal that the deposit funds. The consumer sometimes processes the withdrawal first and rejects it for insufficient funds. What is the cause and the fix?",
+      "options": [
+        "The two events sat in different partitions, with no order between them; key by account id",
+        "The broker reorders records within a partition under heavy load; reduce the load on the broker",
+        "The producer's clock is wrong, so the timestamps are reversed; synchronise the clocks",
+        "The consumer reads too fast for the deposit to commit; add a delay before each withdrawal"
+      ],
+      "answer": 0,
+      "why": "A log guarantees order only inside one partition. With a random key the two events of one account go to different partitions, each read independently, so either can be seen first. Giving every event of an account the same key puts them in one partition and preserves their order. Records are never reordered within a partition, and the broker does not order by timestamp."
+    },
+    {
+      "concept": "Ordering depends on a stable key-to-partition mapping",
+      "q": "A broker assigns each event to a partition by hashing its key and taking the remainder after dividing by the number of partitions. Events are keyed by account id. The team raises the partition count from 6 to 8 while traffic is flowing. What is the risk?",
+      "options": [
+        "None, since events with the same key always reach the same partition whatever the partition count is",
+        "All earlier events are deleted, since a log cannot hold records written under another count",
+        "An account's new events may land in another partition than its earlier ones, breaking their order",
+        "Consumers start again from the first record, since their stored positions refer to the old count"
+      ],
+      "answer": 2,
+      "why": "Per-account order relies on all of an account's events sharing one partition. When the divisor changes, the same key can map elsewhere, so an account's later events may sit in a new partition while earlier ones are still unread in the old, and nothing orders the two. Existing records and consumer positions are kept. The guarantee holds only while the mapping is stable."
+    },
+    {
+      "concept": "At-least-once delivery",
+      "q": "A consumer reads a deposit event, credits the account in its database, and crashes before it records its new position in the log. It then restarts. What happens?",
+      "options": [
+        "The event is skipped, because the broker saw that it had already been delivered once",
+        "The event is delivered again, and the credit repeats unless the handler is idempotent",
+        "The credit is rolled back, because the database and the log position commit as a single unit",
+        "The consumer stops, because a log refuses to deliver any record a second time"
+      ],
+      "answer": 1,
+      "why": "The consumer resumes from its last recorded position, which is before the event, so it sees the event again. The broker knows positions, not what the handler did with a record. The database write and the position update are two separate systems with no shared transaction. Redelivery is the normal case, which is why handlers must tolerate it."
+    },
+    {
+      "concept": "At-least-once against at-most-once",
+      "q": "To avoid double processing, a developer changes a ledger consumer so that it records its new position first and processes the event afterwards. It crashes between the two steps. What is the outcome, and what does it say about the design?",
+      "options": [
+        "The event is processed twice after the restart; the change made duplicates more likely than before",
+        "The event is processed once after the restart; the change achieves exactly-once delivery",
+        "The event is held by the broker until the consumer confirms it; the change has no effect",
+        "The event is never processed; for a ledger a lost event is worse than a detectable duplicate"
+      ],
+      "answer": 3,
+      "why": "With the position recorded first, the restart resumes after the event, so it is lost: this is at-most-once. The crash window has moved, not closed. A duplicate can be recognised and ignored by an idempotent handler, while a missing ledger entry leaves no trace to detect. That is why the practical choice is at-least-once delivery with idempotent handling."
+    },
+    {
+      "concept": "Idempotent handlers",
+      "q": "A consumer applies payment events to account balances held in a database, and events may be delivered more than once, including after a restart. Which handler design is safe?",
+      "options": [
+        "Keep the ids of processed events in the consumer's memory and skip any id that is already there",
+        "Skip any event whose timestamp is earlier than the timestamp of the last event that was applied",
+        "Insert the event id and update the balance in one database transaction, skipping known ids",
+        "Rely on the broker's exactly-once setting, which guarantees the database is written only once"
+      ],
+      "answer": 2,
+      "why": "The record that an event was applied must commit together with its effect, or a crash can separate them. A unique event id stored in the same transaction as the balance update does that. Memory is lost on restart, which is when redelivery happens. Timestamps discard legitimate late events. The broker's guarantee stops at the broker and does not cover an external database."
+    },
+    {
+      "concept": "Exactly-once covers only work inside the broker",
+      "q": "A service reads a payment instruction from one topic, calls a partner bank's API to send the money, and writes a result event to another topic. It uses the broker's exactly-once transactions for the read and the write. The service crashes after the API call and before the transaction commits. What happens on restart?",
+      "options": [
+        "The instruction is read again and the API is called again, since the call is outside the transaction",
+        "The API call is undone along with the transaction, since exactly-once covers every step in the handler",
+        "The instruction is skipped, since the broker recorded that the partner bank had already been called",
+        "The partner bank receives nothing more, since a broker transaction cannot be retried once it has failed"
+      ],
+      "answer": 0,
+      "why": "The broker can make its own read position and its own writes atomic, and nothing else. A call to another system is a side effect it neither knows about nor can undo, so the aborted transaction is retried and the money is sent twice unless the call carries an idempotency key the partner honours. Exactly-once is a property of the broker's work, not of the world."
+    },
+    {
+      "concept": "Event sourcing: events are never rewritten",
+      "q": "In an event-sourced ledger, a deposit of 10.00 was recorded as 100.00 by mistake, and the error is found a week later. What is the correct repair?",
+      "options": [
+        "Edit the amount inside the stored event, so that a replay yields the right balance",
+        "Append a correcting event, so that the history shows both the error and its reversal",
+        "Delete the event and append a new one that carries the original timestamp",
+        "Correct the balance in the read model, since that is what the customers see"
+      ],
+      "answer": 1,
+      "why": "The events are the system of record and are immutable: the audit trail is only worth something if what was recorded stays recorded. An error is repaired the way an accountant repairs one, with a new entry that reverses or adjusts. Editing or deleting falsifies history, and a balance changed only in a projection is overwritten the next time it is rebuilt from events."
+    },
+    {
+      "concept": "CQRS: projections are eventually consistent",
+      "q": "In a system that separates commands from read projections, a user submits a transfer, the command is accepted, and the user's balance screen, loaded a moment later, still shows the old balance. What is the correct diagnosis?",
+      "options": [
+        "The transfer was lost, since an accepted command is always visible to every reader immediately",
+        "The read database is corrupted, and the projection has to be rebuilt from the first event",
+        "The command was rejected after acceptance, and the user must submit the transfer again",
+        "The projection has not yet applied the event; this lag is expected and must be designed for"
+      ],
+      "answer": 3,
+      "why": "The read side is built from events after the write side accepts them, so it trails by a short interval: it is eventually consistent. A user may briefly not see what they just did. The design answers this openly, for example by showing the transfer as pending from the command's own response. Treating the lag as loss invites a resubmission and a duplicate."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Ordering and the choice of key",
+      "q": "Explain exactly what ordering a partitioned log guarantees and what it does not, and how the choice of key decides whether a withdrawal can be processed before the deposit that funded it.",
+      "reference": "A log is an ordered sequence only within one partition: records in a partition are read in the order they were appended. Across partitions there is no order, since each is read independently and at its own speed. The partition is chosen from the event's key, so events with the same key share a partition and keep their order. If events are keyed by something unrelated to the account, such as a random id, a deposit and a later withdrawal for one account can land in different partitions and the consumer may see the withdrawal first and reject it. Keying every event by account id puts the whole history of an account in one partition, which preserves its order.",
+      "rubric": [
+        "Says order is guaranteed within a partition only",
+        "Says there is no ordering between different partitions",
+        "Says the key determines the partition, so one account's events must share a key",
+        "Explains the withdrawal-before-deposit failure as two events in different partitions"
+      ]
+    },
+    {
+      "concept": "Delivery and idempotency",
+      "q": "Explain why a consumer must expect to see a message more than once, what it takes for a handler to be idempotent when it updates a database, and why a broker's exactly-once feature does not remove the need.",
+      "reference": "Processing an event and recording the new position are two steps, and a crash can fall between them. If the position is recorded last, the event is delivered again on restart; if first, it can be lost. Loss is worse, so systems choose at-least-once and accept duplicates. A handler is idempotent when applying the same event twice has the effect of applying it once. With a database this means storing a unique event id in the same transaction as the change and skipping ids already present. A broker's exactly-once guarantee makes its own reads and writes atomic, but a database or a partner's API is outside it, so those effects can still be repeated.",
+      "rubric": [
+        "Explains redelivery by a crash between processing and recording the position",
+        "Says at-least-once is chosen because losing an event is worse than a duplicate",
+        "Describes idempotency concretely: an event id recorded atomically with the effect, duplicates skipped",
+        "Says broker exactly-once covers only work inside the broker, not external databases or APIs"
+      ]
+    },
+    {
+      "concept": "Event sourcing and its cost",
+      "q": "Describe event sourcing, say what it gives a ledger that a table of current balances does not, and explain the cost that comes from events being permanent.",
+      "reference": "In event sourcing the events are the system of record, and current state is derived by applying them in order. A balance is the result of its deposits and withdrawals and is not stored as the primary fact. This gives a complete audit trail, since every change is kept with its cause, and the ability to rebuild state as of any past moment by replaying events up to it, or to build new views from the same history. The cost is schema evolution. Events can never be rewritten, so every version of every event ever written must stay readable: new fields need defaults, old shapes must be upgraded on reading, and mistakes are fixed by appending corrections.",
+      "rubric": [
+        "Says events are the system of record and state is derived by replaying them",
+        "Names the audit trail as a benefit",
+        "Names rebuilding state as of any moment, or building new projections, as a benefit",
+        "Says the cost is schema evolution: old events cannot be rewritten and must remain readable"
+      ]
+    },
+    {
+      "concept": "Events from partners arrive late, twice and out of order",
+      "q": "A payment service receives status events from a partner bank it does not control: accepted, settled, returned. They can arrive late, twice or out of order. For each of the three cases, say what the design must do.",
+      "reference": "Twice: each event carries the partner's unique id, and the handler records that id together with the state change, so a repeat is recognised and ignored. Out of order: the payment is a state machine with defined transitions, and each event is checked against the current state using a sequence number or the partner's event time. A settled event that arrives before accepted is either applied because it implies the earlier step, or held until the gap is filled; an older event arriving after a newer one must not move the state backwards. Late: an event may arrive after a period was reported, so it is recorded with both its business time and its arrival time and handled as a correction.",
+      "rubric": [
+        "Duplicates: deduplicate on the event's unique id, recorded with the state change",
+        "Out of order: validate each event against the state machine using a sequence or event time",
+        "Says a stale event must not move the state backwards, or that a gap is held or inferred",
+        "Late: keep event time separate from arrival time and treat the event as a correction"
+      ]
+    }
+  ]
+}

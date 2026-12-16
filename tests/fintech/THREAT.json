@@ -1,0 +1,161 @@
+{
+  "course": "THREAT",
+  "label": "Security fundamentals & threat modeling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Threat modeling is a method, not a list of defences",
+      "q": "A team opens the security review of a new payout service by listing controls to add: a web application firewall, encryption at rest, a vulnerability scanner. What does threat modeling ask them to do before choosing any of these?",
+      "options": [
+        "Order the controls by purchase cost, so that the cheapest protections are in place first",
+        "Check which of the controls their closest competitors use, and adopt the same set as a baseline",
+        "Commission an external penetration test, and choose controls from the findings it reports",
+        "Draw what they are building and ask what can go wrong at each part of it"
+      ],
+      "answer": 3,
+      "why": "The method starts from the system: what are we building, then what can go wrong, and only then what to do about it. Controls chosen first answer no stated threat and tend to miss the flaws specific to this design. A penetration test finds some existing faults late; it does not replace reasoning about the design."
+    },
+    {
+      "concept": "Trust boundaries",
+      "q": "In a data-flow diagram, a mobile app calls a public API, which calls an internal ledger service. The ledger service debits whatever `account_id` it receives, on the grounds that only the API can reach it. The API forwards the `account_id` sent by the app unchanged. Where does the flaw sit?",
+      "options": [
+        "Inside the ledger service, because internal services should never accept identifiers from other services",
+        "On the boundary between app and API, where data from a less trusted party is passed on unchecked",
+        "Inside the mobile app, because the app should prevent users from editing the fields it sends",
+        "On the network between API and ledger, because internal traffic is the easiest for outsiders to reach"
+      ],
+      "answer": 1,
+      "why": "A trust boundary is where data passes between parties that do not trust each other equally. The app is controlled by the user, so anything it sends is a claim to verify. The API crossed that line without checking the account belongs to the caller. The app cannot enforce anything, since an attacker need not use it."
+    },
+    {
+      "concept": "STRIDE as a prompt",
+      "q": "A webhook endpoint accepts any request and does not verify who sent it. An attacker, who never touches a genuine message, posts a fabricated event announcing that a partner bank received a payment. Which STRIDE category describes this most directly?",
+      "options": [
+        "Spoofing, since the attacker is posing as the partner",
+        "Tampering, since the event carries a false amount",
+        "Repudiation, since the partner will deny sending it",
+        "Information disclosure, since the endpoint is public"
+      ],
+      "answer": 0,
+      "why": "Spoofing is pretending to be someone else, here the partner, and the missing control is authentication of the sender. Tampering is altering genuine data, and no genuine message was touched. Repudiation concerns a party denying an action it did take. A reachable endpoint discloses nothing by being reachable."
+    },
+    {
+      "concept": "Repudiation",
+      "q": "A business customer denies having instructed a large transfer and demands the money back. Which design property decides whether the firm can settle this dispute?",
+      "options": [
+        "The database holding the transfer was encrypted at rest with a well-managed key",
+        "The transfer endpoint was rate limited, so that it could not be called in quick succession",
+        "The instruction is tied to the customer's authenticated action in records that cannot be quietly altered",
+        "The transfer was processed over an encrypted connection between the customer and the firm"
+      ],
+      "answer": 2,
+      "why": "Repudiation is a party denying an instruction, and the answer to it is evidence: who authenticated, how, what exactly they approved, kept in logs or signatures the firm itself could not have rewritten. Encryption at rest and in transit protect confidentiality, and rate limiting protects availability. None of them shows who gave the instruction."
+    },
+    {
+      "concept": "Ranking and accepting risk in writing",
+      "q": "A threat modeling session produces thirty threats. The team can address about ten before launch. What does the method call for?",
+      "options": [
+        "Delaying the launch until all thirty are mitigated, since any open threat makes the model a failure",
+        "Ranking them, addressing the top ones, and recording the rest as accepted risks with an owner",
+        "Removing the twenty unaddressed threats from the document, so that it lists only what was done",
+        "Treating all thirty as equally severe, so that nobody can be blamed for the order chosen"
+      ],
+      "answer": 1,
+      "why": "The output of a threat model is a ranked list, and ranking forces the honest step of saying which risks are being carried, by whose decision. Deleting unaddressed threats hides the decision and loses the knowledge. Refusing to rank, or to launch, avoids the judgement the method exists to make explicit."
+    },
+    {
+      "concept": "Broken access control",
+      "q": "An endpoint returns statements for the account whose id is in the URL. It rejects requests without a valid session. A logged-in customer changes the id and receives another customer's statements. What is the correct fix?",
+      "options": [
+        "Require a second authentication factor at login, so that sessions are harder for an outsider to obtain",
+        "Replace sequential account ids with long random ones, so that others cannot be guessed",
+        "Encrypt the account id in the URL, so that the customer cannot read or edit it",
+        "Check on the server, for each request, that this caller is allowed to read this account"
+      ],
+      "answer": 3,
+      "why": "The caller was authenticated correctly; what is missing is authorisation for the specific object. That check must run on the server for every request. Stronger login does nothing, because the attacker is a legitimate user. Random or encrypted ids only make the hole harder to find, and ids leak through logs, links and other endpoints."
+    },
+    {
+      "concept": "Modelling the insider",
+      "q": "In a marketplace's support tool, any single agent can change the bank account a merchant's payouts go to, with immediate effect. The threat model drew all staff inside one trusted zone. Which control addresses the threat that was missed?",
+      "options": [
+        "A stricter password policy for agents, with more frequent forced changes of password",
+        "Encryption of merchants' bank account numbers in the database that the tool reads from",
+        "Approval by a second person and notice to the merchant before the change takes effect",
+        "A network rule that makes the support tool reachable only from inside the office"
+      ],
+      "answer": 2,
+      "why": "The missed threat is an authorised insider, or someone who has taken over an agent's account, redirecting money. Password rules, network rules and encryption all assume the agent's actions are legitimate once the agent is inside. Separating duties and telling the merchant put a check on the action itself."
+    },
+    {
+      "concept": "Modelling the partner: leaked credentials",
+      "q": "A merchant's API key, which never expires and can perform every operation including payouts, is found in a public code repository. Which design choice would have limited the damage most?",
+      "options": [
+        "Keys scoped to the operations each integration needs, with payouts requiring a separate permission",
+        "Keys twice as long, so that an attacker could not have found the key by guessing it",
+        "Keys stored only as hashes on the platform's servers, so that a server breach reveals none",
+        "Keys accepted only in a request header and never in a URL, so that proxies do not log them"
+      ],
+      "answer": 0,
+      "why": "The key was not guessed or stolen from the platform; the partner leaked it, which a threat model should assume will happen. Least privilege decides what a leaked key can do, and expiry or rotation decides for how long. Length, hashing at rest and header placement address other threats and leave this key fully usable."
+    },
+    {
+      "concept": "Did we do a good job",
+      "q": "A threat model for a lending app listed forged income documents as a threat, with the mitigation marked as planned. A year later exactly that attack succeeds; the mitigation was never built. Which of the method's four questions was skipped?",
+      "options": [
+        "What are we building, since the diagram must have left out the document upload",
+        "What can go wrong, since the team clearly failed to identify the threat in advance of the launch",
+        "Did we do a good job, since nobody checked that the mitigation was built and works",
+        "What are we going to do about it, since no mitigation was ever proposed for it"
+      ],
+      "answer": 2,
+      "why": "The threat was identified and a response was chosen, so the first three questions were answered. The fourth is the check that the model was acted on: mitigations implemented, tested, and the model revisited as the system changes. A threat model that ends as a document, with nothing tracked to completion, gives only the feeling of security."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Applying the method",
+      "q": "A wallet consists of a mobile app, a public API, a ledger service, a webhook endpoint that a partner bank calls to announce incoming transfers, and an internal support tool. Name the trust boundaries, and give three distinct threats, each tagged with a STRIDE category and one mitigation.",
+      "reference": "Trust boundaries lie between the app and the API, since the user controls the app; between the partner bank and the webhook endpoint; and between support staff and the tool that can act on customer accounts. Example threats: a user sends another customer's account id to the API, elevation of privilege or information disclosure, mitigated by checking on the server that the caller owns the account. Someone forges a webhook announcing a transfer, spoofing, mitigated by verifying a signature on each event. A customer denies a transfer, repudiation, mitigated by tamper-evident records of the authenticated instruction. A support agent alters a payout account, tampering, mitigated by second-person approval.",
+      "rubric": [
+        "Places boundaries at app to API, at partner to webhook, and at staff to support tool, or equivalent",
+        "Gives three different threats, each located at a named element or boundary",
+        "Tags each with a fitting STRIDE category",
+        "Gives a mitigation for each that addresses that specific threat"
+      ]
+    },
+    {
+      "concept": "Repudiation in finance",
+      "q": "Explain what repudiation is and why it matters more in financial systems than in most software. Describe what a system must record, and how, to settle a dispute in which a customer denies having made a payment.",
+      "reference": "Repudiation is a party denying that they performed an action, here a customer or partner denying an instruction. In finance every instruction moves money, so a denial is a claim for a refund, and the firm that cannot show what happened bears the loss. The system must record who was authenticated and by what means, what exactly they were shown and approved, including amount and payee, when, and from which device or channel. The records must be trustworthy to a third party: append-only or otherwise tamper-evident, with restricted access, and for partners a signature made with a key only the partner holds. Evidence the firm could have edited proves little.",
+      "rubric": [
+        "Defines repudiation as a party denying an action or instruction they gave",
+        "Says it matters because a denied instruction is a money dispute the firm must settle with evidence",
+        "Lists what to record: authenticated identity and method, the exact content approved, time and channel",
+        "Says the records must be tamper-evident or signed so a third party can rely on them"
+      ]
+    },
+    {
+      "concept": "Authentication against authorisation",
+      "q": "A code review finds that every endpoint of a banking API verifies the session token, and the team concludes access control is complete. Explain what may still be missing, give a concrete example of the resulting flaw, and say where the fix belongs.",
+      "reference": "Verifying the token establishes who the caller is. It does not establish that this caller may act on the particular object named in the request. The check that someone is logged in is rarely missing; the check that they may touch this account often is. Example: an endpoint that returns or debits the account given in the URL or body, so that a logged-in customer who substitutes another account id reads that customer's statements or moves their money. The fix is an authorisation check on the server for every request, comparing the authenticated identity with the owner or permitted users of the object, ideally enforced in one shared layer so no endpoint can forget it.",
+      "rubric": [
+        "Distinguishes knowing who the caller is from deciding whether they may touch this object",
+        "Gives an example where a logged-in user substitutes another account's identifier",
+        "Says the check must run on the server for every request against the object's owner or permissions",
+        "Says hiding or randomising identifiers is not a fix, or that enforcement should be central so it cannot be forgotten"
+      ]
+    },
+    {
+      "concept": "Insiders and partners",
+      "q": "Explain why a threat model for a payments company must include insiders and partners, not only anonymous attackers. Illustrate with a support agent, a merchant's API key and an incoming webhook, giving for each what can go wrong and one control.",
+      "reference": "Money systems give legitimate parties the power to move funds, so the most direct attacks use that power: a dishonest or compromised employee, a partner's leaked credential, a message claiming to come from a partner. A model that draws them all as trusted misses these. A support agent able to change a payout account alone can redirect a merchant's money; require a second approver, notify the merchant and log the change. A leaked merchant API key lets a stranger act as the merchant; scope keys to needed operations, allow rotation and expiry. A webhook endpoint that accepts unauthenticated events lets anyone announce a payment that never happened; verify a signature and reject replays.",
+      "rubric": [
+        "Says legitimate insiders and partners hold powers that move money, so they must be modelled as threats",
+        "Support agent: unilateral change of payout details, with a control such as dual approval or notification",
+        "API key: leaked key acts as the merchant, with a control such as scoping, rotation or expiry",
+        "Webhook: forged event, with a control such as signature verification"
+      ]
+    }
+  ]
+}

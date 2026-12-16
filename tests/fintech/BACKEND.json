@@ -1,0 +1,161 @@
+{
+  "course": "BACKEND",
+  "label": "APIs & backend services",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A network request has three outcomes",
+      "q": "A client sends a request to create a transfer. The connection drops after the request was sent and before any response arrives. What does the client know about the transfer?",
+      "options": [
+        "It failed, because a request that received no response was never processed by the server",
+        "It succeeded, because the server had the complete request in hand before the connection dropped",
+        "It is on hold at the server, which waits for the client to reconnect and confirm the request",
+        "Nothing certain: the server may or may not have executed it, and the client cannot tell which"
+      ],
+      "answer": 3,
+      "why": "The request may have been lost on the way, or executed with the response lost on the way back; from the client's side both look the same. This third outcome, unknown, is the central fact of networked APIs. Treating it as failure invites a second transfer, treating it as success invites a missing one, and servers do not hold work waiting for the client to return."
+    },
+    {
+      "concept": "Idempotency key",
+      "q": "A client's first payout request was executed, but the response was lost. The client retries with the same idempotency key and the same body. What should a correctly built server do?",
+      "options": [
+        "Execute the payout again and return the new result, since every request is handled on its own",
+        "Return the stored result of the first execution, without moving any money a second time",
+        "Reject the retry with an error, so that the client treats the payout as one that has failed",
+        "Cancel the first payout and execute the retry in its place, so that only the latest one stands"
+      ],
+      "answer": 1,
+      "why": "The server stored the key together with the outcome when it first acted. Seeing the key again, it recognises a repeat of the same intended operation and replies with the original answer, so the client learns the result and the money moves once. Executing again is the double payment the key exists to prevent, and an error would leave the client still not knowing what happened."
+    },
+    {
+      "concept": "Idempotency key",
+      "q": "A client library generates a fresh random idempotency key inside its `send()` function, and its retry loop calls `send()` again after a timeout. What is the consequence?",
+      "options": [
+        "Each retry looks like a new operation to the server, so a retry after a lost response can pay twice",
+        "The server rejects the second key, because one client may only hold a single active key at a time",
+        "Nothing changes, because the server matches retries by comparing bodies and the key is only a label",
+        "The retries become slower, because the server stores more keys, but each payment still happens once"
+      ],
+      "answer": 0,
+      "why": "The key identifies one intended operation, so it must be chosen once, before the first attempt, and reused on every retry of that operation. A new key per attempt tells the server these are distinct payments, and the protection is gone. Servers do not infer sameness from bodies, since two identical payments can be legitimate, and nothing limits a client to one key."
+    },
+    {
+      "concept": "Explicit versioning",
+      "q": "An API team wants to rename the response field `amount` to `amount_minor` because the new name is clearer. Partners integrated against the current version years ago and rarely change their code. Which approach is sound?",
+      "options": [
+        "Rename it in place and announce it by email, since partners are expected to follow the changelog",
+        "Rename it in place, but only outside business hours, so that few partner requests are affected",
+        "Leave the current version as it is, and make the rename in a new version that clients must select",
+        "Rename it in place and return both names for one week, after which the old name is removed"
+      ],
+      "answer": 2,
+      "why": "Removing or renaming a field breaks every client that reads it, and partners who integrated once will not redeploy on the API team's schedule. An explicit version is a promise that behaviour under that version stays fixed; a breaking change goes into a new version that a client opts into. Announcements, quiet hours and a one-week overlap all still break integrations nobody is maintaining."
+    },
+    {
+      "concept": "Declined, failed and unknown are different states",
+      "q": "A payment API calls a card processor, and the processor does not answer within the timeout. What should the API report to its own caller?",
+      "options": [
+        "That the payment was declined, so that the customer is asked for a different card straight away",
+        "That the outcome is unknown, with a way to query it later or to retry safely with the same key",
+        "That the payment failed, because a call that timed out cannot have taken effect at the processor",
+        "That the payment succeeded, because most calls that time out do in fact complete in the end"
+      ],
+      "answer": 1,
+      "why": "A timeout tells the API nothing about what the processor did, so the honest state is unknown, and the caller's correct next step is to check or retry idempotently. Declined means the issuer said no and another card may help; failed means nothing happened and trying again is safe. Reporting either one, or success, on a timeout makes the caller act on a guess."
+    },
+    {
+      "concept": "A webhook must be signed",
+      "q": "A webhook receiver's URL is reachable from the internet. Each message carries a signature computed over the body with a secret shared between sender and receiver. What does verifying that signature establish?",
+      "options": [
+        "That the message is recent, since a signature stops verifying a few minutes after it was made",
+        "That the message arrives only once, since a signed message cannot be delivered a second time",
+        "That the content stayed confidential, since signing hides the body from anyone on the path",
+        "That the sender holds the secret and the body is unchanged since the signature was computed"
+      ],
+      "answer": 3,
+      "why": "Only someone with the secret can produce a signature that verifies over this exact body, so the check gives origin and integrity. Without it, anyone who learns the URL can post a message saying a payment succeeded. A signature has no clock, so it proves nothing about freshness, it does not prevent duplicates, and it does not encrypt: the body remains readable."
+    },
+    {
+      "concept": "A webhook must be timestamped",
+      "q": "An attacker records one genuine, correctly signed webhook saying a payout was approved, and sends the identical message to the receiver a week later. The signature verifies. Which measure defeats this?",
+      "options": [
+        "A timestamp that the signature covers, checked by the receiver against a short tolerance",
+        "A stronger hash function in the signature, so that a copied message no longer verifies",
+        "Transport encryption on the endpoint, so that a recorded message cannot be sent again",
+        "A retry limit at the sender, which caps how often any one message is able to arrive"
+      ],
+      "answer": 0,
+      "why": "A replayed message is authentic, so no improvement to the signature can reject it. Including the sending time in the signed content lets the receiver refuse anything older than a few minutes, and the attacker cannot alter the time without breaking the signature. Transport encryption protects a connection, not a message the attacker already holds, and sender-side limits do not bind an attacker."
+    },
+    {
+      "concept": "Receivers must tolerate duplicates",
+      "q": "A provider resends each webhook until the receiver acknowledges it. A receiver credits a customer's account for a `payment.succeeded` event, then times out before acknowledging, and the provider sends the event again. What must the receiver do to stay correct?",
+      "options": [
+        "Answer any event that arrives a second time with an error, so that the provider stops sending it",
+        "Ask the provider to switch off retries, so that every event is delivered at most one time",
+        "Record the id of each event it has processed, and acknowledge a repeat without acting again",
+        "Credit the account again, since the provider resends only when the first delivery was lost"
+      ],
+      "answer": 2,
+      "why": "Retries exist because receivers are sometimes down, and the price is that an event can arrive more than once. The receiver makes its handling idempotent by remembering processed event ids and treating a repeat as already done, while still acknowledging it. Switching retries off trades duplicates for lost events, and an error response only provokes more retries. A resend does not mean the first was lost."
+    },
+    {
+      "concept": "Timeouts and background jobs",
+      "q": "One busy endpoint of a service calls a partner API synchronously, with no timeout. The partner starts taking five minutes to answer. Soon the service stops answering endpoints that never touch the partner. Why?",
+      "options": [
+        "The partner's slow replies corrupt the connection pool, which then has to be rebuilt from scratch",
+        "Every worker ends up waiting on the partner, so none is left free to serve the other requests",
+        "The database locks all of its tables for as long as any outbound call is still in progress",
+        "The operating system caps the total time a process may wait, and then terminates the service"
+      ],
+      "answer": 1,
+      "why": "A service has a finite number of workers. Without a timeout each one that calls the partner is held for minutes, new requests keep arriving, and the pool is exhausted, so even unrelated endpoints find nobody to serve them. A timeout bounds the wait, and moving the slow call to a background job behind a queue keeps request workers free. Nothing is corrupted, locked or killed."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Designing an idempotent mutating call",
+      "q": "Describe how an idempotency key makes a 'create payout' endpoint safe to retry. Cover who chooses the key and when, what the server stores, what it returns on a repeat, and one failure the server-side design has to guard against.",
+      "reference": "The client generates a unique key once per intended payout, before the first attempt, and sends the same key on every retry of that payout. The server records the key together with the outcome of the request. When a request arrives with a key it has already seen, it does not act again and returns the stored result, so a client that lost the response learns what happened and the money moves once. The design has to guard against gaps: the key and the payout must be recorded atomically, in one transaction, or a crash between them lets a retry pay again; two concurrent requests with the same key must not both proceed; and the same key arriving with a different body should be rejected as a client error.",
+      "rubric": [
+        "Says the client chooses the key once per operation and reuses it across retries",
+        "Says the server stores the key with the result and returns that result on a repeat without acting again",
+        "Names a real server-side hazard: non-atomic recording, concurrent duplicates, or key reuse with a different body",
+        "Connects the mechanism to the unknown outcome of a dropped connection"
+      ]
+    },
+    {
+      "concept": "Declined, failed and unknown",
+      "q": "A payments API returns the same generic error for a card the issuer declined, for a request rejected by validation, and for a timeout while calling the processor. Explain why this is harmful, and state the correct next step for a caller in each of the three situations.",
+      "reference": "The three states call for different actions, and one error code forces the caller to guess. Declined means the request was processed and the answer is no: retrying the same card is pointless, and the customer should be asked for another payment method. A validation failure means nothing happened and the request itself is wrong: fix it, and do not retry it unchanged. A timeout means the outcome is unknown: the payment may have gone through, so the caller must not tell the customer it failed and must not start a new payment; it should query the status or retry with the same idempotency key. Collapsed together, callers either retry declines, or treat unknowns as failures and charge twice.",
+      "rubric": [
+        "Says the states need different next steps, so merging them forces callers to guess",
+        "Declined: a definite refusal, do not retry the same card, ask for another method",
+        "Failed or invalid: nothing happened, correct the request or retry safely",
+        "Unknown: the effect may exist, so query the status or retry with the same key, never assume failure"
+      ]
+    },
+    {
+      "concept": "Receiving webhooks",
+      "q": "You are building the receiver for a payment provider's webhooks. List the checks and behaviours it needs, and for each say what goes wrong without it.",
+      "reference": "Verify the signature over the raw body with the shared secret; without it, anyone who knows the URL can forge a message saying a payment succeeded. Check a timestamp that is covered by the signature and reject messages outside a short window; without it, a captured genuine message can be replayed later. Handle duplicates: the provider retries until acknowledged, so the same event will sometimes arrive twice, and the receiver must record processed event ids and not act again, or it credits twice. Acknowledge quickly and do slow work in a background job; otherwise the provider times out and retries, multiplying the load. Events may also arrive out of order, so the handler should not assume a sequence.",
+      "rubric": [
+        "Signature verification, because otherwise messages can be forged by anyone who knows the URL",
+        "Timestamp check within a tolerance, because otherwise a valid message can be replayed",
+        "Duplicate handling by event id, because retries deliver the same event more than once",
+        "Fast acknowledgement with work deferred, or tolerance of out-of-order delivery, with its reason"
+      ]
+    },
+    {
+      "concept": "Background jobs, queues and timeouts",
+      "q": "An endpoint that initiates a bank transfer calls the bank's API inside the request and waits for the reply. Explain what happens to the whole service when the bank becomes slow, and describe a design that contains the problem.",
+      "reference": "Each request holds a worker while it waits for the bank. When the bank slows down, workers stay occupied longer than new requests arrive, the pool fills, and the service stops answering everything, including endpoints unrelated to the bank. One stalled partner has taken the whole service down. The containment has two parts. Put a timeout on every outbound call, so a wait is bounded and the worker is released. And move the slow work out of the request: accept the transfer, record it as pending, place a job on a queue and return at once; a background worker calls the bank, with retries that reuse the same idempotency key, and the client learns the result by polling or by a webhook.",
+      "rubric": [
+        "Says waiting requests occupy the finite pool of workers until none is free",
+        "Says this makes unrelated endpoints fail too",
+        "Requires a timeout on outbound calls so that waits are bounded",
+        "Moves the call to a queued background job and returns a pending state the client can follow"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "LINUX",
+  "label": "Linux & CLI",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Which process, as whom, on which port",
+      "q": "After a restart, a payment service exits at once with the message that its address is already in use. What is the most useful first question?",
+      "options": [
+        "Whether the disk that holds the service's log directory has run out of space",
+        "Which process is already listening on that port, and which user it runs as",
+        "Whether the service's binary lost its execute permission since the last start",
+        "Whether the machine's clock has drifted far enough to break its certificates"
+      ],
+      "answer": 1,
+      "why": "The message means another process holds the port the service wants to bind. Finding that process and its owner tells you what it is: an old instance that never stopped, a second copy started by hand, or an unrelated program. A full disk, a missing execute bit or a wrong clock produce different errors, so checking them first is guessing instead of reading the symptom."
+    },
+    {
+      "concept": "Works by hand, fails under the scheduler",
+      "q": "A script writes its result to the relative path `out/report.csv`. Run by hand from the project directory it works. Run nightly by the scheduler under the same user, it fails with `No such file or directory`. What is the most likely cause?",
+      "options": [
+        "The scheduler only lets its jobs read files, so a scheduled job cannot create a new file anywhere",
+        "The scheduler gives its jobs less memory, and the report no longer fits in what was granted",
+        "The scheduler rejects relative paths, so every path in a scheduled job has to be made absolute",
+        "The scheduler starts the job in a different working directory, so the relative path points elsewhere"
+      ],
+      "answer": 3,
+      "why": "A relative path is resolved against the process's working directory, and a scheduled job does not start where you were standing when you tested it. The user is the same here, so the difference left is working directory or environment. Schedulers do not forbid writing or relative paths; the path simply names a location that does not exist from where the job starts."
+    },
+    {
+      "concept": "A process has its own environment",
+      "q": "An engineer adds `export DB_URL=...` to their shell profile, and the service works when started from their terminal. Started by the service manager at boot, it reports that `DB_URL` is not set. Why?",
+      "options": [
+        "A service receives the environment its manager gives it, not one built by a login shell's profile",
+        "Environment variables are global to the machine, but a new one takes effect only after the next reboot",
+        "Exported variables expire once the terminal session that defined them has been closed for a while",
+        "A service may read only those variables whose names are registered with the kernel beforehand"
+      ],
+      "answer": 0,
+      "why": "The environment is a property of each process, inherited from its parent. A login shell builds its environment by reading the profile; a service is started by the service manager, which never reads that file, so the variable does not exist for it. Variables are not machine-wide and do not expire. The value has to be declared in the service's own configuration."
+    },
+    {
+      "concept": "Permissions decide what a process may read and write",
+      "q": "The nightly batch runs as the user `batch`. Its input file was created by an operator, is owned by `ops`, and is readable and writable by its owner only. The job fails with `Permission denied`. Which fix is sound?",
+      "options": [
+        "Run the batch as root from now on, so that permission checks no longer apply to it",
+        "Make the file readable and writable by every user, so any process can open it",
+        "Give `batch` read access to the file, through a shared group or through ownership",
+        "Move the file into the home directory of `batch`, where permissions do not apply"
+      ],
+      "answer": 2,
+      "why": "Access is decided by the process's user and groups against the file's owner, group and mode. The narrow fix grants exactly the access the job needs. Running as root removes every protection for a job that only needed to read one file, and opening the file to everyone exposes financial data to all accounts. Permissions apply in every directory, home directories included."
+    },
+    {
+      "concept": "Streams and redirection",
+      "q": "A scheduled job is run as `job > /var/log/job.log`. It failed last night, yet the log file contains only the normal progress lines and no error message. What explains this?",
+      "options": [
+        "The `>` operator truncates the file at each line, so only the final lines of a run survive",
+        "The output of a program that exits with a failure status is discarded by the kernel",
+        "Error messages go to standard error, a separate stream that `>` alone does not redirect",
+        "The scheduler stops a job as soon as it prints an error, before the line reaches the file"
+      ],
+      "answer": 2,
+      "why": "A process has two output streams. `>` redirects standard output only, and well-behaved programs write errors to standard error, which here went wherever the scheduler sends it. Redirecting both streams keeps the evidence together. `>` truncates the file once when it is opened, not per line, and neither the kernel nor the scheduler discards output because of a failure."
+    },
+    {
+      "concept": "Pipes join small tools",
+      "q": "To count failed transfers per hour in a 5 GB log, an engineer pipes a tool that selects matching lines into one that extracts the hour and one that counts. What makes this practical on a machine with 2 GB of memory?",
+      "options": [
+        "Each tool reads the previous one's output as a stream, so the file is never held in memory whole",
+        "The shell loads the file into memory one time and shares that single copy among all the tools",
+        "Each tool writes a temporary file, which the next tool reads after the previous one has finished",
+        "The shell compiles the pipeline into one program first, which then compresses the log as it reads"
+      ],
+      "answer": 0,
+      "why": "A pipe connects one program's standard output to the next one's standard input, and the programs run at the same time, each handling lines as they arrive. Only a small buffer exists between them, so memory use does not depend on file size. Nothing is loaded whole, no temporary files are involved, and the shell only connects the processes."
+    },
+    {
+      "concept": "A process holds open files",
+      "q": "A disk is full at month-end. An engineer deletes a 40 GB log file that a running service is still writing to. The file disappears from the directory, but free space does not change. Why?",
+      "options": [
+        "Deleted files go to a hidden recovery area, and that area is emptied only at the next reboot",
+        "Free-space figures are cached by the system and are refreshed only once every day",
+        "The file belonged to another user, so removing it only hid it from the listing",
+        "The service still has the file open, so the space is freed only when it closes it"
+      ],
+      "answer": 3,
+      "why": "Deleting removes a name from a directory. The data is released when no name and no open handle refer to it, and the running service still holds one. The space returns when the service closes or reopens its log, or is restarted. The system keeps no recovery area and reports free space live, and ownership does not change what deletion means."
+    },
+    {
+      "concept": "A service manager keeps a service alive",
+      "q": "A payment service was started by hand from an SSH session and left running in the background. It crashed at 3 a.m. and stayed down until morning, with no record of its last output. What would a service manager have provided?",
+      "options": [
+        "Speed: a managed process is given more processor time than one started by hand from a shell",
+        "Supervision: it restarts the process on failure, starts it at boot and keeps its output",
+        "Correctness: it inspects the program and refuses to start a build that contains defects",
+        "Secrecy: it encrypts the memory of the process so that other users cannot inspect its data"
+      ],
+      "answer": 1,
+      "why": "A service manager owns the lifecycle: it starts the service in a defined environment, watches it, restarts it according to a stated policy and captures what it writes, so there is a log to read afterwards. A hand-started process has none of this and may even die with the session. A manager does not make code faster, check its logic or encrypt anything."
+    },
+    {
+      "concept": "SSH keys instead of passwords",
+      "q": "You log in to a server with an SSH key pair. Which statement describes what each side holds and what crosses the network?",
+      "options": [
+        "The private key is sent in encrypted form, and the server compares it with the copy that it stores",
+        "The public key stays with you, and the server keeps the private key to check your identity",
+        "The private key stays on your machine; you prove you hold it to a server with the public key",
+        "Both keys are sent to the server, which derives a one-time password from the pair it received"
+      ],
+      "answer": 2,
+      "why": "The server stores only the public key, which is not secret. The client proves possession of the private key by producing a signature the public key can verify, so nothing reusable crosses the network and nothing on the server can be stolen and replayed. A password, by contrast, is a shared secret the server must be able to check. The private key is never transmitted."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Works by hand, fails under the scheduler",
+      "q": "A reconciliation script runs correctly when you launch it from your terminal and fails every night when the scheduler runs it. Name the three kinds of difference that usually explain this, give an example of each, and say how you would find out which one applies.",
+      "reference": "The three are user, working directory and environment. User: the job runs as a service account that cannot read an input file or write to the output directory, which shows as a permission error. Working directory: the job starts somewhere else, so relative paths point to locations that do not exist. Environment: the scheduler gives a minimal environment and does not read your shell profile, so variables such as a database address, or the search path used to find a program, are missing. To find out, capture both output streams of the scheduled run and read the error, and print the user, the working directory and the environment at the start of the job to compare with the interactive values.",
+      "rubric": [
+        "Names user and permissions, with an example such as an unreadable file",
+        "Names working directory, with relative paths as the example",
+        "Names environment variables or the search path not being set, because the profile is not read",
+        "Proposes capturing the job's output or printing user, directory and environment to compare"
+      ]
+    },
+    {
+      "concept": "A full disk",
+      "q": "At 2 a.m. on the last day of the month the batch that closes the books fails because the disk is full. Describe how you would find what is using the space, how you would free it safely, and one reason deleting a large file may not free anything.",
+      "reference": "First confirm which filesystem is full, then find where the space went by measuring directory sizes from the top of that filesystem downward and following the largest entry each time, which usually ends at logs, temporary files or old exports. Free space by removing or compressing data that is known to be disposable, such as rotated logs, and not by deleting files you cannot identify. If a running process still has a deleted file open, its space is not released until the process closes the file, so a log that a service is writing has to be truncated or the service told to reopen it or restarted. Afterwards, rerun the batch and arrange rotation and an alert before the disk fills again.",
+      "rubric": [
+        "Identifies the full filesystem and narrows down by measuring directory sizes, not by guessing",
+        "Frees space by removing data known to be disposable, such as rotated logs or temporary files",
+        "Explains that a file held open by a process keeps its space until the process closes it",
+        "Mentions a follow-up such as log rotation or monitoring so it does not recur"
+      ]
+    },
+    {
+      "concept": "Service manager and scheduled jobs",
+      "q": "Explain what a service manager does for a long-running service and what a scheduler or timer does for a nightly batch. Why is starting either one by hand from a terminal not acceptable for a production financial system?",
+      "reference": "A service manager starts a service with a declared user, working directory and environment, starts it again at boot, restarts it if it exits unexpectedly and collects its output into a log. A scheduler or timer runs a job at set times without anyone present, under the same kind of declared conditions. Started by hand, a process depends on one person's session and personal environment: it may stop when the session ends, nobody restarts it after a crash or a reboot, its output is lost, and the next person cannot reproduce how it was run. For a batch that closes the books, a missed or unrecorded run is an incident, so the run must be automatic, repeatable and leave a record.",
+      "rubric": [
+        "Says the service manager starts, restarts and starts at boot, and captures the output",
+        "Says the scheduler or timer runs the batch at defined times without a person",
+        "Says a hand-started process depends on a personal session or environment and is not restarted or logged",
+        "Connects this to repeatability or a record of the run for a financial batch"
+      ]
+    },
+    {
+      "concept": "Diagnosing a service that stopped working",
+      "q": "A service that worked yesterday is failing this morning and nothing was deployed. Describe the questions you would ask about the running system to locate the fault, and name two causes that appear overnight without any change to the code, with the symptom each one produces.",
+      "reference": "Reduce the problem to facts about a process: is the service's process running at all, as which user, with which configuration and environment, and is it listening on the expected port. Then read what it and the service manager logged around the time it began failing. Two causes need no deployment. A full disk: the service cannot write logs, temporary files or data, and reports write errors or stops; checking free space confirms it. An expired certificate: connections begin to be refused with certificate verification errors at a precise moment, in every instance at once; the validity dates of the certificate confirm it. A scheduled job that ran overnight, or a credential that was rotated, are other candidates.",
+      "rubric": [
+        "Asks whether the process is running, as which user, with which configuration, on which port",
+        "Reads the service's captured output or logs around the time of failure",
+        "Names a full disk with its symptom of failed writes",
+        "Names an expired certificate, or another time-triggered cause, with its symptom"
+      ]
+    }
+  ]
+}

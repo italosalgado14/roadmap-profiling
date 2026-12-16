@@ -1,0 +1,161 @@
+{
+  "course": "TEST",
+  "label": "Testing & code quality",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What example-based tests miss",
+      "q": "A fee module has 400 passing example tests. In production it loses one cent in roughly every thousand transactions. Why did the examples not catch this?",
+      "options": [
+        "Example tests can assert on integers and strings, but they cannot compare decimal amounts exactly",
+        "Four hundred is too few, and four thousand tests written in the same way would have covered it",
+        "Each example checks an input its author thought of, and the failing inputs were not among them",
+        "Example tests run each case once, whereas a rounding bug appears only when a case is repeated"
+      ],
+      "answer": 2,
+      "why": "An example test encodes a case someone imagined, with the answer they expected. A drift of a cent per thousand comes from combinations nobody imagined, so no example names it. Writing more examples from the same imagination leaves the same gap. Exact comparison of decimals is entirely possible, and the bug is in particular inputs, not in repetition of one input."
+    },
+    {
+      "concept": "An invariant holds for every input",
+      "q": "Which of these statements is an invariant, suitable as the basis of a property-based test of a ledger?",
+      "options": [
+        "For any transfer the system accepts, the ledger entries it writes sum to zero",
+        "A transfer of 100.00 from account A to account B leaves A holding 400.00",
+        "The payment handler calls the transfer function exactly once per request",
+        "The transfer module reaches ninety percent line coverage in the test suite"
+      ],
+      "answer": 0,
+      "why": "An invariant is a claim about every input: whatever the amounts and accounts, the entries balance. That is what lets a tool generate inputs freely and still know what to check. The second option is a single example with one expected value. The third describes how the code is wired, not what must be true of the result, and coverage measures the tests, not the system."
+    },
+    {
+      "concept": "Shrinking to the smallest failing case",
+      "q": "A property fails on a generated sequence of 60 operations with large random amounts. The tool then reports a failing case of two operations with an amount of 1. What did the tool do in between?",
+      "options": [
+        "It set the first failure aside as noise and went on to report a second, unrelated defect it found",
+        "It ran the same 60 operations repeatedly until the failure showed up after a shorter run time",
+        "It cut the input short for display only, and the real failing case is still the sequence of 60",
+        "It searched for simpler inputs that still fail the property, and reported the smallest it found"
+      ],
+      "answer": 3,
+      "why": "After finding a failure, a property-based tool shrinks it: it tries removing operations and reducing values, keeping each simplification that still fails. The result is a minimal counterexample, usually short enough to read as a bug report. It is a real failing input, not a display abbreviation, and it reproduces the same violated property, not some other defect."
+    },
+    {
+      "concept": "Rounding that drifts",
+      "q": "A function splits a bill into equal parts and rounds each part to the nearest cent, half-up. A property asserts that the parts always sum to the original total. What happens for 100.00 split three ways?",
+      "options": [
+        "The property passes, because each of the three parts is correctly rounded to the nearest cent",
+        "The property fails, because the three parts sum to 99.99 and one cent has been lost",
+        "The property fails, because the three parts sum to 100.02 and two cents were created",
+        "The property passes, because the rounding errors of equal parts cancel one another out"
+      ],
+      "answer": 1,
+      "why": "`100.00 / 3 = 33.333...`, which rounds to 33.33, and `3 * 33.33 = 99.99`. Each part is rounded correctly and the total is still wrong: correct local rounding does not conserve money. The fix is to allocate the remainder explicitly, giving one part 33.34. Errors of equal parts all point the same way, so they add up instead of cancelling."
+    },
+    {
+      "concept": "Stateful property testing",
+      "q": "A defect appears only when a refund follows a partial capture and the capture is then retried. A property that calls one function with random amounts never finds it. What kind of test would?",
+      "options": [
+        "One that draws much larger and more varied amounts for the same single function call",
+        "One that swaps the database for a mock, so that every call is isolated from the others",
+        "One that repeats the same single call many more times, with a different seed on each run",
+        "One that generates sequences of operations and checks the invariants after every step"
+      ],
+      "answer": 3,
+      "why": "The defect lives in an order of operations, not in any one call. Stateful property testing generates sequences of API actions, such as authorise, capture, refund and retry, and checks the invariants after each step, so unusual orders are explored automatically. Varying amounts or seeds for one call never produces a sequence, and isolating calls from each other removes exactly the interaction that fails."
+    },
+    {
+      "concept": "A balance does not depend on processing order",
+      "q": "Two replicas receive the same deposit, withdrawal and fee events in different orders, every order being valid, and end with different balances. Which test expresses the invariant that was violated?",
+      "options": [
+        "Apply every event twice over, and assert that the final balance comes out exactly doubled",
+        "Apply any permutation of the same events, and assert that the final balance is the same",
+        "Apply the events in timestamp order, and assert that no handler raises an exception",
+        "Apply the events to a mocked ledger, and assert that each handler was called once"
+      ],
+      "answer": 1,
+      "why": "The invariant is that the result is a function of the set of events, not of their arrival order. The direct test generates a set, applies it in shuffled orders and requires one answer. Testing only timestamp order checks the single order that was never in doubt, doubling is a different property, and a mocked ledger computes no balance to compare."
+    },
+    {
+      "concept": "Integration tests against a real database",
+      "q": "Withdrawal logic passes all of its tests against an in-memory fake of the database. In production, two concurrent withdrawals overdraw an account. Why did the tests prove so little?",
+      "options": [
+        "The fake has no isolation or constraints, and those are the behaviour that prevents the overdraft",
+        "The fake is slower than a real database, so the tests timed out before they reached the defect",
+        "The tests relied on fixtures, and fixtures conceal any error that depends on the stored data",
+        "The fake held its amounts in memory, and values kept in memory are rounded when read back"
+      ],
+      "answer": 0,
+      "why": "Whether two concurrent withdrawals can both succeed is decided by the database: its transaction isolation, its locks and its constraints. A fake that stores rows in a dictionary has none of these, so a test against it exercises the arithmetic and skips the part that fails. For money, the database's behaviour is what is under test, which is why integration tests use a real one."
+    },
+    {
+      "concept": "Mocks are for boundaries you do not own",
+      "q": "A test of a payment handler mocks the team's own `Ledger` class and asserts that `post()` was called once. Later `Ledger` starts rejecting unbalanced entries, the handler sends an unbalanced one, and the test still passes. What is the lesson?",
+      "options": [
+        "Mock more of the internal classes, so that each test isolates a smaller piece of the logic",
+        "Avoid mocks entirely, the external card processor included, since any mock can hide a defect",
+        "Mock what you do not own, such as the processor, and run the real ledger so its rules apply",
+        "Keep the mock of the ledger, and also assert the exact arguments it was called with each time"
+      ],
+      "answer": 2,
+      "why": "A mock of your own component replaces its real rules with the test author's assumption about them, so the test keeps passing when the two drift apart. Mocks belong at boundaries you cannot run in a test, such as an external processor. Asserting arguments more precisely only hard-codes the assumption further, and refusing all mocks would make tests depend on third parties."
+    },
+    {
+      "concept": "Fixtures give a known starting state",
+      "q": "A test passes when run alone and fails when it runs after another test that leaves rows in the accounts table. What is the sound remedy?",
+      "options": [
+        "A fixture that gives each test its own known starting state, so no test depends on another",
+        "A fixed execution order, so that this test always runs before the one that leaves rows behind",
+        "An automatic retry of the failing test, since a failure that vanishes alone is only flakiness",
+        "A higher coverage target, so that the leftover rows are exercised by more of the test suite"
+      ],
+      "answer": 0,
+      "why": "The failure shows hidden shared state: the test's result depends on what ran before it. A fixture sets up, and tears down, a defined state for every test, which makes each one independent and repeatable in any order. Pinning the order keeps the dependency and hides it, retrying treats a deterministic defect as chance, and coverage has nothing to do with isolation."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Invariants",
+      "q": "Explain what an invariant is and why testing invariants finds money bugs that example tests miss. Then state three invariants you would test in a payment system, written as claims that hold for every input.",
+      "reference": "An invariant is a statement that must be true for every input and every sequence of events, not for one chosen case. An example test checks inputs the author thought of, with outputs the author expected; the costly bugs, a cent of drift, an unexpected order, a retry that posts twice, sit in cases nobody thought of. An invariant needs no expected output per case, so inputs can be generated freely and each one checked. Examples: the entries of every transaction sum to zero; the total refunded never exceeds the amount captured; the final balance is the same whatever order the events are processed in; converting an amount to another currency and back never yields more than the start; processing the same request twice has the effect of once.",
+      "rubric": [
+        "Defines an invariant as a claim that holds for all inputs or sequences",
+        "Says examples only cover cases the author imagined, while the costly bugs are in the others",
+        "Gives three valid invariants stated generally, such as balanced entries, refund not above capture, order independence, round-trip conversion or idempotent retry",
+        "Notes that an invariant removes the need for a hand-written expected value, which allows generated inputs"
+      ]
+    },
+    {
+      "concept": "Property-based testing",
+      "q": "Describe how a property-based testing tool works, from the property you write to the report you read when it fails. Include what shrinking is for, and what the stateful form adds.",
+      "reference": "You write a property, a check that should hold for any input, and a description of how to generate inputs: amounts, currencies, lists of entries. The tool generates many inputs, usually hundreds per run and including awkward ones such as zero, extremes and repeats, and runs the check on each. When one fails, the tool shrinks it: it tries smaller and simpler variants and keeps those that still fail, ending with a minimal counterexample that is short enough to read and reproduce. The stateful form generates sequences of operations against the system, for example open, deposit, capture, refund, retry, checking invariants after each step, often against a simple model. That tests an API's behaviour across orders of calls, where a single-function property cannot reach.",
+      "rubric": [
+        "Says the author supplies a general property and input generators, and the tool generates many cases",
+        "Says shrinking reduces a failing input to a minimal one that still fails, to make it readable",
+        "Says the stateful form generates sequences of operations and checks invariants along the way",
+        "Says this reaches ordering bugs or API-level behaviour that single calls cannot"
+      ]
+    },
+    {
+      "concept": "Unit tests, integration tests and the database",
+      "q": "Compare a unit test with an integration test: what each isolates, how fast each runs and what each can prove. Then explain why, for code that moves money, replacing the database with a fake proves little.",
+      "reference": "A unit test exercises a piece of logic alone, with no network or disk, and runs in milliseconds, so thousands can run on every change. It proves that the logic is right given its inputs: a fee calculation, a rounding rule, a state transition. An integration test runs the code against real dependencies, above all a real database, and is slower. It proves the pieces work together: the queries are valid, the transaction commits or rolls back as a unit, constraints reject bad data, and concurrent requests do not corrupt a balance. For money those database behaviours are the safety mechanism. A fake that keeps rows in memory has no isolation levels, locks or constraints, so tests against it pass while a double spend remains possible.",
+      "rubric": [
+        "Says a unit test isolates logic, is very fast and proves the logic is correct for given inputs",
+        "Says an integration test uses the real database and proves the code works with it",
+        "Names the database behaviours at stake: transactions, isolation, locking or constraints",
+        "Says a fake lacks those behaviours, so passing tests say nothing about concurrency or integrity"
+      ]
+    },
+    {
+      "concept": "When to mock",
+      "q": "State a rule for what should and should not be replaced by a mock in tests of a payment service, and explain how mocking the wrong thing yields tests that pass while the system is broken. Give one example on each side of the rule.",
+      "reference": "Mock boundaries you do not own and cannot run in a test: an external card processor, a bank's API, a clock. There a mock or a recorded response lets you produce declines, timeouts and duplicates on demand. Do not mock your own internals: your ledger, your repositories, your domain objects. A mock returns what the test author believes the real component would do, and asserts that calls were made, not that the outcome is right. When the real component changes, or the belief was wrong from the start, the test still passes because it never ran the real code. Such tests also break on harmless refactoring, because they pin how the code is wired instead of what it achieves.",
+      "rubric": [
+        "States the rule: mock external boundaries, not your own components",
+        "Gives a fitting example on each side, such as the card processor against the team's ledger",
+        "Explains that a mock encodes an assumption about behaviour, so the real code is never exercised and drift goes unseen",
+        "Notes the benefit at real boundaries, such as simulating failures, or the cost of wiring-coupled tests"
+      ]
+    }
+  ]
+}

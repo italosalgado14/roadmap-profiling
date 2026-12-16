@@ -1,0 +1,161 @@
+{
+  "course": "CRYPTO",
+  "label": "Applied cryptography",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A hash is not a MAC",
+      "q": "To protect payment files in transit, a team appends to each file the output of a standard cryptographic hash of its contents. The receiver recomputes the hash and compares. An attacker who can alter files in transit changes an amount. What happens?",
+      "options": [
+        "The change is detected, because a cryptographic hash cannot be recomputed without the original file",
+        "The change goes undetected, because the attacker recomputes the hash and replaces it as well",
+        "The change is detected, because any two different files always produce two different hash values",
+        "The change goes undetected, because hash functions ignore small edits such as a single digit"
+      ],
+      "answer": 1,
+      "why": "A hash involves no secret, so anyone can compute the fingerprint of any content. An attacker who controls the channel replaces both file and hash. Proving that a message came from a key holder and was not altered needs a MAC or a signature. Hashes are in fact very sensitive to small edits; that is not the weakness."
+    },
+    {
+      "concept": "Encryption alone gives no integrity",
+      "q": "A transfer instruction is encrypted with a sound cipher in a mode that provides confidentiality only, and sent with no MAC. An attacker without the key intercepts it. What can the attacker still do?",
+      "options": [
+        "Nothing useful, because without the key the ciphertext can be neither read nor meaningfully changed",
+        "Read the amount but not change it, because encryption protects integrity before it protects secrecy",
+        "Recover the key from one ciphertext, because confidentiality-only modes expose the key they use",
+        "Alter the ciphertext so that it decrypts to a different instruction, which the receiver accepts"
+      ],
+      "answer": 3,
+      "why": "Encryption hides content and proves nothing about integrity. Without authentication, ciphertext can be modified in transit, and in many modes a chosen change to the ciphertext makes a predictable change to the plaintext, such as another amount. The receiver has no way to notice. Authenticated encryption, which rejects any altered ciphertext, is therefore the default."
+    },
+    {
+      "concept": "Signature gives proof to a third party",
+      "q": "A platform authenticates payout instructions from a partner with a MAC under a key that both share. The partner later denies sending one instruction, and an arbitrator is asked to decide. Why does the MAC not settle it?",
+      "options": [
+        "Because the platform also holds the key, it could have produced the same MAC itself",
+        "Because a MAC only shows that a message is confidential, not who created the message",
+        "Because a MAC stops being valid after the first time that it has been verified",
+        "Because the arbitrator would need the partner's password to check any MAC at all"
+      ],
+      "answer": 0,
+      "why": "A MAC proves the message came from a holder of the shared key, and there are two holders. Either could have made it, so it convinces the receiver but no outsider. A digital signature is made with a private key only the partner holds and checked with a public key, which is why disputable instructions are signed."
+    },
+    {
+      "concept": "Nonce reuse",
+      "q": "A service encrypts every message with a well-regarded authenticated cipher and one long-lived key. The cipher requires a nonce that is unique per message; to keep things simple the code uses the same constant nonce every time. What is the consequence?",
+      "options": [
+        "None, because the nonce is not a secret and so its value cannot matter to security",
+        "Only a loss of speed, because the cipher must do extra work when nonces repeat",
+        "The cipher's guarantees break: repeated nonces under one key leak relations between messages and can enable forgery",
+        "The messages become undecryptable for the receiver, so the fault is found at once"
+      ],
+      "answer": 2,
+      "why": "The security of such a cipher is stated on the condition that no nonce repeats under the same key. Break the condition and the algorithm is unchanged but its guarantee is gone, for secrecy and often for authenticity as well. A nonce need not be secret, but it must be unique. Decryption still works, so nothing warns the team."
+    },
+    {
+      "concept": "Timing leak in MAC comparison",
+      "q": "A webhook receiver checks each request's MAC by comparing it with the expected value byte by byte, returning at the first mismatch. The MAC algorithm and key are sound. What weakness does this create?",
+      "options": [
+        "None, because without the key an attacker gains nothing from knowing how long each comparison takes",
+        "The key is revealed directly in the response body whenever a comparison fails early",
+        "Valid requests are sometimes rejected, because early returns compare too few bytes",
+        "Response time shows how many leading bytes were right, so a valid MAC can be found byte by byte"
+      ],
+      "answer": 3,
+      "why": "Returning early makes the time taken depend on how much of the guess is correct. An attacker who can send many requests and measure them learns the right MAC for a forged message one byte at a time, without the key. The comparison must take the same time wherever the mismatch is. The mathematics was never broken."
+    },
+    {
+      "concept": "Randomness that is not random",
+      "q": "A service creates password-reset tokens with a general-purpose pseudo-random generator seeded from the current time. The tokens are long and look random. Why is this unsafe?",
+      "options": [
+        "Long tokens are slower to verify, which lets an attacker exhaust the service with reset requests",
+        "The output is determined by a guessable seed, so an attacker can reproduce the tokens",
+        "Tokens made this way repeat every few requests, so users receive each other's",
+        "General-purpose generators produce shorter values than the token length requires"
+      ],
+      "answer": 1,
+      "why": "Such a generator is deterministic: the same seed gives the same sequence. If the seed is the time, an attacker who knows roughly when a token was made can try the few possible seeds and regenerate it. Looking random is not being unpredictable. Secrets must come from the operating system's cryptographic random source."
+    },
+    {
+      "concept": "Certificates bind a key to a name",
+      "q": "To get past an error in a test environment, a developer turns off certificate verification in the client that calls a bank's API, and the setting reaches production. The developer argues the traffic is still encrypted. What has been lost?",
+      "options": [
+        "Assurance of who holds the other end of the encrypted channel, so an interceptor can pose as the bank",
+        "Nothing of substance, since certificate checks only confirm that the server is fast enough",
+        "The encryption itself, since without verification the traffic is sent as plain text",
+        "Only the ability to revoke the client's own credentials, which matters for audits alone"
+      ],
+      "answer": 0,
+      "why": "A certificate binds a public key to a name. Without verifying it, the client will complete a key exchange with whoever answers and encrypt faithfully to an attacker in the middle, who relays to the real bank. The channel is still encrypted, but to an unknown party. Encryption without authentication of the peer protects very little."
+    },
+    {
+      "concept": "Key exchange",
+      "q": "Two parties run a key exchange over an open network and derive a shared secret. Nothing in the exchange is signed or certified. Which statement describes what they have?",
+      "options": [
+        "A secret safe from every attacker, including one who can intercept and replace their messages",
+        "No secrecy at all, since anyone who records the exchanged messages can compute the same secret",
+        "A secret that a passive eavesdropper cannot compute, but no proof of whom it is shared with",
+        "Proof of each other's identity, but a secret that an eavesdropper could later recompute"
+      ],
+      "answer": 2,
+      "why": "Key exchange lets two parties agree a secret that someone merely listening cannot derive. It says nothing about who the other party is. An active attacker can run one exchange with each side and sit between them. That is why TLS combines key exchange with certificates and signatures that authenticate the peer."
+    },
+    {
+      "concept": "What a hash does and does not hide",
+      "q": "A system stores each card's 4-digit PIN as the output of a strong hash with nothing else mixed in, reasoning that a hash cannot be reversed. An attacker obtains the stored values. What is the flaw?",
+      "options": [
+        "There are only 10,000 possible PINs, so hashing each candidate and comparing reveals every one",
+        "Strong hashes can be inverted mathematically once the attacker knows the output length",
+        "Two different PINs will often collide on the same output, exposing them both",
+        "The hash reveals the first digit of its input, leaving only three digits to guess"
+      ],
+      "answer": 0,
+      "why": "Irreversibility means the input cannot be computed from the output. It does not stop anyone from guessing inputs and checking. With 10 to the power 4, 10,000, possible values, an attacker tries them all at once. A hash protects only inputs too unpredictable to enumerate; small secrets need a keyed scheme with the key held in protected hardware."
+    }
+  ],
+  "open": [
+    {
+      "concept": "One guarantee per primitive",
+      "q": "For each of a hash, a MAC, encryption and a digital signature, state the single guarantee it gives and one thing people wrongly expect it to give.",
+      "reference": "A hash gives a fixed-size fingerprint that cannot feasibly be reversed or collided. It has no key, so it does not show who produced the data: an attacker can recompute it. A MAC proves a message came from a holder of a shared key and was not altered. It does not prove this to a third party, since the receiver holds the same key, and it hides nothing. Encryption hides content. On its own it gives no integrity: ciphertext can be altered in transit. A digital signature proves, to anyone holding the public key, that the private key's owner produced the message unaltered. It does not hide the content.",
+      "rubric": [
+        "Hash: a fingerprint that resists reversal and collision, but with no key it says nothing about origin",
+        "MAC: origin from a shared-key holder and integrity, but no proof to a third party",
+        "Encryption: confidentiality, but no integrity on its own",
+        "Signature: origin and integrity verifiable by third parties, but no confidentiality"
+      ]
+    },
+    {
+      "concept": "Encrypting everything and protecting nothing",
+      "q": "A team says its payment messages are safe because they are all encrypted. Explain why encryption alone can leave the messages open to attack, describe what an attacker could do, and name the remedy.",
+      "reference": "Encryption provides confidentiality: someone without the key cannot read the content. It does not, on its own, provide integrity or authenticity. Ciphertext that carries no authentication can be modified in transit, and in common modes a deliberate change to the ciphertext produces a predictable change in the decrypted message, so an attacker who knows the message layout can alter an amount or an account without ever reading it. The receiver decrypts and acts on it. Encrypted messages can also be replayed. The remedy is authenticated encryption, which makes decryption fail if anything was altered, used as the default, with unique nonces and, where replay matters, an identifier or counter inside the message.",
+      "rubric": [
+        "Says encryption gives confidentiality but not integrity or authenticity",
+        "Describes modifying ciphertext so it decrypts to a changed message the receiver accepts",
+        "Names authenticated encryption, or encryption combined correctly with a MAC, as the remedy",
+        "Mentions a condition of correct use such as unique nonces, or protection against replay"
+      ]
+    },
+    {
+      "concept": "MAC against signature for disputable messages",
+      "q": "A payments platform sends webhooks to merchants and receives payout instructions from them. Both kinds of message may later be disputed. Compare authenticating them with a MAC under a shared secret and with a digital signature, and say which you would choose and why.",
+      "reference": "A MAC uses one secret known to both sides. It lets the receiver check that a message came from someone holding the secret and was not altered, and it is simple and fast. But since both parties hold the key, either could have produced any given MAC, so it cannot show an outsider who created the message, and a leak on either side lets an attacker forge messages. A signature is made with a private key held by the sender alone and verified with the public key. Anyone can verify it and only the sender could have made it, so it stands as evidence in a dispute. For disputable instructions, choose signatures.",
+      "rubric": [
+        "Says a MAC shows origin from a holder of the shared key and integrity, to the receiver only",
+        "Says both sides hold the MAC key, so it cannot prove to a third party which one created the message",
+        "Says a signature is made with a private key only the sender holds and can be verified by anyone",
+        "Chooses signatures for messages that may be disputed, on that ground"
+      ]
+    },
+    {
+      "concept": "Cryptography fails in use",
+      "q": "Explain the claim that working cryptography fails in use and not in mathematics. Describe three distinct failures of this kind and the correct practice for each, and say why an engineer should not design their own protocol.",
+      "reference": "The standard primitives are not broken by attacking their mathematics; systems fail because the primitives are used outside the conditions their guarantees assume. A nonce reused with the same key voids the cipher's guarantees: generate a unique nonce per message as the cipher specifies. A MAC compared byte by byte with an early exit leaks, through timing, how much of a guess is right: compare in constant time. A key or token drawn from a predictable generator can be reproduced: use the operating system's cryptographic random source. A homemade protocol combines sound parts in an order nobody has analysed, and subtle flaws are invisible to its author, so use reviewed constructions such as TLS and authenticated encryption from established libraries.",
+      "rubric": [
+        "Says failures come from misuse of sound primitives, not from broken mathematics",
+        "Gives nonce reuse with the remedy of a unique nonce per message and key",
+        "Gives a second failure with its remedy, such as timing-leaking comparison and constant-time comparison",
+        "Gives a third, such as weak randomness or a homemade protocol, and says to use reviewed constructions"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "DOC",
+  "label": "Docker & CI/CD",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An image is identified by its digest",
+      "q": "A release record says only that the image tagged `payments:latest` was deployed. A year later an auditor asks exactly which artifact ran. Why is the record insufficient?",
+      "options": [
+        "A tag is permanent, but a registry cannot hold an image for that long, so nothing can be shown",
+        "A tag is a movable name that may now point at other contents; only a digest pins the contents",
+        "A tag does identify the contents exactly, but only when the image was built on the production host",
+        "A tag names the source commit, so the artifact would have to be rebuilt before it can be examined"
+      ],
+      "answer": 1,
+      "why": "A tag is a label that can be reassigned to a different image at any time, and `latest` is reassigned by design. A digest is a hash of the image's contents, so it names one exact artifact and anyone can verify a copy against it later. Recording the digest is what makes the claim checkable. A tag carries no guarantee about contents, commits or where it was built."
+    },
+    {
+      "concept": "The tested artifact is the one that runs",
+      "q": "A pipeline builds an image from a commit and tests it. Its production stage then builds a second image from the same commit and deploys that one. What is the weakness?",
+      "options": [
+        "There is none, because building the same commit twice always yields a byte-identical image",
+        "Only the time taken, because the second build repeats work that had already been done",
+        "Only the tag, because the second image has another name but necessarily the same digest",
+        "The second build can differ, for instance in its base image, so it was never tested"
+      ],
+      "answer": 3,
+      "why": "A build pulls in things outside the commit: a base image that may have been updated, dependencies resolved at build time, timestamps. Two builds of one commit are therefore not guaranteed to be identical, and the deployed image is a different artifact from the tested one. The sound design builds once and promotes that digest through every stage, so the claim of sameness can be proved."
+    },
+    {
+      "concept": "What a container writes disappears with it",
+      "q": "A database runs in a container and keeps its data files in the container's own filesystem, with no volume. The container is removed and a new one is started from the same image. What has happened to the data?",
+      "options": [
+        "It is still there, because a container's writes are saved back into its image when it stops",
+        "It is still there, because a new container from the same image inherits the previous one's files",
+        "It is gone, because the writes lived in the removed container and were never part of the image",
+        "It is gone only if the image was rebuilt in between; otherwise the layer cache restores it"
+      ],
+      "answer": 2,
+      "why": "An image is read-only. Each container gets its own writable layer on top of it, and that layer is deleted with the container. A new container starts again from the image's contents. Data that must outlive a container has to be in a volume, storage that exists independently of any container. Nothing is written back into the image, and the build cache has nothing to do with run-time data."
+    },
+    {
+      "concept": "A container is a process started from an image",
+      "q": "Two containers are started from the same image. A process in the first writes a new configuration file into its filesystem. What does the second container see?",
+      "options": [
+        "Nothing new, because each container has its own writable view over the unchanged image",
+        "The new file, because all containers started from one image share a single common filesystem",
+        "The new file after a restart, because changes are merged into the image when a container stops",
+        "An error on start, because one image can be the basis of only a single running container at once"
+      ],
+      "answer": 0,
+      "why": "The image is a shared, read-only snapshot. Every container started from it is a separate process with its own isolated view of files, and its changes stay in its own writable layer. That isolation is the point: many identical instances can run from one image without interfering. Sharing files between containers has to be arranged explicitly, for example with a common volume."
+    },
+    {
+      "concept": "Images are built in layers",
+      "q": "A build file first copies the whole source tree into the image and then installs the dependencies. Every one-line code change now reinstalls every dependency. What is the reason, and the fix?",
+      "options": [
+        "Layers are rebuilt in an arbitrary order, so the install step should be pinned to a fixed position",
+        "Layers are never reused between builds, so dependencies have to be kept in a separate registry instead",
+        "A changed layer invalidates the later ones, so install from the manifest before copying source",
+        "A new digest forces all layers to be rebuilt, so the image should be given the same tag every time"
+      ],
+      "answer": 2,
+      "why": "Each build step produces a layer, cached and reused while its inputs are unchanged. Once a step's inputs change, that layer and every later one are rebuilt. Copying all the source first means any edit invalidates the install step that follows. Copying only the dependency manifest, installing, and then copying the source keeps the expensive layer cached until the dependencies themselves change."
+    },
+    {
+      "concept": "Compose describes a service with its dependencies",
+      "q": "A new engineer needs the payment service running locally together with its database and its message queue, configured the same way as for everyone else. What does a Compose file provide?",
+      "options": [
+        "One description of the containers and how they connect, which a single command brings up",
+        "One larger image that packs the service, the database and the queue into a single container",
+        "A production cluster definition that spreads each of the parts across many machines",
+        "A pipeline definition that builds, tests and deploys all three parts on every commit"
+      ],
+      "answer": 0,
+      "why": "Compose is a file that declares several containers, their images, ports, volumes, environment and the network joining them, so the whole set starts identically on any machine. The parts remain separate containers; they are not merged into one image. It is neither a cluster orchestrator nor a delivery pipeline, though a pipeline may use it to start dependencies for tests."
+    },
+    {
+      "concept": "A pipeline does it the same way every time",
+      "q": "A team's releases are built on whichever developer's laptop is free and copied to production by hand. Compared with building in a pipeline, what is the main thing lost?",
+      "options": [
+        "Nothing important, provided the developer ran the tests locally before building the release",
+        "Mostly speed, because a laptop builds an image more slowly than a dedicated build server",
+        "Mostly image size, because a laptop build also includes the developer's own local files",
+        "A dependable link from the running artifact to a commit, its test results and an approval"
+      ],
+      "answer": 3,
+      "why": "A pipeline performs the same steps from a known commit every time and records what it did, so each artifact can be traced to its source, tests and approval. A laptop build depends on that machine's state and on someone's word that the tests ran on that exact code. Speed and size are side issues; the loss is repeatability and evidence."
+    },
+    {
+      "concept": "Segregation of duties",
+      "q": "Segregation of duties requires that the person who writes a change is not the only one who can approve and deploy it. Which arrangement satisfies this?",
+      "options": [
+        "The author approves their own change, but must wait a full day between approving and deploying",
+        "The author opens the change, and another person must approve it before the pipeline deploys",
+        "The author deploys directly, and a manager reads a monthly list of everything that was deployed",
+        "The author and the approver share one administrator account, so either can act for the other"
+      ],
+      "answer": 1,
+      "why": "The control is that no single person can take a change all the way to production alone. Requiring approval from someone else, enforced by the pipeline before deployment, achieves that. A waiting period still leaves one person in control, a monthly review happens after the change has already run, and a shared account makes it impossible to show that two different people were involved."
+    },
+    {
+      "concept": "An evidence trail built into the pipeline",
+      "q": "A team records each release in a spreadsheet filled in by hand: who approved it and that tests passed. The pipeline itself does not require approval. Why is this weaker than approvals enforced by the pipeline?",
+      "options": [
+        "A spreadsheet cell is too short to store an image digest, so the artifact cannot be identified",
+        "An auditor accepts only records that have been printed and signed by hand by the approver",
+        "It is not weaker as long as the file is backed up, since a record's content matters, not its origin",
+        "The record is separate from the act, so a release can occur without its row or without the check"
+      ],
+      "answer": 3,
+      "why": "When the pipeline enforces review and protected environments, the evidence is a by-product of the release: it cannot deploy without the approval, and it records tests, approver and digest itself. A hand-kept sheet depends on people remembering and being truthful, and nothing stops a deployment that skips it. The auditor then tests the pipeline's configuration, one control, instead of trusting every row."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Digest and the tested artifact",
+      "q": "Explain what an image digest is and why it matters to a regulated firm. Then describe how a pipeline should move a release from test to production so that the firm can claim, and later prove, that what ran is what was tested.",
+      "reference": "A digest is a hash computed from the image's contents. Any change to the contents changes the digest, so it identifies one exact artifact, unlike a tag, which is a name that can be moved to a different image. This lets the firm state that the artifact that passed the tests is byte for byte the artifact running in production, and lets anyone check that later by comparing digests. The pipeline should build the image once, record its digest, run the tests against that image, and then deploy the same digest to each environment in turn. It must not rebuild for production, because a second build can pick up a different base image or dependency versions. The digest is stored with the release record.",
+      "rubric": [
+        "Defines the digest as a hash of the contents that changes whenever the contents change",
+        "Contrasts it with a tag, which can be repointed",
+        "Says to build once and promote the same digest, not rebuild per environment, with the reason",
+        "Says the digest is recorded with the release so that the claim can be verified later"
+      ]
+    },
+    {
+      "concept": "Containers, state and volumes",
+      "q": "A colleague runs the ledger database in a container for a demo, updates the image the next day, recreates the container and finds the data gone. Explain what an image and a container are, why the data disappeared, and what should have been done.",
+      "reference": "An image is a read-only filesystem snapshot plus a start command. A container is a process started from an image, with its own isolated view of files and network; whatever it writes goes into a writable layer that belongs to that container alone. Removing the container deletes that layer, and a new container starts from the image's contents again, so the database files were lost. The image never contained them. Data that must survive belongs in a volume: storage managed outside the container's lifecycle and mounted at the database's data directory, so a new container, even from a newer image, finds the same files. Containers should be treated as disposable, and state kept deliberately outside them.",
+      "rubric": [
+        "Says an image is a read-only snapshot and a container is a process started from it",
+        "Says the container's writes live in its own layer, which is removed with the container",
+        "Says a volume keeps data outside the container's lifecycle and should hold the database files",
+        "Notes that a new container starts from the image's contents, or that containers are disposable by design"
+      ]
+    },
+    {
+      "concept": "Segregation of duties in the pipeline",
+      "q": "Describe how you would build segregation of duties into a delivery pipeline for a payments service. Say what the principle requires, which pipeline features implement it, and how an urgent production fix is handled without abandoning the control.",
+      "reference": "The principle is that no one person can write a change and also be the only one to approve and deploy it, so a mistake or a malicious change needs a second person to pass. In the pipeline this means: the main branch accepts changes only through a pull request approved by someone other than the author; deployment to production happens only through the pipeline, from that branch, into a protected environment that requires an approval from an authorised person; and nobody has standing credentials to deploy by hand. An urgent fix follows the same path, made fast: a small change, a reviewer on call, an expedited approval. If a break-glass route exists, it is itself logged, limited to named people and reviewed afterwards.",
+      "rubric": [
+        "States the principle: the author cannot alone approve and deploy their own change",
+        "Names required review by someone other than the author before merge",
+        "Names a protected environment or approval gate, with deployment only through the pipeline",
+        "Handles emergencies through the same control made fast, or a logged and reviewed exception"
+      ]
+    },
+    {
+      "concept": "Evidence trail",
+      "q": "An auditor asks you to show, for a release made eight months ago, that it was tested, approved and is what ran. List what must have been recorded, and explain why having the pipeline produce this record is better than keeping a spreadsheet of sign-offs.",
+      "reference": "For that release the record needs: the commit it was built from; the test results of the run that built it; who approved the change and the deployment, and when; and the digest of the image that was deployed, so the running artifact can be matched to the tested one. When the pipeline is the control, this record is produced by the act of releasing: the pipeline refuses to deploy without the review and the approval, and logs each step with the digest. The record cannot be forgotten and cannot disagree with what happened. A spreadsheet is filled in separately by people, so rows can be missing, late or wrong, and nothing prevents a deployment with no row. The auditor then has to trust each entry individually.",
+      "rubric": [
+        "Lists the commit and the test results of the build",
+        "Lists the approvals with who and when, and the artifact digest",
+        "Says a pipeline that enforces the steps generates the evidence as a by-product, so it matches what happened",
+        "Says a manual sheet can be incomplete or wrong and does not prevent an unrecorded release"
+      ]
+    }
+  ]
+}

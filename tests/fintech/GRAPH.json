@@ -1,0 +1,161 @@
+{
+  "course": "GRAPH",
+  "label": "Graph analytics for financial crime",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Why crime is a network problem",
+      "q": "A fraud model scores each account from its own attributes and transactions. A ring opens 60 accounts, each with a plausible identity and modest activity, all from the same three devices. Why does the model miss the ring?",
+      "options": [
+        "Because the model was trained on too few accounts to recognise a fraud pattern of this kind",
+        "Because modest activity is always scored as low risk by any supervised fraud model",
+        "Because devices are not personal data and so cannot legally be used as model inputs",
+        "Because the signal lies in what the accounts share, which no single account's record shows"
+      ],
+      "answer": 3,
+      "why": "Each account was built to look ordinary by itself. What gives the ring away is the cooperation: sixty accounts on three devices. A model that sees one row per account has no input in which that fact appears, however much data it has. The remedy is to compute the shared structure and give it to the model."
+    },
+    {
+      "concept": "Entity resolution comes first",
+      "q": "A bank builds a customer graph directly from raw onboarding records. The same person has registered four times as 'Jon Smith', 'John Smith', 'J. Smith' and 'John Smyth', with one date of birth. What is the effect on the graph?",
+      "options": [
+        "One person appears as four unrelated nodes, so links that pass through that person are broken",
+        "The four records collapse into one node automatically, since graph databases merge similar names",
+        "The graph is unaffected, since edges are built from transactions and not from customer names",
+        "The four nodes form a community, which community detection will then report as a fraud ring"
+      ],
+      "answer": 0,
+      "why": "Without resolution the graph treats each record as a distinct customer. Accounts that belong to one person are no longer connected through that person, so the structure the analysis looks for is absent. Nothing merges records automatically: deciding that slightly different records are one identity is a deliberate step, and it comes before any graph algorithm is worth running."
+    },
+    {
+      "concept": "Entity resolution can also merge too much",
+      "q": "To fix duplicates, a team merges any two customer records with the same full name. Afterwards one connected component contains 40,000 customers. What is the most likely cause?",
+      "options": [
+        "A fraud ring of 40,000 members has been uncovered by the merge",
+        "The component algorithm has a bug that appears on large graphs",
+        "Different people with common names were merged, joining unrelated groups into one",
+        "Transactions between customers were double-counted during the merge, adding edges that do not exist"
+      ],
+      "answer": 2,
+      "why": "A name alone does not identify a person. Merging every 'Maria Garcia' into one node makes that node a bridge between all their unrelated contacts, and components fuse. Resolution errs in two directions: too strict leaves one person split, too loose fuses different people. Matching needs several agreeing attributes, such as name with date of birth or document number."
+    },
+    {
+      "concept": "Connected components through shared attributes",
+      "q": "Six accounts are linked only by shared attributes. A and B share a device. B and C share a phone number. C and D share an address. E and F share a device. No other attributes are shared. How large is the connected component that contains A?",
+      "options": [
+        "2 accounts",
+        "4 accounts",
+        "3 accounts",
+        "6 accounts"
+      ],
+      "answer": 1,
+      "why": "A component contains everything reachable through any chain of links. A reaches B by the device, B reaches C by the phone number and C reaches D by the address, so the component is A, B, C and D. E and F share nothing with those four and form their own component of two. Direct links alone would give 2, which misses the chain."
+    },
+    {
+      "concept": "Community detection inside a large component",
+      "q": "Nearly all of a bank's accounts fall into one connected component, because most customers pay the same few utilities. Component size is therefore useless as a signal. Which analysis is the natural next step?",
+      "options": [
+        "Recomputing connected components with a faster algorithm on the same graph",
+        "Removing all the transaction edges from the graph, so that every account becomes its own component",
+        "Ranking the accounts by balance, since large balances indicate laundering",
+        "Community detection, which finds groups more densely linked inside than to the rest"
+      ],
+      "answer": 3,
+      "why": "A component only says that some path exists. Inside a huge one, rings still stand out as sets of accounts with many links among themselves and few to the outside, which is what community detection looks for. A faster algorithm returns the same single component, and dropping all transaction edges throws away the structure being sought."
+    },
+    {
+      "concept": "Mule accounts and flow",
+      "q": "An account receives transfers from 25 unrelated senders in a week and forwards almost all of each amount to two other accounts within minutes of receipt. Its balance stays near zero. Which reading fits best?",
+      "options": [
+        "A savings account, since money accumulates from many sources over the week",
+        "A pass-through point for funds, the behaviour of a mule account, worth scoring by flow and not balance",
+        "A dormant account, since its balance stays near zero for the whole period",
+        "A merchant account, since merchants receive from many payers and hold the money"
+      ],
+      "answer": 1,
+      "why": "The account keeps nothing: it collects from many senders and passes the money on at once. That is the signature of a mule, and it is visible in flow and timing, not in balance. A merchant also receives from many payers but does not forward each receipt within minutes. Measures of how much money passes through an account capture this."
+    },
+    {
+      "concept": "Shapes and laundering typologies",
+      "q": "One account sends 30 transfers of similar size to 30 different accounts. Over the next two days each of the 30 forwards the money, and it all arrives in a single account at another bank. What structure is this?",
+      "options": [
+        "Fan-out followed by fan-in: funds split across many accounts and recombined further along",
+        "A cycle: funds returned to the account they started from in order to fake turnover",
+        "A star with no onward flow: one account paying many unrelated final beneficiaries",
+        "A chain: funds passed through one account after another in a single unbranched line of transfers"
+      ],
+      "answer": 0,
+      "why": "The money is divided so that no single transfer is conspicuous, then gathered again at a destination. Split and recombine is the fan-out and fan-in shape. A cycle would bring the funds back to the origin, a plain star would end at the 30 accounts, and a chain has one account at each step, not thirty in parallel."
+    },
+    {
+      "concept": "The graph is a modeling choice",
+      "q": "In one design a device identifier is stored as a property on each account node. In another, each device is its own node with an edge to every account that used it. What does the second design make possible that the first makes awkward?",
+      "options": [
+        "Storing the device identifier at all, since properties cannot hold identifiers",
+        "Recording which transactions an account made, since edges can only represent devices",
+        "Reaching all accounts that share a device by following edges, so sharing shapes components and paths",
+        "Guaranteeing that two accounts using one device are owned by the same person"
+      ],
+      "answer": 2,
+      "why": "What is a node and what is an edge decides which questions are cheap to ask. With devices as nodes, accounts that share one are two steps apart, and components, communities and distances all reflect that sharing. As a property the same fact needs a separate join. Neither design proves common ownership: a shared device is evidence, not identity."
+    },
+    {
+      "concept": "Guilt by association",
+      "q": "A feature counts how many other accounts share an account's postal address. One address is shared by 420 accounts, a few of which were confirmed as fraud. The address is a university residence. What is the sound way to handle this?",
+      "options": [
+        "Flag all 420 accounts for review, since they sit in the same component as confirmed fraud cases",
+        "Delete the address attribute from the graph, since it has produced a false link",
+        "Raise the weight of the address feature, since 420 links is a very strong signal",
+        "Treat widely shared attributes as weak links, for example by capping or down-weighting them"
+      ],
+      "answer": 3,
+      "why": "A link's meaning depends on how many share it. Two accounts on one device is notable; hundreds at one address is usually a residence or an office. Down-weighting or capping high-degree attributes keeps the useful cases and stops innocent residents inheriting suspicion. Flagging everyone is guilt by association, and deleting addresses discards a signal that works where sharing is rare."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Entity resolution",
+      "q": "Explain why entity resolution has to come before any graph analysis of financial crime, and describe the two ways it can go wrong and what each does to the graph.",
+      "reference": "A graph is only as good as its nodes. If the same person or business appears as several records with slightly different names, the graph shows several unrelated customers, and the links that run through that one identity are missing, so rings and shared control stay invisible. Resolution decides which records are one entity, using several attributes together, such as name, date of birth, document number and address. If matching is too strict, identities stay split and structure is lost. If it is too loose, different people are fused into one node that bridges unrelated groups, which creates giant components and false associations.",
+      "rubric": [
+        "Says unresolved duplicates split one identity into several nodes and hide the connecting structure",
+        "Says resolution matches records on several attributes, not on one such as name",
+        "Says too strict matching leaves identities split",
+        "Says too loose matching fuses different people and creates false links or giant components"
+      ]
+    },
+    {
+      "concept": "The three families of analysis",
+      "q": "Connected components, community detection, and centrality or path measures are the three families of graph analysis used against financial crime. For each, say what it finds and give one financial crime use.",
+      "reference": "Connected components group every node reachable from another through any chain of links, typically shared attributes such as devices, addresses or phone numbers; they expose a ring of accounts that look unrelated one by one. Community detection finds groups more densely connected inside than outside, which separates a tight ring from the large component that ordinary shared payees create. Centrality and path measures identify nodes that much of the flow passes through and how far a node is from another; they point to mule and pass-through accounts and give the distance from an account to a known bad one. Specific shapes such as fan-out, fan-in and cycles match laundering typologies.",
+      "rubric": [
+        "Says components group everything linked through any chain, with a use such as rings on shared attributes",
+        "Says community detection finds groups denser inside than outside, useful within a large component",
+        "Says centrality or path measures find accounts that flow passes through or distance to a known bad account",
+        "Links at least one shape, fan-out, fan-in or cycle, to laundering or mule behaviour"
+      ]
+    },
+    {
+      "concept": "Graph features in an existing model",
+      "q": "A bank has a working transaction monitoring model built on per-account features and a few hundred confirmed cases. A colleague proposes replacing it with a graph neural network. Argue for the alternative of adding graph features to the existing model, and name three such features.",
+      "reference": "The existing model's weakness is that it sees each account alone. Graph features supply the missing information in a form it already accepts: the size of the account's connected component, the share of its neighbours already flagged, its distance from a known bad account, or how much money passes through it relative to its balance. This usually improves detection more than a change of algorithm, keeps the model explainable to investigators and validators, and can be tested feature by feature. A graph neural network learns such features automatically but needs far more labelled data and more care than a few hundred cases allow, so it is a later step.",
+      "rubric": [
+        "Says graph features give the existing model the relational information it lacks",
+        "Names three valid features such as component size, share of flagged neighbours, distance to a bad account",
+        "Says this usually helps more than a new algorithm, or keeps the model explainable and testable",
+        "Says a graph neural network needs more data and care than the case count supports"
+      ]
+    },
+    {
+      "concept": "Guilt by association",
+      "q": "A graph-based score has started flagging customers whose only link to fraud is a shared address or a shared public Wi-Fi network. Explain the hazard and describe how the graph and the process around it should be designed to limit it.",
+      "reference": "A shared attribute is evidence of a possible connection, not of joint wrongdoing. Addresses, networks and phone numbers are shared for innocent reasons by residences, offices and families, so a score that spreads suspicion along every link punishes people for their neighbours. The design should weigh a link by how rare the sharing is: cap or down-weight attributes shared by many accounts, prefer strong identifiers such as devices or documents, and require more than one independent link. Graph outputs should be features and prompts for investigation, not automatic decisions, and flagged cases need human review and a way to record that a link was found to be innocent.",
+      "rubric": [
+        "Says a shared attribute indicates possible connection, not guilt, and gives an innocent cause",
+        "Says widely shared attributes should be capped or down-weighted by how common the sharing is",
+        "Says to require stronger or multiple independent links before raising a score",
+        "Says graph results should feed review or a model, not trigger automatic adverse action"
+      ]
+    }
+  ]
+}

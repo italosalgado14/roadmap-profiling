@@ -1,0 +1,159 @@
+{
+  "course": "SQL",
+  "label": "SQL & data access",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A join multiplies rows when the key is not unique",
+      "q": "`payments` has one row per payment: P1 for 100, P2 for 50 and P3 for 30, all in the same currency. `fees` has two rows for P1 and one row each for P2 and P3. A query inner-joins the two tables on the payment id and returns `SUM(payments.amount)`. What does it return?",
+      "options": [
+        "180, because each payment amount is counted once however many fee rows it has",
+        "280, because the amount of P1 appears on two joined rows and is summed twice",
+        "360, because an inner join returns every payment once for each row of `fees`",
+        "100, because only the payment with more than one matching fee row is kept"
+      ],
+      "answer": 1,
+      "why": "The join yields one row per matching pair: two for P1, one for P2, one for P3. The amount 100 sits on both P1 rows, so the sum is `100 + 100 + 50 + 30 = 280` against a true total of 180. No error is raised. A join pairs matching keys only, so it is not every payment times every fee row, and nothing is filtered out."
+    },
+    {
+      "concept": "Know the grain before joining",
+      "q": "Before joining `accounts` to `addresses` on the customer id to total balances per city, which check tells you whether the join can inflate the balances?",
+      "options": [
+        "Whether the customer id column in `addresses` has an index that the planner is able to use",
+        "Whether both tables contain the same number of rows before the join is carried out",
+        "Whether the customer id is unique in `addresses`, so each account matches at most one row",
+        "Whether the balance column is declared with an exact decimal type and not a float type"
+      ],
+      "answer": 2,
+      "why": "The grain is what one row stands for. If a customer can have several address rows, each account row is repeated once per address and its balance is summed several times. Comparing the row count with the count of distinct keys answers the question before the join is written. An index affects speed, equal row counts prove nothing about uniqueness, and the column type does not stop duplication."
+    },
+    {
+      "concept": "Aggregation collapses rows, window functions do not",
+      "q": "A statement must list every ledger entry of an account with the balance after that entry. Why is a plain `GROUP BY account_id` with `SUM(amount)` the wrong tool?",
+      "options": [
+        "It collapses the entries into one row per account, so the per-entry lines are gone",
+        "It cannot total a column whose values are a mix of positive and negative amounts, as a ledger's are",
+        "It returns the entries in an undefined order unless the table has a primary key on the grouped column",
+        "It reads the whole table, whereas a window function reads one account's rows only"
+      ],
+      "answer": 0,
+      "why": "Grouping returns one row per group: the closing balance, with the individual entries collapsed away. A statement needs every row kept and a cumulative figure beside it, which is what a window function computes: the aggregate is evaluated over a set of related rows without merging them. Signs are no obstacle to a sum, and neither form is defined by how much of the table it reads."
+    },
+    {
+      "concept": "A running balance is a window over an ordered partition",
+      "q": "An account has three entries in posting order: +100.00, -30.00 and +50.00. The query selects `SUM(amount) OVER (PARTITION BY account_id ORDER BY posted_at)` and the three timestamps are distinct. What value appears on the third row?",
+      "options": [
+        "50.00, the amount of the third entry on its own",
+        "20.00, the sum of the second and third entries",
+        "70.00, the sum of the first two entries only",
+        "120.00, the sum of all entries up to that row"
+      ],
+      "answer": 3,
+      "why": "With an ordering, the window for each row runs from the start of the partition to that row, so the third row shows `100 - 30 + 50 = 120`. The rows are kept and each carries its cumulative total: 100, 70, 120. The value 70 belongs to the second row. The partition restarts the sum for every account, which is why one query serves all statements."
+    },
+    {
+      "concept": "A running balance is a window over an ordered partition",
+      "q": "The running balance on a statement is accumulated row by row (a `ROWS` frame ending at the current row), ordered by `posted_at` alone. Two entries of one account share exactly the same timestamp. What is the risk?",
+      "options": [
+        "The query fails, because an ordering column in a window must not hold repeated values",
+        "The closing balance of the account differs from one execution of the query to the next",
+        "The order between the two is not defined, so their balance lines can change between runs",
+        "The two entries are merged into one row, since a window removes duplicate ordering keys"
+      ],
+      "answer": 2,
+      "why": "Ordering by a column with ties leaves the relative order of the tied rows to the database, so the intermediate balance lines shown for them are not stable. Adding a unique tiebreaker, such as an entry sequence number, makes the statement reproducible. The closing balance is unaffected because a sum does not depend on order, ties are legal, and a window never merges rows."
+    },
+    {
+      "concept": "A transaction succeeds or fails as a whole",
+      "q": "A transfer runs two statements: subtract 200 from account A, then add 200 to account B. They are not wrapped in a transaction, and the process crashes after the first statement. What is the state of the data?",
+      "options": [
+        "Both balances are unchanged, because the database undoes any statement of a session that crashed",
+        "A is 200 lower and B is unchanged, so 200 has disappeared from the books until someone repairs it",
+        "Both balances are updated, because the database completes the remaining statement during recovery",
+        "A is locked until the process restarts and repeats the pair of statements from the beginning"
+      ],
+      "answer": 1,
+      "why": "Without an explicit transaction each statement commits by itself, so the debit is durable and the credit never happened. Wrapping both in one transaction makes them a single unit: a crash before commit rolls the debit back. The database cannot guess that two separate statements belonged together, so it neither undoes the first nor invents the second."
+    },
+    {
+      "concept": "An index turns a scan into a lookup",
+      "q": "A query fetches the entries of one account from a 200-million-row transaction table with `WHERE account_id = 4711`. There is no index on `account_id`. What must the database do?",
+      "options": [
+        "Read every row and test it, so the time grows in proportion to the size of the table",
+        "Jump to the matching rows directly, because rows are stored in order of insertion",
+        "Sort the whole table by `account_id` once and reuse that sorted copy for later queries",
+        "Return an error, because filtering on a column requires that the column be indexed"
+      ],
+      "answer": 0,
+      "why": "With no sorted structure on the column, the only way to find matching rows is to examine all of them. An index keeps the values in order with pointers to the rows, so the same query becomes a short descent plus a read of the matches. Insertion order says nothing about account id, the database keeps no hidden sorted copy, and unindexed filters are legal, only slow."
+    },
+    {
+      "concept": "The query plan shows whether the index was used",
+      "q": "There is a plain index on `posted_at`. A report filters with a function applied to the column, in the form `WHERE some_function(posted_at) = '2024-03-01'`, and is slow. What is the sound first step?",
+      "options": [
+        "Add a second index on the same column, since a second index doubles the chance that one is chosen",
+        "Assume the index is in use because it exists, and look for the delay in the network instead",
+        "Rewrite the report as a stored procedure, because procedures are executed with a faster plan",
+        "Read the query plan to see whether it scans the table, then filter on the bare column as a range"
+      ],
+      "answer": 3,
+      "why": "The plan is the database's statement of how it will execute the query, and it is the only reliable evidence of index use. A plain index is sorted by the column's values, not by a function of them, so wrapping the column typically forces a scan; a range condition on the bare column can use the index. Existence of an index proves nothing, and duplicating it changes nothing."
+    },
+    {
+      "concept": "Transaction tables only grow",
+      "q": "A reporting query took 50 ms in the first month of a ledger and takes 40 seconds three years later. The query text and the hardware are unchanged. What best explains it?",
+      "options": [
+        "Database software slows down with age and has to be reinstalled at regular intervals",
+        "The exact decimal type gets slower as the amounts stored in the table become larger",
+        "The table is append-only, so a plan that scans it costs more with every month",
+        "Window functions were added to the schema and now run on every query that reads the table"
+      ],
+      "answer": 2,
+      "why": "Ledger rows are never deleted, so the table grows without bound. A scan costs time proportional to the row count, which was invisible on a small table and dominant on a large one, while an indexed lookup grows only slowly. That is why the plan has to be checked against expected future size. Age, decimal arithmetic and unrelated features do not produce this growth pattern."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Join fan-out and grain",
+      "q": "A revenue report joins `orders` to `order_fees` and sums `orders.amount`. The total is higher than the finance team's figure and no error occurred. Explain the mechanism, how you would confirm it, and how you would rewrite the query.",
+      "reference": "A join returns one row for each matching pair. If an order can have several fee rows, the order's amount is repeated on each of them and summed more than once. Nothing is wrong syntactically, so no error appears. To confirm, state the grain of each table and test it: compare the row count of `order_fees` with its count of distinct order ids, or compare the row count of the joined result with that of `orders`. To fix, bring both sides to the same grain before joining: aggregate fees to one row per order in a subquery and join that, or compute the order total and the fee total in separate queries.",
+      "rubric": [
+        "Says the join repeats an order's row once per matching fee row, so its amount is summed several times",
+        "Describes a concrete uniqueness or row-count check that confirms the grain",
+        "Fixes it by aggregating the many side to one row per key before the join, or by totalling separately"
+      ]
+    },
+    {
+      "concept": "Running balance as a window function",
+      "q": "Describe how to produce an account statement with a running balance in SQL. Say why grouping cannot do it, what the partition and the ordering each contribute, and what must be true of the ordering.",
+      "reference": "A statement keeps every entry and shows the cumulative balance beside it. Grouping collapses the entries into one row per account, so it can give the closing balance but not the lines. A window function computes an aggregate over related rows without merging them: `SUM(amount) OVER (PARTITION BY account_id ORDER BY ...)`. The partition restarts the sum for each account. The ordering defines which rows count as earlier, so each row's value is the sum from the first entry up to itself. The ordering must be total: if two entries tie, the balance after each of them is not well defined, and depending on the frame the tied rows either share one value or swap between runs, so a unique tiebreaker such as a sequence number is added.",
+      "rubric": [
+        "Says grouping collapses rows while a window function keeps each row and adds the aggregate beside it",
+        "Says the partition restarts the sum per account and the ordering makes it cumulative",
+        "Says the ordering must be unique or have a tiebreaker for the lines to be reproducible"
+      ]
+    },
+    {
+      "concept": "Transactions and a transfer",
+      "q": "Explain what a database transaction guarantees for a transfer between two accounts, and describe what can be observed in the data if the two updates are issued without one.",
+      "reference": "A transaction groups several statements into one unit that either commits completely or has no effect. For a transfer, the debit of one account and the credit of the other belong together: if anything fails between them, a crash, a constraint violation or a lost connection, the database rolls back the part already done. Without a transaction each statement commits separately. A failure after the debit leaves money removed from one account and credited nowhere, so the sum of all balances has changed, and the books no longer balance. Another session can also read the data between the two statements and see the same inconsistent picture even when nothing fails.",
+      "rubric": [
+        "Says the statements commit together or not at all",
+        "Describes the half-done transfer: one account changed, the other not, so money disappears or appears",
+        "Mentions rollback on failure, or that other sessions could otherwise see the intermediate state",
+        "Connects the guarantee to total balances staying consistent"
+      ]
+    },
+    {
+      "concept": "Indexes, plans and growing tables",
+      "q": "A month-end report over the transaction table has become slow. Describe how you would diagnose it and what you would expect to find. Explain why this kind of table is where slowness shows first, and name one cost of adding an index.",
+      "reference": "Ask the database for the query plan and read how it reaches the rows. The typical finding is a full scan: the filter or join column has no index, or the condition is written so the index cannot be used, for example a function wrapped around the column. A scan costs time proportional to the number of rows, and a transaction table is append-only, so it only grows and the cost rises every month. An index is a sorted structure that lets the database go to the matching rows directly. After adding one, read the plan again to confirm it is used. The cost is that every insert must also maintain the index, and it occupies storage.",
+      "rubric": [
+        "Starts from the query plan, not from guessing",
+        "Identifies a scan caused by a missing or unusable index as the expected finding",
+        "Explains that append-only tables grow without bound, so scan cost rises over time",
+        "Names a cost of an index: slower writes or extra storage"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "REGREP",
+  "label": "Regulatory reporting & data lineage",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Lineage is recorded by the pipeline",
+      "q": "A supervisor asks how one figure in last quarter's liquidity report was produced. The team spends two weeks interviewing analysts and reading old scripts, then writes a description. What is the weakness of this answer?",
+      "options": [
+        "It took two weeks, and supervisors require an answer of this kind on the same day",
+        "It describes what people believe the process was, not a record of what the pipeline actually did",
+        "It reveals internal scripts, which should never be described to a supervisor",
+        "It covers one figure only, while lineage is a property of whole reports and not of individual cells"
+      ],
+      "answer": 1,
+      "why": "Proof means showing the chain of transformations from source transactions to the figure as it ran. A reconstruction from memory describes intentions and may differ from what was executed that quarter. Lineage has to be captured automatically at run time. Speed is a symptom here, not the defect, and lineage is meaningful exactly at the level of a single cell."
+    },
+    {
+      "concept": "Column-level lineage answers the forward question",
+      "q": "A source system will change the meaning of one field, `maturity_date`, in a table that feeds dozens of reports. Lineage is recorded only at table level. What can the team not determine from it?",
+      "options": [
+        "Which reports read anything from that table",
+        "Which pipelines are scheduled to run after the table is loaded",
+        "Which source system the table is loaded from",
+        "Which report figures depend on that particular field"
+      ],
+      "answer": 3,
+      "why": "Table-level lineage shows that a report uses the table, so it lists every report downstream, including those that never touch the changed field. Impact analysis needs lineage per column: from this field forward to each figure derived from it. That same record serves the backward question a supervisor asks and the forward question a change raises."
+    },
+    {
+      "concept": "Reconciliation to the general ledger",
+      "q": "A report shows total customer loans of 1,254.3 million EUR. The general ledger shows 1,251.8 million EUR for the same date and scope. Of the difference, 1.9 million EUR is traced to loans booked in the ledger one day late, with evidence. What is the position before publication?",
+      "options": [
+        "A break of 0.6 million EUR remains unexplained and must be explained before the report is filed",
+        "The report ties to the ledger, since a documented timing difference of this kind closes the break",
+        "A break of 2.5 million EUR remains unexplained, since timing differences do not count as explanations",
+        "The ledger is wrong by 4.4 million EUR and must be corrected before the report can be filed"
+      ],
+      "answer": 0,
+      "why": "The difference is 1,254.3 - 1,251.8 = 2.5 million EUR. The evidenced timing item explains 1.9, leaving 2.5 - 1.9 = 0.6 million EUR. An explained item with evidence is a legitimate reconciling item, but the remainder is still a break, and a break is explained before publication, not after."
+    },
+    {
+      "concept": "Totals that tie can hide offsetting breaks",
+      "q": "A report's grand total equals the general ledger exactly. A later check by business line finds retail overstated by 4 million EUR and corporate understated by 4 million EUR. What does this show about the reconciliation?",
+      "options": [
+        "The breaks are immaterial, since the two errors cancel and the report total is right",
+        "The general ledger cannot be used as a reference, since it failed to catch the errors",
+        "A tie at total level is not proof; reconciliation must be done at the level the report discloses",
+        "The reconciliation tolerance was set too low and should be widened for all future reporting periods"
+      ],
+      "answer": 2,
+      "why": "The report publishes figures by business line, and two of them are wrong. Agreement at the top only shows that errors sum to zero. Reconciling at the granularity that is reported, here per line, is what finds offsetting misclassifications. Widening a tolerance hides more, and the ledger did its job once it was compared at the right level."
+    },
+    {
+      "concept": "Validation rules that block",
+      "q": "A pipeline runs 200 validation rules before submission and writes failures to a log. Last quarter a rule checking that assets equal liabilities plus equity failed, the log was not read, and the report was filed. Which design change addresses the cause?",
+      "options": [
+        "Adding more validation rules, so that a failure is caught by at least one other rule in the set",
+        "Sending the log by email to the whole reporting team after each pipeline run",
+        "Running the rules after the submission, so that failures do not delay the filing",
+        "Making a failed rule stop the submission until it is resolved or formally overridden"
+      ],
+      "answer": 3,
+      "why": "A check that only records its result depends on someone reading it under deadline pressure. A control is a rule whose failure blocks the submission, with a recorded and approved override as the only way past. More rules and wider distribution leave the same gap, and checking after filing turns a prevention into a correction."
+    },
+    {
+      "concept": "Manual adjustments are recorded with a reason",
+      "q": "The night before a deadline an analyst finds a known data defect and types a corrected number over a cell in the final spreadsheet. The number is right. What is wrong with this from a control point of view?",
+      "options": [
+        "Nothing, since a correct figure reached the regulator before the deadline",
+        "The figure no longer follows from the sources, and nothing records who changed it, why, or who approved it",
+        "The analyst should have left the wrong figure, since manual adjustments are never permitted",
+        "The spreadsheet format is not accepted by regulators for final submissions"
+      ],
+      "answer": 1,
+      "why": "Adjustments are sometimes necessary, but each must be a recorded entry: the amount, the reason, the author and the approver, kept apart from the source data. An overwrite breaks lineage for that cell and leaves an unexplained difference between pipeline output and filed figure, which is exactly what an audit finds. Being right does not make it provable."
+    },
+    {
+      "concept": "Sign-off by a named person",
+      "q": "A firm's submission workflow records approval as 'approved by: reporting team'. Why would a supervisor consider this control weak?",
+      "options": [
+        "Because no identifiable individual has attested to the figures and can be held to account for them",
+        "Because approval by a team takes longer than approval by one individual",
+        "Because a team approval implies that nobody outside the team has seen the report",
+        "Because sign-offs are only valid when given by the firm's external auditor"
+      ],
+      "answer": 0,
+      "why": "A sign-off is a statement by a person that the checks were done and the figures are fit to file. It works because that person is identifiable and accountable. A collective label lets everyone assume someone else looked. The control is internal to the firm; it does not need an outside auditor and has nothing to do with speed."
+    },
+    {
+      "concept": "Reproducing what was filed and what would be filed now",
+      "q": "A report for 31 December was filed in February. In May, corrections to December transactions arrive and the tables are updated in place. The supervisor then asks for both the figures as filed and the restated figures. What does the firm's data model need for this?",
+      "options": [
+        "Nothing extra: the updated tables give both figures, since restated values include the filed ones",
+        "A backup of the February submission file, from which the restated figures can be derived",
+        "Two time axes: when each fact applied in the business, and when the firm's systems recorded it",
+        "A single effective date per row, since the December date already identifies the reporting period"
+      ],
+      "answer": 2,
+      "why": "The filed report used what the firm knew in February about December; the restatement uses what it knows now about December. Distinguishing them needs both the business date and the time of recording, with corrections added as new versions and not overwrites. Updating in place destroys the February view, and a single date cannot tell the two apart."
+    },
+    {
+      "concept": "One governed source for each figure",
+      "q": "Total exposure to a counterparty appears in a risk report and in a finance report. Two teams compute it with separate pipelines, and the two figures differ slightly every month. Which response fixes the cause?",
+      "options": [
+        "A monthly meeting where the two teams agree which of the two figures to publish",
+        "A wider tolerance, so that small differences between the two reports are not flagged",
+        "A footnote in each report explaining that the methodologies differ",
+        "One governed computation of the figure that both reports consume"
+      ],
+      "answer": 3,
+      "why": "Two pipelines for one number will disagree: different cut-off times, filters and mappings accumulate. Reconciling them every month treats the symptom forever. A single governed source, with one definition and one owner, removes the possibility of disagreement. Where two definitions are really needed they are two named figures, not one figure with a footnote."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Data lineage",
+      "q": "Explain what data lineage is in regulatory reporting, why it must be recorded automatically, and why lineage at column level is worth the extra effort.",
+      "reference": "Lineage is, for any figure in a report, the chain of transformations that leads back to the source transactions: which data was read, which rules, mappings, filters and aggregations were applied, in which version. It is what lets a firm prove a figure and not merely assert it. It must be captured by the pipeline as it runs, because a description rebuilt from memory or documentation shows what was intended, not what was executed for that report. Column-level lineage follows individual fields, so it also answers the forward question: if this field changes, which figures in which reports change. Table-level lineage over-reports and cannot support that analysis.",
+      "rubric": [
+        "Defines lineage as the chain of transformations from a reported figure back to source data",
+        "Says it must be recorded automatically at run time because reconstruction shows intent, not what ran",
+        "Says column-level lineage supports forward impact analysis of a field change",
+        "Says table-level lineage is too coarse or connects it to proving figures to a supervisor"
+      ]
+    },
+    {
+      "concept": "Controls around a submission",
+      "q": "Describe the controls that should stand between a reporting pipeline's output and the submission to the regulator, and explain what each one protects against.",
+      "reference": "Validation rules check the data and the report for internal consistency and plausibility, and a failed rule blocks the submission; a rule that only logs is ignored under deadline pressure. Reconciliation ties the report's totals, at the level they are disclosed, to the general ledger, and any difference is a break explained before publication. Manual adjustments are allowed only as recorded entries with amount, reason, author and approver, because an unexplained override breaks lineage and is what an audit finds. Finally a named person signs off, which makes someone accountable for the checks having been done. Each control leaves evidence that it operated.",
+      "rubric": [
+        "Says validation rules must block submission on failure, with the reason",
+        "Says report totals are reconciled to the general ledger and breaks explained before filing",
+        "Says manual adjustments are recorded with reason and approval because unexplained overrides fail audit",
+        "Says a named individual signs off so that accountability is clear"
+      ]
+    },
+    {
+      "concept": "Restatement and time",
+      "q": "A firm must be able to reproduce a report exactly as it was filed and also produce it as it would be filed today after corrections. Explain why storing only the latest data cannot do this and what the data model must record instead.",
+      "reference": "A filed report reflects what the firm knew at filing time about the reporting date. Later corrections change what is known about that same date. If corrections overwrite the old values, the filed figures can no longer be regenerated and the firm cannot explain the difference between the two versions. The model must be bitemporal: each fact carries the time it applies to in the business and the time the system recorded it, and corrections are inserted as new versions. Querying as of the filing time reproduces the filed report; querying as of now gives the restatement. Reference data, mappings and code versions must be versioned in the same way.",
+      "rubric": [
+        "Says overwriting corrections destroys the state of knowledge at filing time",
+        "Says each fact needs both a business-effective time and a recording time",
+        "Says corrections are added as new versions and queries are made as of a chosen recording time",
+        "Mentions that rules, mappings or reference data also need versioning, or that the difference must be explainable"
+      ]
+    },
+    {
+      "concept": "One governed source",
+      "q": "A bank reports the same measure, total lending to small businesses, in three different returns, each produced by a different team's pipeline. The three figures differ. Diagnose why this happens and describe the architecture that prevents it.",
+      "reference": "Each pipeline embeds its own decisions: which source it reads, at what cut-off time, how it defines a small business, which products count as lending, how it handles late bookings and currency conversion. Small differences in any of these produce different totals, and none of the teams is wrong by its own definition. The fix is architectural: one governed source for each figure, with a single agreed definition, an owner, and one computation that every return consumes. Where returns truly need different definitions, those are separate named measures with documented differences. The shared figure is reconciled to the general ledger once, and its lineage serves all three returns.",
+      "rubric": [
+        "Attributes the differences to separate pipelines with different sources, cut-offs or definitions",
+        "Says one governed computation with a single definition and owner should feed all returns",
+        "Says legitimately different definitions must be distinct named measures",
+        "Says the single figure is then reconciled or traced once for all consumers"
+      ]
+    }
+  ]
+}

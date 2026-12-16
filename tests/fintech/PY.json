@@ -1,0 +1,158 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Names bind to objects",
+      "q": "A reconciliation script runs `pending = payments`, where `payments` is a list of 500 records, and later calls `pending.clear()` once the batch is processed. What does `payments` hold afterwards?",
+      "options": [
+        "All 500 records, because the assignment made an independent copy of the list for `pending`",
+        "All 500 records, because `clear()` only resets the name `pending` and leaves the list alone",
+        "Nothing, because both names refer to the same list object and that object was emptied",
+        "All 500 records inside this module, although other modules would now see an empty list"
+      ],
+      "answer": 2,
+      "why": "Assignment binds a second name to the same object; it never copies. There is one list, and emptying it through either name empties it for both. An independent copy would need `list(payments)` or `payments.copy()`. `clear()` acts on the object, not on the name, and what a list holds does not depend on which module looks at it."
+    },
+    {
+      "concept": "A function that alters its argument",
+      "q": "A batch job calls `top_fees(rows)`, whose body is `rows.sort(key=fee, reverse=True)` followed by `return rows[:10]`. A later step writes `rows` to a file and relies on the original file order. What goes wrong?",
+      "options": [
+        "The later step writes the rows in fee order, because `sort()` reordered the caller's own list in place",
+        "Nothing goes wrong, because arguments are passed by value and the function sorted a private copy",
+        "The function raises an error, because a list received as an argument is read-only inside the function",
+        "Only the ten returned rows are out of order, because the slice limits what `sort()` is able to touch"
+      ],
+      "answer": 0,
+      "why": "The parameter is another name for the caller's list, and `sort()` mutates that object in place, so the input the job was meant to only read is now reordered. Python does not copy arguments and does not make them read-only. The slice is taken after the whole list was sorted. `sorted(rows, ...)` would have built a new list and left the input alone."
+    },
+    {
+      "concept": "Pinned dependencies",
+      "q": "A month-end job lists its dependencies by name only, with no versions. It ran correctly last year. Installed on a new machine today, with no change to its code, it produces slightly different totals. What is the most likely explanation?",
+      "options": [
+        "The new machine has a different processor, and Python arithmetic differs from one processor to another",
+        "A fresh install resolved newer library versions whose behaviour changed, since nothing fixed them",
+        "The virtual environment was created empty, and an empty environment silently lowers numeric precision",
+        "Type hints were not checked on the new machine, so some values took different types at run time"
+      ],
+      "answer": 1,
+      "why": "With no versions recorded, installing today fetches whatever is current, so the job runs against different library code than it did a year ago: a changed default or a fixed bug is enough to move a total. Pinning exact versions is what makes the run repeatable. Arithmetic is not processor-specific in this way, an environment has no effect on precision, and type hints never change run-time values."
+    },
+    {
+      "concept": "Type hints",
+      "q": "A function is declared `def post(amount: Decimal) -> None` and a caller passes the float `19.99`. No static type checker is part of the workflow. What happens when the call executes?",
+      "options": [
+        "Python raises a `TypeError` at the call, because annotations are enforced whenever a function is called",
+        "Python converts the float to a `Decimal` first, because the annotation declares the target type",
+        "The module fails to import, because the mismatch is detected when the file is compiled to bytecode",
+        "The call runs with the float, because hints are not enforced at run time; a checker would flag it"
+      ],
+      "answer": 3,
+      "why": "Annotations are information for tools and readers. The interpreter stores them and otherwise ignores them, so the float flows into money code unchallenged. Their value comes from running a static checker, which reports the mismatch before the job ever runs. Nothing is enforced, converted or rejected at import by the hint alone, which is why hints without a checker give false comfort."
+    },
+    {
+      "concept": "The index aligns data by label",
+      "q": "Two pandas Series hold balances by account id. `a` has ids 1, 2 and 3; `b` has ids 2, 3 and 4. You compute `(a + b).sum()` with default settings. What does the result contain?",
+      "options": [
+        "The sum of all six values, because addition pairs the elements by their position in each Series",
+        "An error is raised, because two Series with different index labels cannot be added together",
+        "The sum of all six values, because a label missing on one side is treated as zero in the addition",
+        "The total for ids 2 and 3 only, because unmatched labels become missing and the sum skips them"
+      ],
+      "answer": 3,
+      "why": "Arithmetic between Series aligns on labels, not positions. Ids 1 and 4 exist on one side only, so their results are missing values, and `sum()` skips missing values by default. The total silently leaves out two accounts and no error appears. Treating absent labels as zero has to be requested explicitly, for example with a fill value."
+    },
+    {
+      "concept": "Vectorised operations",
+      "q": "A column of two million amounts is multiplied by a rate, once with a Python `for` loop over the rows and once as `df['amount'] * rate`. Why is the second form far faster?",
+      "options": [
+        "pandas spreads the column across every processor core automatically, while the loop uses only one core",
+        "The work runs in compiled code over one typed array, instead of interpreted steps on each element",
+        "pandas caches the result of an earlier multiplication, so the values are not computed a second time",
+        "The expression is lazy and is evaluated only for those rows that are displayed or written out later"
+      ],
+      "answer": 1,
+      "why": "A vectorised operation hands the whole typed array to a compiled routine that walks contiguous memory. The loop pays the interpreter's cost on every element: fetching an object, checking its type, dispatching the multiplication, creating a result object. The gain comes from that, not from parallelism, caching or laziness: the plain multiplication is single-threaded and evaluated at once."
+    },
+    {
+      "concept": "Group, join and resample",
+      "q": "A DataFrame of card transactions has a timestamp index. You resample the amount column to calendar months and take the sum. Which description of this operation is correct?",
+      "options": [
+        "A group-by whose groups are consecutive time bins, each bin reduced to a single value by the sum",
+        "An interpolation that estimates amounts for the days of the month that have no transactions at all",
+        "A filter that keeps the final transaction of each month and discards all the earlier transactions",
+        "A join against a calendar table, which repeats every transaction once for each day in its month"
+      ],
+      "answer": 0,
+      "why": "Resampling is grouping by time: each row falls into the bin its timestamp belongs to, and an aggregation reduces each bin to one value, exactly as a group-by on a month key would. It invents no values, it discards no rows before aggregating, and it does not multiply rows. Seeing it as a group-by makes clear that the choice of aggregation is yours."
+    },
+    {
+      "concept": "Float is not a money type",
+      "q": "In Python, `0.1 + 0.2 == 0.3` evaluates to `False`. What is the cause?",
+      "options": [
+        "Python rounds each float result to fifteen digits, and that rounding is applied inconsistently",
+        "The `==` operator compares the identity of float objects, so two equal values can compare unequal",
+        "Floats are added in decimal and then converted to binary, a step that drops the last digit",
+        "A tenth has no finite binary expansion, so each literal is stored as a nearby value, not exactly"
+      ],
+      "answer": 3,
+      "why": "Binary floating point stores sums of powers of two, and one tenth is not such a sum, just as one third has no finite decimal form. Each literal is the nearest representable value, and the tiny errors do not cancel in the addition. The comparison is by value, arithmetic happens in binary throughout, and nothing is rounded inconsistently: the behaviour is exact and deterministic."
+    },
+    {
+      "concept": "An explicit rounding rule",
+      "q": "Amounts are held as integer cents. A 2.5% fee on 1,300 cents is exactly 32.5 cents before rounding to a whole cent. What is the fee under round-half-up, and under round-half-to-even?",
+      "options": [
+        "33 cents under round-half-up and 33 cents under round-half-to-even",
+        "32 cents under round-half-up and 32 cents under round-half-to-even",
+        "33 cents under round-half-up and 32 cents under round-half-to-even",
+        "32 cents under round-half-up and 33 cents under round-half-to-even"
+      ],
+      "answer": 2,
+      "why": "`1300 * 0.025 = 32.5`, an exact tie. Half-up sends a tie to the larger neighbour, 33. Half-to-even sends it to the neighbour whose last digit is even, 32. Both rules are legitimate, and they differ by a cent on every tie, so a system that does not state its rule cannot be reconciled against one that chose the other."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Mutable objects shared by reference",
+      "q": "A nightly job loads a list of transaction dictionaries, passes it to a function that adds a `fee` field to each one and removes refunds, and then writes an untouched audit copy of the input. The audit copy turns out to contain fees and no refunds. Explain why in terms of Python's data model, and how you would write the function to prevent it.",
+      "reference": "Python passes a reference to the same list object; the parameter is just another name for it. Adding a key mutates each dictionary and removing items mutates the list, so the caller's data changes even though nothing was returned or reassigned. The fix is for the function to build and return new objects: a new list containing new dictionaries for the rows it keeps, leaving its argument alone. A shallow copy of the list is not enough, because the copied list would still hold the same dictionaries, so adding `fee` would still show in the original. The audit copy could also be written before any processing.",
+      "rubric": [
+        "Says the function received the same list object, not a copy, so its changes are visible to the caller",
+        "Distinguishes mutating the list from mutating the dictionaries inside it, or notes that a shallow copy still shares the dictionaries",
+        "Proposes returning new objects and leaving the argument unmodified, or an equivalent design such as a deep copy at the boundary"
+      ]
+    },
+    {
+      "concept": "From script to software",
+      "q": "A colleague has a 300-line script that computes month-end interest and works on their laptop. Name the three things that turn it into software another person can run a year from now, and say for each what failure it prevents.",
+      "reference": "Type hints, checked by a static checker, state what each function takes and returns, so passing a float where a `Decimal` is expected, or a possibly missing value, is caught before the run. A virtual environment with pinned dependencies isolates the job from whatever else is installed and records the exact library versions, so a reinstall a year later runs the same code and not whatever is newest. A package layout, with importable modules and a declared entry point in place of one file run from a particular folder, lets the job be installed, imported and tested, and stops it depending on the current directory or on files that exist only on one laptop.",
+      "rubric": [
+        "Type hints with a checker catch wrong-type calls before the job runs",
+        "A virtual environment with pinned versions makes the run repeatable on another machine and at a later date",
+        "A package layout makes the code installable, importable and testable instead of tied to one folder or machine"
+      ]
+    },
+    {
+      "concept": "A misaligned index produces a wrong total",
+      "q": "An analyst computes net exposure as `long_positions - short_positions`, two pandas Series indexed by instrument, and sums the result. The total is wrong and no error was raised. Explain the mechanism and give two checks or habits that would have caught it.",
+      "reference": "pandas aligns the two Series by index label before subtracting. An instrument present in only one Series has no partner, so its result is a missing value, and the sum skips missing values by default. The total therefore leaves out every instrument that is only long or only short, which are often the largest exposures. Duplicate labels are a second route: they produce extra rows. Checks: compare the two indexes before combining and decide explicitly what an absent instrument means, usually zero, with a fill value or a reindex; count missing values in the result before summing; assert that the index is unique; and reconcile the total against the sum of each side computed separately.",
+      "rubric": [
+        "Says the operation aligns by label, not by position",
+        "Says unmatched labels become missing values that the sum silently skips, so the total is incomplete",
+        "Gives two valid guards, such as comparing indexes, an explicit fill value, counting missing values, or reconciling against the separate sums"
+      ]
+    },
+    {
+      "concept": "Representing money",
+      "q": "Explain why `float` must not hold monetary amounts, and describe the two sound alternatives. Include what an explicit rounding rule is and why it is needed even with an exact type.",
+      "reference": "A float is binary, and most decimal fractions such as 0.1 have no exact binary form, so amounts are stored as approximations. The errors are tiny but accumulate over many operations and break exact comparisons, so totals fail to match to the cent. One alternative is `decimal.Decimal`, which represents decimal fractions exactly; it must be built from strings or integers, because building it from a float imports the float's error. The other is integer minor units, such as cents, where addition is exact. Neither removes rounding: a percentage fee, interest or a split produces fractions of a cent, and the code must state where rounding happens and which rule applies, because half-up and half-to-even differ on ties.",
+      "rubric": [
+        "Says binary floating point cannot represent most decimal fractions exactly and the errors accumulate or break equality",
+        "Names `Decimal` and integer minor units as the exact alternatives",
+        "Notes that a `Decimal` built from a float carries the float's error, or an equivalent care point",
+        "Says rounding still arises from division or percentages and the rule must be chosen explicitly because rules differ on ties"
+      ]
+    }
+  ]
+}

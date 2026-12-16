@@ -1,0 +1,161 @@
+{
+  "course": "CORE",
+  "label": "Core banking & product engines",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Accrual is separate from payment",
+      "q": "A savings account holds 10,000.00 EUR at 3.65% per year. Simple interest accrues daily on an actual/365 basis and is capitalised at month end. The balance has not changed for 30 days and no capitalisation has happened yet. What does the ledger show at the end of day 30?",
+      "options": [
+        "Customer balance 10,030.00 EUR, accrued interest 0.00 EUR",
+        "Customer balance 10,000.00 EUR, accrued interest 0.00 EUR until month end",
+        "Customer balance 10,000.00 EUR, accrued interest 30.42 EUR owed but not posted",
+        "Customer balance 10,000.00 EUR, accrued interest 30.00 EUR owed but not posted"
+      ],
+      "answer": 3,
+      "why": "One day of interest is `10000 * 0.0365 / 365 = 1.00` EUR, so 30 days accrue 30.00 EUR. Accrual recognises it daily as an amount the bank owes, held apart from the customer's balance until capitalisation posts it. A balance of 10,030.00 would mean it had been paid already. The figure 30.42 comes from a 360-day year, which is not the stated convention."
+    },
+    {
+      "concept": "Day-count convention",
+      "q": "A loan of 12,000.00 EUR bears simple interest at 6% per year. For March, a month of 31 days, system A uses a 30/360 convention (every month counts as 30 days in a 360-day year) and system B uses actual/365. Both round to the nearest cent. What does each compute for the month?",
+      "options": [
+        "A: 60.00 EUR and B: 60.00 EUR",
+        "A: 60.00 EUR and B: 61.15 EUR",
+        "A: 61.15 EUR and B: 60.00 EUR",
+        "A: 62.00 EUR and B: 61.15 EUR"
+      ],
+      "answer": 1,
+      "why": "System A computes `12000 * 0.06 * 30/360 = 60.00`. System B computes `12000 * 0.06 * 31/365 = 61.1507`, which rounds to 61.15. Same loan, same rate, and a difference of 1.15 EUR that no amount of investigation of the transactions will explain, because it comes from the convention. The value 62.00 would be actual/360, a third convention."
+    },
+    {
+      "concept": "The amortization schedule",
+      "q": "A loan of 10,000.00 EUR charges 1% per month on the outstanding principal and is repaid in equal monthly instalments of 888.49 EUR. Interest is rounded to the nearest cent. The first instalment has been paid on time. How does the second instalment split into interest and principal?",
+      "options": [
+        "Interest 100.00 EUR and principal 788.49 EUR",
+        "Interest 92.12 EUR and principal 788.49 EUR",
+        "Interest 92.12 EUR and principal 796.37 EUR",
+        "Interest 91.12 EUR and principal 797.37 EUR"
+      ],
+      "answer": 2,
+      "why": "The first instalment carries `0.01 * 10000 = 100.00` of interest and repays 788.49, leaving 9,211.51. The second carries `0.01 * 9211.51 = 92.12` and repays `888.49 - 92.12 = 796.37`. Repeating the first split treats interest as flat. The figure 91.12 wrongly deducts the whole instalment from principal, and the second option does not add up to the instalment."
+    },
+    {
+      "concept": "Regenerating the schedule",
+      "q": "Three months into a loan with equal instalments, the customer makes an extra repayment of 2,000.00 EUR against principal. What must the product engine do?",
+      "options": [
+        "Regenerate the remaining schedule from the new principal under the contract's rule, such as a shorter term or a lower instalment",
+        "Keep the original schedule unchanged, and refund the interest that was overpaid once the customer has paid the final instalment",
+        "Keep the original interest amounts, and reduce only the principal portion of every remaining instalment by an equal amount",
+        "Close the loan and open a new one for the remaining balance, since a schedule cannot be changed once it has been issued"
+      ],
+      "answer": 0,
+      "why": "The schedule is the contract expressed as dates and amounts, and it is derived from the outstanding principal. When the principal changes, every later interest amount changes with it, so the remaining schedule is recomputed consistently, following the rule the product defines for early repayment. Keeping the old interest amounts charges interest on money already repaid, and schedules are regenerated routinely."
+    },
+    {
+      "concept": "Business date against the clock",
+      "q": "A core's end-of-day run for business date 14 June starts at 23:50 and finishes at 00:20. A card payment arrives at 00:01 by the wall clock. What is the design point this situation raises?",
+      "options": [
+        "The payment belongs to 15 June without question, since the wall clock is the only definition of a date that a system has",
+        "The payment must be rejected, since no transaction can be accepted by a core while its end-of-day run is still in progress",
+        "The core needs an explicit rule that assigns the payment a business date, since balances and interest are computed per business date",
+        "The payment's date is irrelevant, since daily interest is in any case calculated from the average balance of the whole month"
+      ],
+      "answer": 2,
+      "why": "The business date is not the clock. The end-of-day run closes one date and opens the next, and every calculation is defined against that date, so a transaction arriving around the boundary must be assigned by rule to the closing date or the next one. Leaving it to the timestamp gives a balance for 14 June that depends on how long the batch happened to take."
+    },
+    {
+      "concept": "The end-of-day run",
+      "q": "The end-of-day job failed for business date D without being noticed. It is repaired and rerun two days later. How must the interest accrual for D be computed?",
+      "options": [
+        "From the balances as they stood at the close of D, then likewise for each later date in order until the system has caught up",
+        "From today's balances multiplied by three days, since the result is the same as running the job on each of the days separately",
+        "It should be skipped altogether, since accrual for a date that has already passed cannot be posted once that calendar day is over",
+        "From the average of the balance on D and the balance today, since that approximates the missing days closely enough"
+      ],
+      "answer": 0,
+      "why": "Every calculation is defined against a business date, not against the moment the job happens to run. The accrual for D uses D's closing balances and is posted with business date D, then D+1 is processed, in order. Using today's balances gives wrong interest for any account that moved in between, skipping loses interest that is owed, and an approximation will not tie out to the cent."
+    },
+    {
+      "concept": "Capitalisation",
+      "q": "At month end a savings product capitalises 30.00 EUR of accrued interest on an account whose balance is 10,000.00 EUR. What changes?",
+      "options": [
+        "Nothing the customer can see: capitalisation is an internal reclassification, and the balance stays at 10,000.00 EUR",
+        "The accrued amount is written down to zero and recognised as income of the bank, since the month has now been closed",
+        "The customer's balance becomes 10,030.00 EUR, although interest continues to accrue on 10,000.00 EUR until year end",
+        "The accrued 30.00 EUR is posted to the customer's balance, and from then on interest accrues on 10,030.00 EUR"
+      ],
+      "answer": 3,
+      "why": "Capitalisation is the payment step that accrual was kept separate from. The amount owed moves from the accrued-interest account to the customer's balance, the accrued amount returns to zero, and because the balance is now larger, later interest is earned on the interest as well. On a savings account the interest is the bank's expense, never its income."
+    },
+    {
+      "concept": "A product is rules that generate entries",
+      "q": "A bank wants a second savings product with a different rate and quarterly capitalisation. On a core built as a configurable product engine over a ledger, how is it delivered?",
+      "options": [
+        "By an operator posting the interest entries by hand each quarter, since the core only stores what its users enter into it",
+        "By defining a product whose parameters or small contract generate the entries, with the core's own code left unchanged",
+        "By changing the ledger's schema to add columns for the new rate, since every product has to have tables of its own",
+        "By the mobile app computing the interest and writing balances, since product logic belongs in the customer channel"
+      ],
+      "answer": 1,
+      "why": "A product is a set of rules that produce ledger entries over time without anyone pressing a button. A product engine expresses those rules as configuration or as a small contract that the core executes during its daily run, so a new product is new parameters, not new core code. Manual posting or logic in a channel would bypass the engine and would not reconcile with it."
+    },
+    {
+      "concept": "Accrued interest is owed",
+      "q": "A customer closes a savings account in the middle of a month. The ledger shows a balance of 4,000.00 EUR and accrued interest of 12.40 EUR that has not been capitalised. Ignoring tax and fees, what should the closure do?",
+      "options": [
+        "Pay out 4,000.00 EUR and discard the 12.40 EUR, since interest only exists once it has been capitalised at month end",
+        "Settle the accrued 12.40 EUR as part of the closure, since it is already owed, and pay out 4,012.40 EUR in total",
+        "Pay out 4,000.00 EUR now, and keep the account open until month end so that the 12.40 EUR can be capitalised then",
+        "Pay out 4,000.00 EUR and move the 12.40 EUR to the bank's income, since the customer ended the contract early"
+      ],
+      "answer": 1,
+      "why": "Accrual means the interest has been earned day by day and is a liability of the bank even though it has not been posted to the customer. Closure is an event that forces the posting: the accrued amount is capitalised or paid, and the accrued account returns to zero. Discarding it or taking it as income would leave the ledger showing a debt that was never settled."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Accrual and capitalisation",
+      "q": "For a savings account with daily accrual and monthly capitalisation, describe what the product engine posts to the ledger each day and at month end, and explain why the two steps are kept separate.",
+      "reference": "Each end-of-day run computes one day of interest on the account's closing balance for that business date, using the product's rate and day-count convention. It posts that amount as an expense of the bank against an accrued-interest liability: money owed to the customer but not yet in their balance. At month end the capitalisation moves the accumulated accrued amount into the customer's balance and resets the accrued account to zero, and later interest is computed on the larger balance. The steps are separate because recognising a cost when it is earned and paying it are different events. The bank's books are right every day, and the customer's balance changes only when the contract says so.",
+      "rubric": [
+        "Says interest is computed daily on that business date's balance and posted to an accrued amount, not to the customer's balance",
+        "Says capitalisation moves the accrued amount into the customer's balance and clears the accrued account",
+        "Says interest after capitalisation is earned on the increased balance",
+        "Explains the separation: interest is recognised when earned and paid when the contract specifies"
+      ]
+    },
+    {
+      "concept": "Day-count mismatch",
+      "q": "Your loan engine and a partner bank's system are fed the same loans and the same payments, yet monthly interest differs by a few cents on many accounts, in varying directions from month to month. Explain the most likely cause, how you would confirm it, and why hunting for missing transactions will not help.",
+      "reference": "The classic cause is a different day-count convention. The convention decides how many days of interest a period contains and how long the year is: one system may count every month as 30 days of a 360-day year while the other counts actual days over 365. For a 31-day month the first charges less, for February it charges more, which explains differences that change sign. Confirm it by recomputing one account by hand under each convention and checking that each reproduces one system's figure; also compare rounding rules and whether rounding is applied daily or per period. No transaction is missing, both systems have the same inputs, so the difference never reconciles until the conventions are aligned.",
+      "rubric": [
+        "Identifies a day-count convention mismatch, such as 30/360 against actual/365",
+        "Explains that the convention sets the days in the period and the year, so months of different length differ in different directions",
+        "Proposes recomputing an account under each convention, or checking rounding, to confirm",
+        "Says the inputs agree, so the gap is in the calculation and cannot be found as a missing item"
+      ]
+    },
+    {
+      "concept": "Business date and end of day",
+      "q": "Explain what the business date is, what the end-of-day run does, and why a core banking system does not simply use the wall clock. Include the case of a transaction that arrives one minute after midnight.",
+      "reference": "The business date is the date the system considers current for accounting, held as its own value and advanced deliberately. The end-of-day run closes that date: it accrues interest on closing balances, applies fees and due instalments, flags late payments, and then opens the next date. Every calculation is defined against a business date, so results must not depend on when the batch physically ran or how long it took. The clock cannot serve because the run takes time, can be delayed or rerun, and weekends and holidays may not be business days. A transaction at one minute past midnight therefore needs an explicit rule, for example a cut-off that assigns it to the next business date, applied the same way every time.",
+      "rubric": [
+        "Defines the business date as the system's accounting date, distinct from the wall clock",
+        "Says the end-of-day run closes the date by posting accruals, fees or dues, then opens the next date",
+        "Explains why the clock fails: the run takes time, may be late or rerun, or non-business days exist",
+        "Says the transaction after midnight is assigned by an explicit, consistent cut-off rule"
+      ]
+    },
+    {
+      "concept": "Products as rules over a ledger",
+      "q": "Explain the statement 'a product is a set of rules that generate ledger entries over time', using a consumer loan as the example. Then say what a configurable product engine changes for a fintech that integrates with it.",
+      "reference": "A loan is not a balance that someone edits. From its terms the engine generates an amortization schedule, a list of dates and amounts that splits each instalment into interest on the outstanding principal and repayment of principal. As business dates pass, rules fire without anyone pressing a button: interest accrues, an instalment falls due, a late fee is charged if it is unpaid, and an early repayment causes the remaining schedule to be regenerated. Each firing is a set of ledger entries. A configurable engine expresses these rules as parameters or a small contract instead of code inside the core. The fintech defines products by configuration and sends events, and must not recompute interest itself, or its figures will diverge from the core's.",
+      "rubric": [
+        "Describes the schedule as dates and amounts splitting instalments into interest and principal",
+        "Gives rules that fire over time without manual action, such as accrual, late fees or early repayment",
+        "Says the schedule is regenerated consistently when something changes",
+        "Says a product engine holds the product as parameters or a contract, not core code, and is the source of the calculation"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "MLOPS",
+  "label": "MLOps fundamentals",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Code, data and model version independently",
+      "q": "A customer disputes a credit decision made eight months ago, and the bank must reproduce the score that was given. The team can check out the code as it was on that day. What else must have been pinned at the time?",
+      "options": [
+        "Nothing else: running the same code on today's data rebuilds the same model and the same score",
+        "The model's validation report, since it documents the accuracy the model had on that day",
+        "The exact trained model version that served the decision and the exact input data it scored",
+        "The newest model in the registry, since it has the same architecture and features as the old one"
+      ],
+      "answer": 2,
+      "why": "Code, data and trained model change on separate schedules, so fixing one fixes nothing about the others. The score came from a particular model artifact applied to particular feature values; both must be retrievable. Retraining on today's data gives a different model, a newer model gives a different score, and a validation report describes the model without being able to recompute anything."
+    },
+    {
+      "concept": "Training and serving skew",
+      "q": "A fraud model uses the feature average spend over the last 30 days. For training it is computed by a batch query that includes the day of the transaction; in the live authorization service it is computed by separate code that excludes that day. Offline evaluation is excellent. What should be expected in production?",
+      "options": [
+        "The model receives inputs unlike those it learned on, and silently makes worse decisions",
+        "The service raises an error, because the feature value does not match the one in the training set",
+        "No difference, because the two computations share a name and describe the same business quantity",
+        "Better performance than offline, because excluding the current day removes a source of leakage"
+      ],
+      "answer": 0,
+      "why": "This is training and serving skew: one feature, two implementations. The model learned a mapping from one definition and is fed another, so its scores shift without any error, since a number is still a number. Offline evaluation cannot see it because it uses the training-side computation. A shared name guarantees nothing; only one shared implementation or a comparison of both outputs does."
+    },
+    {
+      "concept": "Detecting skew before metrics move",
+      "q": "The skew above is in the card authorization path, where confirmed fraud labels arrive weeks later. Which check would reveal the problem soonest?",
+      "options": [
+        "Recomputing precision and recall once the confirmed fraud labels for the period have all arrived",
+        "Comparing feature values logged at serving time with training-side values for the same records",
+        "Re-running the offline evaluation on the held-out set that was used before the release",
+        "Asking the model's developers to review the training notebook for mistakes in the query"
+      ],
+      "answer": 1,
+      "why": "Skew is a difference between two computations of the same feature, so the direct test is to compute both for the same records and compare. It needs no labels and works on day one. Waiting for labels means weeks of declined good customers first. The offline evaluation passes by construction, and the training query is not wrong; the mismatch is between it and serving."
+    },
+    {
+      "concept": "Concept drift",
+      "q": "Every monitor on a credit model's inputs shows stable distributions. After an economic downturn, applicants with the same features and the same scores as before default about twice as often. What has happened?",
+      "options": [
+        "Data drift: the applicants have changed, and the input monitors are too coarse to show it",
+        "Training and serving skew: a feature is computed differently in the two environments",
+        "Nothing that concerns the model: default rates are a business outcome, not a model property",
+        "Concept drift: the link between inputs and outcome has moved while the inputs have not"
+      ],
+      "answer": 3,
+      "why": "Data drift is a change in the inputs; concept drift is a change in what those inputs imply. Here the same applicant profile now carries more risk, so the mapping the model learned is out of date. Input monitoring cannot detect it, which is why the distinction matters: the remedy is new labels and retraining or recalibration, not a data fix."
+    },
+    {
+      "concept": "Adversarial drift in fraud",
+      "q": "A fraud model is retrained every month. Within days of each release, fraud losses shift to transaction patterns the new model scores as low risk. What makes this case different from ordinary data or concept drift?",
+      "options": [
+        "It is seasonal: spending patterns change through the month and the model lags a little behind them",
+        "It is random: with enough transactions, some fraud will always fall in low-score regions",
+        "It is deliberate: an adversary sees what gets blocked and moves to where the model is blind",
+        "It is technical: frequent retraining makes each new model less stable than the previous one"
+      ],
+      "answer": 2,
+      "why": "In fraud the population reacts to the model. Fraudsters probe, see what is declined and change behaviour on purpose, so the shift targets the model's weak regions and follows each release. That is why a fixed retraining rhythm is not enough, and why monitoring must look for new patterns in low-score traffic. Seasonality and chance would not track the releases."
+    },
+    {
+      "concept": "Shadow scoring",
+      "q": "A new credit model is run in shadow: it scores every live application, its scores are logged, and all decisions continue to come from the current model. What does this stage establish?",
+      "options": [
+        "How the new model behaves on real inputs through the real serving path, with no customer affected",
+        "Whether customers the new model would approve, and the current one declines, go on to repay",
+        "That the new model is more accurate, as soon as its scores differ from the current model's",
+        "That the new model can be promoted without further stages, since it has run in production"
+      ],
+      "answer": 0,
+      "why": "Shadow scoring exposes the candidate to production data and infrastructure at zero decision risk: latency, failures, score distributions and disagreement with the champion all become visible. It cannot show outcomes for applicants the champion declined, because they never received a loan. Disagreement is not accuracy, and exposure of real decisions still has to be staged afterwards."
+    },
+    {
+      "concept": "Canary and rollback",
+      "q": "A team sends 5% of live traffic to a new model as a canary. Which condition makes this a risk control and not just a slow release?",
+      "options": [
+        "The 5% is drawn from the customers the bank considers least valuable, so that mistakes cost little",
+        "The canary is kept running for as long as possible, so that every label has time to arrive",
+        "The canary runs without error for one day, which shows that the new model is correct",
+        "Agreed metrics decide whether to stop, and the previous version can be restored at once"
+      ],
+      "answer": 3,
+      "why": "A canary limits the blast radius only if someone is watching defined signals with thresholds agreed in advance, and if returning to the previous registered version is fast and rehearsed. Absence of errors says nothing about decision quality. Selecting low-value customers biases the comparison and raises fairness questions, and an open-ended canary is an undecided deployment."
+    },
+    {
+      "concept": "Late labels: what to monitor",
+      "q": "A fraud model goes live on Monday. Chargebacks, which are the fraud labels, arrive up to eight weeks after a purchase. What can meaningfully be monitored during the first week?",
+      "options": [
+        "Precision and recall, computed from the chargebacks received by Friday for that week's purchases",
+        "The distributions of input features and of scores, and the decline rate, against a baseline",
+        "Nothing useful, because a model cannot be judged in any way until its labels are complete",
+        "The training loss of the model, recomputed each day on the original training set"
+      ],
+      "answer": 1,
+      "why": "Outcomes do not exist yet, but inputs and outputs do. A shift in a feature's distribution, in the score distribution or in the share of declined transactions is visible within hours and is the early warning for skew and drift. Metrics from the first few chargebacks are badly incomplete and misleading. The training loss on old data never changes."
+    },
+    {
+      "concept": "Late labels: immature outcomes",
+      "q": "Default is defined as missing payments within twelve months of a loan being granted. Loans granted three months ago under a new model show a 1% default rate, against 4% for the cohort the model was trained on. A manager concludes the new model selects much better customers. What is wrong with the conclusion?",
+      "options": [
+        "Nothing; a fall from 4% to 1% is too large to be explained by chance in a loan portfolio",
+        "The comparison should use the model's scores, since default rates are not a valid measure of quality",
+        "The recent loans have had three of twelve months to default, so their rate is not yet comparable",
+        "The training cohort is older, so its default rate should be discounted for inflation first"
+      ],
+      "answer": 2,
+      "why": "A label that takes twelve months to mature cannot be read at three: most of the defaults that will occur have not had time to. The 1% is a partial count compared with a complete one. A fair comparison takes both cohorts at the same age, or waits. The size of the gap is exactly what an immature cohort produces."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Reproducibility as evidence",
+      "q": "Explain what has to be recorded for a bank to reproduce a model score given eight months ago, why the three things involved must be versioned separately, and who the reproduction is for.",
+      "reference": "Three things determine a score and each changes on its own schedule: the code that computes features and runs the model, the data, and the trained model. Reproducing a past score means pinning all three for that decision: the code version, the exact model artifact that was serving, identified in a registry with the training data and run that produced it, and the input values scored. Pinning only the code is not enough, because retraining on later data yields a different model. The reproduction is evidence: a customer may contest the decision, a validator must check the model does what is claimed, and a supervisor may ask. A decision that cannot be reproduced cannot be defended to any of them.",
+      "rubric": [
+        "Names code, data and trained model as three things that version independently",
+        "Says all three must be pinned for the decision, including the exact model artifact and the inputs",
+        "Explains why one is not enough, for example retraining on changed data gives another model",
+        "Says the purpose is to defend the decision to a customer, validator or supervisor"
+      ]
+    },
+    {
+      "concept": "Training and serving skew",
+      "q": "Explain what training and serving skew is, why it is called a silent failure, how it first shows up in a card authorization path, and how a team prevents or detects it.",
+      "reference": "Skew is the same feature computed two ways in two places: one implementation builds the training set, another computes the value at decision time. Any difference in window, time zone, missing-value handling or data source means the model is fed inputs unlike those it learned on. It is silent because nothing errors and offline evaluation, which uses the training-side computation, still looks good. In an authorization path the first sign is good customers being declined, or fraud passing, before any accuracy metric can move, since labels arrive weeks later. Prevention is one shared implementation of each feature for both paths. Detection is logging the served feature values and comparing them with the training-side values for the same records.",
+      "rubric": [
+        "Defines skew as one feature computed differently for training and for serving",
+        "Says it is silent: no error is raised and offline evaluation still passes",
+        "Says it appears as wrong decisions, such as declined good customers, before metrics move",
+        "Gives a remedy: a single shared feature computation, or comparing logged serving values with training values"
+      ]
+    },
+    {
+      "concept": "Three kinds of drift",
+      "q": "Distinguish data drift, concept drift and the adversarial case that fraud adds. For each, say how it would be noticed and what response it calls for.",
+      "reference": "Data drift means the inputs moved: the population or its feature distributions changed while the relationship to the outcome may be intact. It is visible without labels by comparing input distributions with a baseline, and the response is to check whether the model is now working outside what it was trained on. Concept drift means the relationship moved: the same inputs now imply a different outcome. Inputs can look stable, so it is found only through outcomes or calibration once labels arrive, and the response is retraining or recalibration on recent data. In fraud an adversary moves the relationship on purpose, in reaction to what the model blocks, so the shift targets blind spots and recurs after each release, which calls for continuous monitoring and fast updates.",
+      "rubric": [
+        "Data drift: the input distribution changed; detectable from inputs without labels",
+        "Concept drift: the input to outcome relationship changed; needs outcomes to detect",
+        "Adversarial case: a fraudster changes behaviour deliberately in response to the model",
+        "Gives a fitting response for at least two of the three"
+      ]
+    },
+    {
+      "concept": "Deployment as risk management",
+      "q": "A bank wants to replace its fraud model, and fraud labels arrive weeks after each transaction. Describe a staged deployment, saying what each stage is for and what makes it possible to stop.",
+      "reference": "Start with shadow scoring: the new model scores live traffic while the current one decides, which tests the serving path, latency and score distribution with no customer exposed. Then run champion and challenger, or a canary: a small share of real decisions goes to the new model, so its effect is measured against the champion on comparable traffic while the damage of a mistake is limited. Because labels are late, the stop criteria must rest on what is available at once, input and score distributions and decline rates, with outcome metrics added as labels mature. Each stage has thresholds agreed beforehand, and rollback to the previous registered version must be immediate. This record is what model risk management asks for.",
+      "rubric": [
+        "Shadow stage: scores real traffic without affecting decisions, to test behaviour safely",
+        "Champion and challenger or canary: a limited share of real decisions, to compare while bounding harm",
+        "Says monitoring must rely on inputs, scores or decline rates because labels arrive late",
+        "Requires predefined stop criteria and a fast rollback to the previous version"
+      ]
+    }
+  ]
+}

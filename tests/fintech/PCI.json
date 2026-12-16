@@ -1,0 +1,161 @@
+{
+  "course": "PCI",
+  "label": "PCI DSS & payment data security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Scope extends to what can reach card data",
+      "q": "A company's network is flat: every server can open a connection to every other. One database stores card numbers. An analytics server never receives or handles card data. Is the analytics server in scope for the card data security standard?",
+      "options": [
+        "Yes, because it can reach a system that stores card numbers, and scope covers everything able to connect to that environment",
+        "No, because scope is limited to those systems that themselves store, process or transmit the card number in some form",
+        "No, because analytics is a separate business function from payments and is therefore assessed under different rules",
+        "Only if an assessor who inspects its disks finds that it holds a copy of card numbers that nobody knew about"
+      ],
+      "answer": 0,
+      "why": "The cardholder data environment is the set of systems that store, process or transmit the card number, but scope also takes in every system that can connect to it, since a compromise there is a path to the data. On a flat network that is every machine, so the whole company falls under assessment. Business function is irrelevant; connectivity decides."
+    },
+    {
+      "concept": "Segmentation must be tested",
+      "q": "A firm moves its cardholder data environment into its own network segment and writes firewall rules that block all other systems. The design is documented, but nobody has verified that the rules work as intended. Has the firm reduced its scope?",
+      "options": [
+        "Yes, because the documented design shows that the firm intended the other systems to be isolated from all card data",
+        "Yes, because any firewall that is placed between two networks removes the outer network from scope automatically",
+        "Not yet: segmentation counts only when testing confirms that the other systems cannot connect to the environment",
+        "No, and it never can: segmentation is a security measure and has no bearing on which of the systems are in scope"
+      ],
+      "answer": 2,
+      "why": "Segmentation reduces scope only if the isolation is real, and the standard accepts it only when it has been tested, for instance by trying to reach the environment from the supposedly isolated systems. Intent and diagrams are not isolation: one permissive rule or forgotten route reconnects the networks. Tested segmentation is, however, one of the two main ways to shrink scope."
+    },
+    {
+      "concept": "Tokenization removes systems from scope",
+      "q": "A tokenization service in its own segment exchanges each card number for a token. The order system and the customer database store and use only tokens, and have no way to ask for a number back. What is the effect on scope?",
+      "options": [
+        "No effect, because a token is derived from a card number and so has to be protected exactly as the number itself is",
+        "Everything falls out of scope, the tokenization service included, because no system uses card numbers any longer",
+        "Only the customer database falls out of scope, because the order system takes part in payments and so stays in",
+        "The order system and customer database can fall out of scope; the tokenization service and what reaches it stay in"
+      ],
+      "answer": 3,
+      "why": "A token is useless outside the service that issued it, so systems holding only tokens no longer store, process or transmit card numbers and, if they cannot reach the environment, leave scope. The service that maps tokens to numbers concentrates the risk and remains fully in scope with anything connected to it. Taking part in the payment flow does not matter; handling the number does."
+    },
+    {
+      "concept": "A token must be useless elsewhere",
+      "q": "A team 'tokenizes' 16-digit card numbers by storing an unsalted cryptographic hash of each number, next to its first six and last four digits for display. Why is the hash not a value that is useless to someone who steals the table?",
+      "options": [
+        "It is useless to them, because a cryptographic hash is one-way and the number cannot be computed from the stored value",
+        "Only six digits are unknown, so hashing every candidate and comparing recovers the full number almost immediately",
+        "It is useless to them, because the first six and last four digits are not sensitive and say nothing about the others",
+        "The hash is too long to store efficiently, which is the one reason why a random token would be the better choice"
+      ],
+      "answer": 1,
+      "why": "One-way does not help when the input space is tiny. With ten of sixteen digits shown, at most a million candidates remain, and hashing all of them takes a moment; the matching hash reveals the number. The stored value is therefore equivalent to the card number. A real token is random or keyed, with the mapping held only in a protected service."
+    },
+    {
+      "concept": "Transmitting counts, not only storing",
+      "q": "In design A a merchant's checkout form posts the card number to the merchant's own server, which forwards it at once to the processor and stores nothing. In design B the fields on the page are hosted by the processor and send the number straight to it. How do the two differ in scope?",
+      "options": [
+        "They do not differ, because in both designs the merchant stores nothing, and scope is determined by what a system stores",
+        "They do not differ, because in both the customer types the number on the merchant's site, which puts its servers in scope",
+        "In A the server transmits the number and is in scope; in B the number never reaches the merchant's servers at all",
+        "Design A is the lighter one, because forwarding at once is safer than relying on fields hosted by a third party"
+      ],
+      "answer": 2,
+      "why": "Scope is defined by storing, processing or transmitting. A server that receives the number and passes it on processes and transmits it, so it and everything that can reach it are in scope even with nothing on disk. Hosted fields or a redirect keep the number off the merchant's servers entirely, so the processor carries the burden. This is why most fintechs choose design B."
+    },
+    {
+      "concept": "What may never be stored",
+      "q": "A product team wants to keep each card's three-digit security code, encrypted with strong keys, so that returning customers can pay with one click. What does the storage rule of the card data security standard say about this?",
+      "options": [
+        "It may not be kept after authorization at all, encrypted or not; repeat payments use a token or stored credential",
+        "It may be kept provided that it is encrypted with keys in a hardware security module held well apart from the data",
+        "It may be kept for as long as the customer has consented to one-click purchases in the terms of service",
+        "It may be kept if the card number is deleted, since the security code is harmless without the number"
+      ],
+      "answer": 0,
+      "why": "The standard treats two kinds of data differently. The card number may be stored if rendered unreadable. The security code and PIN data may never be stored once authorization has completed, whatever the protection and whatever the business reason. The code exists to show the card is present at that moment, and keeping it defeats that. Repeat payments are built on tokens."
+    },
+    {
+      "concept": "Card numbers must be unreadable where stored",
+      "q": "Engineers discover that the payment service has been writing full card numbers in clear text to its application logs, which are shipped to a central logging platform used by every team. What is the consequence?",
+      "options": [
+        "None for scope, because logs are operational data and the storage rules apply only to the databases of record",
+        "None, provided that the logs are deleted within a month, since short-lived copies do not count as stored data",
+        "Only the payment service is affected, because the logging platform received the numbers without ever asking for them",
+        "The logs are stored card numbers in readable form, a violation, and the logging platform is now in scope as well"
+      ],
+      "answer": 3,
+      "why": "Storage means any place the number comes to rest: logs, backups, queues and debug dumps as much as databases. Clear-text numbers in a log break the rule that a stored card number must be unreadable, and every system that holds or can reach those logs joins the cardholder data environment. Intent is irrelevant. The fix is masking at the source and purging what was written."
+    },
+    {
+      "concept": "Validation depends on how cards are captured",
+      "q": "A small merchant replaces its own card form with a full redirect to its processor's payment page, so that it never handles the card number. What is the effect on how it validates compliance?",
+      "options": [
+        "None, because every merchant that accepts cards answers the same full set of requirements whatever its design",
+        "Its self-assessment becomes much shorter, because far fewer requirements apply when it never handles the number",
+        "It no longer validates at all, because using a compliant processor transfers every obligation to the processor",
+        "Its self-assessment becomes longer, because relying on a third party adds requirements and takes none away"
+      ],
+      "answer": 1,
+      "why": "Compliance is validated by a self-assessment questionnaire whose length depends on how card data is captured, or by an external assessor at large volumes. Moving capture to the processor removes most requirements from the merchant, so the shortest form applies. Some duties remain, such as keeping the redirect itself from being tampered with, so the obligation shrinks but does not vanish."
+    },
+    {
+      "concept": "Compliance is a continuous state",
+      "q": "A firm passed its assessment in March. In June a new reporting service was given direct network access to the card database without any review. In September someone asks whether the firm is compliant. What is the right answer?",
+      "options": [
+        "Yes, because compliance is established by the assessment and holds until the date of the next one",
+        "Yes, because a change made after the assessment falls outside the period that the assessor examined",
+        "Not since June: compliance is a continuous state, and the change put an unreviewed system in scope",
+        "It cannot be known, because only an external assessor is able to say whether a firm is compliant"
+      ],
+      "answer": 2,
+      "why": "An assessment validates the state of the controls; it does not grant a status that lasts a year. The requirements apply every day, so a change that extends the cardholder data environment without the controls being applied breaks compliance when it is made. That is why change review and scope checks are ongoing processes. The firm can and must assess this itself."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Scope",
+      "q": "Define the cardholder data environment and explain how far the scope of the card data security standard extends beyond it. Then explain why a flat network is costly, and describe the two main techniques for reducing scope.",
+      "reference": "The cardholder data environment is every system that stores, processes or transmits the card number. Scope goes further: it includes every system that can connect to that environment, because any of them is a route to the data. On a flat network everything can reach everything, so the whole company is assessed. Segmentation isolates the environment so that other systems genuinely cannot connect to it, and it counts only if the isolation is tested. Tokenization replaces the card number with a value that is useless elsewhere, so systems holding only tokens fall out of scope. Hosted payment fields or a redirect go further still, since the number never reaches the firm's servers.",
+      "rubric": [
+        "Defines the environment as systems that store, process or transmit the card number",
+        "Says scope extends to every system that can connect to it, so a flat network puts everything in scope",
+        "Describes segmentation and says it counts only when tested",
+        "Describes tokenization, or hosted capture, as removing systems that never see the number"
+      ]
+    },
+    {
+      "concept": "Comparing capture architectures",
+      "q": "Compare three ways for a fintech to accept card payments: (a) its application servers receive the card number and store it encrypted; (b) a tokenization service in its own segment receives the number and the rest of the system uses tokens; (c) the processor's hosted fields capture the number. For each, say what is in scope and who carries the burden.",
+      "reference": "In (a) the application servers store, process and transmit the number, so they, their databases, and every system that can reach them are in scope; encryption protects the data but does not remove the systems from scope, and the firm carries the full burden including key management. In (b) the tokenization service and its segment are in scope, and the rest of the system, holding only tokens and unable to reach the segment, can be out, provided the segmentation is tested. The firm still runs a small, heavily controlled environment. In (c) the number never reaches the firm's servers. The processor carries almost all of the burden and the firm validates with the shortest self-assessment, keeping only duties such as protecting the page that loads the fields.",
+      "rubric": [
+        "Says in (a) the application servers and everything connected are in scope, and encryption does not change that",
+        "Says in (b) scope shrinks to the tokenization service and its segment if isolation is tested",
+        "Says in (c) the number never reaches the firm's servers and the processor carries most of the burden",
+        "Orders the three by burden, or notes that some residual duty remains in (c)"
+      ]
+    },
+    {
+      "concept": "What may be stored",
+      "q": "State what the card data security standard allows and forbids a firm to store, and explain the reasoning behind the difference. Give two places, other than the main database, where forbidden or unprotected data commonly ends up.",
+      "reference": "The card number may be stored only if it is rendered unreadable, for example by strong encryption with properly managed keys, truncation, or replacement by a token. The security code and PIN data may never be stored after authorization, encrypted or not and whatever the business reason. The difference follows from purpose. The number identifies the account and has legitimate later uses such as refunds, so it is permitted under protection. The security code and PIN prove that the card or its holder is present for one transaction; a stored copy lets a thief pass that proof, and nothing legitimate needs it afterwards. Such data typically leaks into application logs, debug traces, message queues, backups, support tickets and call recordings.",
+      "rubric": [
+        "Says the card number may be stored only when rendered unreadable",
+        "Says the security code and PIN data may never be kept after authorization, even encrypted",
+        "Explains the reason: those values authenticate one transaction and have no legitimate later use",
+        "Names two realistic leak locations, such as logs, backups, queues or support records"
+      ]
+    },
+    {
+      "concept": "Validation and continuous compliance",
+      "q": "Explain who writes and enforces the card data security standard, how a firm's compliance is validated, and what it means to say that compliance is a continuous state and not an annual event. Give one example of how a compliant firm becomes non-compliant between assessments.",
+      "reference": "The standard is written by the card schemes through their joint council and enforced by contract: the acquirer requires it of the merchant or service provider, and failure brings penalties or loss of the ability to accept cards. It is not a statute. Validation is by a self-assessment questionnaire, whose length depends on how card data is captured, or by an external assessor for large volumes. Either one records the state of the controls at that time. The requirements themselves apply every day, so compliance is lost the moment a control lapses: a new service is connected to the cardholder data environment without review, a firewall rule is loosened, a debug log starts recording card numbers. Staying compliant therefore means ongoing change control and monitoring of scope.",
+      "rubric": [
+        "Says the standard comes from the card schemes and is enforced through contracts with acquirers",
+        "Says validation is a self-assessment, sized by capture method, or an external assessment for large volumes",
+        "Says an assessment records a moment while the requirements apply continuously",
+        "Gives a valid example of drift, such as an unreviewed connection into the environment or card numbers in logs"
+      ]
+    }
+  ]
+}

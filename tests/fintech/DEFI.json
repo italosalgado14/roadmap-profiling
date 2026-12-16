@@ -1,0 +1,161 @@
+{
+  "course": "DEFI",
+  "label": "DeFi protocols & on-chain markets",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Constant product pricing",
+      "q": "An automated market maker holds 100 ETH and 200,000 USDC and keeps the product of its two reserves constant. It charges no fee. A trader sells 25 ETH into the pool. How much USDC does the trader receive?",
+      "options": [
+        "50,000 USDC",
+        "40,000 USDC",
+        "45,000 USDC",
+        "37,500 USDC"
+      ],
+      "answer": 1,
+      "why": "The product is 100 * 200,000 = 20,000,000. After the trade the pool holds 125 ETH, so its USDC reserve must be 20,000,000 / 125 = 160,000, and the trader receives 200,000 - 160,000 = 40,000 USDC. Fifty thousand is 25 ETH at the starting price of 2,000, which ignores that the trade itself moves the price along the curve."
+    },
+    {
+      "concept": "Slippage grows with trade size relative to the pool",
+      "q": "Two constant product pools quote the same price for a token. Pool A holds ten times the reserves of pool B. A trader sells the same large amount into each. How do the outcomes compare?",
+      "options": [
+        "The trader receives the same amount from both, since the two pools quote the same price",
+        "The trader receives more from pool B, since a smaller pool has to compete harder for the trade",
+        "The trader receives more from pool A, since the trade is a smaller share of its reserves and moves the price less",
+        "The trader receives more from pool B, since a smaller pool holds less of the token being sold"
+      ],
+      "answer": 2,
+      "why": "The quoted price is only the price of an infinitesimal trade. A real trade moves along the curve, and how far depends on its size against the reserves. The same amount is a tenth of the share in the deeper pool, so the average price obtained is closer to the quote. Depth, not the quoted price, decides slippage."
+    },
+    {
+      "concept": "What a liquidity provider ends up holding",
+      "q": "A liquidity provider deposits equal values of ETH and USDC into a constant product pool. The market price of ETH then falls by half and arbitrageurs trade against the pool until its price matches. Ignoring fees, what does the provider's share of the pool now consist of?",
+      "options": [
+        "More ETH and less USDC than was deposited, worth less than the original holdings would be",
+        "Less ETH and more USDC than was deposited, worth more than the original holdings would be",
+        "The same amounts of ETH and USDC as were deposited, worth less only because ETH fell",
+        "Only USDC, since arbitrageurs remove all of the falling asset from the pool"
+      ],
+      "answer": 0,
+      "why": "To bring the pool price down, arbitrageurs sell ETH into it and take USDC out. The pool, and so the provider, ends up with more of the asset that fell and less of the one that held. That mix is worth less than simply keeping the original amounts. The pool never empties of either asset under a constant product."
+    },
+    {
+      "concept": "The liquidation threshold",
+      "q": "A lending protocol allows a position to be liquidated when the debt exceeds 80% of the collateral's value. A user has deposited 10 ETH and borrowed 12,000 USDC, valued at 1 USD each. Interest is ignored. Below what ETH price does the position become liquidatable?",
+      "options": [
+        "1,200 USD",
+        "960 USD",
+        "2,000 USD",
+        "1,500 USD"
+      ],
+      "answer": 3,
+      "why": "Liquidation starts when 12,000 > 0.8 * 10 * P, so P < 12,000 / 8 = 1,500 USD. At 1,200 USD the collateral is worth exactly the debt, which is the point where the protocol is already losing money, not where liquidation begins. The threshold exists precisely so that liquidation happens while collateral still exceeds the loan."
+    },
+    {
+      "concept": "Why liquidation keeps lending solvent",
+      "q": "An overcollateralised lending protocol makes no credit assessment of borrowers. Collateral falls so fast that a position's collateral is worth less than its debt before anyone liquidates it. What is the consequence?",
+      "options": [
+        "The borrower is pursued for the difference, as in any conventional secured loan agreement",
+        "Liquidators still repay the debt to earn the discount, since the discount is paid out in protocol tokens",
+        "Nobody has a reason to repay the debt for collateral worth less, so the protocol is left with a loss",
+        "The position repairs itself, since the collateral price is certain to recover above the debt"
+      ],
+      "answer": 2,
+      "why": "The protocol's only protection is that liquidators profit by repaying debt and taking collateral at a discount, which works while collateral exceeds debt. Once it does not, liquidating loses money and nobody does it. With no identity and no credit assessment there is nobody to pursue, so the shortfall falls on the protocol and its depositors."
+    },
+    {
+      "concept": "The oracle is the commonest point of attack",
+      "q": "A lending protocol values collateral by reading, at the moment of each call, the current price in a single small liquidity pool. Why is this design dangerous?",
+      "options": [
+        "A small pool reports prices with fewer decimal places, which causes rounding errors in loan sizes",
+        "A large trade can move that pool's price within one transaction, and the protocol will believe it",
+        "A pool price can only be read once per day, so the collateral values will usually be stale",
+        "A pool price is private to its liquidity providers, so the protocol cannot verify what it reads"
+      ],
+      "answer": 1,
+      "why": "The price in a thin pool is whatever its reserves imply at that instant, and one sizeable trade changes them. An attacker can push the price, borrow against inflated collateral in the same transaction, then reverse the trade. Sound oracles draw on deep or multiple sources and averages over time, so that a momentary distortion in one pool does not set the value."
+    },
+    {
+      "concept": "Flash loans remove the capital requirement",
+      "q": "A protocol's designers accept a known weakness on the grounds that exploiting it would need 80 million USD of capital, which they judge few attackers have. What is wrong with this reasoning?",
+      "options": [
+        "A flash loan can supply that capital within one transaction, provided it is repaid by the transaction's end",
+        "Attackers with that much capital are common, since most token holders control sums of that order",
+        "The weakness would need far less capital than estimated, since on-chain prices are always overstated by pools",
+        "Capital is irrelevant on a blockchain, since transactions can be sent without paying anything at all"
+      ],
+      "answer": 0,
+      "why": "A flash loan lends without collateral on the condition that it is repaid within the same transaction; if not, the whole transaction reverts and the lender loses nothing. So anyone can command very large sums for the length of one transaction. An attack that is profitable and fits in one transaction therefore needs no wealth, and security cannot rest on the attacker's capital."
+    },
+    {
+      "concept": "Composability propagates failure",
+      "q": "Protocol B accepts as collateral a token that represents deposits in protocol A. Protocol A is exploited and its deposits are drained. What happens in protocol B?",
+      "options": [
+        "Nothing, since protocol B's own contracts have not been exploited and continue to run correctly",
+        "Nothing, since liquidators in B will sell the collateral at its earlier price and repay all loans",
+        "B's loans stay safe, since the oracle will go on reporting the price from before the exploit",
+        "The collateral token loses its backing, so loans in B secured by it become undercollateralised"
+      ],
+      "answer": 3,
+      "why": "The token was only worth what it could claim in A. When A is drained, the token is worth little, and every loan in B that relied on it is no longer covered. B's code can be flawless and still take the loss, because it built on A. Contracts calling contracts means risks are inherited, and a stale oracle only delays recognition while making the hole deeper."
+    },
+    {
+      "concept": "Extractable value from ordering transactions",
+      "q": "A user submits a large swap with a generous slippage tolerance. Before it is included, another party places a buy just ahead of it and a sell just after, and profits at the user's expense. What made this possible?",
+      "options": [
+        "A bug in the pool's pricing formula that returned a wrong amount for the user's swap",
+        "A flash loan taken by the user, which exposed the swap to the lender",
+        "Pending transactions being visible, and someone being able to choose the order in which they execute",
+        "A governance vote that changed the pool's fee between submission and execution"
+      ],
+      "answer": 2,
+      "why": "The pool behaved exactly as designed. The profit comes from position: whoever can see the pending swap and decide what runs before and after it can move the price against the user and sell back afterwards. That is extractable value. The user's tolerance bounds how much can be taken, which is why a tight limit is the basic defence."
+    }
+  ],
+  "open": [
+    {
+      "concept": "How an automated market maker works",
+      "q": "Explain how a constant product automated market maker sets prices without an order book, why a trader pays slippage that grows with size, and what happens to a liquidity provider's holdings when one asset falls in price.",
+      "reference": "The pool holds reserves of two assets and allows any trade that leaves the product of the reserves unchanged. The price is the ratio of the reserves, so adding one asset and removing the other moves the price along a curve. A trade is priced along that curve, not at the starting ratio, so the average price worsens as the trade grows relative to the reserves: that is slippage, and deeper pools give less of it. When an asset's market price falls, arbitrageurs sell it into the pool until the ratio matches, so the liquidity provider ends up holding more of the asset that fell and less of the other, worth less than the original holdings.",
+      "rubric": [
+        "Says trades must keep the product of the two reserves constant and the price is the reserve ratio",
+        "Says each trade moves the price along a curve, so larger trades get a worse average price",
+        "Says slippage depends on trade size relative to pool depth",
+        "Says the provider ends up with more of the asset that fell, worth less than holding"
+      ]
+    },
+    {
+      "concept": "Oracle manipulation with a flash loan",
+      "q": "A lending protocol takes its collateral price from the spot price of one small pool. Describe, step by step, how an attacker with no capital of their own could drain it, and state what the protocol should have done differently.",
+      "reference": "Within one transaction the attacker takes a flash loan, which needs no collateral because it must be repaid before the transaction ends. They use part of it to buy the collateral token in the small pool, driving its price far up. The lending protocol reads that inflated price, so the attacker deposits the token as collateral and borrows far more than it is truly worth. They then sell back in the pool, repay the flash loan and keep the excess borrowed funds, leaving the protocol with debt backed by overvalued collateral. The defence is an oracle that cannot be moved in one transaction: deep or multiple independent sources, time-averaged prices, and limits on borrowing against thinly traded assets.",
+      "rubric": [
+        "Says a flash loan supplies capital that must be repaid within the same transaction",
+        "Says the attacker moves the thin pool's price and the protocol trusts it",
+        "Says the attacker borrows against inflated collateral and leaves bad debt",
+        "Names a sound defence: time-averaged or multi-source prices, or deeper liquidity"
+      ]
+    },
+    {
+      "concept": "Solvency of overcollateralised lending",
+      "q": "Explain how an on-chain lending protocol stays solvent without assessing its borrowers' credit, and describe the conditions under which that mechanism fails.",
+      "reference": "A borrower deposits collateral worth more than the loan. When the collateral's value falls so that the debt passes a set threshold of it, anyone may repay part or all of the debt and take the corresponding collateral at a discount. The discount pays liquidators to act quickly, and the gap between threshold and full value is the buffer that keeps collateral above debt while they do. The mechanism fails when prices fall faster than liquidations can occur, when the network is congested, when the collateral cannot be sold in size without moving its price, or when the oracle is wrong. Then debt exceeds collateral, liquidation is unprofitable and the loss falls on depositors.",
+      "rubric": [
+        "Says loans are backed by collateral worth more than the debt, with no credit assessment",
+        "Says below a threshold anyone may repay debt and seize collateral at a discount, which is the incentive",
+        "Names a failure condition: fast price falls, congestion, illiquid collateral or a bad oracle",
+        "Says once debt exceeds collateral nobody liquidates and the protocol bears bad debt"
+      ]
+    },
+    {
+      "concept": "Risks above the mechanisms and the institutional view",
+      "q": "A regulated bank is considering placing funds in a decentralised lending protocol. Beyond the protocol's own code, explain the risks that come from composability, transaction ordering and governance, and state the questions a regulated institution cannot yet answer cleanly.",
+      "reference": "Composability means the protocol depends on other contracts: collateral tokens, oracles and pools. A failure in any of them propagates, so the bank inherits risks it did not select. Transaction ordering creates extractable value: whoever orders transactions can trade ahead of or around the bank's own, raising its costs. Governance by token vote means the rules, parameters and sometimes the code can be changed by whoever holds or borrows enough votes, which is another way to lose control of funds. For a regulated institution the open questions are who the counterparties are, since they are unidentified addresses; when and whether a transfer is legally final; and who is accountable when something fails.",
+      "rubric": [
+        "Says composability makes failures in dependencies propagate to the protocol",
+        "Says whoever orders transactions can extract value from the bank's trades",
+        "Says token governance can change rules or code, so control can be lost through a vote",
+        "Names counterparty identity, legal finality or accountability as unresolved for an institution"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "course": "CHAIN",
+  "label": "Blockchain & distributed ledgers",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Hash-linked blocks",
+      "q": "Each block header contains the hash of the previous block and a commitment to the block's own transactions. Someone holding a copy of a 500-block chain alters one transaction in block 100. What will another party who holds the original headers observe when shown this copy?",
+      "options": [
+        "Nothing, unless they compare every transaction in block 100 against their own copy of it, one transaction at a time",
+        "Nothing, because the hash of a block is computed over fixed header fields and is unaffected by its transactions",
+        "Only block 500 looks wrong, because the final block of a chain carries a checksum over all of the earlier blocks",
+        "Block 100 no longer hashes to the value stored in block 101, and repairing that link breaks each later one in turn"
+      ],
+      "answer": 3,
+      "why": "The altered transaction changes block 100's commitment and therefore its hash, which no longer equals the pointer in block 101. Rewriting that pointer changes block 101's hash, and so on to the tip, so the tampered copy disagrees with every later header anyone holds. That is the sense in which the chain is tamper evident. No transaction-by-transaction comparison is needed, and no single block holds a global checksum."
+    },
+    {
+      "concept": "Merkle proofs",
+      "q": "A block holds 1,024 transactions arranged in a binary Merkle tree whose root is in the block header. To prove to someone who has only the header that one particular transaction is in the block, how many hashes must the proof contain?",
+      "options": [
+        "1 hash",
+        "10 hashes",
+        "512 hashes",
+        "1,023 hashes"
+      ],
+      "answer": 1,
+      "why": "The verifier hashes the transaction, then combines it with one sibling hash per level until reaching the root. A binary tree over 1,024 leaves has `log2(1024) = 10` levels, so ten sibling hashes suffice. The proof grows with the logarithm of the block size, which is why membership can be checked without the whole block. A count of 1,023 would be every other leaf."
+    },
+    {
+      "concept": "Why consensus needs a scarce resource",
+      "q": "In a network that anyone may join without permission, why can the next block not simply be chosen by a majority vote of the nodes?",
+      "options": [
+        "Identities are free to create, so one party could run most of the nodes; voting weight must be tied to something scarce",
+        "Messages between nodes are slow, so the network could never complete a round of voting before the next block falls due",
+        "Votes cannot be signed in an open network, so nodes would be unable to tell which of the other nodes cast which vote",
+        "Majority voting is only defined for an odd number of nodes, and an open network cannot control how many nodes join it"
+      ],
+      "answer": 0,
+      "why": "Without an admission step, one operator can present thousands of identities and outvote everyone. Open consensus therefore weights influence by something that cannot be multiplied for free: energy spent in proof of work, or capital locked in proof of stake. Permissioned networks avoid the problem differently, by fixing a known list of validators. Speed, signatures and parity are not the obstacle."
+    },
+    {
+      "concept": "Proof of stake",
+      "q": "In a proof-of-stake chain a validator signs two conflicting blocks at the same height, hoping to profit whichever one wins. What is the mechanism that makes this irrational?",
+      "options": [
+        "The energy spent on producing the second block is wasted, exactly as it would be for a miner on a proof-of-work chain",
+        "The validator's legal identity is known to the other participants, who can sue the validator under a signed contract",
+        "The validator has capital locked in the protocol, and provable misbehaviour of this kind causes part of it to be destroyed",
+        "The protocol's cryptography makes it mathematically impossible for one key to sign two different blocks at one height"
+      ],
+      "answer": 2,
+      "why": "Proof of stake makes misbehaving expensive in locked capital. Signing a block costs almost nothing, so without a penalty a validator would support every fork. The two signatures are themselves the proof of the offence, and the protocol destroys stake in response. Energy is the cost in proof of work, known identities belong to permissioned networks, and a key can sign anything."
+    },
+    {
+      "concept": "Permissioned Byzantine fault tolerant ledgers",
+      "q": "A consortium of banks runs a permissioned ledger with a Byzantine fault tolerant protocol among a fixed list of validators. Compared with an open proof-of-work chain, what does this design give up and what does it gain?",
+      "options": [
+        "It gives up open participation and relies on a known validator set; it gains agreement without spending a scarce resource",
+        "It gives up tamper evidence, since without mining the blocks are not linked by hashes; it gains a higher transaction rate",
+        "It gives up nothing, since a fixed list of validators is exactly as open as mining; it gains privacy for transaction data",
+        "It gives up tolerance of any faulty validator, since every one of them must be honest; it gains much simpler software"
+      ],
+      "answer": 0,
+      "why": "With identified validators the network does not need energy or stake to resist floods of fake identities, and the participants can keep data among themselves. The price is that it is no longer open: its guarantees rest on who the validators are and on only a bounded fraction of them failing. Hash linking is independent of mining, and such protocols exist precisely to tolerate some dishonest members."
+    },
+    {
+      "concept": "Finality and settlement risk",
+      "q": "On a chain where finality is only probabilistic, an exchange credits customer deposits as soon as the transaction appears in one block. A customer deposits, is credited, and withdraws a different asset. The chain then reorganises and the block containing the deposit is discarded. Where does this leave the exchange?",
+      "options": [
+        "It is whole, because a transaction that has appeared in a block once is guaranteed to be included again afterwards",
+        "It is whole, because the network compensates the recipients of transactions that a reorganisation has removed",
+        "It has lost nothing so far, because the customer's withdrawal is reversed automatically when the deposit is reversed",
+        "It has paid out against a deposit that may no longer exist; crediting before finality meant taking settlement risk"
+      ],
+      "answer": 3,
+      "why": "Until a transaction is final, the block holding it can be replaced by a competing branch, and the transaction may be absent from that branch, especially if the sender signed a conflicting one. The exchange treated a provisional entry as settled and released value that cannot be recalled. Nothing guarantees re-inclusion, no one compensates, and the withdrawal was a separate transfer that stands."
+    },
+    {
+      "concept": "Probabilistic and checkpoint finality",
+      "q": "On chain A the chance that a block is reversed falls with every block built on top of it but never reaches zero. On chain B blocks become final once validators complete a defined checkpoint. A payments firm must decide when to treat an incoming transfer as settled. Which policy reflects the difference?",
+      "options": [
+        "On both chains, treat it as settled once it is seen on the network, since a broadcast transaction cannot be withdrawn",
+        "On A, wait a number of blocks chosen for the amount at risk; on B, wait for the checkpoint that makes the block final",
+        "On A, wait for the checkpoint; on B, wait a number of blocks, since probabilistic chains are the ones with checkpoints",
+        "On both chains, wait exactly one block, since inclusion in a block is what finality means on every kind of chain"
+      ],
+      "answer": 1,
+      "why": "The consensus design determines what settled can mean. Where finality is probabilistic the firm chooses a depth at which the residual chance of reversal is acceptable for the value involved, and larger amounts justify waiting longer. Where finality is defined by a checkpoint, the firm waits for that event. Broadcast or first inclusion is not finality in either model."
+    },
+    {
+      "concept": "Unspent outputs against accounts",
+      "q": "On a chain that models state as unspent transaction outputs, Alice controls a single unspent output worth 5 coins and wants to pay Bob 2 coins. Ignoring fees, what does her transaction do?",
+      "options": [
+        "It subtracts 2 from the balance stored in Alice's account record and adds 2 to the balance stored in Bob's record",
+        "It splits the existing output in place, leaving it worth 3 coins and attaching a new 2-coin part addressed to Bob",
+        "It consumes the 5-coin output entirely and creates two new outputs: 2 coins to Bob and 3 coins back to Alice",
+        "It marks 2 of the 5 coins as reserved for Bob, and the output counts as spent only once Bob accepts the payment"
+      ],
+      "answer": 2,
+      "why": "In this model there are no balances, only outputs that are either unspent or spent, and an output is always spent whole. The transaction consumes the 5-coin output and creates new ones, including change back to the payer. Updating stored balances describes the account model. Outputs are never modified in place, and the recipient takes no part in accepting a payment."
+    },
+    {
+      "concept": "Gas bounds execution",
+      "q": "On an account-based chain every operation of contract code is metered in gas, which the sender of a transaction pays for up to a limit they set. A transaction calls a contract that contains an accidental infinite loop. What happens?",
+      "options": [
+        "Every node runs the loop without end, so the network halts until validators agree to remove the transaction by hand",
+        "Execution stops when the gas supplied runs out, its state changes are undone, and the sender still pays for the work",
+        "Execution stops when the gas supplied runs out, and the sender is refunded in full because the call did not succeed",
+        "Nodes detect the infinite loop by analysing the code before running it, and reject the transaction at no cost to anyone"
+      ],
+      "answer": 1,
+      "why": "Metering exists so that execution is bounded and paid for. Whether arbitrary code terminates cannot be decided in advance, so the chain runs the code and charges per step until the limit is reached. The failed call's effects are reverted, but the validators did the work, so the fee is kept. A full refund would make it free to waste every node's computation."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Tamper evidence",
+      "q": "Explain how hash-linked blocks and Merkle trees make a ledger verifiable by parties who do not trust each other. Say what each structure lets a participant check, and what these structures alone do not settle.",
+      "reference": "Each block contains the hash of its predecessor, so the hash of the latest block commits to the entire history. Changing any old entry changes that block's hash and breaks every later link, which anyone holding the chain, or just its headers, detects. Inside a block the transactions are leaves of a Merkle tree whose root sits in the header. A participant can be shown one transaction plus a short path of sibling hashes, logarithmic in the block size, and verify that it belongs to the block without downloading the block. These structures make alteration evident, but they do not decide which of two valid chains is the real one. That is the job of consensus.",
+      "rubric": [
+        "Says each block holds the previous block's hash, so altering an old entry changes all later hashes and is evident",
+        "Says a Merkle tree lets one transaction be proved part of a block with a short path, without the whole block",
+        "Says the hash structures do not choose between competing valid histories; consensus does"
+      ]
+    },
+    {
+      "concept": "Consensus mechanisms compared",
+      "q": "Compare proof of work, proof of stake and the Byzantine fault tolerant protocols used in permissioned networks. For each, say what stops a participant from cheating or from flooding the network with identities, and what the mechanism assumes.",
+      "reference": "The problem is deciding which block comes next when anyone may propose one. Proof of work makes proposing expensive: a block is valid only with a costly computation behind it, so influence is proportional to energy spent, and it assumes that no attacker controls most of the computing power. Proof of stake makes misbehaving expensive: validators lock capital and lose it for provable offences such as signing conflicting blocks, and it assumes most stake is held by parties who value it. Permissioned Byzantine fault tolerant protocols rely on a known, admitted set of validators who vote; identity replaces cost, and safety assumes that only a bounded minority of validators is faulty. The first two are open to anyone; the third trades openness for known participants.",
+      "rubric": [
+        "Says proof of work ties influence to energy or computation spent on proposing blocks",
+        "Says proof of stake puts locked capital at risk of loss for misbehaviour",
+        "Says permissioned Byzantine fault tolerant protocols depend on a known validator set",
+        "States an assumption or trade-off, such as an honest majority of the resource, or openness given up for known participants"
+      ]
+    },
+    {
+      "concept": "Finality",
+      "q": "A custodian accepts customer deposits on two chains, one with probabilistic finality and one where blocks become final at a defined checkpoint. Explain what finality means on each, what a reorganisation is, and how the custodian should decide when to credit a deposit.",
+      "reference": "Finality is the point after which a transaction cannot be undone. On a chain with probabilistic finality, two valid branches can exist briefly and the network converges on one; the blocks of the losing branch are discarded in a reorganisation, and their transactions may vanish. Each further block on top makes reversal less likely but never impossible. On a checkpoint chain, validators finalise a block at a defined step, and after that reversal would require a provable, heavily penalised failure. The custodian credits only after finality as its chain defines it: a confirmation depth scaled to the amount on the first, the checkpoint on the second. Crediting earlier is a choice to take settlement risk, and should be limited and priced as such.",
+      "rubric": [
+        "Defines a reorganisation as the replacement of blocks by a competing branch, which can remove a transaction",
+        "Says probabilistic finality strengthens with depth but is never absolute, while checkpoint finality is a defined event",
+        "Gives a crediting rule for each chain: a depth scaled to value, or waiting for the checkpoint",
+        "Says crediting before finality is settlement risk taken by the custodian"
+      ]
+    },
+    {
+      "concept": "When a shared ledger is warranted",
+      "q": "Two proposals reach you. In the first, a single bank wants to move its internal customer ledger onto a blockchain 'for integrity'. In the second, a dozen competing institutions want a common record of a shared asset and none will accept another as the operator. Assess whether a shared ledger is justified in each case, and state the test you applied.",
+      "reference": "The test is whether there are several parties who must all write to and verify one record, who do not trust each other, and who have no operator they would all accept. Only then does a shared ledger with consensus solve a real coordination problem. The single bank fails the test: one trusted party runs the system, so a database gives the same result more cheaply and faster, and integrity can come from an append-only, hash-chained log with audits. The consortium may pass: many writers, mutual distrust and no common operator. A permissioned ledger with known validators would fit, since the participants are identified and want privacy. Even there, a jointly owned utility running a database is the alternative to rule out.",
+      "rubric": [
+        "States the test: multiple writing parties, lack of mutual trust, and no acceptable common operator",
+        "Says the single bank's case is met by a database run by the one trusted party",
+        "Says the consortium case can justify a shared ledger, and that a permissioned design suits known participants",
+        "Notes a cost or alternative, such as slower and costlier operation, or a jointly governed operator"
+      ]
+    }
+  ]
+}

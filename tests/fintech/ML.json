@@ -1,0 +1,161 @@
+{
+  "course": "ML",
+  "label": "Machine learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Accuracy fails under imbalance",
+      "q": "A test set holds 100,000 card transactions, of which 100 are fraud. A vendor reports 99.9% accuracy for its fraud model. Which model would reach exactly that figure?",
+      "options": [
+        "One that catches all 100 frauds and wrongly flags 1,000 legitimate transactions",
+        "One that catches 99 of the 100 frauds and flags no legitimate transactions at all",
+        "One that labels every transaction legitimate and catches no fraud",
+        "One that flags 999 transactions at random and happens to include every fraud"
+      ],
+      "answer": 2,
+      "why": "Labelling everything legitimate is right on 99,900 of 100,000 cases, 99.9%, while detecting nothing. That is why accuracy carries no information at this base rate. Catching all frauds with 1,000 false alarms scores 99.0%, and catching 99 with none scores 99.999%. Precision and recall separate these cases; accuracy hides them."
+    },
+    {
+      "concept": "Precision and recall",
+      "q": "Out of 100,000 transactions, 100 are fraud. At its chosen threshold a model flags 400 transactions, and 80 of those are fraud. What are its precision and recall?",
+      "options": [
+        "Precision 20%, recall 80%",
+        "Precision 80%, recall 20%",
+        "Precision 80%, recall 0.4%",
+        "Precision 20%, recall 0.08%"
+      ],
+      "answer": 0,
+      "why": "Precision is the share of flagged cases that are truly fraud: 80 of 400, 20%. Recall is the share of all fraud that was flagged: 80 of 100, 80%. Swapping the two denominators gives the reversed answer. Dividing by the 100,000 total mixes in the legitimate majority, which is the mistake these metrics exist to avoid."
+    },
+    {
+      "concept": "The split must respect time",
+      "q": "A default model is validated on a random 20% of five years of loans and scores very well. Deployed on new applications, it does clearly worse from the first month. The code and features are identical. What is the most likely cause?",
+      "options": [
+        "The random split made the validation set too small to give any stable estimate of performance",
+        "The random split let the model train on loans made after the ones it was tested on",
+        "The model was underfitted, and needed more capacity to match the validation score",
+        "The validation loans were harder than the new applications, which hid its strength"
+      ],
+      "answer": 1,
+      "why": "With a random split, training and test loans come from the same periods, so the model learns each period's conditions and is tested on its neighbours: it has seen the future. Production offers no such help. Training on the past and testing on a later period reports the performance that will actually arrive. A 20% sample of five years is not small."
+    },
+    {
+      "concept": "Delayed labels",
+      "q": "In this scenario chargebacks reach the company up to several weeks after a purchase. A team evaluates its fraud model on last week's transactions, using the fraud labels known today, and finds an unusually low fraud rate and odd metrics. What explains this?",
+      "options": [
+        "Fraudsters were less active last week, so the evaluation reflects a real and lasting fall in fraud",
+        "The model's own blocks removed the fraud, so its measured recall is correct and high",
+        "One week of data is always too few transactions to compute a rate of any kind",
+        "Many frauds from last week are not yet reported, so they are still labelled legitimate"
+      ],
+      "answer": 3,
+      "why": "A label that arrives late is missing, not negative. Last week's transactions look clean because their chargebacks have not come in, so correct fraud predictions are counted as false alarms and the fraud rate is understated. Evaluation must use a period old enough for labels to mature. A real fall in fraud cannot be told apart until then."
+    },
+    {
+      "concept": "Leakage",
+      "q": "A model predicting loan default reaches near-perfect validation scores. The most important feature is `collections_contact_count`, the number of times the collections team has called the borrower. How should this result be read?",
+      "options": [
+        "As leakage: the feature is a consequence of the outcome and is not known when the loan is decided",
+        "As a strong and legitimate signal, which should be given extra weight in the next version",
+        "As overfitting, to be cured by reducing the number of trees until the score declines",
+        "As class imbalance, to be cured by oversampling defaults before the model is trained"
+      ],
+      "answer": 0,
+      "why": "Collections calls happen because a borrower stopped paying, so the feature encodes the outcome. At decision time, before the loan exists, its value is always zero, and the model's apparent skill disappears. A near-perfect score on a hard problem is itself a reason to look for leakage. Regularisation and resampling do not remove a leaked feature."
+    },
+    {
+      "concept": "Overfitting and validation",
+      "q": "While training gradient-boosted trees, the training loss keeps falling as trees are added. The loss on a later, held-out period falls until about 300 trees and then rises steadily. What does this show, and what follows?",
+      "options": [
+        "The held-out period is faulty, since a loss on valid data cannot rise while training loss falls",
+        "The model is still underfitting, so many more trees should be added until both losses meet",
+        "Beyond about 300 trees the model is fitting noise in the training set, so stop near there",
+        "The training loss is the reliable one, so the final model should use every tree trained"
+      ],
+      "answer": 2,
+      "why": "Each added tree fits what the ensemble still gets wrong on the training data. Past some point that remainder is noise particular to the training set, and fitting it hurts unseen data. The held-out loss marks that point; stopping there, or regularising, controls it. Training loss always falls, which is why it cannot judge generalisation."
+    },
+    {
+      "concept": "Calibration",
+      "q": "A lender sets each loan's interest rate from a predicted probability of default. Model A ranks borrowers slightly better, but the group it scores at 5% defaults at 12%. Model B ranks slightly worse, and its 5% group defaults at 5%. Which suits this use, and why?",
+      "options": [
+        "Model A, because better ranking always means the predicted probabilities are closer to the truth",
+        "Model A, because the pricing only needs to know which borrowers are riskier than others",
+        "Neither, because a probability of default cannot be checked against observed outcomes",
+        "Model B, because the pricing consumes the probability itself, so 5% has to mean 5%"
+      ],
+      "answer": 3,
+      "why": "A price computed from a probability is only right if the probability is. Model A would price a 12% risk as 5% and lose money on every such loan. Ranking quality and calibration are separate properties: a model can order borrowers well with numbers far from observed rates. Calibration is checked by comparing predictions with outcomes group by group."
+    },
+    {
+      "concept": "Drift and adversarial data",
+      "q": "A fraud model performs well at launch. Six months later, with no change to its code, features or thresholds, it misses much more fraud. What is the most likely explanation?",
+      "options": [
+        "The model's parameters degrade numerically with each prediction and need periodic resetting",
+        "Customer behaviour shifted and fraudsters adapted, so live data no longer resembles the training data",
+        "The model was overfitted at launch, and overfitting always takes several months to show itself",
+        "The class imbalance grew, and a model cannot work when fraud becomes rarer than it was before"
+      ],
+      "answer": 1,
+      "why": "A trained model is fixed; the world it scores is not. Spending patterns change, and in fraud the people being modelled change tactics to avoid detection. Performance must be monitored and the model retrained on recent data. Parameters do not wear out, and overfitting shows on the first unseen data, not after a delay."
+    },
+    {
+      "concept": "Choosing an operating point",
+      "q": "A fraud team lowers the score threshold above which transactions are sent to manual review, leaving the model unchanged. What should it expect?",
+      "options": [
+        "Recall and precision both rise, since the model is now being used more fully",
+        "Recall rises or holds, and precision typically falls as more legitimate cases are flagged",
+        "Recall falls and precision rises, since a lower threshold is a stricter test",
+        "Nothing changes in either metric, since the model and its scores are the same"
+      ],
+      "answer": 1,
+      "why": "A lower threshold flags more transactions. It can only catch more of the fraud, never less, but the extra flagged cases are mostly legitimate, so precision usually drops. The threshold selects a point on the model's precision-recall curve; it is chosen from the costs of a missed fraud, a false alarm and reviewer time."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why financial data is unlike a textbook dataset",
+      "q": "Name four ways in which data for fraud or credit models differs from a textbook dataset, and for each state one consequence for how a model is built or evaluated.",
+      "reference": "It is imbalanced: fraud and default are rare, so accuracy is uninformative and evaluation uses precision, recall and the precision-recall curve at a chosen operating point. It drifts: behaviour changes over time, so validation must use a later period than training, and deployed models need monitoring and retraining. Its labels are delayed: a chargeback arrives weeks later and a default months later, so recent data cannot be evaluated until labels mature and unlabelled cases must not be read as negatives. In fraud it is adversarial: the people being modelled adapt to the model, so performance decays faster and yesterday's patterns are a weaker guide than in a stable problem.",
+      "rubric": [
+        "Imbalance, with a consequence such as replacing accuracy by precision and recall",
+        "Drift, with a consequence such as time-ordered validation or monitoring and retraining",
+        "Delayed labels, with a consequence such as waiting for labels to mature before evaluating",
+        "Adversarial behaviour in fraud, with a consequence such as faster decay of performance"
+      ]
+    },
+    {
+      "concept": "Honest evaluation: time split and leakage",
+      "q": "You are given five years of loan applications with outcomes and asked to build a default model. Describe how you would split the data and why, and explain what leakage is, with one example and how you would look for it.",
+      "reference": "Split by time: train on the earlier years and test on a later period, leaving a gap long enough for the outcome to be observed. A random split puts loans from the same period on both sides, so the model effectively sees the future and reports a performance that will not arrive in production. Leakage is a feature that encodes the outcome or was only known after the decision, such as the number of collections calls or a status field updated after default. To find it, ask of every feature whether its value was available at the moment of decision, and treat a near-perfect score or one dominant feature as a warning.",
+      "rubric": [
+        "Trains on the past and tests on a later period",
+        "Says a random split lets the model see the future and overstates performance",
+        "Defines leakage as a feature encoding the outcome or unavailable at decision time, with an example",
+        "Says to check each feature's availability at decision time, or to distrust implausibly good results"
+      ]
+    },
+    {
+      "concept": "Gradient-boosted trees and overfitting",
+      "q": "Explain in words how gradient-boosted trees build a model, why they tend to overfit if left unchecked, and name three ways in which that is controlled.",
+      "reference": "Boosting builds an ensemble one small decision tree at a time. Each new tree is fitted to the errors, more precisely the gradient of the loss, of the ensemble so far, and its prediction is added with a small weight. Because every step chases what is still wrong on the training data, enough steps will fit the noise of the training set and performance on unseen data gets worse. This is controlled by limiting the number of trees with early stopping against a held-out set, by a small learning rate, by limiting tree depth or leaf size, and by subsampling rows or features. The held-out set must be later in time.",
+      "rubric": [
+        "Says trees are added sequentially, each fitted to the errors or loss gradient of the current ensemble",
+        "Says unchecked boosting eventually fits noise in the training data and generalises worse",
+        "Names early stopping on held-out data or limiting the number of trees",
+        "Names at least two further controls such as learning rate, depth or leaf size, or subsampling"
+      ]
+    },
+    {
+      "concept": "Calibration against ranking",
+      "q": "Explain the difference between a model that ranks well and a model that is calibrated. Say how you would check calibration, and why a credit decision needs it more than a slightly better ranking.",
+      "reference": "Ranking is about order: riskier cases get higher scores than safer ones. Calibration is about the numbers themselves: among cases given a predicted probability of 5%, about 5% actually have the outcome. A model can rank well and be badly calibrated, since any order-preserving distortion of the scores leaves the ranking intact. To check, group held-out cases by predicted probability and compare each group's average prediction with its observed rate. A credit decision uses the probability as a quantity, to price the loan, set a limit or compute expected loss. If 5% really means 12%, every such calculation is wrong, however good the ordering.",
+      "rubric": [
+        "Defines ranking as correct ordering and calibration as predicted probabilities matching observed rates",
+        "Says the two are separate: a model can rank well and be miscalibrated",
+        "Describes checking by grouping predictions and comparing with observed outcome rates",
+        "Says credit uses the probability as a number for pricing, limits or expected loss"
+      ]
+    }
+  ]
+}

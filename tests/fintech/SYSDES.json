@@ -1,0 +1,161 @@
+{
+  "course": "SYSDES",
+  "label": "Distributed systems",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Partial failure: a timeout is an unknown outcome",
+      "q": "Your service sends a payout instruction to a bank's API and the call times out. What does your service know about the payout at that moment, and what state should it record?",
+      "options": [
+        "The payout failed, so it should be marked failed and the customer told to try again",
+        "The payout succeeded, since the request left your network without any connection error being raised",
+        "The payout was never received, so sending a new instruction straight away is safe",
+        "Nothing: it may have been executed, rejected or never received, so record it as unknown"
+      ],
+      "answer": 3,
+      "why": "A timeout says only that no answer arrived in time. The request may have been lost, rejected, or executed with the response lost. Marking it failed and inviting a retry risks paying twice; marking it succeeded risks never paying. An explicit unknown state, resolved by a status query or an idempotent retry, is the correct record."
+    },
+    {
+      "concept": "A timeout cannot tell dead from slow",
+      "q": "A coordinator hears nothing from a worker for two seconds, declares it dead and starts a replacement to process the same batch of payments. The first worker was only paused and resumes. What does this show about failure detection?",
+      "options": [
+        "A timeout cannot distinguish a dead peer from a slow one, so the design must tolerate both acting",
+        "A two-second timeout is too short, and a longer one would detect failure without any error",
+        "A paused worker is a software bug, and correct workers never stop responding while alive",
+        "A coordinator should wait for the worker to confirm its own death before replacing it"
+      ],
+      "answer": 0,
+      "why": "From outside, silence looks the same whether the peer crashed, is slow, or the network dropped the messages. No timeout value removes the ambiguity; a longer one only delays recovery. Since a peer declared dead may still act, the work itself must be safe to perform twice or be fenced. A dead worker cannot confirm anything."
+    },
+    {
+      "concept": "Retries are safe only when idempotent",
+      "q": "A client calls an endpoint that creates a transfer. The call times out and the client's library retries it automatically. The server had already created the transfer the first time. What makes this retry safe?",
+      "options": [
+        "A shorter timeout on the client, so that the retry is sent before the server has finished its work",
+        "A limit of one retry per request, so that at most one extra transfer can be created",
+        "A client-chosen key sent with both attempts, which the server uses to return the first result",
+        "A check by the client that the first connection was closed before it sends the retry"
+      ],
+      "answer": 2,
+      "why": "The retry is safe only if performing the operation twice has the effect of performing it once. An idempotency key lets the server recognise the second attempt and return the original outcome instead of creating another transfer. Limiting retries still allows one duplicate, and the client cannot learn from its side whether the first attempt was applied."
+    },
+    {
+      "concept": "Backoff and jitter",
+      "q": "A dependency slows down for a few seconds. Every client retries each failed call at once, up to three times, and the dependency collapses and stays down. The team adds exponential backoff with the same delays in every client. Why is jitter still needed?",
+      "options": [
+        "Because identical delays make each retry slower than the dependency's own timeout would ever allow",
+        "Because clients that failed together would retry together, hitting it in synchronised waves",
+        "Because backoff without jitter retries forever, and jitter is what puts a limit on attempts",
+        "Because jitter makes retried requests idempotent, which backoff alone cannot do for them"
+      ],
+      "answer": 1,
+      "why": "Naive retries multiply load exactly when a service is weakest, turning a slowdown into an outage. Backoff spaces the attempts out, but clients that failed at the same instant and wait the same time return at the same instant. Random jitter spreads them. Jitter has nothing to do with idempotency or with limiting attempts."
+    },
+    {
+      "concept": "At-least-once delivery",
+      "q": "A consumer takes a message saying to credit an account 50.00, applies the credit in its database, and crashes before acknowledging the message. The broker redelivers it. What design keeps the account right?",
+      "options": [
+        "Record the message id in the same database transaction as the credit, and skip ids already seen",
+        "Acknowledge each message before processing it, so that the broker never needs to redeliver",
+        "Ask the broker to deliver every message only once, and remove the consumer's own checks",
+        "Compare the new credit with the latest entry and skip it when amount and account match"
+      ],
+      "answer": 0,
+      "why": "Redelivery after a missed acknowledgement is normal, so duplicates are an expected input. Storing the message id atomically with the effect makes the second delivery a no-op. Acknowledging first loses the credit if the consumer crashes before applying it. Matching on amount would drop a customer's genuine second credit of the same value."
+    },
+    {
+      "concept": "Exactly-once is an effect you build",
+      "q": "A handler consumes payment events and, for each, calls an external bank API. An architect proposes removing the handler's deduplication because the messaging platform advertises exactly-once delivery. What is the flaw?",
+      "options": [
+        "None, because once the platform delivers each event once the handler runs exactly once per event",
+        "The platform's claim only holds for small messages, and payment events exceed that size",
+        "Deduplication was never useful, because duplicates arise only from client bugs",
+        "A crash after the bank call and before the handler's progress is saved makes it run again"
+      ],
+      "answer": 3,
+      "why": "No transport can make an external side effect and the record of having done it atomic. If the handler calls the bank and fails before its progress is recorded, the event is processed again. Exactly-once is an effect built from at-least-once delivery plus idempotent handling and deduplication, which is why the handler's own check must stay."
+    },
+    {
+      "concept": "Saga and compensation",
+      "q": "A transfer spans three services, each with its own database: debit the wallet, convert the currency, pay out. The first two steps commit and the payout is rejected. In a saga, what happens next?",
+      "options": [
+        "The three databases roll back together, as they would inside a single shared database transaction",
+        "Compensating transactions run for the conversion and the debit, as new local transactions",
+        "The saga leaves the first two steps in place and reports the transfer as partly complete",
+        "The payout is retried indefinitely, since committed steps of a saga can never be undone"
+      ],
+      "answer": 1,
+      "why": "Separate services cannot share one database transaction, so there is nothing to roll back. A saga is a sequence of local transactions, each paired with a compensating action that undoes its effect: reverse the conversion, credit the wallet back. These are new entries, so the intermediate states were visible. Leaving the debit in place would keep the customer's money."
+    },
+    {
+      "concept": "Transactional outbox",
+      "q": "A service commits a payment to its database and then publishes a `PaymentCompleted` event to a broker. Occasionally a payment exists with no event, because the process died between the two steps. How does the transactional outbox remove this gap?",
+      "options": [
+        "It publishes the event first and commits the payment only after the broker confirms",
+        "It wraps the database and the broker in one distributed lock held during both steps",
+        "It writes the event to a table in the same local transaction; a relay publishes it afterwards",
+        "It retries the publish in memory until it succeeds, before returning to the caller"
+      ],
+      "answer": 2,
+      "why": "The state change and the event to publish are stored in one local transaction, so neither exists without the other. A separate relay reads the outbox table and publishes, retrying until it succeeds, which makes delivery at-least-once. Publishing first risks an event for a payment that never committed. An in-memory retry dies with the process."
+    },
+    {
+      "concept": "Clocks disagree",
+      "q": "Server A's clock is correct. Server B's clock runs 200 ms behind. A deposit is recorded on A at true time 10:00:00.000. A withdrawal that depends on it is recorded on B 100 ms later in true time. If entries are ordered by their local timestamps, what order results?",
+      "options": [
+        "Deposit first, since B stamps the withdrawal 10:00:00.100 and that is later",
+        "Deposit first, since B stamps the withdrawal 10:00:00.300 and that is later",
+        "Withdrawal first, since B stamps it 09:59:59.900, before the deposit's stamp",
+        "Both together, since B stamps the withdrawal 10:00:00.000, equal to the deposit's"
+      ],
+      "answer": 2,
+      "why": "B's stamp is true time minus 200 ms: 10:00:00.100 less 0.200 is 09:59:59.900, earlier than the deposit's 10:00:00.000. Sorted by timestamp, money appears to leave before it arrived. Clocks on different machines always disagree somewhat, so the order of money movements must come from a sequence assigned in one place, not from wall-clock time."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Handling an unknown outcome",
+      "q": "Your service asks a bank to execute a payout and the request times out. List the possible states of the payout, and describe how the service should be designed so that the customer is neither paid twice nor left unpaid.",
+      "reference": "Three states are possible: the bank never received the request, the bank received and rejected it, or the bank executed it and the response was lost. The service cannot tell which. It should record the payout as pending or unknown, not failed, and keep the funds reserved. Every instruction carries an idempotency key or unique reference, so the service can resend the same instruction safely, or query the bank for the status of that reference. Only a definite answer moves the payout to completed or failed and releases or consumes the reservation. Reconciliation against the bank's statement catches anything still unresolved. Every call has a deadline.",
+      "rubric": [
+        "Lists never received, rejected, and executed with the response lost",
+        "Says the payout is recorded as unknown or pending, not failed, with funds kept reserved",
+        "Uses an idempotency key or unique reference so a resend or status query is safe",
+        "Resolves the state only on a definite answer, or through reconciliation with the bank's records"
+      ]
+    },
+    {
+      "concept": "Retrying safely",
+      "q": "Explain the two separate dangers of retrying a failed remote call, one to correctness and one to availability, and the technique that addresses each.",
+      "reference": "The danger to correctness: a call that failed from the caller's view may have been executed, so repeating it can apply the operation twice, for example two transfers. Retrying is safe only when the operation is idempotent, usually by sending a key the server uses to recognise the repeat and return the first result. The danger to availability: when a service slows down, immediate retries from every caller multiply its load at its weakest moment and turn a brief slowdown into an outage. Retries must back off, waiting longer after each attempt, with random jitter so callers do not return in synchronised waves, and with a limit on attempts.",
+      "rubric": [
+        "Says a failed call may have been executed, so a retry can apply the operation twice",
+        "Says idempotency, such as a key the server deduplicates on, makes the retry safe",
+        "Says immediate retries multiply load on a struggling service and can cause an outage",
+        "Says backoff with jitter, and a limit, spreads and bounds the retries"
+      ]
+    },
+    {
+      "concept": "Saga against a database transaction",
+      "q": "A currency transfer debits a wallet in one service, books a conversion in a second and instructs a payout in a third. Explain why this cannot be one database transaction, describe it as a saga including what happens when the payout fails, and state two ways a saga is weaker than a database transaction.",
+      "reference": "Each service owns its own database, so no single transaction can cover all three writes. As a saga, each step is a local transaction: debit the wallet, book the conversion, instruct the payout. Each has a compensating action. If the payout fails, the saga runs the compensations in reverse order: reverse the conversion, then credit the wallet. A saga is weaker in two ways. It has no isolation: the intermediate states are committed and visible, so another process can see the debit before the flow completes. And compensation is a new action, not a rollback: it can itself fail and must be retried, and some effects, such as a sent notification, cannot be undone.",
+      "rubric": [
+        "Says separate services with separate databases cannot share one transaction",
+        "Describes a sequence of local transactions, each with a compensating action",
+        "Says on payout failure the earlier steps are compensated in reverse order",
+        "Names a weakness such as visible intermediate states, or compensation being a new action that may fail"
+      ]
+    },
+    {
+      "concept": "Outbox and idempotent consumers",
+      "q": "A service must update its database and publish an event about the change. Explain what goes wrong if it simply does one and then the other, how the transactional outbox fixes it, and why consumers of the event must still deduplicate.",
+      "reference": "The two writes go to different systems, so a crash between them leaves one done and the other not. Commit first and the event may never be published, so downstream services never learn of the payment. Publish first and the commit may fail, announcing a payment that does not exist. The outbox writes the event into a table in the same local transaction as the state change, so both happen or neither. A relay then reads the table and publishes each event, marking it sent. If the relay crashes after publishing and before marking, it publishes again, so delivery is at-least-once, and consumers must recognise an event id they have already processed.",
+      "rubric": [
+        "Says a crash between the two writes leaves a state change without an event, or an event without a state change",
+        "Says the outbox stores the event in the same local transaction as the state change",
+        "Says a separate relay publishes from the outbox and retries until it succeeds",
+        "Says the relay can publish twice, so consumers must be idempotent or deduplicate by event id"
+      ]
+    }
+  ]
+}

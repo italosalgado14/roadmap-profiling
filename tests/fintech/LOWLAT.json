@@ -1,0 +1,158 @@
+{
+  "course": "LOWLAT",
+  "label": "Low-latency systems",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Where time goes",
+      "q": "A hot path handles each market data message by doing a tree lookup, allocating a small object with `new`, and taking a lock that another thread often holds. A colleague proposes replacing the tree with a hash table to go from O(log n) to O(1). With a budget of a few microseconds per message, what should be changed first?",
+      "options": [
+        "Replace the lookup first, because algorithmic complexity dominates latency once message rates are high enough",
+        "Add more worker threads behind the lock so the per-message work is spread over several cores at the same time",
+        "Remove the allocation and the contended lock first, since each can cost far more than the whole lookup",
+        "Compile with a higher optimisation level first, since the compiler removes allocation and locking costs"
+      ],
+      "answer": 2,
+      "why": "At this scale the budget is spent on a short list of expensive events: cache misses, system calls, contended locks, allocations and page faults. A contended lock or an allocation can cost many times a small tree lookup and has no upper bound. More threads behind the same lock add contention, and no compiler setting removes an allocation or a lock the code asks for."
+    },
+    {
+      "concept": "Contiguous data layout",
+      "q": "An order book keeps its price levels in a linked list of separately heap-allocated nodes. Rewriting it as a contiguous array makes a full traversal several times faster, although the same number of levels is visited. What explains the difference?",
+      "options": [
+        "Each node may sit on a different cache line, so many steps miss the cache and the prefetcher cannot help",
+        "A linked list executes far more instructions per element, and instruction count is what sets traversal time",
+        "The array is traversed in parallel by the processor, while a list can only be walked on a single core",
+        "The list needs a system call to follow each pointer, since heap memory is owned by the operating system"
+      ],
+      "answer": 0,
+      "why": "The processor loads memory in cache lines and its prefetcher recognises sequential access. An array hands it the next elements before they are needed. Scattered nodes give an address that is only known after the previous node arrives, so each step can be a miss of around a hundred nanoseconds. Instruction counts are similar, no parallelism is involved, and following a pointer needs no system call."
+    },
+    {
+      "concept": "No allocation on the hot path",
+      "q": "A pipeline has a median latency of 4 microseconds, but about one message in 100,000 takes 300 microseconds. The hot path constructs and fills a new `std::vector` for every message. Which explanation fits both the code and the shape of the latency?",
+      "options": [
+        "Vectors are slower than arrays on every access, which raises the latency of each message by a similar amount",
+        "The vector is copied by the kernel on every message, which adds a fixed system call to the cost of the path",
+        "The compiler cannot inline code that uses containers, so the processor mispredicts each branch in the path",
+        "Most allocations are cheap, but an occasional one takes a lock, asks the kernel for memory or page faults"
+      ],
+      "answer": 3,
+      "why": "The symptom is a good median with rare large outliers, which points at a cost that is usually small and occasionally unbounded. Allocation behaves exactly so: the allocator normally serves from a free list, but sometimes contends on a lock, requests memory from the kernel or touches a page that faults. A uniform slowdown would move the median. The fix is to create everything in advance."
+    },
+    {
+      "concept": "Thread pinning and core isolation",
+      "q": "A trading thread shares its cores with other processes. Its 99.9th percentile latency shows spikes that coincide with the scheduler moving the thread to another core. What does pinning the thread to a core that is isolated from the scheduler change?",
+      "options": [
+        "It raises the clock frequency of that core, so each instruction of the hot path completes in less time",
+        "The thread is no longer moved or preempted by other tasks, so its caches stay warm and it never waits to run",
+        "It gives the thread exclusive use of main memory, so no other process can cause it to miss the cache at all",
+        "It lets the thread run on several cores at once, so a stall on one core is absorbed by the remaining cores"
+      ],
+      "answer": 1,
+      "why": "The spikes come from the scheduler: a migration lands the thread on a core whose caches hold none of its data, and a preemption makes it wait behind another task. Pinning to an isolated core removes both. It does not make the core faster, memory and the last-level cache are still shared hardware, and a thread only ever runs on one core at a time."
+    },
+    {
+      "concept": "Single-producer queues without locks",
+      "q": "A ring buffer queue is built for exactly one producer thread and one consumer thread and takes no lock: only the producer advances the write index and only the consumer advances the read index. An engineer adds a second producer thread without changing the queue. What goes wrong?",
+      "options": [
+        "Nothing, since a lock-free queue is by definition safe for any number of producer and consumer threads at once",
+        "Two producers can read the same write index and fill the same slot, so one message overwrites the other",
+        "The consumer slows down in proportion to the number of producers, but every message is still delivered",
+        "The queue falls back to taking a lock automatically, so it stays correct but loses its latency benefit"
+      ],
+      "answer": 1,
+      "why": "The design is safe only because each index has a single writer, so no two threads ever race to update the same variable. A second producer breaks that assumption: both read the index, both write the slot, both advance, and a message is lost or corrupted. Lock-free does not mean safe for any thread count, and nothing in such a queue adds a lock by itself."
+    },
+    {
+      "concept": "Kernel bypass networking",
+      "q": "With kernel bypass networking the application reads packets directly from buffers that the network card fills. Compared with reading from an ordinary socket, what is removed from the receive path?",
+      "options": [
+        "The propagation delay on the wire between the exchange and the server, part of which the kernel normally adds",
+        "The need to parse the exchange protocol, because the card now delivers decoded messages to the application",
+        "The cache misses on packet data, because memory shared with the card always stays in the first-level cache",
+        "The system call into the kernel and the copy of each packet from kernel memory into application memory"
+      ],
+      "answer": 3,
+      "why": "An ordinary receive crosses into the kernel with a system call, runs the kernel network stack and copies the packet into the application's buffer. Bypass maps the card's buffers into the application, which polls them directly, so the call and the copy disappear. The wire is unaffected, the application still parses the protocol, and packet data can still miss the cache."
+    },
+    {
+      "concept": "Keeping the cold path warm",
+      "q": "A strategy thread processes about a million market data events for each order it sends. Handling an event takes 2 microseconds; the rare order send takes 40 microseconds although its code is short. What is the likely reason, and the usual remedy?",
+      "options": [
+        "Its code and data have left the caches and its branches are untrained; run the path constantly with dummy orders that stop before the wire",
+        "Rarely executed code is compiled with fewer optimisations; mark the function as hot so that the compiler spends more effort on that path",
+        "Sending is inherently slower than receiving on any network card; accept the cost, because nothing in the software can change that figure",
+        "The order path has to wait for the market data queue to drain first; give the order code its own thread and guard its state with a lock"
+      ],
+      "answer": 0,
+      "why": "Code that runs once in a million events finds its instructions and data evicted from the caches and the branch predictor trained for the other path, so it pays misses and mispredictions exactly when speed matters most. Practitioners keep it warm by executing it continually and suppressing only the final send. Compiler hints do not refill caches, and a lock adds a new cost."
+    },
+    {
+      "concept": "Percentiles, not averages",
+      "q": "A test records 1,000 requests: 990 take 10 microseconds each and 10 take 5,000 microseconds each. Which summary of this sample is correct?",
+      "options": [
+        "Mean about 10 microseconds, 99.9th percentile about 60 microseconds",
+        "Mean about 60 microseconds, 99.9th percentile about 60 microseconds",
+        "Mean about 60 microseconds, 99.9th percentile 5,000 microseconds",
+        "Mean about 2,500 microseconds, 99.9th percentile 5,000 microseconds"
+      ],
+      "answer": 2,
+      "why": "The mean is `(990*10 + 10*5000)/1000 = 59.9` microseconds, a value that no request actually experienced. The 99.9th percentile is the 999th of the sorted samples, which lies among the ten slow ones, so it is 5,000. The average describes neither the typical request nor the bad one, which is why the tail percentile is the number that is reported."
+    },
+    {
+      "concept": "Coordinated omission",
+      "q": "A load generator is meant to send 1,000 requests per second. It sends a request, waits for the response, then sends the next. During the test the system freezes for one full second. How does the recorded latency compare with what clients arriving at the intended rate would have experienced?",
+      "options": [
+        "It is accurate, because the one request in flight during the freeze records the full one-second delay",
+        "It under-reports: one slow sample is recorded where about a thousand requests would have been delayed",
+        "It over-reports: the generator retries during the freeze and so counts the same stall many times over",
+        "It is accurate for percentiles but not the mean, because percentiles do not depend on the sample count"
+      ],
+      "answer": 1,
+      "why": "By waiting, the generator stops sending exactly while the system is stalled, so the stall produces one bad sample. Real clients would have kept arriving, and roughly a thousand of them would have waited between zero and one second. The tail percentiles are therefore far too optimistic. A sound generator sends on a fixed schedule and measures each request from its intended send time."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Where time goes",
+      "q": "A team new to low-latency work plans to speed up its hot path by choosing better algorithms. Explain why that is usually not where the time is, name the costs that dominate at the scale of microseconds, and say what kind of code follows from that list.",
+      "reference": "At a budget of a few microseconds the ordinary costs of software are the whole budget. A cache miss costs around a hundred nanoseconds, a system call or a context switch costs more, a contended lock costs far more, and a memory allocation or a page fault has no upper bound. A hot path handles little data per event, so asymptotic complexity matters less than how many of these events occur. Fast code is therefore mostly code that avoids them: contiguous data that the cache and prefetcher handle well, no allocation, no locks, no kernel crossings, and a thread that is never descheduled.",
+      "rubric": [
+        "Names at least three of the dominant costs: cache miss, system call or context switch, contended lock, allocation or page fault",
+        "Says allocation or a page fault is unbounded, or orders the costs correctly from cheap to expensive",
+        "Concludes that speed comes from avoiding these events, not from a cleverer algorithm, and gives a technique that follows"
+      ]
+    },
+    {
+      "concept": "Threads, cores and queues",
+      "q": "A pipeline has one thread decoding market data and one thread running the strategy. They share a queue protected by a mutex, and both threads float across all cores. Describe the redesign a low-latency engineer would make to the threads and to the queue, and give the reason for each change.",
+      "reference": "Pin each thread to its own core and isolate those cores from the scheduler, so the threads are never migrated or preempted; a migration means cold caches and a preemption means waiting. Replace the mutex queue with a single-producer, single-consumer ring buffer that is allocated in advance. With one writer per index no lock is needed, so neither thread can block the other or enter the kernel, and no memory is allocated when a message is passed. A contended lock is among the most expensive events on the list, so removing contention beats adding threads. The change should be confirmed by measuring tail latency before and after.",
+      "rubric": [
+        "Pins threads to isolated cores and says this avoids migration or preemption and keeps caches warm",
+        "Replaces the locked queue with a single-producer single-consumer lock-free queue and explains why one writer per index needs no lock",
+        "Says the queue storage is allocated in advance so that passing a message allocates nothing",
+        "Says the effect must be measured at the tail, not assumed"
+      ]
+    },
+    {
+      "concept": "Honest latency measurement",
+      "q": "A report says: 'Under load the service has an average latency of 50 microseconds.' The load generator sent each request after receiving the previous response. Give two separate reasons this statement cannot be trusted as a description of what clients experience, and say how you would measure instead.",
+      "reference": "First, an average hides the distribution. Latency has a long tail, and a mean of 50 microseconds is compatible with most requests taking 10 and a few taking milliseconds; the number that matters is a high percentile such as the 99.9th, reported with the median. Second, the generator suffers from coordinated omission. Because it waits for each response, it sends nothing while the system is stalled, so a stall that would have delayed thousands of requests is recorded as a single slow sample and the tail is under-reported. Measure by sending at a fixed rate that does not depend on responses, time each request from its scheduled send time, and report percentiles.",
+      "rubric": [
+        "Says the average hides the tail and that a high percentile such as the 99.9th is the figure to report",
+        "Explains coordinated omission: a generator that waits stops sending during a stall, so the stall is under-counted",
+        "Proposes sending on a fixed schedule and measuring from the intended send time, or an equivalent correction"
+      ]
+    },
+    {
+      "concept": "The cold path",
+      "q": "In a trading system the code that sends an order may run once for every million market data events. Explain why this rarely run path tends to be slow exactly when it is needed, why that matters more than the speed of the common path, and how practitioners deal with it.",
+      "reference": "The processor keeps recently used instructions and data in its caches and trains its branch predictor on recent behaviour. After a million events that did not send an order, the order code and its data have been evicted and the predictor expects the no-order branch, so the first send pays cache misses and mispredictions. That send is the one event whose latency earns or loses money, so a fast common path with a slow order path misses the point. The remedy is to keep the path warm: execute the full order logic continually with dummy orders and suppress only the last step that puts bytes on the wire, with everything it needs already allocated.",
+      "rubric": [
+        "Explains that rarely run code and its data fall out of the caches, or that the branch predictor is trained against it",
+        "Says the order path is the latency that matters commercially even though it is rare",
+        "Describes keeping it warm by running the path constantly and stopping short of actually sending"
+      ]
+    }
+  ]
+}

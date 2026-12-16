@@ -1,0 +1,161 @@
+{
+  "course": "OPENFIN",
+  "label": "Open banking & open finance APIs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Delegated authorisation against shared credentials",
+      "q": "A budgeting app asks the customer for their online banking username and password, logs in as the customer and reads the screens. Compared with access granted through a regulated API, what is the essential weakness?",
+      "options": [
+        "Reading screens is slower than calling an API, so the app's figures are always several hours out of date",
+        "The app must store the password in encrypted form, which is harder to build than storing a token",
+        "The bank's website may change its layout at any time, which makes the app expensive to maintain",
+        "The app holds everything the customer can do, with no limit, and no way to revoke it alone"
+      ],
+      "answer": 3,
+      "why": "A password is the customer's whole authority: with it the app can do anything the customer can, for as long as the password lives, and the bank cannot tell the two apart or cut off the app without locking out the customer. Delegated authorisation grants a limited, identifiable, revocable permission instead. Speed, storage and maintenance are real costs but not the security problem."
+    },
+    {
+      "concept": "OAuth: where the customer authenticates",
+      "q": "A customer connects a third-party app to their bank account through an OAuth authorisation flow. Where does the customer enter their bank credentials, and what does the app end up holding?",
+      "options": [
+        "In the app, which forwards them to the bank over an encrypted connection and keeps a session",
+        "At the bank only; the app receives a token for a limited grant, never the credentials",
+        "At the bank only; the app then receives a copy of the credentials restricted to read-only use",
+        "In the app, which exchanges them once for a token and is required to delete them afterwards"
+      ],
+      "answer": 1,
+      "why": "The point of the protocol is that credentials are shown only to the party that issued them. The customer authenticates and approves at the bank, and the app is given a token standing for a limited grant of access. Any flow in which the app sees the password, even once, recreates the trust problem of screen-scraping. Credentials are never copied or restricted; a separate token is issued."
+    },
+    {
+      "concept": "OAuth authorises, OpenID Connect identifies",
+      "q": "An app obtains an access token for a bank's accounts API and then treats the mere possession of that token as proof of who the person using the app is, logging them in on that basis. What is the flaw?",
+      "options": [
+        "An access token is permission to call an API, not a statement about identity addressed to the app",
+        "An access token expires quickly, so the user would be logged out of the app far too often to be usable",
+        "An access token contains the customer's password, which must not be used for login",
+        "An access token can be used once only, so it cannot support both an API call and a login"
+      ],
+      "answer": 0,
+      "why": "OAuth answers what this client may do at the API. It was not designed to tell the client who the user is, and a token meant for the API can be obtained in ways that say nothing reliable about the person present. OpenID Connect adds a verified identity assertion issued for the client. Tokens hold no password, and expiry and reuse are beside the point."
+    },
+    {
+      "concept": "Sender-constrained tokens",
+      "q": "An access token for a payments API is copied by an attacker from a log file. In one design it is a plain bearer token. In another it is bound to the client's private key, and the API requires each call to prove possession of that key. What can the attacker do in each case?",
+      "options": [
+        "Nothing in either case, since a token is useless without the customer's password",
+        "Use the token in both cases, since binding only records which client it was issued to",
+        "Use the bearer token freely; the bound token is useless without the client's key",
+        "Use the bound token freely; the bearer token is rejected because it names no client"
+      ],
+      "answer": 2,
+      "why": "A bearer token works for whoever holds it, like cash, so theft is enough. Binding the token to a key the client never discloses means the API accepts it only alongside fresh proof of that key, which the thief does not have. This is why plain OAuth is judged too weak for money. A token never needs the customer's password to be used."
+    },
+    {
+      "concept": "Pushed authorization requests",
+      "q": "In a hardened profile, the app sends the details of its authorization request directly to the bank over an authenticated server-to-server connection, and the customer's browser carries only a short reference to it. What does this protect against, compared with putting the details in the browser redirect?",
+      "options": [
+        "The bank learning which app is asking for access before the customer has agreed",
+        "The request being read or altered where it passes through the browser",
+        "The customer having to authenticate with the bank more than once per session",
+        "The app having to register its redirect address with the bank in advance"
+      ],
+      "answer": 1,
+      "why": "Parameters carried in a browser redirect can be seen in history and logs and changed by the user or by malicious software before the bank receives them, and the bank cannot tell who composed them. Sending them directly, from an authenticated client, gives confidentiality and integrity; the browser carries a reference that reveals nothing. The bank is meant to know which app is asking."
+    },
+    {
+      "concept": "Client authentication with a key, not a shared secret",
+      "q": "A bank can let third-party apps authenticate with a shared secret string, or with a private key through a certificate or a signed assertion. Why do profiles for financial APIs require the second?",
+      "options": [
+        "Because a shared secret is shorter than a key and can therefore be guessed in a few attempts",
+        "Because a signed assertion makes each request smaller and faster for the bank to process",
+        "Because a private key removes the need for the customer to give consent to the app",
+        "Because the bank then holds only a public key, which cannot be used to impersonate the app"
+      ],
+      "answer": 3,
+      "why": "A shared secret exists at both ends and travels with requests, so a leak at the bank, at the client or in transit lets someone pose as the client. With a key pair the private key never leaves the client and the bank stores only the public half, which is useless for impersonation. Length, speed and consent have nothing to do with it."
+    },
+    {
+      "concept": "Consent: revocation takes effect on the next call",
+      "q": "A customer revokes a third party's consent in their bank's app at 10:00. The third party still holds an access token whose expiry time is 11:00, and it calls the accounts API at 10:05. In a design that treats consent as revocable at any time, what must the bank do?",
+      "options": [
+        "Refuse the call, which means consent status is checked on each call and not only the token's expiry",
+        "Serve the call, since the token is valid until 11:00 and revocation applies to the next token issued",
+        "Serve the call but with older data, so that nothing dated after 10:00 is disclosed",
+        "Refuse the call only if the third party has been notified of the revocation beforehand"
+      ],
+      "answer": 0,
+      "why": "Revocable at any time with effect on the next call means the consent, not the token's lifetime, is the authority. The bank must look up the consent's current state when serving each request, or invalidate the tokens tied to it at once. Honouring the token until expiry gives the third party an hour of access the customer has withdrawn. Notification is a courtesy, not a condition."
+    },
+    {
+      "concept": "Consent: scope, purpose and expiry",
+      "q": "A customer consents to a third party reading the balances of one named account for ninety days, for budgeting. Two weeks later the third party, with a valid token and a valid licence, requests the transaction history of a second account belonging to the same customer. What should the bank do?",
+      "options": [
+        "Serve it, because the customer has already shown that they trust this third party with their data",
+        "Serve it, because a licensed third party may read any account of a customer who has consented once",
+        "Refuse it, because the consent covers a stated scope and this request is outside it",
+        "Refuse it, because a consent can be used for a single API call and then has to be renewed"
+      ],
+      "answer": 2,
+      "why": "Consent is an object with a scope, a purpose and an expiry, and the bank enforces its limits on every call. A licence says the third party may take part in the system; it does not widen what a particular customer agreed to. Trust in general is not consent in particular. A consent lasts for its stated period, not for one call."
+    },
+    {
+      "concept": "The trust framework",
+      "q": "A bank receives a well-formed, correctly signed API request from a client it has never dealt with, which states that it is a licensed third-party provider. How does the bank establish that this is true?",
+      "options": [
+        "By accepting any client that presents a certificate issued by a public certificate authority",
+        "By checking the ecosystem's directory, which lists licensed participants and their current keys",
+        "By relying on the customer's consent, since a customer would only approve a licensed provider",
+        "By asking the client to sign a statement that it holds a licence and keeping it on file"
+      ],
+      "answer": 1,
+      "why": "A valid signature proves control of a key, not a licence. The trust framework supplies the missing link: a directory, run for the ecosystem, that binds each licensed participant to its keys and roles and reflects withdrawals. An ordinary public certificate shows only who owns a domain. Customers cannot judge licences, and a self-signed claim is worth what the claimant is."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why delegated authorisation replaced screen-scraping",
+      "q": "Explain what is wrong with a customer giving a third party their online banking password, and how delegated authorisation with OAuth, with OpenID Connect on top, addresses each problem.",
+      "reference": "With the password the third party becomes the customer: it can read everything and do everything the customer can, for as long as the password is unchanged. The bank cannot distinguish the two, cannot limit what the third party does, and cannot cut it off without disrupting the customer, who has also broken the bank's terms by sharing a secret. With OAuth the customer authenticates only at the bank and approves a specific grant; the third party receives a token that represents limited access, is tied to an identifiable client, expires and can be revoked alone. OpenID Connect adds a verified statement of who the user is, issued for the client, which OAuth alone does not provide.",
+      "rubric": [
+        "Says a shared password gives unlimited access that the bank cannot tell apart from the customer",
+        "Says it cannot be limited or revoked for the third party alone",
+        "Says with OAuth the customer authenticates at the bank and the app gets a limited, revocable token, never the credentials",
+        "Says OpenID Connect adds verified identity on top of OAuth's authorisation"
+      ]
+    },
+    {
+      "concept": "Hardening OAuth for money",
+      "q": "Plain OAuth as used on the consumer web is considered too weak for financial APIs. Name three measures a financial-grade security profile adds, and for each say what attack it defeats.",
+      "reference": "First, tokens are bound to the client's key. A plain bearer token works for anyone who holds it, so a token leaked from a log or intercepted can be replayed; a bound token is accepted only with proof of the client's private key, so theft is useless. Second, the authorization request is pushed directly from the client to the bank and the browser carries only a reference. Request details passing through the browser can be read or tampered with; pushing them over an authenticated channel protects their confidentiality and integrity. Third, the client authenticates with a certificate or a signed assertion and not a shared secret, so nothing that would allow impersonation is stored at the bank or sent over the wire.",
+      "rubric": [
+        "Token bound to the client's key, so a stolen token cannot be used by someone else",
+        "Authorization request pushed directly to the bank, so it cannot be read or altered in the browser",
+        "Client authenticates with a private key, by certificate or signed assertion, not a shared secret",
+        "Explains at least two of the attacks concretely, such as token replay or request tampering"
+      ]
+    },
+    {
+      "concept": "Consent as a first-class object",
+      "q": "Explain what it means to treat consent as a first-class object in an open finance system. Say what attributes it has and what the bank's systems must do for revocation to be real.",
+      "reference": "Consent is a stored record in its own right, not a side effect of issuing a token. It states what the customer agreed to: a scope, meaning which data or which payment on which accounts; a purpose; and an expiry. It is presented to the customer in clear terms and has a status that the customer can inspect and change. Because it is the authority for access, every API call is checked against it: is the consent still active, unexpired, and does the request fall within its scope. Revocation at any time, effective on the next call, therefore requires the bank to consult the consent's current state on each request or invalidate the linked tokens immediately, never to wait for a token to expire.",
+      "rubric": [
+        "Says consent is a stored record with its own identity and status, separate from the token",
+        "Names its attributes: scope, purpose and expiry",
+        "Says each call is checked against the consent's scope and status",
+        "Says revocation must take effect on the next call, so token expiry alone is not enough"
+      ]
+    },
+    {
+      "concept": "The trust framework",
+      "q": "Explain what problem a trust framework solves in an open finance ecosystem with many banks and many third parties, how a bank uses it, and what must happen when a third party loses its licence.",
+      "reference": "Each bank must serve third parties it has no relationship with, and must know that a caller is a licensed participant and not merely someone with a key. Doing this pairwise does not scale and leaves each bank to judge licences alone. A trust framework provides a common directory, operated for the ecosystem, that records each licensed participant, its roles and its current keys or certificates, under common rules. A bank checks the directory when a client first registers and validates the client's credentials against it when the client authenticates. When a licence is withdrawn the directory entry and its keys are revoked, and banks must pick that up promptly, so that the next request from that client fails.",
+      "rubric": [
+        "States the problem: a bank must verify that an unknown caller is a licensed third party",
+        "Describes a shared directory binding participants to roles and keys or certificates",
+        "Says the bank checks it at registration or when the client authenticates",
+        "Says a withdrawn licence is reflected in the directory and must stop access promptly"
+      ]
+    }
+  ]
+}

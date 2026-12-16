@@ -1,0 +1,161 @@
+{
+  "course": "PQC",
+  "label": "Post-quantum cryptography",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What a quantum computer breaks",
+      "q": "A bank's inventory lists four uses of cryptography: a symmetric cipher with a 256-bit key for stored data, a modern hash function for integrity checks, RSA for transporting session keys, and elliptic curve signatures on payment messages. Which of these would a large quantum computer break outright?",
+      "options": [
+        "All four, since a quantum computer defeats every form of cryptography now in use",
+        "The symmetric cipher and the hash function, since both rely on secret keys of fixed length",
+        "The RSA key transport and the elliptic curve signatures, since both are public-key schemes",
+        "Only the RSA key transport, since signature schemes are not affected by quantum attacks"
+      ],
+      "answer": 2,
+      "why": "The threat is to public-key algorithms built on factoring and discrete logarithms, which covers RSA and elliptic curves in both roles, encryption and signatures. Symmetric ciphers and hashes are only weakened, and survive with larger parameters such as longer keys. So the migration is about replacing public-key cryptography, not all cryptography, and signatures are in scope as much as key transport."
+    },
+    {
+      "concept": "Recorded traffic can be decrypted later",
+      "q": "Nobody can say when a quantum computer able to break today's key exchange will exist. A bank concludes that it can therefore wait until one is announced. For which of its data is this reasoning already unsafe?",
+      "options": [
+        "Data that must stay confidential for many years, since traffic recorded now can be decrypted when the machine exists",
+        "Data that is deleted within a day of being sent, since short-lived data is always the easiest to attack",
+        "Data protected only by a symmetric cipher with a long key, since symmetric ciphers fall first to quantum attack",
+        "Data that has never been sent over any network, since stored data is where recorded traffic comes from"
+      ],
+      "answer": 0,
+      "why": "An adversary can store encrypted traffic today and decrypt it once the key exchange can be broken. The exposure therefore begins when the data is sent, not when the machine appears. Anything that must remain secret for a decade or more is at risk now. Data that loses its value quickly is not, and long symmetric keys are the part that survives."
+    },
+    {
+      "concept": "Secrecy lifetime plus migration time",
+      "q": "For planning, a bank assumes that a quantum computer able to break its key exchange appears 15 years from now, and that an adversary records all traffic. Migrating the channel to a post-quantum key exchange will be complete 6 years from now. Data on the channel must stay confidential for 12 years after it is sent. Which data is exposed under these assumptions?",
+      "options": [
+        "None, since the migration is complete nine years before the machine is assumed to appear",
+        "All data sent in the six years before the migration is complete, whatever its age when the machine appears",
+        "Only data sent after year 15, since before then no machine exists to decrypt anything",
+        "Data sent between year 3 and year 6, which is still confidential when the machine appears"
+      ],
+      "answer": 3,
+      "why": "Data sent at year t must stay secret until year t + 12 and is readable from year 15 if it used the old key exchange. It is exposed when t + 12 > 15, so t > 3, and it uses the old exchange while t < 6. That gives years 3 to 6. Finishing before the machine appears is not enough: secrecy lifetime and migration time add."
+    },
+    {
+      "concept": "Why key establishment is the more urgent half",
+      "q": "A team must choose which to migrate first on a network link: the key establishment that protects confidentiality, or the signatures that authenticate each side during the handshake. Both use classical public-key algorithms. Why is key establishment the more urgent?",
+      "options": [
+        "Because signatures are not affected by quantum computers and never need to be replaced at all",
+        "Because recorded sessions can be decrypted later, while a past handshake cannot be forged after the fact",
+        "Because key establishment uses larger messages, and larger messages are always the first target of an attack",
+        "Because signatures are checked by people and key establishment is checked only by machines"
+      ],
+      "answer": 1,
+      "why": "Confidentiality can be attacked in retrospect: record now, decrypt later. Authentication of a live handshake has to be broken at the moment of the connection, which needs the quantum computer to exist then. So the confidentiality exposure has already started and the handshake one has not. Signatures still need replacing, and those in long-lived roots of trust are the harder problem."
+    },
+    {
+      "concept": "Larger keys and signatures break size assumptions",
+      "q": "A payment message format reserves a fixed 256-byte field for a digital signature, and thousands of terminals parse it. The scheme is to be replaced with a post-quantum signature that is several kilobytes long. What is the main engineering consequence?",
+      "options": [
+        "None, since a longer signature can be truncated to the field size without losing security",
+        "Only a slower verification step, since the size of a signature has no effect on message formats or storage",
+        "A smaller message overall, since post-quantum signatures compress the rest of the message",
+        "The format, and everything that parses or stores it, must change, since the signature no longer fits"
+      ],
+      "answer": 3,
+      "why": "Post-quantum keys, ciphertexts and signatures are much larger than the ones they replace. Any design with a fixed field, a message size limit, a small memory budget or a long certificate chain is affected, and every party that reads the format must change together. A truncated signature cannot be verified. Size, more than speed, is where this migration breaks existing systems."
+    },
+    {
+      "concept": "Signatures in long-lived roots of trust",
+      "q": "A manufacturer ships payment terminals that verify firmware updates against a public key fixed in the device at manufacture. The devices stay in service for 15 years and the key cannot be changed in the field. Why does this make signatures the harder half of the migration?",
+      "options": [
+        "Because the algorithm chosen at manufacture must still be unforgeable at the end of the device's life",
+        "Because firmware signatures can be recorded today and decrypted later to reveal the firmware's contents",
+        "Because verifying a signature requires the device to hold the manufacturer's private signing key",
+        "Because a fixed public key stops working once the certificate that carries it reaches its expiry date"
+      ],
+      "answer": 0,
+      "why": "If the scheme behind an embedded root key becomes forgeable while the device is still deployed, an attacker can sign firmware the device will accept, and the key cannot be replaced remotely because trust in updates rests on it. So the decision made at manufacture has to hold for the whole service life. A device holds only the public key, and signatures do not hide content."
+    },
+    {
+      "concept": "What a hybrid scheme is for",
+      "q": "A protocol establishes its session key from two shared secrets combined together: one from a classical elliptic curve exchange and one from a post-quantum key encapsulation. What is the purpose of combining them?",
+      "options": [
+        "To halve the size of the handshake messages by sharing the work across two algorithms",
+        "To make the session twice as strong against a quantum computer as either algorithm alone",
+        "To keep the session secure if either one of the two algorithms turns out to be broken",
+        "To allow a peer that supports only the classical algorithm to drop the post-quantum part"
+      ],
+      "answer": 2,
+      "why": "The post-quantum algorithms are newer and less tested, so a flaw may yet be found in one; the classical ones are well studied but fall to a quantum computer. Deriving the key from both means an attacker must break both. Hybrids cost more bytes, not fewer, and letting a peer silently drop one component would invite a downgrade attack."
+    },
+    {
+      "concept": "Inventory comes first",
+      "q": "A bank's board asks for a post-quantum migration plan. Which first step gives the plan a sound basis?",
+      "options": [
+        "Replacing the algorithm in the bank's most visible public website, to show progress",
+        "Listing where public-key cryptography is used and how long the data each use protects must stay secret",
+        "Doubling the key length of every symmetric cipher in use, since those are the first to fall",
+        "Waiting until all partners and networks have published their own migration dates"
+      ],
+      "answer": 1,
+      "why": "Priorities follow from two facts per system: which public-key algorithm it uses and where, and how long what it protects must remain confidential or trustworthy. Without that list a bank cannot tell its urgent exposures from the ones that can wait, and it will miss cryptography buried in devices, certificates and partner links. Symmetric ciphers are the part least at risk."
+    },
+    {
+      "concept": "Crypto agility",
+      "q": "Two internal protocols carry signed messages. Protocol A fixes the signature algorithm in the specification and gives the signature a fixed-length field. Protocol B carries an algorithm identifier and a length with each signature, and the algorithm in use is set by configuration. Which is better prepared for a change of algorithm, and why?",
+      "options": [
+        "Protocol A, since a fixed algorithm cannot be downgraded by an attacker",
+        "Protocol A, since fixed-length fields are faster to parse than variable ones",
+        "Protocol B, since it sends more bytes with each message and is therefore harder for an attacker to break",
+        "Protocol B, since a new algorithm can be introduced without redesigning the message format"
+      ],
+      "answer": 3,
+      "why": "Crypto agility means the algorithm is a replaceable parameter: identified in the data, variable in size, chosen by configuration. Protocol B can run old and new algorithms side by side during a transition. Protocol A needs a new specification and a coordinated change of every implementation. Agility does need care against downgrade, by restricting which algorithms are accepted, but rigidity is not the defence."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why waiting is unsafe",
+      "q": "Nobody knows when a quantum computer capable of breaking today's public-key cryptography will exist. Explain why a financial institution should nevertheless begin migrating now.",
+      "reference": "Two facts make waiting unsafe. First, encrypted traffic can be recorded today and decrypted once the key exchange protecting it can be broken, so data that must remain confidential for many years is exposed from the moment it is sent, not from the day the machine appears. Second, migrations in finance take many years, because payment networks, hardware security modules, card terminals, certificates and partners must all move together, and long-lived devices carry keys that cannot be changed in the field. The time that matters is the secrecy lifetime of the data plus the migration time; if that sum exceeds the time until the machine exists, the institution is already late.",
+      "rubric": [
+        "Says recorded traffic can be decrypted later, so long-lived secrets are exposed now",
+        "Says financial migrations take years because many parties and devices must change together",
+        "Combines secrecy lifetime and migration time against the unknown arrival date",
+        "Notes that uncertainty about the date is not a reason for delay"
+      ]
+    },
+    {
+      "concept": "Engineering consequences of size",
+      "q": "Post-quantum keys, ciphertexts and signatures are far larger than those of RSA and elliptic curves. Describe three places in a financial institution's systems where this causes trouble, and explain why signatures are considered the harder half of the migration.",
+      "reference": "Larger objects break assumptions about size. Message formats with fixed-length fields or tight limits, such as payment messages and card protocols, cannot hold the new signatures. Certificate chains carry several public keys and signatures, so handshakes grow by many kilobytes, which can exceed packet or buffer limits and slow connections. Constrained devices such as smart cards, terminals and hardware modules may lack the memory or bandwidth. Key establishment has been the easier half because it is negotiated per session and can be changed at both ends. Signatures are harder because they are embedded in long-lived roots of trust, certificates and device firmware, which must be chosen now and cannot easily be replaced later.",
+      "rubric": [
+        "Names fixed-size or size-limited message formats as a breaking point",
+        "Names certificate chains or handshake size, or constrained devices, as further breaking points",
+        "Says key establishment is negotiated per session and so is easier to change",
+        "Says signatures sit in long-lived roots of trust or certificates that are hard to replace"
+      ]
+    },
+    {
+      "concept": "Hybrid schemes and crypto agility",
+      "q": "Explain what a hybrid scheme is and what risk it addresses, then explain what crypto agility means as a design property and why it is the lasting lesson of this migration.",
+      "reference": "A hybrid scheme uses a classical algorithm and a post-quantum algorithm together, for example deriving a session key from both shared secrets, so that security holds as long as either one is unbroken. It addresses the risk that a newer post-quantum algorithm has an undiscovered flaw, while still protecting against a future quantum computer. Crypto agility means the algorithm is a replaceable parameter of a system: identified in protocols and stored data, with variable-length fields, selected by configuration and not hard-coded. Algorithms will be replaced again, whether through new attacks or new standards, and a system built this way changes by configuration and rollout instead of redesign.",
+      "rubric": [
+        "Says a hybrid combines a classical and a post-quantum algorithm so both must be broken",
+        "Says it guards against a flaw in the newer algorithm",
+        "Defines crypto agility as the algorithm being identified, replaceable and not hard-coded",
+        "Says algorithms will change again, so agility avoids redesign each time"
+      ]
+    },
+    {
+      "concept": "The cryptographic inventory",
+      "q": "You are asked to produce the cryptographic inventory that will drive a bank's post-quantum migration. Describe what the inventory should record for each use of cryptography and how you would use it to set priorities.",
+      "reference": "For each use, the inventory records where public-key cryptography appears, including protocols, certificates, hardware modules, devices, stored data and partner connections; which algorithm and key size; whether it provides confidentiality or authentication; how long the protected data must stay secret or the signature must stay trustworthy; who owns the system; and whether the algorithm can be changed by configuration or is fixed in hardware or in a standard shared with partners. Priorities follow: confidentiality of long-lived data exposed to recording comes first, then signatures in long-lived roots of trust and devices with long service lives, then the rest. Dependencies on partners and vendors are raised early, since they set the pace.",
+      "rubric": [
+        "Says the inventory lists where public-key cryptography is used and with which algorithm",
+        "Says it records how long the protected data must stay secret or trusted",
+        "Says it records whether the algorithm is replaceable or fixed in hardware or shared standards",
+        "Ranks long-lived confidential data or long-lived roots of trust first, with a reason"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "SURV",
+  "label": "Market regulation & trade surveillance",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Pre-trade controls sit outside the strategy",
+      "q": "A trading firm's strategy code checks its own order sizes before sending. A bug in a new release makes the strategy resend the same order in a loop. Which design would have limited the damage?",
+      "options": [
+        "A more thorough size check written inside the strategy that contains the bug",
+        "A daily report of order counts per strategy, reviewed the next morning by compliance",
+        "Limits enforced in a separate gateway that every order must pass before it reaches the market",
+        "A clause in the client agreement stating that erroneous orders are not the firm's responsibility"
+      ],
+      "answer": 2,
+      "why": "The firm answers for every order its systems send, including those sent by a bug, so the control cannot depend on the code that may be faulty. A check in an independent component on the order path still works when the strategy misbehaves. A next-day report is proof afterwards, not prevention, and a contract does not move the obligation."
+    },
+    {
+      "concept": "Price collars and notional limits",
+      "q": "A gateway applies two checks to each order. The price must lie within 5% of a reference price, and the order's notional (quantity times limit price) must not exceed 500,000 EUR. The reference price is 43.00 EUR. An order arrives to buy 12,000 shares with a limit price of 43.50 EUR. What happens?",
+      "options": [
+        "It is rejected by the notional limit only, since the price is inside the collar",
+        "It is rejected by the price collar only, since the notional is within the limit",
+        "It is rejected by both checks, since the price and the notional are too high",
+        "It is accepted, since the price is inside the collar and the notional is within the limit"
+      ],
+      "answer": 0,
+      "why": "The collar is 43.00 plus or minus 2.15, so 40.85 to 45.15 EUR, and 43.50 is inside it. The notional is 12,000 * 43.50 = 522,000 EUR, which is above 500,000. The checks are independent: a sensibly priced order can still be too large, which is why a gateway carries both kinds of limit."
+    },
+    {
+      "concept": "What a kill switch must do",
+      "q": "An algorithm is malfunctioning. The operator stops the strategy process. Thirty seconds later the firm's position is still growing. Which gap in the kill switch design explains this best?",
+      "options": [
+        "The switch did not notify the regulator before the strategy process was stopped",
+        "The switch stopped new decisions but left the orders already resting in the market uncancelled",
+        "The switch was operated by a person, when a kill switch should only ever be triggered by an automatic rule",
+        "The switch did not archive the strategy's logs before the process was stopped"
+      ],
+      "answer": 1,
+      "why": "Stopping the process stops new decisions, but orders already in the book keep executing. A kill switch has to cancel resting orders and block further ones, at a point that does not depend on the strategy being healthy. Notification and log retention matter afterwards and do not stop the position growing; a manual trigger is a legitimate design."
+    },
+    {
+      "concept": "Synchronized clocks",
+      "q": "A firm's order gateway and its market data handler run on servers whose clocks differ by an unknown amount of up to half a second. During an investigation, which question can the firm's records not answer reliably?",
+      "options": [
+        "How many orders the firm sent to the venue during the trading day in question",
+        "Which trader or algorithm was the owner of each order that was sent to the venue",
+        "What the final executed quantity was on each order that the gateway sent that day",
+        "Whether a given order was sent before or after a given price change was seen"
+      ],
+      "answer": 3,
+      "why": "Counts, ownership and fills are properties of single records. Ordering events that were stamped by different machines needs the clocks to agree to within less than the gap between the events. With half a second of unknown offset, whether an order reacted to a price change or preceded it cannot be shown, and that sequence is what reconstruction rests on."
+    },
+    {
+      "concept": "A complete and immutable order event record",
+      "q": "An order management system keeps one row per order and overwrites it on every amendment, so the row always shows the order's latest state. Why is this inadequate as a regulatory record?",
+      "options": [
+        "It hides the sequence of placements, amendments and cancellations, which is the evidence surveillance needs",
+        "It keeps too much data, since only executed trades have to be retained for the regulator",
+        "It cannot hold orders that were rejected before they left, and rejected orders are the main concern",
+        "It makes transaction reports impossible, since a report requires one row per amendment"
+      ],
+      "answer": 0,
+      "why": "Behaviour such as layering consists of orders placed and withdrawn. If each change overwrites the last, the record shows only how the order ended and the pattern is gone, and nobody can prove what was in the market at a given moment. Every event has to be appended and never altered. Trades alone are not enough, precisely because abusive orders are often never executed."
+    },
+    {
+      "concept": "Spoofing and layering",
+      "q": "An account repeatedly does the following within a few seconds: places a small buy order, places several large sell orders a little above the best offer, receives a fill on the buy as the price dips, then cancels all the sell orders. Which behaviour does this pattern suggest?",
+      "options": [
+        "Wash trading, because the same account appears on both the buy side and the sell side of the order book",
+        "Marking the close, because the orders are concentrated in a short interval of the session",
+        "Layering, because the large orders appear placed to move the price and be cancelled, not to trade",
+        "Trading ahead of a client, because the small buy order is filled before the large orders"
+      ],
+      "answer": 2,
+      "why": "The large sell orders create a false impression of selling pressure, the small order on the other side benefits, and the large ones are withdrawn unexecuted: orders placed to be cancelled. A wash trade needs the account to trade with itself, which never happens here. Marking the close concerns the closing price, and nothing in the pattern involves a client order."
+    },
+    {
+      "concept": "Wash trades",
+      "q": "Two accounts controlled by the same beneficial owner trade a thinly traded share back and forth at rising prices. No economic exposure changes hands. Why is this prohibited?",
+      "options": [
+        "Because each of the trades avoids the venue's fees by being matched internally",
+        "Because trading between two accounts held at the same broker is never permitted",
+        "Because the owner makes a guaranteed profit on every round trip at the expense of other participants",
+        "Because it gives other participants a false picture of real volume and price for the share"
+      ],
+      "answer": 3,
+      "why": "A wash trade transfers nothing: the same owner is on both sides. Its effect is on everyone else, who see activity and a rising price that no real buyer or seller produced. The round trips themselves make no profit, since the owner pays and receives the same money. Two accounts at one broker may trade when the owners differ."
+    },
+    {
+      "concept": "Surveillance works on patterns, so most alerts are false",
+      "q": "A surveillance system for spoofing raises 400 alerts in a month. After review, 12 are judged worth escalating. A manager proposes switching the scenario off as broken. What is the better reading?",
+      "options": [
+        "The scenario is broken, since a working detector would raise alerts only for genuine abuse",
+        "Intent is not observable, so a pattern also matches legitimate behaviour; an alert opens a review and is not a finding",
+        "All 400 alerts should be reported to the regulator, since each matched the definition of spoofing",
+        "The 388 closed alerts prove that those accounts are clean and can be excluded from future monitoring"
+      ],
+      "answer": 1,
+      "why": "The offence turns on intent, and data shows only behaviour. Cancelling orders quickly is also what a market maker does, so any pattern catches both. A high false rate is the normal condition, to be managed by tuning and good review tools. An alert is neither proof of abuse nor, when closed, proof of innocence for the future."
+    },
+    {
+      "concept": "Reconstructing the order book",
+      "q": "An analyst reviewing a layering alert can see the suspect account's own orders, cancellations and fills with timestamps, but nothing about the rest of the market. What can the analyst not judge?",
+      "options": [
+        "Whether the account cancelled its orders, and how long each of them rested",
+        "Which orders of the account were executed and at what prices they were filled",
+        "Whether the orders were large against the visible book and moved the prices others quoted",
+        "How many orders the account placed on each side of the book during the interval under review"
+      ],
+      "answer": 2,
+      "why": "The account's own events show what it did. Whether that could mislead anyone depends on the market around it: the depth at each price, where the best bid and offer stood, and how they moved after the orders appeared. That requires the full book rebuilt at the moment in question, which is why surveillance stands or falls on reconstruction."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Control before the order leaves",
+      "q": "A firm is about to let a new algorithm trade. Describe the pre-trade controls its orders should pass and explain why they must not live inside the algorithm.",
+      "reference": "Every order should pass price collars that reject prices far from a reference, limits on order size and notional, limits on accumulated position or credit, and often a limit on message rate. A kill switch must be able to cancel all resting orders and block new ones. These controls belong in a component on the order path that is independent of the strategy, because the firm is responsible for every order its systems send, including those produced by a bug. A check inside the faulty code fails together with it; an independent gateway keeps working and can be operated by someone other than the strategy's author.",
+      "rubric": [
+        "Names price collars and size or notional limits",
+        "Names position or credit limits, or a kill switch that cancels resting orders and blocks new ones",
+        "Says the firm is responsible for all orders, including those sent by a bug",
+        "Says the controls must be independent of the strategy because a check inside faulty code fails with it"
+      ]
+    },
+    {
+      "concept": "Proof afterwards",
+      "q": "A regulator asks a firm to show exactly what happened around a sharp price move at 14:32 last Tuesday. Explain what the firm's systems must have recorded for it to answer, and why each element matters.",
+      "reference": "The firm needs a complete record of every order event, not only trades: each placement, amendment, cancellation, rejection and fill, with the identity of the trader or algorithm and the client. The record must be append-only, since an overwritten or editable record proves nothing about what was in the market at the time. Timestamps must come from clocks synchronized across all systems to a precision finer than the events being ordered, otherwise sequence across gateways and market data cannot be established. Transaction reports to the regulator must agree with this record, because the regulator will compare them.",
+      "rubric": [
+        "Says every order event is recorded, including amendments, cancellations and unexecuted orders",
+        "Says the record must be immutable or append-only, with the reason",
+        "Says clocks must be synchronized so events from different systems can be put in order",
+        "Mentions who is behind each order or consistency with the transaction reports"
+      ]
+    },
+    {
+      "concept": "Surveillance of intent through patterns",
+      "q": "Spoofing is illegal because of the trader's intent. Explain how a surveillance system can detect it at all, what follows for the quality of its alerts, and what a reviewer needs in order to decide a case.",
+      "reference": "Intent cannot be observed, so the system looks for behaviour that intent would produce: large orders on one side placed near the touch, a fill on the opposite side, then rapid cancellation of the large orders, repeated. The same pattern is produced by legitimate activity such as market making or a changed view, so most alerts are false and an alert only opens an investigation. To decide, a reviewer must see the order book rebuilt around the moment: how large the orders were against visible depth, how prices moved, who benefited, and whether the pattern recurs. Communications and the account's history add evidence of intent.",
+      "rubric": [
+        "Says detection relies on patterns in order and trade data because intent is unobservable",
+        "Describes the spoofing pattern: orders placed to be cancelled, with a benefit on the other side",
+        "Says legitimate behaviour matches the same pattern, so most alerts are false",
+        "Says the reviewer needs the reconstructed order book or market context around the event"
+      ]
+    },
+    {
+      "concept": "Evidence of best execution",
+      "q": "A client complains that a large order was executed at poor prices. The firm is obliged to show the order was executed on the best terms reasonably available. Explain what evidence it should be able to produce and how transaction cost analysis serves this.",
+      "reference": "The firm should be able to show the order's timeline: when it arrived, how it was split, where each part was routed and when it was filled, all with reliable timestamps. Against this it needs the market at those moments, the prices and sizes available on the venues it could have used, to show that the routing decisions were reasonable. Transaction cost analysis supplies the measurement: execution prices compared with benchmarks such as the price at arrival or the volume-weighted price over the interval, compared in turn with similar orders. The obligation is about a sound, evidenced process, not about obtaining the best price in hindsight.",
+      "rubric": [
+        "Says the firm needs the timestamped record of the order's handling, routing and fills",
+        "Says it needs the market conditions or available prices at those times for comparison",
+        "Says transaction cost analysis compares execution prices with benchmarks",
+        "Says the test is terms reasonably available through a defensible process, not hindsight"
+      ]
+    }
+  ]
+}

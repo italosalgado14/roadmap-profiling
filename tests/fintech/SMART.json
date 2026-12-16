@@ -1,0 +1,161 @@
+{
+  "course": "SMART",
+  "label": "Smart contracts & on-chain security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Atomic execution and revert",
+      "q": "In the EVM, a transaction calls a contract function that first updates two balances in storage and then makes a call that fails, and the failure is not caught, so the whole transaction reverts. What is the state afterwards?",
+      "options": [
+        "The two balance updates persist, because storage writes made before the failure were already final",
+        "The balance updates are undone and the sender gets back all of the gas it supplied for the transaction",
+        "Only the first balance update persists, because a revert rolls back just the most recent operation",
+        "The balance updates are undone, and the sender still pays for the gas consumed up to the failure"
+      ],
+      "answer": 3,
+      "why": "State changes within a transaction are atomic: a revert discards all of them, so the contract is never left half updated. The computation was still performed by the network, so the gas used is paid. Believing that earlier writes survive leads to wrong reasoning about partial failures, and expecting a full refund leads to wrong reasoning about cost."
+    },
+    {
+      "concept": "Reentrancy",
+      "q": "A vault's `withdraw` function does three things in this order: checks that the caller's recorded balance is at least the amount, sends the amount to the caller with an external call, then subtracts the amount from the recorded balance. The caller is a contract. What can it do?",
+      "options": [
+        "Nothing harmful, because the balance check at the top of the function runs on every single call to it",
+        "Call `withdraw` again from the code that receives the funds, before its balance has been reduced",
+        "Make the subtraction overflow, because the recorded balance is reduced after the funds were sent",
+        "Read the vault's private storage during the call and copy the signing keys of the other depositors"
+      ],
+      "answer": 1,
+      "why": "The external call hands control to the caller's code while the vault's records still show the full balance. That code calls `withdraw` again, passes the same check, and is paid again, repeating until the vault is drained. The check runs each time but against stale state, which is the whole bug. Contracts hold no users' keys to steal."
+    },
+    {
+      "concept": "Checks, effects, interactions",
+      "q": "Which change to the `withdraw` function described above removes the reentrancy bug at its root?",
+      "options": [
+        "Subtract the amount from the recorded balance before making the external call that sends the funds",
+        "Check the caller's recorded balance twice, once at the top and once again right after the external call",
+        "Require that the caller is not a contract, by inspecting whether there is code at the calling address",
+        "Emit an event before the external call, so that monitoring tools can observe every withdrawal attempt"
+      ],
+      "answer": 0,
+      "why": "If state is updated before control leaves the contract, a re-entering call sees the reduced balance and fails the check. That is the ordering discipline: check conditions, update state, then interact. A second check after the call comes too late, a caller's code status can be disguised and legitimate contracts would be excluded, and an event only records the theft."
+    },
+    {
+      "concept": "Access control",
+      "q": "A token contract has a function that mints new tokens to any address. The team's web application shows the mint button only to administrators, and the function itself contains no check of who is calling. What is the situation?",
+      "options": [
+        "Safe, because users can only reach the contract through the team's own web application",
+        "Safe, because functions that change the supply are restricted to the deployer by the EVM itself",
+        "Unsafe, because anyone can call the function directly on the chain, without using the application",
+        "Unsafe only if the contract's source code has been published, since the function is otherwise unknown"
+      ],
+      "answer": 2,
+      "why": "A contract runs in public and any account can send a transaction to any of its functions. The web application is one client among many and enforces nothing. Privilege must be checked inside the function. The EVM applies no default restriction, and unpublished source is no protection, because the deployed bytecode and its entry points are visible to everyone."
+    },
+    {
+      "concept": "Price oracle manipulation",
+      "q": "A lending contract values collateral by reading the current price from a single trading pool at the moment of the borrow. An attacker makes a very large trade in that pool, borrows, and trades back, all inside one transaction. What assumption did the lending contract get wrong?",
+      "options": [
+        "That transactions are atomic, when in fact other users can act between the steps of one transaction",
+        "That a price read in the same transaction reflects the market, when the caller could move it first",
+        "That the trading pool is a contract, when it is in fact an off-chain service that can be taken offline",
+        "That collateral must be valued at all, when lending contracts should accept any collateral at par"
+      ],
+      "answer": 1,
+      "why": "A pool's instantaneous price is whatever its last trade made it, and a caller with enough temporary capital can set it, use it and restore it within one atomic transaction. The contract treated an attacker-controlled value as a fact about the world. Atomicity is what makes the attack risk-free for the attacker. Defences use prices that cannot be moved within one transaction."
+    },
+    {
+      "concept": "Upgradeable proxies: storage layout",
+      "q": "A proxy contract holds the storage and delegates calls to an implementation contract. In version 1 the implementation declares `owner` and then `totalSupply`. Version 2 inserts a new variable before `owner`. After the upgrade, what happens?",
+      "options": [
+        "Nothing changes, because variables are looked up in storage by name and the names are still the same",
+        "The upgrade is rejected by the chain, because the layout of a deployed contract may never be changed",
+        "The proxy's storage is cleared at the upgrade, so every variable starts again from its default value",
+        "Variables now read slots written under the old layout, so `owner` and `totalSupply` hold wrong values"
+      ],
+      "answer": 3,
+      "why": "Storage is addressed by position, not by name. The proxy's slots keep the data written by version 1, and version 2 interprets those same slots with shifted positions, so each variable reads another's data. Nothing on the chain checks layouts or clears storage. New variables must be appended after the existing ones, and layouts compared before every upgrade."
+    },
+    {
+      "concept": "Upgradeable proxies: open initialiser",
+      "q": "Because a proxy's storage cannot be set by the implementation's constructor, an upgradeable contract sets its owner in an ordinary function named `initialize`. The team deploys and forgets to call it, and the function has no guard. What is the risk?",
+      "options": [
+        "Anyone can call `initialize` and make themselves the owner, with every privilege the owner holds",
+        "None, because an initialiser may only be called by the same account that deployed the contract",
+        "None, because the owner slot is empty and an empty owner means no one can use privileged functions",
+        "The contract can never be initialised afterwards, so it has to be redeployed at a new address"
+      ],
+      "answer": 0,
+      "why": "An initialiser is a public function like any other. Unless it records that it has run and refuses a second call, and unless it is called at deployment, the first account to call it sets the owner. Nothing ties it to the deployer automatically. An empty owner is not a safe state when a function exists that fills it."
+    },
+    {
+      "concept": "Rounding in the attacker's favour",
+      "q": "A vault holds 1,000 units of assets against 300 shares, using integer arithmetic. A user withdraws 7 units of assets, and the shares to burn are `7 * 300 / 1000`. How many shares should the vault burn, and why?",
+      "options": [
+        "2 shares, because integer division truncates and a fraction of a share is too small to matter",
+        "2.1 shares, because the vault must record the exact fraction to keep the accounting consistent",
+        "3 shares, because rounding up keeps the rounding error with the vault and not with the withdrawer",
+        "21 shares, because shares are worth less than assets and the ratio must be applied the other way"
+      ],
+      "answer": 2,
+      "why": "The exact value is 2,100 / 1,000 = 2.1 shares. Integers cannot hold 2.1, so the choice is 2 or 3. Burning 2 gives the user 7 units for shares worth about 6.67, and repeating it drains the vault. Rounding must always favour the protocol: up when the user pays shares, down when the user receives them."
+    },
+    {
+      "concept": "Invariant testing",
+      "q": "A vault passes unit tests for deposit, withdraw and transfer, each tested alone. The team adds an invariant test: after any random sequence of calls by random accounts, total deposits must equal the sum of all balances. What does this add that the unit tests lacked?",
+      "options": [
+        "A proof that the contract is correct for every possible input, which makes an external audit unnecessary",
+        "A measurement of the gas used by each function, which a unit test is unable to report for a single call",
+        "A check that each function returns the expected value for the specific inputs its developer thought of",
+        "A search over call sequences nobody wrote down, which is where state-dependent bugs tend to be found"
+      ],
+      "answer": 3,
+      "why": "Unit tests confirm the cases the author imagined. Many exploits are sequences: a deposit, a transfer and a re-entrant withdraw in an order nobody considered. An invariant states what must hold whatever happens, and the fuzzer hunts for a sequence that breaks it. It is a search, not a proof, so it complements review and does not replace it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Reentrancy and the ordering discipline",
+      "q": "Explain how a reentrancy attack works on a function that pays out before updating its records, and describe the defence. Then explain how that defence generalises to all external calls.",
+      "reference": "A call to an external address hands control to code the contract does not own. If the contract sends funds before reducing the caller's recorded balance, the receiving code can call the same function again while the records still show the full balance. The check passes again, funds are sent again, and the loop continues until the contract is empty. The defence is ordering: check the conditions, update the state, and only then interact with the outside. A re-entering call then sees the reduced balance and fails. More generally, every external call must be treated as hostile: assume it can call back into any function, fail, or consume gas, and make sure the contract's state is consistent before control leaves it.",
+      "rubric": [
+        "Says an external call transfers control to code the contract does not own",
+        "Says the callee calls back before the balance is updated, so the check passes against stale state",
+        "Gives the defence as check conditions, update state, then interact",
+        "Generalises: treat every external call as hostile and leave state consistent before making it"
+      ]
+    },
+    {
+      "concept": "What makes smart contracts different",
+      "q": "A smart contract holds money, runs in public, can be called by anyone and cannot be patched quietly once deployed. For each of these four properties, explain how it changes the way the software has to be written compared with an ordinary backend service.",
+      "reference": "Holding money means a bug is a direct loss, not an outage: an attacker is paid for finding it, so every flaw will be looked for. Running in public means the code and the state are visible to everyone, so nothing can rely on being secret or unnoticed. Being callable by anyone means there is no trusted client or network boundary: every function is an open entry point, privilege must be checked inside it, and callers may be contracts written to misbehave. Not being patchable means errors cannot be fixed after release in the usual way, so correctness has to be established before deployment through heavier testing and review, and any upgrade mechanism is itself a privileged feature that must be secured.",
+      "rubric": [
+        "Says holding money makes bugs directly exploitable for profit, so attackers actively search for them",
+        "Says public code and state mean nothing can depend on secrecy or obscurity",
+        "Says any account or contract can call any function, so checks must live in the contract itself",
+        "Says finality shifts the effort to testing and review before deployment, or that upgradeability adds its own risk"
+      ]
+    },
+    {
+      "concept": "Testing layers and the audit",
+      "q": "Describe the layers of testing a contract should pass before deployment, what each one finds, and why an audit does not replace them.",
+      "reference": "Unit tests check that each function does what is intended on chosen inputs, including the cases that must revert. Fuzzing calls functions with large numbers of random inputs and finds edge values the author did not think of. Invariant tests state properties that must always hold, for example that total deposits equal the sum of balances, and search random sequences of calls for one that breaks them, which is where state-dependent bugs appear. Tests against a fork of the live chain run the contract against the real contracts and balances it will interact with, exposing wrong assumptions about the environment. An audit is a second reading by other people. It finds things tests miss, but it is limited by time and attention and guarantees nothing.",
+      "rubric": [
+        "Says unit tests verify intended behaviour on chosen inputs",
+        "Says fuzzing or invariant tests explore inputs or call sequences nobody wrote down, with an example invariant",
+        "Says fork tests exercise the contract against the real deployed environment it depends on",
+        "Says an audit is a second reading and not a guarantee, so it complements testing"
+      ]
+    },
+    {
+      "concept": "Wrong assumptions about the environment",
+      "q": "Oracle manipulation, open initialisers and storage layout drift are described as the same kind of mistake: a wrong assumption about the environment. Pick two of them and, for each, state the assumption, how it is exploited or goes wrong, and the defence.",
+      "reference": "Oracle manipulation: the contract assumes a price it reads is a fact about the market, but an instantaneous pool price can be moved by the caller within one transaction, used to borrow or trade at a false value, and moved back. The defence is a price that cannot be shifted in one transaction, such as a time-averaged one. Open initialiser: the team assumes only it will call the set-up function, but it is public, so the first caller becomes owner. The defence is to initialise at deployment and block a second call. Storage layout drift: the developer assumes variables are found by name, but slots are positional, so inserting a variable makes the new code misread old data. The defence is to append only and compare layouts before upgrading.",
+      "rubric": [
+        "States the wrong assumption for the first chosen class",
+        "Explains the exploit or failure and a defence for the first chosen class",
+        "States the wrong assumption for the second chosen class",
+        "Explains the exploit or failure and a defence for the second chosen class"
+      ]
+    }
+  ]
+}

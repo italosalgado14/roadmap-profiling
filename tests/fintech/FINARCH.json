@@ -1,0 +1,161 @@
+{
+  "course": "FINARCH",
+  "label": "Financial systems architecture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Balances change only by posting a transaction",
+      "q": "To refund a fee quickly, a support tool runs an update that adds 5.00 EUR directly to the customer's stored balance. The balance is now correct. What has the design allowed to go wrong?",
+      "options": [
+        "Nothing, since the customer's balance is correct and the refund was delivered quickly",
+        "The balance no longer follows from the ledger's entries, so it cannot be explained, audited or rebuilt",
+        "The update was slower than a posting would have been, since direct updates take more locks",
+        "The refund was made in the wrong currency, since direct updates always ignore the currency of the account"
+      ],
+      "answer": 1,
+      "why": "The ledger of record is the truth about money, and a balance is a consequence of its entries. A direct update creates money with no entry behind it: reconciliation will show a difference nobody can trace, and rebuilding the balance from the ledger gives a different answer. The rule that every change is a posted transaction exists so that no such path is available."
+    },
+    {
+      "concept": "Derived stores can be rebuilt",
+      "q": "A system keeps account balances in a fast cache, a search index of transactions and a reporting database. An operator asks which of these may safely be deleted and regenerated after a corruption. What property must the architecture have for the answer to be 'all three'?",
+      "options": [
+        "Each of the three stores must be backed up every hour to a second region",
+        "Each of the three stores must accept writes from any service that needs to correct it",
+        "Each of the three stores must hold some facts about money that exist nowhere else",
+        "Each of the three stores must be derived entirely from the ledger of record"
+      ],
+      "answer": 3,
+      "why": "If one component owns the truth and everything else is computed from it, any other store can be thrown away and rebuilt. The moment a secondary store holds a fact about money that is not in the ledger, it becomes a second source of truth and losing it loses information. Backups help recovery but do not decide which store is authoritative."
+    },
+    {
+      "concept": "The consistency boundary",
+      "q": "A payment moves 100.00 EUR from one customer account to another inside the same system. Which set of operations belongs inside the atomic, synchronous boundary?",
+      "options": [
+        "The debit entry, the credit entry and the check that funds are sufficient",
+        "The debit entry, the credit entry and the email notifying both customers",
+        "The debit entry, the monthly statement line and the analytics event",
+        "The debit entry now, with the credit entry applied by a nightly batch job"
+      ],
+      "answer": 0,
+      "why": "The posting itself must be all or nothing: both sides of the entry, decided against a balance that cannot change underneath it. If the debit and credit can be separated, money disappears or appears between them. Notifications, statements and analytics describe the posting after the fact and can lag without anyone losing money, so they belong outside."
+    },
+    {
+      "concept": "Drawing the boundary too loosely loses money",
+      "q": "To reduce load, a service checks whether a customer has sufficient funds by reading a replica of the ledger database that lags the primary by up to two seconds, then posts the debit on the primary. Which failure that it permits loses money?",
+      "options": [
+        "Statements that are produced up to two seconds later than they otherwise would be",
+        "A customer being shown a balance on a screen that is up to two seconds behind the primary",
+        "Two withdrawals in quick succession both passing the check against the same balance",
+        "A posting being rejected because the primary is two seconds behind the replica"
+      ],
+      "answer": 2,
+      "why": "The decision to allow a debit and the debit itself must see the same state. With a lagging read, a second withdrawal is checked against a balance that does not yet reflect the first, and both go through. This is the direction of error that loses money. A stale display is tolerable; a stale basis for an authorisation is not."
+    },
+    {
+      "concept": "Drawing the boundary too widely makes the system fragile",
+      "q": "A posting service, within the same database transaction as the ledger entries, also calls the notification service, the analytics service and the statement generator, and rolls back if any call fails. What is the consequence?",
+      "options": [
+        "Stronger correctness, since no payment can exist without its notification",
+        "Lost money, since the ledger entries can now be committed in part",
+        "Faster postings, since all four operations share one transaction",
+        "Payments fail or stall whenever a non-critical service is slow or down"
+      ],
+      "answer": 3,
+      "why": "Putting everything inside the atomic boundary ties the availability and speed of payments to the weakest dependency. An outage at the email provider would stop money moving, and locks are held while waiting on remote calls. Only what must be atomic belongs there; the rest should follow from the committed posting through events, with retries, and be allowed to arrive later."
+    },
+    {
+      "concept": "Adapters isolate the outside world",
+      "q": "A payments platform connects to five rails. Core services contain branches such as 'if the partner is X and the status code is 47, treat as pending'. Partner X announces changes to its status codes. What does this design cost, and what is the alternative?",
+      "options": [
+        "Nothing, since partner-specific logic belongs wherever the status is consumed",
+        "The change touches many core services; an adapter per partner would translate to the system's own vocabulary",
+        "The change is impossible; the platform must stop using partner X entirely",
+        "The change touches only the database; statuses should be stored exactly as each partner sends them"
+      ],
+      "answer": 1,
+      "why": "When a partner's formats and codes leak into the core, every change or outage on the partner's side spreads through the system. An adapter at the edge converts each rail's messages, timeouts and failure modes into one internal vocabulary, so the core reasons about its own states and a partner change is absorbed in one component."
+    },
+    {
+      "concept": "A timeout is not a failure",
+      "q": "A rail's adapter sends a payment instruction and receives no response before the timeout. How should the adapter report this to the core, and why?",
+      "options": [
+        "As a failure, so that the core can refund the customer and immediately send the payment again",
+        "As a success, since most instructions that time out are in fact processed by the rail",
+        "As an unknown outcome, since the rail may or may not have acted, to be resolved by enquiry or reconciliation",
+        "As nothing at all, since the core should not be told about conditions that the rail did not confirm"
+      ],
+      "answer": 2,
+      "why": "No response means no knowledge: the instruction may have been lost, or executed with the reply lost. Calling it failed and resending risks paying twice; calling it successful risks never paying. Translating partner failure modes into the system's vocabulary includes an explicit unknown state, which the core holds until a status enquiry or reconciliation settles it."
+    },
+    {
+      "concept": "Event flow to downstream consumers",
+      "q": "The risk and reporting teams run large queries directly against the transactional ledger database, and have built reports on its internal table layout. Which pair of problems does this create?",
+      "options": [
+        "Their queries compete with postings for the same database, and any schema change breaks their reports",
+        "Their queries return data that is too fresh for reporting, since reports must always run a full day behind the ledger",
+        "Their queries bypass double entry, and the ledger's entries stop balancing",
+        "Their queries are slower than events would be, and so the reports cannot be audited"
+      ],
+      "answer": 0,
+      "why": "Reaching into the transactional store couples consumers to it twice over: analytical load slows the path that moves money, and the ledger's internal schema can no longer change without breaking others. A designed flow of events, or a derived store fed by them, gives risk, reporting and reconciliation what they need while the ledger stays free to serve postings and to evolve."
+    },
+    {
+      "concept": "Evidence for every control",
+      "q": "A design states: 'Payments above a set amount require approval by a second person.' An auditor asks how the firm knows this control operated on every such payment last year. Which design answers the question?",
+      "options": [
+        "The requirement is written in the policy manual, which every employee signs once a year",
+        "The developers confirm that the code contains the check and that it has not been changed since its first release",
+        "The operations manager confirms that the team always follows the approval procedure",
+        "Each approval is logged with approver and time, and a report lists any payment over the amount lacking one"
+      ],
+      "answer": 3,
+      "why": "A control that cannot be shown to have operated is, to an auditor, a claim. The design should name its evidence in advance: the record each execution leaves and the report or test that would expose an exception. Policy documents and assurances describe intent, and the presence of code today does not prove what happened on each payment last year."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The ledger of record",
+      "q": "Explain the principle that one component owns the truth about money. Say what it means for other data stores and for how balances may change, and describe what goes wrong in a system that does not hold to it.",
+      "reference": "One component, the ledger of record, holds the authoritative entries for every movement of money, and only it may be written to for that purpose. Every other store, such as balance caches, search indexes, reporting databases and partner views, is derived from it and can be deleted and rebuilt. No service changes a balance by any path except posting a transaction to the ledger, so every balance is explained by entries. Where this is not held, a second store acquires facts the ledger lacks, balances drift from their entries, reconciliation finds differences nobody can trace, and after a failure there is no way to say which copy is right.",
+      "rubric": [
+        "Says a single ledger holds the authoritative record and is the only place money facts are written",
+        "Says all other stores are derived and can be rebuilt from it",
+        "Says balances change only by posting transactions, never by direct update",
+        "Describes a consequence of violation: untraceable differences or no way to tell which store is right"
+      ]
+    },
+    {
+      "concept": "Choosing the consistency boundary",
+      "q": "For a system that accepts card payments and credits merchants, explain how you would decide which operations must be atomic and synchronous and which may be eventually consistent. Describe the cost of erring in each direction.",
+      "reference": "Inside the boundary goes whatever would lose or create money if it were split or decided on stale data: the debit and credit entries of a posting and the check of available funds or limits against current state. Outside goes what describes or reacts to a committed posting: statements, notifications, analytics, reporting and most risk feeds, which can follow through events and arrive later. Drawing the boundary too narrowly, for example checking funds against a lagging copy or applying the two sides separately, permits double spending and unbalanced books. Drawing it too widely makes payments depend on every downstream service, so they become slow and fail when anything non-critical is unavailable.",
+      "rubric": [
+        "Places the ledger entries and the funds or limit check inside the atomic boundary",
+        "Places statements, notifications or analytics outside as eventually consistent",
+        "Says too little consistency loses money, with an example such as double spending",
+        "Says too much makes the system slow or fragile because payments depend on non-critical services"
+      ]
+    },
+    {
+      "concept": "Migration under live traffic",
+      "q": "A bank must replace its ledger while it continues to process payments every second. Explain why 'build the new one and switch over on a weekend' is a poor plan, and outline how the change should be approached instead.",
+      "reference": "A single switch moves all traffic and all history at once onto a system that has never carried real load, with no evidence that it produces the same results and no easy way back once new transactions have been written. A financial system is never rebuilt from scratch; it is migrated. The sound approach runs the new ledger alongside the old on the same transactions, compares balances and entries continuously and investigates every difference. Traffic then moves in small steps, by product or customer group, with the old system still able to take over. Each step has a defined rollback, and the old system is retired only after reconciliation has been clean for a sustained period.",
+      "rubric": [
+        "Says a one-off switch is unproven under real load and hard to reverse",
+        "Says old and new should run in parallel on the same transactions with results compared",
+        "Says traffic is moved in increments, not all at once",
+        "Says each step needs a rollback path or that retirement waits for clean reconciliation"
+      ]
+    },
+    {
+      "concept": "Written decisions and evidence",
+      "q": "At the level of architecture most choices are between defensible options. Explain why architectural decisions should be written down with the alternatives that were rejected, and what it means to design evidence for a control. Give one example of a control and its evidence.",
+      "reference": "A written decision states the context, the option chosen, the alternatives considered and why they were rejected. This lets others challenge the reasoning before it is expensive to reverse, stops the same argument recurring, and tells later engineers which constraints still hold when circumstances change. Designing evidence means that for each control an auditor or regulator will ask about, the design names what proves it operates: a log, a report or a test. For example, the control that no balance changes without a posting is evidenced by a daily job that recomputes every balance from ledger entries and reports any mismatch, with the reports retained.",
+      "rubric": [
+        "Says a decision record includes the alternatives rejected and the reasons",
+        "Says writing it down lets others challenge it or lets later engineers revisit it when conditions change",
+        "Says each control should have a named log, report or test that proves it operates",
+        "Gives a concrete control paired with concrete evidence"
+      ]
+    }
+  ]
+}

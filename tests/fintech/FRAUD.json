@@ -1,0 +1,161 @@
+{
+  "course": "FRAUD",
+  "label": "Fraud detection systems",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Accuracy is the wrong measure for rare events",
+      "q": "In a card portfolio, 2 transactions in every 1,000 are fraudulent. A team reports that its new model reaches 99.8% accuracy. What does that number establish?",
+      "options": [
+        "That the model catches 99.8% of the fraud, which leaves only a small residual loss",
+        "That 99.8% of the transactions the model flags are in fact fraudulent ones",
+        "Almost nothing, because approving every transaction would score the same",
+        "That the model is overfitted, because no honest model can reach that level"
+      ],
+      "answer": 2,
+      "why": "With 0.2% fraud, a model that never flags anything is right 99.8% of the time and catches no fraud at all. Accuracy is dominated by the legitimate majority. The first two options describe recall and precision, which are the measures that matter here and which accuracy does not reveal. High accuracy is not evidence of overfitting either."
+    },
+    {
+      "concept": "Precision and recall at an operating point",
+      "q": "Out of 100,000 transactions, 200 are fraud. At the chosen threshold the model flags 500 transactions, and 150 of those are fraud. What are precision and recall at this threshold?",
+      "options": [
+        "Precision 30% and recall 75%",
+        "Precision 75% and recall 30%",
+        "Precision 30% and recall 40%",
+        "Precision 60% and recall 75%"
+      ],
+      "answer": 0,
+      "why": "Precision is the share of flagged transactions that are fraud: 150 / 500 = 30%. Recall is the share of all fraud that was flagged: 150 / 200 = 75%. Swapping them is the usual confusion. The 40% figure is 200 / 500, which compares total fraud with total flags and corresponds to neither measure."
+    },
+    {
+      "concept": "Labels arrive late",
+      "q": "A fraud label comes from a chargeback, which a customer may file weeks after the purchase. A team trains today on all transactions up to yesterday, labelling as legitimate every one with no chargeback so far. What is the effect?",
+      "options": [
+        "None, because fraud that has not been reported yet behaves like legitimate activity and can be treated as such",
+        "Recent frauds enter training as legitimate examples, so the model learns the newest attack patterns as normal",
+        "The model becomes too aggressive, because recent transactions are over-represented among the fraud labels",
+        "Training fails to converge, because the same transaction cannot hold two different labels at two different times"
+      ],
+      "answer": 1,
+      "why": "For the most recent weeks, absence of a chargeback means not yet known, not legitimate. Treating those rows as clean teaches the model that the latest fraud is normal, exactly where it most needs to learn. The sound choice is to train only on data old enough for labels to have matured. The bias runs toward missing fraud, not toward aggression."
+    },
+    {
+      "concept": "Evaluation must mirror the label delay",
+      "q": "Labels take about six weeks to mature. Which evaluation design gives an honest estimate of how a fraud model will perform in production?",
+      "options": [
+        "A random split of all transactions into training and test sets, so that both sets cover every period equally",
+        "Train on data up to a date and test on the days right after it, using the labels available on those days",
+        "Test on the same months used for training, but only on customers that were excluded from the training rows",
+        "Train on data up to a date, leave a gap matching the label delay, and test on a later period with mature labels"
+      ],
+      "answer": 3,
+      "why": "In production the model is always trained on data whose labels are weeks old and applied to newer traffic. The test must reproduce that: later in time, separated by the delay, and scored only once its labels are complete. A random split lets the model see the future of each attack, and testing right after training uses labels that are still missing fraud."
+    },
+    {
+      "concept": "The adversary adapts",
+      "q": "A fraud model performs well at launch. Six months later its recall has fallen sharply, although the behaviour of legitimate customers has barely changed. Which explanation fits a fraud system specifically?",
+      "options": [
+        "Fraudsters observed which attempts were declined and moved to patterns that the model does not score highly",
+        "The model's weights degrade with the number of predictions served, so every model wears out after some months",
+        "Legitimate customers gradually learned to imitate fraud, so the two classes are no longer separable by any model",
+        "The serving hardware changed, and a model always needs to be retrained whenever the hardware underneath it changes"
+      ],
+      "answer": 0,
+      "why": "Fraud is produced by people who get feedback from every decline and change tactics in response, so the distribution shifts against the model on purpose. That is why decay is faster and more targeted than ordinary drift and why retraining is routine. Weights do not wear out with use, and hardware does not alter what the model learned."
+    },
+    {
+      "concept": "Asymmetric costs and the operating point",
+      "q": "Among a batch with 100 frauds, a missed fraud costs 200 USD and a declined good customer costs 15 USD. Four thresholds are available. A: catches 80, declines 400 good customers. B: catches 60, declines 100. C: catches 90, declines 900. D: catches 70, declines 250. Which has the lowest total cost?",
+      "options": [
+        "Threshold A, at a total cost of 10,000 USD",
+        "Threshold C, at a total cost of 15,500 USD",
+        "Threshold B, at a total cost of 9,500 USD",
+        "Threshold D, at a total cost of 9,750 USD"
+      ],
+      "answer": 2,
+      "why": "Cost is missed frauds x 200 plus declined good customers x 15. A: 20 x 200 + 400 x 15 = 10,000. B: 40 x 200 + 100 x 15 = 9,500. C: 10 x 200 + 900 x 15 = 15,500. D: 30 x 200 + 250 x 15 = 9,750. The threshold with the highest recall is the most expensive here, because false declines carry a cost too."
+    },
+    {
+      "concept": "Training-serving consistency of features",
+      "q": "A feature counts the transactions a card made in the hour before the current one. For training it was built with a daily batch query that grouped by card and clock hour. In production it is computed from the live stream. Offline results are excellent, production results are poor. What is the likely cause?",
+      "options": [
+        "Streaming systems cannot compute counts exactly, so a production feature is always noisier than a batch one",
+        "The model needs more features of this kind, and one aggregate is not enough to describe a card's history",
+        "The batch query ran on more hardware, which lets the offline model reach a precision production cannot match",
+        "The batch feature included events after the transaction, so the model learned from numbers serving never sees"
+      ],
+      "answer": 3,
+      "why": "Grouping by clock hour counts transactions that happened later in the same hour, which is information from the future, and it is also a different window from the sliding hour used online. The model then meets different values in production than in training. The fix is one point-in-time definition used for both. Streams can count exactly, and hardware changes nothing."
+    },
+    {
+      "concept": "Rules and models combined",
+      "q": "At 10:00 analysts confirm a new attack: stolen cards from one issuer range are being tested with small purchases at a single merchant. The model scores these as low risk. What is the sound response over the next hours and weeks?",
+      "options": [
+        "Retrain the model at once on this morning's transactions, since rules are a legacy technique a model replaces",
+        "Deploy a rule for this pattern now, and let the model learn it at the next retraining once labels exist",
+        "Lower the model's threshold for all traffic until the attack ends, so that the low scores are caught as well",
+        "Wait for the chargebacks to arrive, because acting before the labels mature would bias the next training set"
+      ],
+      "answer": 1,
+      "why": "A rule expresses a known pattern and can be live in minutes, which is the timescale of an attack. The model cannot learn it yet because this morning's fraud has no labels. Lowering the global threshold declines many good customers to catch one narrow pattern, and waiting weeks means absorbing the losses that a simple rule would stop."
+    },
+    {
+      "concept": "Scoring inside the authorization path",
+      "q": "The fraud score must be returned within a budget of tens of milliseconds while the customer waits. A data scientist proposes a strong new feature that requires a call to an external service answering in about 300 ms. What is the correct engineering judgement?",
+      "options": [
+        "Add it, because a better model is always worth a slower authorization for the customers who are waiting",
+        "Add it, and raise the timeout of the authorization path so that the external service has time to answer",
+        "It cannot be fetched inline; precompute or cache it, or use it only in a later asynchronous review step",
+        "Reject it for good, because features that come from outside the transaction itself never improve a model"
+      ],
+      "answer": 2,
+      "why": "The latency budget is a hard constraint: a score that arrives late is useless, since the authorization times out or is approved without it. A slow signal can still help if it is computed ahead of time and looked up, or applied after authorization to queue the case for review. The constraint is on when the value is available, not on its usefulness."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Judging a fraud model",
+      "q": "Explain why accuracy is the wrong measure for a fraud model, what should be reported in its place, and how the business should choose the threshold at which the model declines a transaction.",
+      "reference": "Fraud is rare, so a model that approves everything is almost perfectly accurate and useless. The measures that matter are precision, the share of flagged transactions that are fraud, and recall, the share of fraud that is flagged, both at a stated threshold. Moving the threshold trades one for the other. The choice is economic and asymmetric in both directions: a missed fraud is a direct loss, and a false positive is a good customer declined, who may never return. The threshold should be set where the total expected cost of both errors is lowest, within what the review team can handle, and revisited as fraud rates and costs change.",
+      "rubric": [
+        "Says a model that flags nothing scores very high accuracy because fraud is rare",
+        "Names precision and recall at a stated operating point as the measures to report",
+        "Says both errors cost money: missed fraud is a loss and a false decline loses a good customer",
+        "Says the threshold is chosen by total expected cost or business capacity, not by a default value"
+      ]
+    },
+    {
+      "concept": "Label delay and evaluation design",
+      "q": "Fraud labels come from chargebacks filed weeks after the purchase. Explain what this does to the training data, and describe how to split data for evaluation so that the measured performance is believable.",
+      "reference": "For the most recent weeks many frauds have not been reported, so a transaction without a chargeback is unlabeled, not legitimate. Training on that period teaches the model that recent fraud is normal, and testing on it understates fraud and flatters the model. The remedy is to train only on data old enough for labels to have matured, then leave a gap equal to the label delay, then test on a later period whose labels are also mature. The split is by time, never random, because a random split places examples of the same attack on both sides. This mirrors production, where the model always scores traffic newer than anything it was trained on.",
+      "rubric": [
+        "Says recent transactions without a chargeback are unlabeled and must not be treated as legitimate",
+        "Says training or testing on immature labels biases the model or its measured performance",
+        "Describes a split by time with a gap between training and test equal to the label delay",
+        "Says a random split leaks the future or that the design must mirror production conditions"
+      ]
+    },
+    {
+      "concept": "Features over an event stream",
+      "q": "The useful fraud signals are aggregates over recent history, such as the number of cards a device has used in the last hour. Explain what can go wrong between training and serving for such a feature and how a sound design prevents it.",
+      "reference": "The model learns from feature values computed for historical transactions and is then given values computed live. If the two computations differ, the model sees numbers in production that it never learned on. Common causes are a different window definition, a batch job that includes events later than the transaction and so leaks the future, late or out-of-order events handled differently, and two separate code paths that drift apart. The prevention is one definition of each feature, evaluated as of the transaction's own time, used to produce both the training set and the serving value, plus a check that compares logged serving values with recomputed ones. The feature must also be available within the authorization latency budget.",
+      "rubric": [
+        "Says the model is trained on one computation of the feature and served another, so the inputs differ",
+        "Names a concrete cause: future events in the training window, a different window, late events or duplicated logic",
+        "Says the feature must be computed as of the transaction time with one shared definition for training and serving",
+        "Mentions verifying parity with logged serving values, or the latency limit on computing it online"
+      ]
+    },
+    {
+      "concept": "Rules, models and the review loop",
+      "q": "A fraud system combines rules, a model and a manual review queue. Explain the role of each, why they are combined on purpose, and how the loop between decisions and labels works, including one way that loop can mislead.",
+      "reference": "Rules express policy and known patterns, are easy to explain, and can be changed within minutes when a new attack appears. The model ranks everything else by risk, finding combinations no one wrote a rule for, but it only learns an attack after labels exist. Cases in the uncertain band go to a review queue, where analysts decide, and their outcomes together with chargebacks become the labels for the next training round. The loop can mislead because labels exist only where the system looked: a declined transaction never produces a chargeback, and reviewers see only what was flagged, so the next model inherits the blind spots of the current one unless some traffic is sampled outside it.",
+      "rubric": [
+        "Says rules encode policy or known patterns and react within minutes to a new attack",
+        "Says the model ranks the remaining traffic and needs labels before it can learn a new pattern",
+        "Says review outcomes and chargebacks become labels that feed the next training",
+        "Names a bias in the loop, such as no outcome for declined transactions or labels only where the system flagged"
+      ]
+    }
+  ]
+}

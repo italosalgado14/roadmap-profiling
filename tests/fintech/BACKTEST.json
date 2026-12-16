@@ -1,0 +1,161 @@
+{
+  "course": "BACKTEST",
+  "label": "Backtesting & research infrastructure",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Look-ahead bias",
+      "q": "A daily strategy computes its signal from each day's closing price, and the backtest fills the resulting order at that same closing price. What is the flaw?",
+      "options": [
+        "There is none, since the closing price is public information that any trader could have observed on that day",
+        "The close is known only once trading at that price is over, so the order uses information it could not have had in time",
+        "The closing price is less accurate than the opening price, so the signal is noisier than it would otherwise need to be",
+        "Daily data holds too few observations, so the same rule should be tested on intraday bars before it is believed"
+      ],
+      "answer": 1,
+      "why": "Look-ahead bias is using information before it existed. The closing price is determined by the last trading of the day, so a decision that depends on it can be acted on only afterwards, at a later and different price. The backtest lets the strategy trade at a price it needed to know first. That the price is public later does not make it available then."
+    },
+    {
+      "concept": "Point-in-time data",
+      "q": "A company's earnings for the quarter ending 31 March were published on 15 May and restated in August. A database stores only the latest value, keyed by the period end date, and a backtest uses the figure from 1 April. What does a point-in-time store change?",
+      "options": [
+        "It stores the figure at a higher numerical precision, so that rounding in the ratios no longer distorts the signal",
+        "It keys the figure by period end date and adds the company's current ticker, so that the table joins no longer fail",
+        "It keeps only the restated August value, since the latest figure is the most accurate account of the quarter",
+        "It records when each value became known, so the test sees nothing before 15 May and the original value until August"
+      ],
+      "answer": 3,
+      "why": "The period date says what a number describes, not when anyone could have known it. A point-in-time store attaches to every record the time it became known and keeps earlier versions, so a simulation on any date sees exactly what the market had. The original test traded six weeks early on a number that was also later revised, which is two look-ahead errors."
+    },
+    {
+      "concept": "Event-driven engines",
+      "q": "Why does an event-driven backtest engine protect against look-ahead in a way that computing signals over a whole price table in one pass does not?",
+      "options": [
+        "The strategy is handed one event at a time in time order, so the data of later events is simply not available to it",
+        "It runs faster than whole-table computation, so that more history can be tested and the errors average out",
+        "It rounds every timestamp to the close of its bar, so that all of the data within a single bar counts as simultaneous",
+        "It checks after the run whether any trade was profitable too early, and removes the trades that turn out to be"
+      ],
+      "answer": 0,
+      "why": "With the whole table in memory, one misaligned index or an unshifted column lets a signal read a future row, and nothing complains. An event-driven engine replays history as a stream and gives the strategy only what has arrived so far, so seeing ahead is impossible by construction, not by care. It is usually slower, and it filters nothing after the fact."
+    },
+    {
+      "concept": "Survivorship bias",
+      "q": "A strategy is backtested over twenty years on the stocks that are members of a major index today. How does that choice of universe affect the result?",
+      "options": [
+        "The result is biased downwards, since today's large companies grew only slowly during the period that is tested",
+        "There is no bias, since today's constituents are the stocks that the strategy would in fact trade from now on",
+        "The result is biased upwards, since every company that failed or was dropped has been removed from the history",
+        "The result is noisier but unbiased, since removing some companies only reduces the size of the sample used"
+      ],
+      "answer": 2,
+      "why": "Being in the index today is information from the future relative to any date in the test. The universe contains only companies that survived and prospered, and the bankruptcies and delistings a real trader would have held are gone, which flatters almost any long strategy. The honest universe is the set of companies that existed and were tradable on each historical date."
+    },
+    {
+      "concept": "Unrealistic execution",
+      "q": "A backtest fills a buy order for 50,000 shares at the last traded price. The recorded order book at that moment shows 500 shares offered at the best ask, one tick above the last trade. What is the simulation ignoring?",
+      "options": [
+        "Nothing material, since the last traded price is the market's best estimate of the price of the following trade",
+        "The spread, and the worse prices deeper in the book that an order of this size would reach or would move",
+        "Only the exchange fee, since the price that an order obtains does not depend on the size of that order",
+        "The chance of filling at a better price than the last trade, which makes the backtest result too pessimistic"
+      ],
+      "answer": 1,
+      "why": "A buyer pays the ask, not the last price, and only for the size displayed there. An order a hundred times larger consumes successive levels at worse prices and moves the market against itself. Assuming a fill at the last price for unlimited size removes the spread, slippage and impact together, which is how a losing strategy becomes a winner on paper."
+    },
+    {
+      "concept": "Costs decide the sign",
+      "q": "With fills assumed at the mid price, a strategy earns an average gross profit of 10 basis points per round trip, meaning one buy and one sell. Each side of the trade actually costs a half-spread of 3 basis points, fees of 1 basis point and slippage of 2 basis points. What is the net result per round trip?",
+      "options": [
+        "A loss of 2 basis points",
+        "A gain of 4 basis points",
+        "A gain of 2 basis points",
+        "A gain of 8 basis points"
+      ],
+      "answer": 0,
+      "why": "Each side costs `3 + 1 + 2 = 6` basis points, and a round trip has two sides, so costs are 12 against a gross of 10: a loss of 2. A gain of 4 charges only one side. A gain of 2 leaves out slippage. Small edges traded often are decided by the cost model, so it has to be explicit and then stressed."
+    },
+    {
+      "concept": "Multiple testing",
+      "q": "A researcher tests 100 independent strategy variants on the same data. Suppose none has any real edge, and each has a 5% chance of looking significant purely by chance. What is the probability that at least one of them looks significant?",
+      "options": [
+        "About 5%",
+        "About 40%",
+        "About 63%",
+        "Over 99%"
+      ],
+      "answer": 3,
+      "why": "The chance that none passes is `0.95^100`, about 0.006, so at least one passes with probability above 99%; about five are expected. Finding a winner among a hundred trials is therefore nearly certain even when nothing works, which is why the best trial's performance is not evidence by itself. The 5% figure applies to a single test chosen in advance."
+    },
+    {
+      "concept": "Deflating for the number of trials",
+      "q": "A researcher presents one strategy with an excellent backtest. Which further piece of information is most needed to judge whether the result is evidence of an edge?",
+      "options": [
+        "The same backtest rerun on the same data and parameters, since an identical result would confirm the edge is real",
+        "The strategy's returns in its single best year, since a strong peak performance shows that the edge is real",
+        "How many variants were tried on this data before this one was chosen, including the ones that were discarded",
+        "The in-sample fit of the chosen variant, since a strategy that fits its history closely is the more reliable"
+      ],
+      "answer": 2,
+      "why": "The best of many trials is expected to look good by luck, and the more trials, the better it looks. An honest performance figure is deflated for the number of trials, which requires knowing that number, including abandoned attempts. A rerun only shows the code is deterministic. A best year and a close in-sample fit are both things that overfitting produces."
+    },
+    {
+      "concept": "What walk-forward and purging fix",
+      "q": "A team adopts walk-forward validation and purges observations whose label periods overlap the test period. It then evaluates 100 variants under this scheme and reports the best one. What has been fixed, and what has not?",
+      "options": [
+        "Everything: a walk-forward result is out of sample by construction, so the best variant's figure can be taken as it stands",
+        "Nothing: purging and walk-forward change only how quickly the test runs, and have no effect on any source of bias",
+        "Multiple testing is fixed but leakage is not, since purging removes trials while leaving the overlapping data in place",
+        "Leakage between training and test periods is reduced, but choosing the best of 100 is still selection on chance"
+      ],
+      "answer": 3,
+      "why": "Walk-forward keeps the test after the training period, and purging removes observations whose information straddles the boundary, so each single evaluation is cleaner. But the test data is still reused across a hundred variants, and selecting the maximum picks up luck exactly as before. The schemes reduce leakage; they do not address multiple testing, which needs a deflated figure or untouched data."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Look-ahead bias and its defences",
+      "q": "Define look-ahead bias, give two concrete ways it enters a backtest, one involving prices and one involving fundamental data, and describe the two engineering defences that prevent it by construction.",
+      "reference": "Look-ahead bias is the use of information in a simulated decision before that information existed. With prices, the standard case is computing a signal from a bar's close and trading at that same close, when the close is only known after trading at it has ended. With fundamentals, it is attaching a figure to its period end date when it was published weeks later, or using a restated value. The first defence is point-in-time data: every record carries the time it became known and earlier versions are kept, so a query as of a date returns what was knowable then. The second is an event-driven engine that feeds the strategy one event at a time in order, so future data is unreachable.",
+      "rubric": [
+        "Defines look-ahead as using information before it was available",
+        "Gives a price example such as trading at the close that generated the signal",
+        "Gives a fundamentals example such as using the period date instead of the publication date, or a restated value",
+        "Names both defences: point-in-time data with known-at times, and an event-driven engine"
+      ]
+    },
+    {
+      "concept": "Realistic execution",
+      "q": "A backtest assumes every order fills completely at the last traded price. List what this assumption leaves out, explain how each omission flatters the result, and say how you would model and stress execution instead.",
+      "reference": "It leaves out the spread: a buyer pays the ask and a seller receives the bid, so each side loses about half the spread. It leaves out fees. It leaves out slippage, the movement between decision and fill. It leaves out market impact and limited size: only the displayed quantity is available at each price, and a larger order walks the book and pushes the price away. Each omission adds return that could not have been captured, and for a frequently trading strategy the sum can exceed the whole edge. Model fills against the quotes or book with size limits, add fees and an impact term that grows with order size, then stress the result by increasing costs and delaying fills to see where the profit disappears.",
+      "rubric": [
+        "Names the spread and at least two of: fees, slippage, market impact, limited available size",
+        "Explains that omitting them credits the strategy with returns it could not obtain, possibly exceeding the edge",
+        "Proposes a cost and fill model that uses quotes or the book and depends on order size",
+        "Proposes stressing the assumptions, such as higher costs or delayed fills, and observing the result"
+      ]
+    },
+    {
+      "concept": "Multiple testing and deflated performance",
+      "q": "A researcher sweeps 100 parameter combinations of a strategy over the same ten years of data and proposes trading the best one, which shows outstanding risk-adjusted returns. Explain why this figure is not evidence, what you expect to happen out of sample, and what should be reported in its place.",
+      "reference": "Each backtest result is the true performance plus noise. Taking the maximum over 100 trials selects the variant with the luckiest noise, so the best figure is biased upwards even if no variant has any edge, and the bias grows with the number of trials. Out of sample the luck does not repeat and performance falls back towards the average of the variants, often to nothing. The honest report states how many trials were run, including discarded ones, and gives a performance figure deflated for that number, alongside results on data never used in the search. Walk-forward or purged validation makes each trial cleaner but does not remove this selection effect, because the same data still judged every variant.",
+      "rubric": [
+        "Explains that picking the best of many trials selects favourable noise, so the figure is inflated by chance",
+        "Predicts degradation out of sample towards the typical variant",
+        "Says the number of trials must be recorded and the performance deflated for it, or tested on untouched data",
+        "Says walk-forward or purging does not remove the multiple-testing problem"
+      ]
+    },
+    {
+      "concept": "What a research platform is for",
+      "q": "A firm lets each researcher keep private scripts and data copies. Explain what a shared research platform should enforce by construction, and why reproducibility from versioned data and code matters. Say what happens to a firm without it.",
+      "reference": "The platform exists so that honest backtests are the default and not a matter of each researcher's discipline. It serves point-in-time data with a universe that includes delisted companies, so look-ahead and survivorship cannot be introduced by accident. It runs strategies through one event-driven engine with a shared, realistic cost and fill model. It records every trial, so the number of variants tried is known and results can be deflated. And every result is tied to exact versions of data and code, so anyone can rerun it and get the same numbers; a result that cannot be reproduced cannot be audited or trusted. Without these, favourable errors survive because they look like good results, and the firm trades its own overfitting.",
+      "rubric": [
+        "Says the platform provides point-in-time, survivorship-free data and a common engine or cost model",
+        "Says it records trials so the count of variants is known",
+        "Says results are reproducible from versioned data and code, and why that makes them checkable",
+        "States the consequence of its absence: biased results are selected and the firm trades overfit strategies"
+      ]
+    }
+  ]
+}

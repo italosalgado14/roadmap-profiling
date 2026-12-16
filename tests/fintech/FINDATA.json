@@ -1,0 +1,161 @@
+{
+  "course": "FINDATA",
+  "label": "Financial data engineering",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Identity: joining on the wrong identifier",
+      "q": "A valuation job joins a positions table to a prices table on the ticker symbol. A ticker that belonged to a delisted company was later reassigned to a different company. The job runs without error. What is the result?",
+      "options": [
+        "The join fails for that ticker, so the affected positions are missing from the report and easy to notice",
+        "The database detects that the ticker is ambiguous and rejects the query until it is corrected",
+        "Old positions are valued at the new company's price, and the output looks as valid as any other row",
+        "The positions are valued correctly, because a ticker identifies one security for its whole life"
+      ],
+      "answer": 2,
+      "why": "A ticker is a label an exchange can reuse, not a permanent identity. The join matches the strings, so it succeeds and attaches the wrong instrument's price: a position that is confidently wrong, with nothing to flag it. Nothing fails and nothing is rejected, which is why the join key must be a stable identifier resolved through reference data with validity dates."
+    },
+    {
+      "concept": "Identity: one security, several listings",
+      "q": "A positions table has one row per security, identified by ISIN. The prices table has one row per trading venue where the security is listed, also carrying the ISIN. An engineer joins the two on ISIN and sums market value. A security listed on two venues is held in the portfolio. What happens to the total?",
+      "options": [
+        "That position is counted twice, once per listing, so the total is overstated",
+        "That position is dropped, because the join cannot choose between two prices",
+        "The total is unaffected, because the database averages the two prices",
+        "The total is unaffected, because an ISIN is unique in every table that carries it"
+      ],
+      "answer": 0,
+      "why": "The ISIN identifies the security, but the price table's grain is the listing, so the key is not unique on that side and the join fans out: one position row becomes two. Databases neither drop nor average rows on their own. Knowing what each identifier identifies, and at what grain each table lives, is the identity problem in practice."
+    },
+    {
+      "concept": "Reference data changes slowly, and history matters",
+      "q": "A counterparty table stores each counterparty's sector in one column. In June a counterparty is reclassified and the column is updated. In July the exposure-by-sector report for March is re-run and its figures differ from the published ones. What is the design fault?",
+      "options": [
+        "The March report should have been stored as a spreadsheet, since reports must not be recomputed",
+        "The reclassification should have been refused, since reference data must never change once loaded",
+        "The sector should have been stored on each transaction, since reference tables cannot be joined reliably",
+        "The table overwrote the old value, so the sector that applied in March can no longer be looked up"
+      ],
+      "answer": 3,
+      "why": "Reference data changes slowly, and a figure for a past date depends on the value in force then. Overwriting destroys it, so past reports cannot be reproduced. The fix is to keep each value with the period it applied to. Refusing changes denies reality, a frozen copy of the report explains nothing, and copying attributes onto transactions multiplies the problem."
+    },
+    {
+      "concept": "Bitemporal records",
+      "q": "The March month-end report is published on 1 April. On 3 April a trade arrives that was executed on 28 March. In May a supervisor asks two things: what position was reported for March, and what the correct March position is. Which table design can answer both?",
+      "options": [
+        "One row per position, updated in place when the late trade arrives, with a last-modified timestamp",
+        "Rows that carry both the date the fact was true and the date the firm recorded it, never overwritten",
+        "Rows that carry only the trade date, with the late trade inserted among the other March trades",
+        "A copy of the latest positions table taken each night, replacing the copy of the night before"
+      ],
+      "answer": 1,
+      "why": "Two questions need two time axes: when something was true, and when the firm learned it. With both kept, the report as published is the March data known by 1 April and the corrected one is the March data known now. Updating in place, or inserting by trade date alone, leaves only the corrected view. A last-modified stamp says something changed, not what it was."
+    },
+    {
+      "concept": "Bitemporal records: querying as published",
+      "q": "In a bitemporal trades table, `valid_date` is when the trade took place and `recorded_at` is when the firm stored it. The March report was produced on 1 April. Which filter reproduces that report exactly as it was published?",
+      "options": [
+        "`valid_date` up to 31 March, with no condition on `recorded_at`",
+        "`recorded_at` up to 31 March, with no condition on `valid_date`",
+        "`valid_date` up to 31 March and `recorded_at` after 1 April",
+        "`valid_date` up to 31 March and `recorded_at` up to 1 April"
+      ],
+      "answer": 3,
+      "why": "As published means March facts restricted to what the firm knew when it published. The valid-time condition selects March business; the recorded-time condition excludes anything learned later, such as a late trade. Dropping the recorded-time condition gives the corrected report. Filtering recorded time to 31 March loses trades booked on 1 April before the run, and the last option selects only the corrections."
+    },
+    {
+      "concept": "Transformations are code",
+      "q": "A regulatory total looks wrong on the day of submission. An analyst corrects the affected rows by hand with an `UPDATE` statement in the warehouse, and the total is now right. What has been lost?",
+      "options": [
+        "Nothing, provided that the analyst's correction was right and a colleague reviewed the statement",
+        "The figure no longer traces through versioned steps to its sources, and a rebuild undoes it",
+        "Only some query performance, because rows updated by hand are stored less efficiently",
+        "Only the previous value, which the database's own transaction log would still let anyone recover"
+      ],
+      "answer": 1,
+      "why": "The standard is that every figure can be traced through named, versioned transformations back to its sources. A manual edit sits outside that chain: no code explains it, no test covers it, and rebuilding the table from source removes it. A correct number that cannot be defended fails the evidential standard. The fix belongs in the transformation or in the source."
+    },
+    {
+      "concept": "Transformations run as a dependency graph",
+      "q": "Table C is built from tables A and B. The jobs are scheduled by clock: A and B at 05:00, C at 06:00. One morning A's job runs long and finishes at 06:20. What does C contain, and what would a dependency graph have done?",
+      "options": [
+        "C waits automatically, since a database never reads a table while it is being rebuilt",
+        "C is empty, since a table that is being rebuilt has no rows for a reader to see",
+        "C is built on yesterday's A; a graph runs C only after A and B have succeeded",
+        "C is correct, since B was fresh and one current input is enough for a join"
+      ],
+      "answer": 2,
+      "why": "A clock schedule encodes a guess about duration, not the dependency itself. When A is late, C quietly reads the previous version and produces a plausible, stale table. Declaring that C depends on A and B lets the runner order the work and skip C when an upstream step fails or is not finished. Databases do not make readers wait for a later job."
+    },
+    {
+      "concept": "Data quality as a control",
+      "q": "A nightly check finds that the total loan balance in the warehouse differs from the general ledger by a large amount. The pipeline logs a warning and goes on to produce the regulatory report. What is the judgement on this design?",
+      "options": [
+        "Wrong: a failed reconciliation should stop the run, since a wrong figure is worse than a late one",
+        "Right: the report has a deadline, and a logged warning lets someone investigate after submission",
+        "Right: the ledger and the warehouse are separate systems, so their totals are not expected to agree",
+        "Wrong: the pipeline should adjust the warehouse total to the ledger total and then continue"
+      ],
+      "answer": 0,
+      "why": "A check that only warns is a log entry, not a control: the wrong number still leaves the building. Reconciliation to the ledger is the test that the warehouse holds the same money as the books, so a break must block publication until explained. Forcing the totals to agree hides the cause and creates a figure that traces to nothing."
+    },
+    {
+      "concept": "Completeness, uniqueness and reconciliation",
+      "q": "A source system holds 10,000 transactions totalling 5,000,000.00 at the cut-off. After the load, the warehouse holds 10,050 rows totalling 5,024,300.00 for the same cut-off. The only check in place, that at least 10,000 rows arrived, passes. What is the most likely defect, and which check targets it directly?",
+      "options": [
+        "Missing records; a completeness check that the row count is not below the source count",
+        "Rounding drift from floating-point amounts; a tolerance on the comparison of totals",
+        "Late transactions that belong in the load; no check, since extra rows are harmless",
+        "Duplicated records, as from a retried batch; a uniqueness check on the transaction id"
+      ],
+      "answer": 3,
+      "why": "There are 50 rows and 24,300.00 too many at the same cut-off, which is the signature of records loaded twice. A uniqueness test on the business key finds them, and a reconciliation of the total would have exposed the break. A minimum row count only catches loss. Rounding does not add rows, and the cut-off rules out late arrivals."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Bitemporal records",
+      "q": "Explain what a bitemporal record is and why a table that simply overwrites cannot serve a regulated firm. Use the case of a trade that arrives after a month-end report has been published.",
+      "reference": "A bitemporal record carries two times: when the fact was true in the world, and when the firm recorded it. Rows are never overwritten; a correction is a new row with a later recording time. Suppose the March report is published on 1 April and a trade executed on 28 March arrives on 3 April. With both times, the report as published is reproduced by taking March facts recorded up to 1 April, and the corrected report by taking March facts recorded up to now. A table that overwrites keeps only the latest belief, so it cannot show what was known on a date, which is exactly what a supervisor asks.",
+      "rubric": [
+        "Names the two times: when the fact was true and when the firm learned or recorded it",
+        "Says rows are added and not overwritten, so earlier knowledge is preserved",
+        "Shows that the report can be reproduced both as published and as corrected",
+        "Says an overwriting table cannot answer what was known on a given date"
+      ]
+    },
+    {
+      "concept": "Identity and reference data",
+      "q": "Explain why identity is harder than it looks in financial data, what goes wrong when datasets are joined on the wrong identifier, and how reference data should be managed as a result.",
+      "reference": "The same thing carries several identifiers. A security has an ISIN, a ticker and vendor codes; a company has a legal entity identifier and many spellings of its name. These identify different things at different grains, and some change or are reused over time. A join on the wrong one does not fail. It matches the wrong rows, drops some or duplicates others, and yields positions or exposures that look valid and are wrong. Reference data, the slowly changing facts about instruments, counterparties and customers, therefore needs the care given to transactions: one mastered record per entity, mappings between identifiers, history of every change with its dates, and controlled updates.",
+      "rubric": [
+        "Says one security or company has several identifiers, with examples",
+        "Says a join on the wrong identifier succeeds silently and produces wrong but plausible results",
+        "Describes reference data as slowly changing facts about instruments, counterparties or customers",
+        "Says it must be mastered with mappings and history, as carefully as transactions"
+      ]
+    },
+    {
+      "concept": "Data quality as a control",
+      "q": "Describe three kinds of data quality check that belong in a pipeline feeding a regulatory report, and explain why a failed check should stop the pipeline and not only log a warning.",
+      "reference": "Completeness checks that everything expected arrived: every source file, every day, row counts against the source, mandatory fields populated. Uniqueness checks that each business key appears once, which catches double loads and fan-out from bad joins. Reconciliation checks that totals agree with an independent record, above all the ledger, which shows the warehouse holds the same money as the books. These are controls only if they can block. A warning that lets the run continue means the wrong figure is still published, and a wrong regulatory figure is worse than a late one: a delay can be explained, while a misstatement must be found, corrected, resubmitted and accounted for.",
+      "rubric": [
+        "Completeness: all expected records or fields are present",
+        "Uniqueness: each key appears once, catching duplicates",
+        "Reconciliation: totals agree with the ledger or another independent source",
+        "Says a failed check must halt publication because a wrong figure is worse than a late one"
+      ]
+    },
+    {
+      "concept": "Transformations as code and lineage",
+      "q": "A supervisor points at one figure in a report and asks where it came from. Describe the properties a pipeline must have for the firm to answer, and why the answer matters even if the figure is correct.",
+      "reference": "Every transformation must be code under version control, so the exact logic that produced the figure on that date can be shown. The steps must run as a declared dependency graph, so the path from the figure back through each intermediate table to the source records is explicit and not a matter of memory. The steps must be tested, so there is evidence that each did what it claims. Nothing may be changed by hand outside that chain. With these, the firm can name each step, show its version and its inputs, and reach the source rows. Without them a correct number cannot be defended, because nobody can demonstrate that it is correct.",
+      "rubric": [
+        "Transformations are versioned code, so the logic used on a date can be shown",
+        "They run as a dependency graph, so the figure traces through named steps to source records",
+        "They are tested, and manual changes outside the pipeline are excluded",
+        "Says a figure that cannot be traced cannot be defended even when it is right"
+      ]
+    }
+  ]
+}

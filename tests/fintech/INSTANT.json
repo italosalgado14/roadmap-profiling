@@ -1,0 +1,161 @@
+{
+  "course": "INSTANT",
+  "label": "Instant payments & real-time rails",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Timeout: the unknown result",
+      "q": "A payer's bank sends an instant payment into the central infrastructure and receives no answer within the time allowed. The customer is waiting in the app. What is the correct handling?",
+      "options": [
+        "Tell the customer that the payment failed and invite them to send it again straight away",
+        "Tell the customer that the payment succeeded, since instant payments are almost never rejected",
+        "Treat the outcome as unknown and resolve it by a status enquiry on the same identifier",
+        "Send the same payment again under a new identifier, so that at least one of the two arrives"
+      ],
+      "answer": 2,
+      "why": "No answer is not a refusal: the payee may already have been credited. Declaring failure, or sending a second payment with a new identifier, risks paying twice with money that cannot be recalled. Declaring success risks the opposite. The bank must hold the payment as pending and learn the single true outcome through the scheme's enquiry or defined timeout rule, reusing the original identifier."
+    },
+    {
+      "concept": "Timeout: why the rulebook defines the outcome",
+      "q": "Suppose a scheme's rulebook says: if the payee's bank has not confirmed within its share of the time budget, the central infrastructure rejects the payment and informs both banks. Why does a rulebook fix the outcome of a timeout in this way?",
+      "options": [
+        "So that all participants reach the same final state, with nothing credited on one side only",
+        "So that slow banks are penalised, since a rejection is recorded against the bank that caused it",
+        "So that the customers see a quick answer, since the outcome itself matters less than its speed",
+        "So that the central infrastructure need not keep any record of payments still in progress"
+      ],
+      "answer": 0,
+      "why": "The chain has several parties that can each time out independently. Without a common rule, the payer's bank may conclude failure while the payee's bank has credited, and the two ledgers disagree about money that is final. A defined outcome on timeout is the distributed unknown-result problem solved by agreement. Speed and penalties are side effects, and the infrastructure must track in-flight payments to apply the rule."
+    },
+    {
+      "concept": "Continuous availability",
+      "q": "A bank used to take its core ledger offline every Sunday from 02:00 to 06:00 for maintenance and posted that night's payments in a batch afterwards. It now joins an instant payment scheme that runs at all hours. What changes?",
+      "options": [
+        "Nothing: incoming instant payments can be queued during the window and credited when the ledger returns",
+        "Little: the window must move to the hour of lowest volume, so that fewer instant payments are affected",
+        "Little: the bank may refuse instant payments during the window, since payers can retry after 06:00",
+        "The bank must accept, check and credit payments while maintenance happens, so the window must go"
+      ],
+      "answer": 3,
+      "why": "The promise is credit within seconds at any hour, so there is no quiet period and no batch to hide behind. Queueing breaks the time budget, and refusing for hours is unavailability whatever the hour. The architecture has to support maintenance without stopping, through redundancy, rolling changes or a stand-in component that can authorise and post while the main system is worked on."
+    },
+    {
+      "concept": "Liquidity at all hours",
+      "q": "A bank settles instant payments from a prefunded position. In this scenario the position is 2,000,000 at 18:00 on Friday and cannot be topped up until 08:00 on Monday. The treasurer expects a steady net outflow of 40,000 per hour all weekend. What happens?",
+      "options": [
+        "The position lasts, because a weekend is 48 hours and 48 * 40,000 is 1,920,000",
+        "The position is exhausted at about 20:00 on Sunday, and outgoing payments then fail",
+        "The position is exhausted at about 20:00 on Saturday, and outgoing payments then fail",
+        "The position goes negative and the shortfall is settled in the Monday morning batch"
+      ],
+      "answer": 1,
+      "why": "Friday 18:00 to Monday 08:00 is 6 + 24 + 24 + 8 = 62 hours, needing 62 * 40,000 = 2,480,000. The 2,000,000 lasts 50 hours, which ends at 20:00 on Sunday. A prefunded position cannot go below zero, and instant settlement has no later batch, so payments are rejected: treasury has become an operational concern at all hours."
+    },
+    {
+      "concept": "Irrevocability and the authorised push payment scam",
+      "q": "A caller posing as the bank's fraud team persuades a customer to move their savings to a 'safe account'. The customer logs in on their own phone, passes strong authentication and sends an instant payment. Why do controls built for card fraud fail here?",
+      "options": [
+        "The payment was made on a device that the bank had not seen before for this customer",
+        "The genuine customer authorised it, so authentication passes and no dispute can reverse it",
+        "The fraudster guessed the customer's credentials, which stronger passwords would have prevented",
+        "The payment is slow enough that the fraudster has time to cancel and redirect it"
+      ],
+      "answer": 1,
+      "why": "Card controls ask whether the real customer is acting and rely on a dispute process afterwards. Here the real customer is acting, deceived, so every authentication check passes, and an instant payment is final, so there is nothing to charge back. The defence has to address the deception and the payee: warnings, payee checks, limits and delays, and recovery between banks."
+    },
+    {
+      "concept": "Confirmation of the payee's name",
+      "q": "Before an instant payment is sent, the payer's app shows the name held on the destination account, or warns that it does not match the name entered. Against which fraud is this control most directly effective?",
+      "options": [
+        "A fraudster who has stolen the customer's credentials and logs in to the customer's account",
+        "A scam in which the victim willingly pays a person whose real name they know and trust",
+        "A forged invoice whose account number belongs to someone other than the supplier it names",
+        "A fraudster who moves the stolen money onward through several accounts within minutes"
+      ],
+      "answer": 2,
+      "why": "The check compares the name the payer intends with the name on the account, so it exposes a redirected payment: the invoice says the supplier, the account says someone else. It does nothing against account takeover, where the thief chooses the payee, or against a victim persuaded to pay a named individual, where the names match. Onward movement happens after the payment."
+    },
+    {
+      "concept": "Limits for first-time payees",
+      "q": "A bank applies a lower limit, or a short delay, to the first instant payment a customer sends to a payee they have never paid before, and none to established payees. What is the reasoning?",
+      "options": [
+        "Scam payments nearly always go to a new payee, so the rule caps an irreversible loss where risk is highest",
+        "First payments use more liquidity than later ones, so limiting them protects the bank's prefunded position",
+        "New payees are more likely to hold accounts at slow banks, so their payments need more time to settle",
+        "The scheme cannot route a payment to a new payee until its alias has been stored by the payer's bank"
+      ],
+      "answer": 0,
+      "why": "Because the money cannot be recalled, the only time to act is before it leaves. Deception almost always involves an account the victim has not paid before, while everyday payments go to known payees. A limit or pause on the first payment bounds the loss and gives time for doubt, with little friction for normal use. Liquidity and routing are unrelated to payee history."
+    },
+    {
+      "concept": "Freezing and returning funds across banks",
+      "q": "A victim reports a scam twenty minutes after sending an instant payment. By then the money has been moved from the receiving account through accounts at two other banks. Why does recovery depend on a mechanism shared between banks?",
+      "options": [
+        "Because the payer's bank could reverse the payment itself but needs the scheme's permission first",
+        "Because the central infrastructure holds the money for a day and releases it only on instruction",
+        "Because the victim has to give consent to each bank in the chain before any account is examined",
+        "Because the payment is final and only the bank holding the funds can block them, if told fast"
+      ],
+      "answer": 3,
+      "why": "The payer's bank has no power over accounts elsewhere, and settlement is final within seconds, so nothing is held centrally. Funds can only be frozen where they currently sit, and they move on in minutes. A common, fast channel for reporting fraud and for blocking and returning funds along the chain is therefore the only route to recovery, which is why modern rails add one."
+    },
+    {
+      "concept": "Aliases",
+      "q": "A scheme lets a payer send money to a phone number, which a directory maps to an account. A customer gives up their number and the telephone operator later assigns it to another person. What must the alias design ensure?",
+      "options": [
+        "That a phone number, once registered, stays mapped to its first account so that payers see a stable result",
+        "That the payer's bank stores every alias it has used and keeps sending to the account it first resolved",
+        "That an alias is registered only with proof of control and is removed or re-verified when control changes",
+        "That aliases are treated as proof of the payee's identity, so that no name needs to be shown to the payer"
+      ],
+      "answer": 2,
+      "why": "An alias is a convenient pointer, not an identity, and control of a phone number changes hands. The directory must bind it to an account only after the holder proves control, and must drop or re-check stale bindings, or money reaches the wrong person irrevocably. Freezing or caching the first mapping makes the error permanent, and showing the payee's name is the safeguard that catches a wrong alias."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The three parts of the promise",
+      "q": "An instant payment credits the payee within seconds, at any hour of any day, and cannot be recalled by the payer. For each of these three parts, explain the engineering problem it creates.",
+      "reference": "Speed: the whole chain, payer's bank, central infrastructure and payee's bank, shares a time budget of a few seconds, so every step including fraud checks must fit, and there must be a defined outcome when a party does not answer in time. Continuous availability: there is no weekend, maintenance window or end-of-day batch, so systems must be changed while running, and liquidity to settle must be available at all hours, which makes treasury operational. Irrevocability: once sent, the money cannot be pulled back, so there is no dispute process to fall back on and fraud prevention has to act before the payment leaves, above all against scams in which the customer is deceived into paying.",
+      "rubric": [
+        "Speed: an end-to-end time budget across several parties, with a defined outcome on timeout",
+        "Availability: no maintenance window or batch, so systems run and are changed continuously",
+        "Availability also requires liquidity at all hours",
+        "Irrevocability: no recall, so fraud must be stopped before sending, notably authorised push payment scams"
+      ]
+    },
+    {
+      "concept": "Handling a timeout",
+      "q": "You are designing the payer bank's side of an instant payment. Describe what the system must do when it sends a payment and no response arrives within the time allowed, and what it must never do.",
+      "reference": "The absence of a response means the outcome is unknown, not that the payment failed: the request may have been processed and only the answer lost. The system must keep the payment in a pending state with the customer's funds reserved, and resolve it through the mechanism the scheme defines, a status enquiry or the rulebook's timeout outcome, always using the original payment identifier so that any repeat is recognised as the same payment. The customer is told the payment is being confirmed. The system must never report failure and release the funds on its own judgement, and never send a fresh payment with a new identifier, because either can leave the payee paid twice with money that cannot be recalled.",
+      "rubric": [
+        "Says a timeout means the result is unknown, since the payment may have been processed",
+        "Keeps the payment pending, with funds reserved, until the true outcome is known",
+        "Resolves by status enquiry or the scheme's defined timeout rule, reusing the same identifier",
+        "Says never assume failure or resend under a new identifier, because of the double-payment risk"
+      ]
+    },
+    {
+      "concept": "Fraud under irrevocability",
+      "q": "Explain how irrevocability changes the kind of fraud that dominates instant payments compared with cards, and describe three controls that rails have added, saying what each one does.",
+      "reference": "With cards a transaction can be disputed and reversed, so fraud centres on impostors using stolen details. An instant payment cannot be recalled, so the profitable fraud is to deceive the genuine customer into sending the money: the authorised push payment scam. Authentication does not help, since the real customer is acting. Controls therefore work before sending or between banks afterwards. Confirmation of the payee's name shows whose account the money is going to, exposing redirected payments. Lower limits or delays for first-time payees cap the loss where scams concentrate and give time to reconsider. Mechanisms to report fraud and to freeze and return funds across banks give a chance to recover money before it moves on.",
+      "rubric": [
+        "Says cards allow disputes while an instant payment is final",
+        "Names the authorised push payment scam: the real customer is deceived, so authentication passes",
+        "Confirmation of payee name: reveals a mismatch between intended and actual account holder",
+        "Describes two more controls with their purpose, such as first-payee limits and interbank freeze and return"
+      ]
+    },
+    {
+      "concept": "Liquidity as an operational concern",
+      "q": "Explain why joining an instant payment scheme turns a bank's treasury function into an operational concern, where the liquidity comes from, and what the customers experience when it is mismanaged.",
+      "reference": "Each instant payment settles, or is guaranteed, at once, so the bank needs funds available at the moment of every outgoing payment, including at three in the morning on a holiday. In a batch world treasury could fund the net position once a day during business hours. Now the position must be either prefunded in advance or drawn from an account at the central bank, and in both cases someone or something has to forecast outflows across nights and weekends, monitor the balance in real time and top it up when the funding channels are open. If the position runs out, outgoing payments are rejected: there is no later batch to absorb them, so customers see payments fail until funds arrive.",
+      "rubric": [
+        "Says liquidity is needed at the moment of each payment, at any hour, not once a day",
+        "Names the sources: a prefunded position or an account at the central bank",
+        "Says outflows must be forecast and the position monitored across nights, weekends and holidays",
+        "Says an exhausted position means payments are rejected, since no batch settles them later"
+      ]
+    }
+  ]
+}

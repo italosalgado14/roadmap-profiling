@@ -1,0 +1,161 @@
+{
+  "course": "ISO20022",
+  "label": "ISO 20022 & bank messaging",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Messages are derived from one business model",
+      "q": "A payer's company enters its supplier's full structured details in a payment instruction. Days later the same details appear, element for element, in the report the supplier's bank gives the supplier. What property of ISO 20022 makes this possible across different messages?",
+      "options": [
+        "Every message is the same file with a different header, so nothing is ever converted between any of them",
+        "Each bank on the way retypes the details into its own format and sends a confirmation copy back",
+        "The details travel in a separate attachment that the banks forward without ever opening it",
+        "Concepts such as debtor and creditor come from one dictionary, with the same structure in every message"
+      ],
+      "answer": 3,
+      "why": "The standard starts from a business model and derives every message from it, so a party, an agent or remittance information has the same structure and meaning wherever it appears. A value can therefore be copied from one message to the next without truncation or retyping. The messages are different documents; what they share is their components."
+    },
+    {
+      "concept": "Three message families",
+      "q": "A company's treasury system must instruct its bank to pay suppliers, and must later match what the bank actually booked against its own records. The company is not a bank. Which message families will its system produce and consume?",
+      "options": [
+        "It produces pacs messages for the bank, and consumes pain messages reporting the result",
+        "It produces camt messages for the bank, and consumes pacs messages reporting the result",
+        "It produces pain messages for the bank, and consumes camt messages reporting the result",
+        "It produces and consumes pacs messages only, since pacs covers the whole life of a payment"
+      ],
+      "answer": 2,
+      "why": "A pain message is the customer's instruction to its bank. A camt message is the bank reporting back, as a statement or notification, and is what reconciliation consumes. A pacs message is the interbank instruction that clears and settles the payment, exchanged between financial institutions, so a corporate system normally never produces one."
+    },
+    {
+      "concept": "Which identifiers survive the journey",
+      "q": "A company sends a credit transfer. Its instruction carries a message identification for the file and an end-to-end identification for the individual payment. The payment passes through two banks, each sending its own message. Which value can the beneficiary and the company both rely on to recognise this payment at the end?",
+      "options": [
+        "The end-to-end identification, because it is set by the originator and passed on unchanged",
+        "The message identification of the first file, because every later message reuses it",
+        "The file name of the original instruction, because banks forward the file as received",
+        "The timestamp of the first message, because each bank copies it into its own message"
+      ],
+      "answer": 0,
+      "why": "Each message in the chain is a new message with its own message identification, so that value identifies one hop only. The end-to-end identification belongs to the payment, not to a message: the originator assigns it and each party passes it on unchanged, so it appears in the report at the far end. Files and timestamps are not carried along."
+    },
+    {
+      "concept": "Structured remittance information",
+      "q": "A supplier receives hundreds of payments a day and wants each matched to its invoice automatically. Payer A puts the invoice reference in the structured creditor reference element. Payer B types a sentence into unstructured remittance text. What difference should the supplier expect?",
+      "options": [
+        "None, since both carry the same information and software reads free text as reliably as fields",
+        "A's payments match by exact lookup; B's depend on guessing the reference out of the sentence",
+        "B's payments match more reliably, since free text can carry more context than a single field",
+        "Neither can be matched automatically, since remittance information is removed before reporting"
+      ],
+      "answer": 1,
+      "why": "A typed element tells software exactly what the value is, so the reference can be looked up directly. Free text must be parsed with heuristics that fail on typing errors, extra words or several invoices in one line, and failures go to manual handling. Carrying data in separate typed elements is what makes automatic reconciliation reliable."
+    },
+    {
+      "concept": "Structured data and sanctions screening",
+      "q": "In this scenario a sanctions list includes a certain country. A creditor lives on a street named after that country, in a different country. Message 1 carries the address as free-text lines; message 2 carries street name, town and country in separate elements. How does screening differ?",
+      "options": [
+        "Message 1 is screened more accurately, since free text keeps the address as the customer wrote it",
+        "Both raise the same alert, since screening always compares every word with every list entry",
+        "Message 2 lets screening compare the country element only, avoiding a false hit on the street name",
+        "Message 2 cannot be screened at all, since screening tools work on free text only"
+      ],
+      "answer": 2,
+      "why": "With free text, software cannot tell whether a word is a street, a town or a country, so it must either alert on any match, producing false hits, or risk missing real ones. Typed elements say which value is the country, so each list is compared with the right field. This is why structured data makes screening reliable."
+    },
+    {
+      "concept": "Why migration from legacy formats hurts",
+      "q": "A payment starts as an ISO 20022 message with a long structured address and several remittance references. One bank in the chain converts it to a legacy format, described here as having a few short free-text lines, and the next bank converts it back. What arrives at the end?",
+      "options": [
+        "A message missing whatever did not fit, with the rest flattened into text that cannot be re-structured reliably",
+        "The original message exactly, since converting back restores every element that was present before",
+        "The original message exactly, since legacy formats carry the full data in a hidden extension",
+        "An invalid message, since a payment that touched a legacy format can never be valid ISO 20022 again"
+      ],
+      "answer": 0,
+      "why": "A format with less room cannot hold the richer data, so the conversion truncates or squeezes it into free text. Converting back yields a valid message, but the lost values are gone and the structure cannot be rebuilt with confidence. This is where most migration pain lies, and why data is only as rich as the weakest link."
+    },
+    {
+      "concept": "Schema-valid is not scheme-valid",
+      "q": "A bank's new message generator produces a credit transfer that validates against the ISO 20022 schema. The payment scheme it is sent to rejects it. What is the most likely reason?",
+      "options": [
+        "Schema validation is unreliable, and often passes messages that are not even well-formed documents",
+        "The scheme's usage guidelines restrict the standard, and the message breaks one of those rules",
+        "Schemes reject each participant's first message as a way of testing its error handling",
+        "The standard forbids sending a schema-valid message to more than one scheme"
+      ],
+      "answer": 1,
+      "why": "The standard is deliberately loose: many elements are optional and many values allowed, so that it can serve every market. Each scheme publishes usage guidelines that narrow it, making some optional elements mandatory, forbidding others and limiting lengths or codes. A message must satisfy the schema and the scheme's rules; the schema is only the first check."
+    },
+    {
+      "concept": "camt is what reconciliation consumes",
+      "q": "A company reconciles its supplier payments by treating every instruction it sent to the bank as paid. Its books and its bank balance drift apart. What should the reconciliation have used?",
+      "options": [
+        "The interbank messages exchanged between its bank and the suppliers' banks",
+        "A second copy of each instruction, sent to the bank later to confirm the first one",
+        "The acknowledgement that the bank received the instruction file",
+        "The bank's account reports, which state what was actually booked on the account"
+      ],
+      "answer": 3,
+      "why": "An instruction is a request. It may be rejected, delayed, partly executed or returned. The camt family is the bank reporting what happened on the account, entry by entry, and is the evidence reconciliation should consume. An acknowledgement of receipt says only that the file arrived. A customer does not see the interbank messages."
+    },
+    {
+      "concept": "An instruction is not a settlement",
+      "q": "A company's bank accepts its pain.001 instruction without error. A developer marks the payment as received by the supplier. What does acceptance of the instruction actually establish?",
+      "options": [
+        "That the supplier's account has been credited, since acceptance and crediting are one and the same event",
+        "That the banks have settled with each other, since a pain message is the settlement itself",
+        "That the supplier's bank has screened and approved the payment for its customer",
+        "That the bank took the customer's request; interbank clearing and settlement are a separate step"
+      ],
+      "answer": 3,
+      "why": "The pain message is the customer's instruction to its own bank. Moving the money to another bank takes an interbank pacs message, which clears and settles the payment, and the beneficiary's bank must still accept and credit it. Each step can fail after the first succeeded, so the payment's state must follow the later reports."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Following one credit transfer",
+      "q": "Follow a single credit transfer from a paying company to a supplier at another bank through pain.001, pacs.008 and camt.053. For each message say who sends it to whom and what it does, and explain which identifier lets the two ends recognise the same payment.",
+      "reference": "The paying company sends a pain.001 to its own bank: the customer's instruction to pay, possibly a file of many payments. The company's bank then sends a pacs.008 towards the supplier's bank, directly or through a clearing system or intermediaries: the interbank instruction by which the payment is cleared and settled. The supplier's bank credits the account and reports it in a camt.053, the account statement, to the supplier; the payer's bank reports the debit to the payer in the same way. Each message has its own message identification. The end-to-end identification, set by the payer in the instruction and passed on unchanged, appears in the statement entries and links both ends.",
+      "rubric": [
+        "pain.001: from the paying customer to its bank, as the instruction to pay",
+        "pacs.008: between financial institutions, clearing and settling the payment",
+        "camt.053: from a bank to its customer, the statement of booked entries used for reconciliation",
+        "Says the end-to-end identification is carried unchanged, while message identifications differ per message"
+      ]
+    },
+    {
+      "concept": "More than a file format",
+      "q": "Explain the claim that ISO 20022 is more than a file format. Describe what it starts from, how messages relate to that starting point, and what practical benefit follows for data moving along a payment chain.",
+      "reference": "A file format only fixes how one message is laid out. ISO 20022 starts from a business model: a dictionary of concepts in payments, such as debtor, creditor, the agents acting for them, amounts and remittance information, each with a defined meaning and structure. Every message is derived from that dictionary by assembling the same components. A debtor therefore looks and means the same in the customer's instruction, the interbank message and the statement. The practical benefit is that data entered by the paying customer can be carried to the receiving customer without being truncated, reinterpreted or retyped at each step, and one piece of software logic can handle a concept wherever it appears.",
+      "rubric": [
+        "Says the standard starts from a business model or dictionary of concepts with defined meaning",
+        "Says every message is built from those shared components",
+        "Says the same concept has the same structure and meaning in every message",
+        "Names the benefit: data travels end to end without truncation or retyping, or logic is reusable across messages"
+      ]
+    },
+    {
+      "concept": "Structured data",
+      "q": "Explain what structured data means in ISO 20022, using a party's name and address or a payment's purpose as the example. Give two processes it makes reliable, and explain why it is the main source of pain when moving from legacy message formats.",
+      "reference": "Structured data means each piece of information travels in its own typed element: street name, building number, town and country separately, or a reference in a dedicated field, instead of several lines of free text. Software then knows what each value is without guessing. Sanctions screening becomes reliable because the country or name is compared as such, with fewer false hits and fewer misses. Reconciliation becomes automatic because a reference can be matched exactly. The migration pain comes from legacy formats and the systems behind them: they hold short free-text fields, so the structured values do not exist in source databases, cannot be derived reliably from old text, and are lost when a message crosses a legacy leg.",
+      "rubric": [
+        "Defines structured data as separate typed elements in place of free text, with an example",
+        "Says it makes sanctions screening reliable, with the reason",
+        "Says it makes automatic reconciliation reliable, with the reason",
+        "Says legacy formats and source systems hold free text, so structured values are missing, hard to derive or lost in conversion"
+      ]
+    },
+    {
+      "concept": "Usage guidelines",
+      "q": "Your team must send credit transfers to two different payment schemes, both of which use ISO 20022. A colleague proposes one message builder validated against the schema. Explain why that is not enough, and describe how validation should be organised.",
+      "reference": "The standard is deliberately loose so that it can serve many markets: most elements are optional and many alternatives are allowed. Each scheme publishes usage guidelines that restrict it: which optional elements are mandatory, which are forbidden, permitted codes, character sets and lengths, and rules that relate one field to another. A message valid against the schema can therefore be rejected by a scheme, and a message accepted by one scheme can be rejected by the other. Validation should be layered: first the schema, then a rule set per scheme that encodes its guidelines, selected by destination, with tests built from each scheme's examples. The rule sets are kept as versioned data, since guidelines change.",
+      "rubric": [
+        "Says the standard leaves much optional on purpose",
+        "Says each scheme's usage guidelines restrict it, for example mandatory or forbidden elements or allowed codes",
+        "Says a schema-valid message can be rejected by a scheme, and the two schemes can differ",
+        "Describes schema validation followed by a per-scheme rule set chosen by destination"
+      ]
+    }
+  ]
+}

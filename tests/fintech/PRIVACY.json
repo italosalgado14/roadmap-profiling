@@ -1,0 +1,160 @@
+{
+  "course": "PRIVACY",
+  "label": "Data privacy & PETs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Purpose limitation",
+      "q": "A marketing team wants to train a propensity score on customers' card transactions, which the bank collected in order to execute payments. An engineer says: 'We already hold the data lawfully, so we can use it.' What is the sound position?",
+      "options": [
+        "The engineer is right: once data has been lawfully collected for one purpose, it may be reused for any internal model of the bank",
+        "Holding the data for payments does not make it available for marketing; that purpose needs its own basis in law or consent",
+        "The data may be used freely provided the customer names are removed first, since the model has no need to know who anyone is",
+        "The data may never be used for anything except executing the payment, so no model of any kind may be trained on it by the bank"
+      ],
+      "answer": 1,
+      "why": "Purpose limitation ties data to the purposes for which it was collected or which the law or the customer granted. Lawful possession for payments is not permission for a marketing model. Removing names leaves transaction data that is still personal. The opposite extreme is also wrong: some further purposes, such as fraud prevention, are granted, which is why the engineer must know which ones are."
+    },
+    {
+      "concept": "Retention runs in both directions",
+      "q": "Take as given two rules: anti-money-laundering law requires transaction records to be kept for several years after a relationship ends, and data protection law requires that data not be kept longer or used wider than needed. A customer closes their account and asks for all their data to be deleted. Which design satisfies both?",
+      "options": [
+        "Delete everything at once, because an individual's erasure request overrides any record-keeping duty the bank has under other rules",
+        "Refuse, and keep the records in the live systems unchanged, because a retention duty means the data protection rule no longer applies",
+        "Keep the records in the data warehouse indefinitely, because the safest reading of a retention duty is that nothing is ever removed",
+        "Move the records to a restricted archive used only for the legal duty, and erase them when the retention period expires"
+      ],
+      "answer": 3,
+      "why": "The two rules pull in opposite directions and both hold. The retention duty forbids immediate deletion, and data protection forbids keeping the data available for general use or beyond the period. The design answer is a segregated, access-controlled archive with a clock: restricted now, erased later. Deleting on request breaks one rule; leaving records live or keeping them forever breaks the other."
+    },
+    {
+      "concept": "Consent as a live object",
+      "q": "Under an open finance scheme a customer allows a budgeting app to read their account balances, then withdraws that permission a week later. Which design treats consent correctly?",
+      "options": [
+        "A consent record with scope, expiry and status, checked on every data request, so access stops when it is revoked",
+        "A flag set when the customer signs up, which the app's access token carries until the token is next rotated by the bank",
+        "A copy of the signed terms kept in document storage, which proves the customer agreed and so covers all later requests",
+        "A nightly job that exports the data to the app, which an operator stops by hand when a revocation email is received"
+      ],
+      "answer": 0,
+      "why": "Consent in open finance is not a one-time event but a live object: it records what was granted, to whom and for how long, and it can be withdrawn. Every access must be checked against its current state and scope. A sign-up flag or stored terms prove only that consent once existed, and a manual stop leaves a window in which data flows without permission."
+    },
+    {
+      "concept": "Pseudonymous is not anonymous",
+      "q": "A bank replaces customer identifiers with keyed hash values before giving a transaction table to analysts. The key is held by another team. A manager calls the table anonymous and therefore outside data protection rules. What is the correct assessment?",
+      "options": [
+        "It is anonymous, because without the key nobody can compute the customer identifier from the value shown in the table",
+        "It is anonymous only if the hash function is a modern one, since older functions can be inverted by a capable attacker",
+        "It is pseudonymous and still personal data: the key re-links it, and the transaction patterns can single people out",
+        "It is less protected than before, because a keyed hash reveals the length and the format of the original identifier"
+      ],
+      "answer": 2,
+      "why": "Pseudonymization replaces the direct identifier while the link to the person still exists, here through the key, so the data remains personal. Independently of the key, each row still describes one individual's behaviour, which can be matched against outside knowledge. The technique reduces exposure and is worth doing, but it does not change the legal or practical status of the table."
+    },
+    {
+      "concept": "Re-identification of sparse data",
+      "q": "An 'anonymized' dataset gives each customer a random identifier and lists the merchant, day and amount of every purchase over three months for a million customers. Someone knows that a colleague bought a coffee at a particular shop on Monday, a train ticket on Tuesday and a book on Thursday. What is the likely outcome?",
+      "options": [
+        "Nothing can be learned, because three purchases are far too few to distinguish one person among a million customers",
+        "Nothing can be learned, because the random identifier cannot be converted back into the colleague's name or account",
+        "Only those three purchases are confirmed, which were known already, so no new information about the colleague is exposed",
+        "Those few points probably match a single identifier, and every other purchase under it is then tied to the colleague"
+      ],
+      "answer": 3,
+      "why": "Transaction data is sparse: the combination of a few places and days is shared by almost nobody, so a handful of known points usually selects one record out of millions. The attacker never needs to invert the identifier; matching is enough. Once the record is found, the whole history under it, including health, income and affiliations, belongs to a named person."
+    },
+    {
+      "concept": "The privacy budget",
+      "q": "A bank gives analysts a query interface that adds fresh random noise to every count it returns, to provide differential privacy. The interface allows an unlimited number of queries. What is the flaw?",
+      "options": [
+        "None: because the noise is drawn afresh each time, every answer is protected independently however many are asked",
+        "Repeating a query and averaging the answers cancels the noise, so the guarantee needs a finite budget that each query spends",
+        "The noise makes the counts useless for any analysis, so differential privacy should be replaced by removing the names",
+        "The interface should return exact counts for groups above a minimum size, which gives the same guarantee with no noise"
+      ],
+      "answer": 1,
+      "why": "Each noisy answer leaks a little, and the leaks add up. Asking the same question many times and averaging recovers the exact value. The guarantee therefore holds only for a total amount of querying, the privacy budget, which every query draws down and which eventually runs out. Minimum group sizes do not give the guarantee, since two exact counts can be subtracted to isolate one person."
+    },
+    {
+      "concept": "What differential privacy guarantees",
+      "q": "A bank publishes spending statistics per district under differential privacy. A customer asks what that guarantee means for them. Which answer is accurate?",
+      "options": [
+        "The published figures would be almost equally likely whether or not your records were included, so they reveal little about you",
+        "Your records were encrypted before the statistics were computed, so nobody at the bank could read them during the analysis itself",
+        "Your records were removed from the data before publication, so the figures describe only the other customers of your district",
+        "Nothing at all can be inferred about people in your district, including general facts that hold for the district as a whole"
+      ],
+      "answer": 0,
+      "why": "Differential privacy bounds how much any one person's data can change the distribution of the output, by adding noise calibrated to that influence. It is a property of an aggregate release, not encryption and not exclusion of anyone. It does not hide general patterns: if the district spends heavily on something, that is still visible, and it is the purpose of the release."
+    },
+    {
+      "concept": "Private set intersection",
+      "q": "Two banks each hold a list of accounts they suspect of being mule accounts. They want to learn which accounts appear on both lists without revealing the rest of either list. Which approach fits?",
+      "options": [
+        "Differential privacy, because adding noise to each list lets the two banks exchange the lists in full without any exposure",
+        "Exchanging unsalted hashes of the account numbers, because a hash cannot be reversed to find the number that is behind it",
+        "Private set intersection, because each bank learns the common entries and nothing about the other's remaining entries",
+        "Federated learning, because training a shared model shows each bank precisely which accounts the other bank has flagged"
+      ],
+      "answer": 2,
+      "why": "The task is an exact match on shared members with nothing else disclosed, which is what private set intersection computes. Differential privacy serves noisy aggregates, not exact matching of individual entries. Plain hashes of account numbers fail because the space of valid numbers can be enumerated and hashed, revealing the whole list. Federated learning trains a model and does not output matching accounts."
+    },
+    {
+      "concept": "What federated learning protects",
+      "q": "Five banks train a common fraud model by federated learning: each trains locally and sends model updates to a coordinator. What does this protect, and what does it not protect by itself?",
+      "options": [
+        "It protects everything: since raw data never leaves a bank, nothing about any customer can be learned from the process",
+        "It protects nothing: the model updates are simply the raw transactions in another encoding and can be read back directly",
+        "Raw transactions stay at each bank, but the shared model updates can still leak information unless further protected",
+        "It protects the model's weights from the participating banks, though each bank must still upload its raw transactions"
+      ],
+      "answer": 2,
+      "why": "Federated learning avoids pooling raw data, which is a real reduction in exposure. But updates are computed from the data and can reveal things about it, so the technique is usually combined with secure aggregation or added noise. Both extremes are wrong: it is neither a complete guarantee nor a relabelling of the raw records. Knowing this boundary is the point of studying the technique."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Retention in both directions",
+      "q": "A bank must keep transaction records for years under anti-money-laundering and accounting rules, and must not keep personal data longer or use it wider than needed under data protection rules. Describe a design for what happens to a customer's data when they close their account, and explain why 'delete on request' and 'keep everything' are both wrong.",
+      "reference": "On closure the data is restricted, not deleted. Records that a retention rule covers move to a segregated archive with tight access control, readable only for the legal purposes that justify keeping them, such as answering an investigator or an auditor. They are no longer available to analytics, marketing or model training. Each record carries a retention clock derived from the applicable rule, and when it expires the record is erased; data with no retention duty is erased sooner. Deleting on request would breach the record-keeping duty. Keeping everything, or leaving it in live systems, breaches the limits on duration and use. The two regimes are reconciled by restricting use and enforcing the clock.",
+      "rubric": [
+        "Says the data is moved to a segregated, access-controlled archive and restricted to the legal purpose",
+        "Says a retention clock triggers erasure when the required period ends",
+        "Explains that immediate deletion breaks the record-keeping duty",
+        "Explains that indefinite or unrestricted keeping breaks the data protection limits on duration and use"
+      ]
+    },
+    {
+      "concept": "Why transaction data is not anonymous",
+      "q": "An analytics team removes names and account numbers from a table of card transactions, replaces them with tokens, and shares the table widely as 'anonymized'. Explain the difference between pseudonymization and anonymization, and how a person in the table can be re-identified.",
+      "reference": "Pseudonymization replaces direct identifiers with tokens or keyed values while the mapping, or the key, still exists somewhere, so the data can be re-linked and remains personal data. Anonymization means no one can reasonably tie a record to a person, by any means. Transaction tables fail that test because they are sparse: each person's sequence of merchants, days and amounts is nearly unique. An attacker who knows a few purchases a target made, from a receipt, a social media post or shared time together, finds the one token whose history contains them, and then reads everything else under that token. Tokenization reduces exposure if a system is breached, but the table must still be treated and access-controlled as personal data.",
+      "rubric": [
+        "Says pseudonymized data can be re-linked through a key or mapping and remains personal data",
+        "Says anonymization requires that records cannot be tied to a person by any reasonable means",
+        "Explains re-identification: a few known purchases match a unique history, exposing the rest of it",
+        "Concludes that tokenization reduces exposure but the table still needs the controls of personal data"
+      ]
+    },
+    {
+      "concept": "Choosing a privacy-enhancing technology",
+      "q": "Several banks want to cooperate against fraud and mule accounts without pooling raw customer data. For three different needs, (a) publishing aggregate statistics, (b) finding accounts that more than one bank has flagged, (c) training a shared detection model, name a suitable technique and state one thing it does not protect.",
+      "reference": "For aggregate statistics, differential privacy: noise calibrated to one person's influence is added so the output barely depends on any individual. It does not hide population-level patterns, and its guarantee is consumed by a finite privacy budget as more is released. For finding common flagged accounts, private set intersection: each party learns the entries present in both sets and nothing about the others. It does not protect the matched entries themselves, which are revealed by design. For a shared model, federated learning: raw data stays at each bank and only model updates travel. Updates can still leak information about the training data, so it is usually combined with secure aggregation or noise.",
+      "rubric": [
+        "Assigns differential privacy to aggregate releases and names a limit such as the finite budget or visible population patterns",
+        "Assigns private set intersection to finding common accounts and notes the intersection itself is disclosed",
+        "Assigns federated learning to shared training and says updates can leak information without further protection"
+      ]
+    },
+    {
+      "concept": "Purpose limitation and consent in a data platform",
+      "q": "You run the data platform of a bank that also receives account data from other institutions through open finance. Explain how purpose limitation and consent should be represented in the platform so that a training job cannot silently use data it has no right to use.",
+      "reference": "Every dataset carries metadata stating the purposes for which it may be used, derived from the legal basis or the consent under which it was collected: executing payments, fraud prevention, legal reporting, marketing only where granted. Every job declares its purpose, and the platform refuses a job whose purpose is not among those permitted for its inputs, so reuse is a checked decision and not a default. Data received through open finance is tied to a consent record that holds the scope, the recipient, the expiry and the current status. Access is checked against that record at the time of use, and revocation or expiry stops further use, including in downstream copies. The checks and their results are logged.",
+      "rubric": [
+        "Says datasets are tagged with permitted purposes that come from the legal basis or consent",
+        "Says jobs declare a purpose and are blocked when it is not permitted for the data",
+        "Describes consent as a record with scope and status that can expire or be revoked",
+        "Says consent is checked at the time of use, so revocation stops further processing"
+      ]
+    }
+  ]
+}

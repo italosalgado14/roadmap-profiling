@@ -1,0 +1,161 @@
+{
+  "course": "KEYMGMT",
+  "label": "Key management & HSM/KMS",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Cryptoperiod",
+      "q": "One key has encrypted every customer record a firm has stored for nine years. The algorithm is sound and no compromise is known. Why does key management still call for the key to have been rotated?",
+      "options": [
+        "Because an encryption algorithm becomes mathematically weaker each time the same key is used",
+        "Because rotating a key makes ciphertext that an attacker has already copied impossible to decrypt",
+        "Because the longer a key lives and the more it protects, the more a single exposure costs",
+        "Because a key stored for many years gradually loses bits and stops decrypting old records"
+      ],
+      "answer": 2,
+      "why": "A cryptoperiod limits exposure, not mathematical wear. Every year of use adds chances for the key to leak and adds data that falls with it, so one compromise here opens nine years of records. Rotation bounds the damage of a future or undetected leak. It cannot protect data already copied under a key that is already stolen, and keys do not decay."
+    },
+    {
+      "concept": "The HSM property: use without reading",
+      "q": "An attacker takes over an application server that holds valid credentials to ask an HSM to decrypt with a non-exportable key. Which statement describes the situation correctly?",
+      "options": [
+        "The attacker can decrypt while that access lasts but cannot take the key, so revoking access ends it",
+        "The attacker can read the key from the application server's memory, since the server uses it to decrypt",
+        "The attacker can do nothing, since a non-exportable key cannot be used by a compromised server",
+        "The attacker can copy the key by requesting a backup, since backups must contain the key in the clear"
+      ],
+      "answer": 0,
+      "why": "An HSM enforces that the key can be used and never read. The key is not in the server's memory, because the operation happens inside the module, and backups leave it only wrapped. But the module cannot tell an attacker using valid credentials from the application, so misuse is possible while access lasts. The gain is that the compromise ends when the access is revoked."
+    },
+    {
+      "concept": "An exportable key is not under control",
+      "q": "A master key is generated inside an HSM but marked exportable. An administrator exports it, wrapped under another key, to a file share 'as an extra backup'. What has changed about the key's custody?",
+      "options": [
+        "Nothing, since the exported copy is wrapped and a wrapped key is as safe as one inside the HSM",
+        "Only availability has improved, since custody is defined by where the key was generated",
+        "The key is now destroyed inside the HSM, since a key can exist in one place at a time",
+        "Its safety now rests on every copy of the file and on the wrapping key, outside the HSM"
+      ],
+      "answer": 3,
+      "why": "Inside the module, the firm can state where the key is, who used it, and that destroying it destroys it. Once a copy exists outside, none of that can be asserted: files are copied silently, and the key is as safe as the wrapping key and everyone who can reach both. Wrapping moves the problem to another key. Export does not delete the original."
+    },
+    {
+      "concept": "Envelope encryption: what is stored",
+      "q": "A database uses envelope encryption with a master key held in a cloud KMS. What is stored alongside each encrypted record?",
+      "options": [
+        "The record's data key in the clear, so that the application can decrypt without calling the KMS",
+        "The record's data key, encrypted under the master key, so that only the KMS can unwrap it",
+        "The master key, encrypted under the record's data key, so that the KMS can be restored from the data",
+        "Nothing; the application sends each record to the KMS, which encrypts the record itself"
+      ],
+      "answer": 1,
+      "why": "Each record is encrypted with its own data key, and that data key is stored next to the record in wrapped form. To read, the application asks the KMS to unwrap the small key and decrypts locally. A data key in the clear defeats the scheme, the master key never leaves the KMS in any form, and sending all data through the module is what the hierarchy avoids."
+    },
+    {
+      "concept": "Envelope encryption: rotating the master key",
+      "q": "A store holds 40 million records, each encrypted with its own data key, and each data key is wrapped under one master key in an HSM. The master key reaches the end of its cryptoperiod. What work does rotating it require?",
+      "options": [
+        "Decrypting and re-encrypting all 40 million records under 40 million newly generated data keys",
+        "Nothing at all, since the data keys protect the records and the master key was never used on data",
+        "Re-wrapping the 40 million small data keys under the new master key; the records are untouched",
+        "Exporting the old master key so that the application can re-encrypt the records without the HSM"
+      ],
+      "answer": 2,
+      "why": "The master key encrypts only data keys, so replacing it means unwrapping each data key with the old master and wrapping it with the new, inside the HSM: a few dozen bytes per record, not the record. That is the practical reason for the hierarchy. Doing nothing leaves every data key under the retired master, and exporting a master key abandons its custody."
+    },
+    {
+      "concept": "Split knowledge and dual control",
+      "q": "A critical key exists as two components, each held by a different custodian, and both are needed to form it. Before a holiday, custodian A hands a sealed envelope containing their component to custodian B for safekeeping. What principle has been broken?",
+      "options": [
+        "None, as long as the envelope stays sealed and custodian B has promised not to open it",
+        "The cryptoperiod, because a component that changes hands must be treated as expired",
+        "Only record-keeping, because the handover should have been written in the custody log",
+        "Split knowledge, because one person now holds all that is needed to rebuild the key"
+      ],
+      "answer": 3,
+      "why": "Split knowledge means no single person ever possesses enough to rebuild the key; dual control means no single person can use it. The moment one custodian holds both components the guarantee rests on that person's promise, which is exactly what the scheme exists to avoid. A seal detects opening after the fact and prevents nothing. The proper cover is a designated backup custodian for each component."
+    },
+    {
+      "concept": "The key ceremony",
+      "q": "An auditor asks a payment firm to demonstrate that no individual ever had sole possession of its root key when it was created three years ago. What can provide that demonstration?",
+      "options": [
+        "The records of a scripted, witnessed ceremony: who attended, each step, the sealed components",
+        "The certificate showing that the HSM model has passed an independent security evaluation",
+        "A statement signed last week by the current security officer that the key has always been safe",
+        "The fact that the key sits in an HSM today and that all current access to it is logged"
+      ],
+      "answer": 0,
+      "why": "The claim concerns what happened at generation, so only evidence produced then can support it. A key ceremony is a rehearsed script carried out by named custodians before witnesses, with each step recorded, so that dual control and split knowledge are provable afterwards. A device certificate describes the hardware, today's logs describe today, and a later statement is an assertion without evidence."
+    },
+    {
+      "concept": "PIN translation inside the HSM",
+      "q": "A switch receives an encrypted PIN block under the key it shares with the acquirer and must pass it on under the key it shares with the issuer. A developer proposes to decrypt it in the application and re-encrypt it at once, arguing the PIN is in memory for microseconds. What is wrong?",
+      "options": [
+        "Nothing, provided that the application overwrites the memory immediately after the re-encryption",
+        "The clear PIN and both keys would sit on the host, in reach of an insider or a memory dump",
+        "The re-encryption would be too slow, since software is slower than an HSM at symmetric encryption",
+        "The issuer would reject the PIN block, since it can detect that it was handled by software"
+      ],
+      "answer": 1,
+      "why": "The rule is that a PIN never appears in the clear outside secure hardware. Translation is one operation inside the HSM: the block enters under one key and leaves under the other, and neither the PIN nor the keys are visible to the host. Decrypting in software requires the keys in software, and any exposure, however brief, is reachable by dumps, debuggers and insiders. Speed and detection are not the issue."
+    },
+    {
+      "concept": "DUKPT: a unique key per transaction",
+      "q": "A terminal uses a scheme in which every transaction is protected by its own key, derived by a one-way process so that one transaction's key does not reveal any other. An attacker recovers the key that protected one transaction. What else is exposed?",
+      "options": [
+        "Every transaction that the same terminal has sent since it was installed",
+        "Every transaction from every terminal that was loaded from the same base key",
+        "Nothing else: only that one transaction can be decrypted with that key",
+        "Every later transaction from that terminal, though no earlier ones"
+      ],
+      "answer": 2,
+      "why": "Deriving a fresh key for each transaction through a one-way step means a captured key leads neither back to the base key nor sideways to other transaction keys. The damage of one capture is one transaction. A scheme with a single static terminal key would expose that terminal's whole history, which is the weakness the per-transaction derivation removes."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Envelope encryption and the key hierarchy",
+      "q": "Describe envelope encryption, explain why keys are arranged in a hierarchy instead of encrypting everything inside the HSM, and say what rotating the master key involves.",
+      "reference": "An HSM is a small, slow, expensive place to do cryptography, and bulk data cannot all pass through it. So keys are layered. Each record or object is encrypted locally with its own data key. That data key is then encrypted, or wrapped, under a master key that lives only inside the HSM or cloud KMS, and the wrapped data key is stored beside the ciphertext. To read, the application asks the module to unwrap the data key and decrypts locally. One leaked data key exposes one record. Rotating the master key means re-wrapping the small data keys under the new master; the data is not re-encrypted, which makes regular rotation practical.",
+      "rubric": [
+        "Says each record is encrypted with its own data key",
+        "Says the data key is wrapped under a master key that stays in the HSM or KMS, and stored with the data",
+        "Gives the reason for the hierarchy: the module cannot encrypt all data directly, or a data key's exposure is limited",
+        "Says master rotation re-wraps data keys and does not re-encrypt the data"
+      ]
+    },
+    {
+      "concept": "What an HSM does and does not guarantee",
+      "q": "State the one property a hardware security module exists to enforce, explain why an exportable key is not under control, and say what an HSM does not protect against.",
+      "reference": "An HSM enforces that a key can be used and never read. Operations happen inside the device, so no administrator, backup or memory dump of a host contains the key in usable form. This lets a firm say where the key is, who used it and that destruction is final. An exportable key loses all of that: once a copy leaves, its safety depends on every place the copy reaches and on the key that wrapped it, and nobody can prove how many copies exist. What an HSM does not prevent is misuse through legitimate access. Whoever controls an authorised application can ask the module to decrypt or sign, so access control, logging and limits around the HSM still matter.",
+      "rubric": [
+        "States the property: the key can be used but never read or extracted",
+        "Says this keeps the key out of reach of administrators, backups and memory dumps",
+        "Says an exported key's safety depends on copies outside the module, which cannot be tracked or reliably destroyed",
+        "Says the HSM does not stop an authorised or compromised caller from using the key"
+      ]
+    },
+    {
+      "concept": "Dual control, split knowledge and the ceremony",
+      "q": "Define dual control and split knowledge, explain how they differ, and say what a key ceremony adds to them.",
+      "reference": "Dual control means a sensitive operation on a key needs at least two authorised people acting together, so no individual can use the key alone. Split knowledge means the key material is divided into components held by different custodians, so no individual knows or holds enough to reconstruct it. The first is about who can act; the second is about who knows what. Together they remove the single trusted person. A key ceremony is the scripted, witnessed procedure in which a critical key is generated, split, loaded or destroyed under those rules. Its script, attendance, logs and sealed evidence are what later prove the controls were actually applied, which no policy document can show.",
+      "rubric": [
+        "Dual control: two or more people are needed to perform an operation with the key",
+        "Split knowledge: the key is divided so that no one person can reconstruct it",
+        "Distinguishes the two: one limits action, the other limits knowledge or possession",
+        "Ceremony: a scripted, witnessed procedure whose records prove that the controls were followed"
+      ]
+    },
+    {
+      "concept": "The lifecycle when the key is the asset",
+      "q": "A bank's database encryption key protects data that also exists in the bank's systems. In digital assets the private key is the asset itself. Walk through how this changes what loss, theft, backup and rotation of the key mean.",
+      "reference": "A database key protects a copy of information the institution otherwise controls, and behind it stand ledgers, backups and a legal owner. A digital asset's private key is the only thing that authorises moving the asset, with no institution behind it. Loss of the key is permanent loss of the asset, since nobody can reissue it. Theft is irreversible transfer, since whoever holds the key can move the asset and no dispute process returns it. Backup becomes a dilemma: copies guard against loss but each one is a place the asset can be stolen from, which is why split knowledge and controlled ceremonies are used. Rotation means moving the assets to an address under a new key.",
+      "rubric": [
+        "Says the private key is the sole authority over the asset, with no issuer to restore it",
+        "Loss of the key means the asset is permanently unrecoverable",
+        "Theft of the key means an irreversible transfer of the asset",
+        "Explains the backup tension or that rotation means moving assets to a new key"
+      ]
+    }
+  ]
+}

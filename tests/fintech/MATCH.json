@@ -1,0 +1,161 @@
+{
+  "course": "MATCH",
+  "label": "Matching engines & exchange design",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Determinism of the matching logic",
+      "q": "A primary engine and a replica consume the same sequenced input stream, yet after a few hours their order books differ. Both run the same binary. Which cause fits this symptom?",
+      "options": [
+        "The replica received the inputs a few milliseconds later than the primary, and that delay shifts time priority",
+        "The matching code iterates over a container whose order differs between processes",
+        "The replica runs in memory on a single thread, so it cannot keep the same pace as the primary engine",
+        "The input stream contains cancels as well as new orders, and cancels cannot be replayed in a meaningful way"
+      ],
+      "answer": 1,
+      "why": "Identical inputs in identical order must give identical outputs, so divergence means the logic depends on something outside the input stream. An iteration order that varies per process is such a hidden input, like the clock or a random number. Arrival delay does not matter because priority comes from sequence position, and cancels replay like any other input."
+    },
+    {
+      "concept": "The sequencer and total order",
+      "q": "Orders reach a venue through several gateways at almost the same instant. What is the job of the sequencer that sits between the gateways and the matching engine?",
+      "options": [
+        "To check each order against the member's risk limits and reject it when a limit would be breached",
+        "To spread the orders over several matching threads so that one instrument is matched in parallel",
+        "To hold orders for a short random interval so that no participant gains from a faster connection",
+        "To give every message one position in a single total order for all engine copies"
+      ],
+      "answer": 3,
+      "why": "Determinism needs an agreed input order, and concurrent gateways do not provide one. The sequencer decides it once, and the journal, the primary and every replica all see that same order. Risk checking is a separate component, parallel matching of one book would destroy the single order, and random delay is a market design choice, not what a sequencer is for."
+    },
+    {
+      "concept": "Price-time priority",
+      "q": "Three sell orders rest at 10.00 in this arrival order: A for 300 shares, B for 500, C for 200. A buy order for 600 shares at 10.00 arrives. Under price-time priority, how is it filled?",
+      "options": [
+        "A sells 300, B sells 300 and C sells nothing",
+        "A sells 180, B sells 300 and C sells 120",
+        "A sells 200, B sells 200 and C sells 200",
+        "B sells 500, A sells 100 and C sells nothing"
+      ],
+      "answer": 0,
+      "why": "At one price, time priority fills the earliest order completely before touching the next. A is first and gives all 300, B gives the remaining 300 and keeps 200 in the queue, C gets nothing. The 180, 300, 120 split is the pro-rata result, the equal split is neither rule, and filling B first would reward size, not arrival."
+    },
+    {
+      "concept": "Matching rule shapes behaviour",
+      "q": "A venue changes one product from price-time priority to pure pro-rata allocation, where each resting order at a price is filled in proportion to its size. Which change in participant behaviour should the venue expect?",
+      "options": [
+        "Participants invest more in speed, because the first order at a new price now takes the whole fill",
+        "Participants stop cancelling, because a pro-rata book keeps every order's place in the queue for the session",
+        "Participants post orders larger than they want filled, because allocation now depends on displayed size",
+        "Participants quote wider spreads, because pro-rata forbids two orders from resting at the same price"
+      ],
+      "answer": 2,
+      "why": "Pro-rata rewards size, so resting more than you want and cancelling the rest after a fill becomes the rational tactic. Speed to the front of the queue is what price-time rewards, and pro-rata removes most of that benefit. Pro-rata has no queue position to keep and does not restrict how many orders rest at a price."
+    },
+    {
+      "concept": "Book data structure follows the operations",
+      "q": "On a busy book, new orders and cancels outnumber executions by a wide margin, and a cancel names only the order id. Which structure serves this mix best?",
+      "options": [
+        "One list of all orders kept sorted by price and then time, searched from the front on every cancel request",
+        "A queue per price level, a map from order id to its node, and direct access to the best level",
+        "A binary heap of individual orders keyed by price, with a cancel handled by scanning the heap for the id",
+        "A database table of orders with an index on price, queried and updated through one transaction per message"
+      ],
+      "answer": 1,
+      "why": "The frequent operations must be constant time: append at a level, remove an order by id from the middle of its queue, and read the best price. A per-level queue plus an id map gives all three. A sorted list or a heap makes every cancel a search through the book, and a transactional table adds cost per message that an in-memory engine avoids."
+    },
+    {
+      "concept": "Pre-trade risk checks",
+      "q": "A member mistypes an order for 1,000,000 shares when 10,000 was meant. Why are size and credit limits enforced before the order reaches the matching logic and not by a check that runs after trades are produced?",
+      "options": [
+        "Because once the order has matched, trades with other members exist and undoing them harms those members",
+        "Because the matching logic is single threaded and has no spare capacity to run any comparison on an order",
+        "Because a check after matching would have to read the clock, which the engine is not allowed to do",
+        "Because market data is published before matching, so the check must come earlier than the market data"
+      ],
+      "answer": 0,
+      "why": "A trade is an output that other participants receive and act on. Rejecting the order before it can match costs nothing, while cancelling trades afterwards damages counterparties who did nothing wrong. The check itself is cheap and deterministic, so thread capacity and the clock are not the reason, and market data follows matching, it does not precede it."
+    },
+    {
+      "concept": "Self-trade prevention",
+      "q": "A firm's incoming buy order would match the same firm's own resting sell order. The venue applies self-trade prevention. What does that mechanism do, and why?",
+      "options": [
+        "It lets the trade print but removes the fee, because both sides of the trade belong to one member",
+        "It moves the incoming order to the back of the queue, so that another member's order trades first",
+        "It merges the two orders into one resting order, because the firm's net interest is what matters",
+        "It cancels an order by a set policy, since a trade with no change of owner misleads"
+      ],
+      "answer": 3,
+      "why": "A print between two orders of the same owner shows volume and a price with no real transfer of risk, which misinforms everyone reading the tape. Prevention stops the match and removes an order according to the configured policy. Waiving a fee still publishes the false trade, and merging or requeueing changes the firm's orders in ways it never instructed."
+    },
+    {
+      "concept": "Market data from the same event stream",
+      "q": "A venue builds its public book feed with a separate process that polls the engine's book every millisecond, while trades are published straight from the engine. Subscribers report trades at prices the book feed never showed. What is the sound fix?",
+      "options": [
+        "Poll the book ten times more often, so that the window in which an order can appear and trade unseen shrinks",
+        "Delay the trade feed by one polling interval, so that the book feed has time to catch up with the trades",
+        "Derive the book feed from the engine's own output events, so that both feeds describe one sequence of changes",
+        "Publish only the best bid and offer in the book feed, so that fewer levels are able to disagree with the trades"
+      ],
+      "answer": 2,
+      "why": "Sampling loses everything that happens between two samples, so an order that rests and trades within the interval is never seen. Faster polling narrows the gap without closing it, and delaying trades hides the symptom. When book updates and trades are both produced from the engine's single event stream, they cannot disagree, because they are two views of the same events."
+    },
+    {
+      "concept": "Auctions",
+      "q": "An opening auction uncrosses at the single price that maximises matched volume. Buy orders: 100 at 10.20, 200 at 10.10, 300 at 10.00. Sell orders: 150 at 9.90, 250 at 10.00, 200 at 10.10. A buy can trade at its limit or lower, a sell at its limit or higher. What is the auction price and volume?",
+      "options": [
+        "10.10, with 300 shares matched",
+        "10.00, with 600 shares matched",
+        "9.90, with 150 shares matched",
+        "10.00, with 400 shares matched"
+      ],
+      "answer": 3,
+      "why": "At 10.00 all 600 shares of buying are willing and 150 + 250 = 400 of selling, so 400 match. At 10.10 buying falls to 300 against 600 of selling, so 300 match. At 9.90 only 150 of selling is available. Volume is the smaller side at each price, which is why 600 at 10.00 is not reachable."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Determinism as an architectural principle",
+      "q": "A matching engine is designed as a deterministic state machine. Name its state, inputs and outputs, and explain how determinism turns recovery, high availability and testing into simple problems.",
+      "reference": "The state is the order book, the inputs are orders, cancels and amendments, and the outputs are acknowledgements, trades and market data. If the same inputs in the same order always give the same outputs, the journal of inputs is a complete description of the engine. Recovery after a crash is replaying the journal, possibly from a snapshot, until the book is rebuilt. High availability is a second engine consuming the same sequenced stream, which holds the same book and can take over. Testing is feeding a recorded stream to a new version and comparing its outputs with the expected ones. None of this works if any output depends on something that is not in the input stream.",
+      "rubric": [
+        "Names the book as state, orders, cancels and amendments as inputs, and acknowledgements, trades and market data as outputs",
+        "Says recovery is replay of the input journal because the journal fully determines the state",
+        "Says a replica on the same input stream reaches the same state, which gives high availability",
+        "Says testing is comparing outputs for a recorded input stream"
+      ]
+    },
+    {
+      "concept": "Single thread in memory",
+      "q": "A colleague proposes to speed up the engine by matching one order book on eight threads with locks around the shared book. Explain why serious engines instead process inputs on a single thread in memory behind a sequencer.",
+      "reference": "With several threads, the order in which two messages take effect depends on scheduling and lock timing, which is not recorded in the input stream. Two runs of the same inputs can then produce different trades, so replay no longer rebuilds the same book, a replica can diverge and tests are not repeatable. Priority itself becomes arguable, since who was first is decided by a race. A single thread applies messages strictly in the sequencer's order, so the outcome is a function of the journal alone. It is also fast: the work per message is small, the state is in memory, and there is no locking or contention. Scale comes from running separate books on separate engines, not from sharing one book.",
+      "rubric": [
+        "Says thread scheduling makes the effective order of messages depend on something outside the input stream",
+        "Says this breaks replay, replicas or repeatable tests, or makes priority the result of a race",
+        "Says a single thread applies the sequencer's total order, so output depends on the journal only",
+        "Notes that in-memory single-threaded matching is fast, or that scaling is by partitioning books"
+      ]
+    },
+    {
+      "concept": "Price-time against pro-rata",
+      "q": "Compare price-time priority with pro-rata allocation. Say what each rewards, and describe how each rule changes the way participants place and manage their orders.",
+      "reference": "Under price-time priority, orders at the same price are filled in arrival order, each completely before the next. It rewards being first at a price, so participants compete on speed, value their queue position and are reluctant to amend an order in a way that loses it. It also rewards improving the price, since a better price jumps the whole queue. Under pro-rata, an incoming order is shared among the resting orders at a price in proportion to their size. It rewards size, so participants post more than they want and cancel the remainder after a fill, which inflates displayed depth. Speed matters less, and a small order gets a small share however early it arrived.",
+      "rubric": [
+        "Says price-time fills in arrival order at a price and rewards being first",
+        "Says pro-rata shares a fill in proportion to resting size and rewards size",
+        "Describes a behaviour under price-time: racing for queue position or avoiding amendments that lose it",
+        "Describes a behaviour under pro-rata: oversizing orders so displayed depth overstates real interest"
+      ]
+    },
+    {
+      "concept": "Time as an input",
+      "q": "The matching logic may not read the clock directly, yet a venue needs orders that expire at a set time and a session that closes with an auction. Explain why the direct clock read is forbidden and how time-dependent behaviour is handled instead.",
+      "reference": "A clock read is an input that is not in the journal. On replay, or on a replica, the clock shows a different value, so an order might expire in one run and trade in another, and the copies diverge. The same holds for random numbers. The solution is to make time an ordinary input: a component outside the matching logic produces timestamp or timer messages, the sequencer places them in the total order like any order or cancel, and the engine expires orders or starts the closing auction when it processes such a message. Every copy then sees the expiry at the same point relative to the surrounding orders, and replay reproduces it exactly.",
+      "rubric": [
+        "Says a direct clock read is an input outside the journal, so replay or a replica can behave differently",
+        "Says time is delivered as a sequenced message, or timestamps are assigned before the engine and carried in the input",
+        "Says expiry or the session change happens when the engine processes that message, at one agreed point in the order",
+        "Notes the same reasoning applies to random numbers or any other hidden input"
+      ]
+    }
+  ]
+}

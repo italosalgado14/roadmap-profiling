@@ -1,0 +1,161 @@
+{
+  "course": "JVM",
+  "label": "Java & the JVM",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Static typing",
+      "q": "In a large Java codebase, a widely used method `settle(amount)` is changed to require a second argument, the currency. Forty call sites in other teams' modules are not updated, and the whole codebase is then rebuilt from source. What happens?",
+      "options": [
+        "The build fails at each stale call site, before any of the changed code is able to run",
+        "Each stale call fails at run time, on the first occasion when that call is executed",
+        "The stale calls keep working, because the runtime supplies a default for a missing argument",
+        "The stale calls are found only by tests, because the compiler checks syntax and not calls"
+      ],
+      "answer": 0,
+      "why": "With static typing the compiler checks every call against the method's declared signature across the whole codebase, so all forty mismatches are reported at build time, including those on rarely executed paths. Failing on first execution is how a dynamically typed language behaves. The runtime does not invent missing arguments, and checking calls against declarations is exactly what the compiler's type check does."
+    },
+    {
+      "concept": "A managed runtime optimises while it runs",
+      "q": "A JVM service answers noticeably more slowly in the first minutes after start than later under the same load. Which property of the runtime explains this?",
+      "options": [
+        "The garbage collector runs without pause during start-up and is switched off once memory is stable",
+        "The source code is compiled to bytecode during the first requests and then cached on the disk",
+        "The runtime begins by interpreting bytecode and compiles the frequently run paths as it observes them",
+        "The operating system gives a new process a low priority and raises it after some minutes"
+      ],
+      "answer": 2,
+      "why": "Java source is compiled to bytecode ahead of time. At run time the JVM first interprets it, measures which methods are hot, and compiles those to optimised machine code, so performance improves as the service warms up. The practical lesson is that latency measured just after a start or a deployment is not representative. The collector is never switched off, and the operating system plays no such role."
+    },
+    {
+      "concept": "Garbage collection pauses",
+      "q": "A payment service has a latency promise. Every few minutes, all requests in flight at that moment are delayed together by about the same amount, while traffic and processor load are steady. What is the most likely cause?",
+      "options": [
+        "A slow database query, which holds up those requests that happen to execute it",
+        "A garbage collection pause, in which application threads stop while memory is reclaimed",
+        "A deadlock between two request threads, which resolves itself after a timeout",
+        "A static type check, which the runtime repeats on all loaded classes periodically"
+      ],
+      "answer": 1,
+      "why": "The signature is that everything stops at once, for the same duration, regardless of what each request was doing. That points to the runtime halting application threads to collect memory. A slow query would affect only the requests that ran it, a deadlock would involve specific threads and not clear by itself on a schedule, and type checking is done at compile time and class loading, not periodically."
+    },
+    {
+      "concept": "Generations",
+      "q": "A service creates many small objects per request that become garbage as soon as the request ends, and also holds a large cache for hours. How does a generational garbage collector treat these two kinds of object?",
+      "options": [
+        "Objects that die young cost the most, because each one is released individually when its request ends",
+        "Objects that live long are never examined again after creation, so a large cache costs nothing",
+        "Objects of all ages are handled alike, and the generations are only labels used for monitoring",
+        "Objects that die young are reclaimed cheaply and often; survivors are promoted and collected rarely"
+      ],
+      "answer": 3,
+      "why": "Generational collection rests on the observation that most objects die young. New objects go to a young area that is collected frequently, at a cost driven mainly by the few survivors, so per-request garbage is cheap. Objects that survive are promoted to an older area collected less often, where a large live set makes collections more expensive. Nothing is freed one by one at request end."
+    },
+    {
+      "concept": "Threads share memory",
+      "q": "Two threads each execute `balance = balance + 100` once on the same field, which starts at 0. There is no lock or other synchronisation. Which final values are possible?",
+      "options": [
+        "Only 200, because a single statement is carried out as one indivisible step",
+        "Only 200, because the runtime executes the threads of a process one after another",
+        "Either 200 or 100, because both threads can read 0 before either one writes",
+        "Either 200 or 0, because two writes that happen at the same time cancel out"
+      ],
+      "answer": 2,
+      "why": "The statement is three steps: read the field, add, write the result. Both threads can read 0, both compute 100 and both write 100, so one update is lost. This is the lost-update race, and for a balance it is money vanishing. One source statement is not atomic, threads do run in parallel on separate cores, and concurrent writes overwrite each other; they do not cancel."
+    },
+    {
+      "concept": "The memory model",
+      "q": "Thread A runs `while (running) { ... }`, reading an ordinary boolean field. Thread B later sets `running = false`. The field is not `volatile` and no lock or other synchronisation is used. What does the memory model guarantee?",
+      "options": [
+        "Nothing: without a synchronisation action, A is not promised ever to see the write made by B",
+        "That A sees the write on its next iteration, because both threads read one memory location",
+        "That A sees the write after the next garbage collection, which publishes all pending writes",
+        "That A sees the write once B's time slice ends, because writes are published at a thread switch"
+      ],
+      "answer": 0,
+      "why": "The memory model defines when one thread's write is guaranteed visible to another, and it gives that guarantee only across synchronisation actions such as a lock, a `volatile` access or a thread start. Without one, the runtime may keep the value in a register or hoist the read out of the loop, and A can spin forever. Sharing an address is not a visibility guarantee."
+    },
+    {
+      "concept": "Immutable objects",
+      "q": "A `Money` object sets its amount and currency in the constructor and never changes them. Why can such objects be passed freely between threads without locks?",
+      "options": [
+        "The runtime makes a separate copy of an immutable object for each thread that receives it",
+        "The runtime locks an immutable object automatically whenever one of its fields is read",
+        "The object is stored outside the heap, where two threads cannot reach it at the same time",
+        "The object's state cannot change after construction, so no thread can see it half-updated"
+      ],
+      "answer": 3,
+      "why": "Data races need a write. If an object's state is fixed once it is constructed, every thread reads the same values at any time, and there is nothing to coordinate. This is how working code avoids memory-model questions: share immutable values and change state by creating new objects. No copying or hidden locking is involved, and the object lives on the heap like any other."
+    },
+    {
+      "concept": "Virtual threads",
+      "q": "Take as given that a virtual thread is scheduled by the runtime onto a few operating-system threads and releases its operating-system thread while it waits on I/O. A service handles each request in its own thread and spends most of each request waiting for a database and a partner API. What do virtual threads change for it?",
+      "options": [
+        "Calculations that are heavy on the processor finish sooner, since a virtual thread executes faster",
+        "Many thousands of waiting requests no longer each hold an operating-system thread while they wait",
+        "Shared data no longer needs any protection, since two virtual threads never run at the same time",
+        "Garbage collection pauses come to an end, since virtual threads keep their objects off the heap"
+      ],
+      "answer": 1,
+      "why": "The cost of a thread per request was that each waiting request pinned an expensive operating-system thread. Virtual threads make waiting cheap, so the simple blocking style scales to very many concurrent requests. They add no processor capacity, so computation is not faster. They still run in parallel on several cores, so shared state needs the same care, and their objects are ordinary heap objects."
+    },
+    {
+      "concept": "The money type and explicit rounding",
+      "q": "Java's `BigDecimal` represents decimal numbers exactly. Code divides 10.00 by 3 with it, giving no scale and no rounding mode, and the library raises an error instead of returning 3.33. What is the reason?",
+      "options": [
+        "The type supports addition, subtraction and multiplication, but division is not defined for it",
+        "The operands have different numbers of decimal places, and a division requires them to match",
+        "The exact quotient has no finite decimal form, and how to round it is for the caller to state",
+        "The result has more digits than the type is able to hold, since its precision is fixed at two"
+      ],
+      "answer": 2,
+      "why": "Ten thirds is 3.333... without end, so an exact decimal type cannot return it and will not silently pick a cut-off. The caller must say how many places to keep and which rounding mode applies, which is the discipline money code needs: rounding is a business decision made visibly. Division is supported, differing scales are fine, and the type has arbitrary precision."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Garbage collection and a latency promise",
+      "q": "Explain to a Python developer joining a payments team how memory is managed on the JVM, why that matters for a service with a latency promise, and what the idea of generations is. Tuning flags are not required.",
+      "reference": "The JVM is a managed runtime: the program allocates objects and never frees them, and a garbage collector finds objects that are no longer reachable and reclaims their memory. To do this safely the collector must at times pause the application's threads, and during a pause no request makes progress, so pauses appear as latency spikes that hit every request in flight at once. Collectors are generational because most objects die young. New objects are allocated in a young area that is collected often and cheaply, since few survive; survivors are promoted to an old area that is collected rarely, at higher cost. For a latency promise this means watching the pause times and keeping long-lived data and allocation rates under control.",
+      "rubric": [
+        "Says memory is reclaimed automatically by a collector that finds unreachable objects",
+        "Says collection can pause application threads, which shows as latency spikes across all requests",
+        "Explains generations: most objects die young, the young area is collected cheaply and often, survivors are promoted",
+        "Draws a practical consequence, such as monitoring pauses or limiting allocation or long-lived data"
+      ]
+    },
+    {
+      "concept": "Shared-memory concurrency",
+      "q": "Two request threads update the same in-memory map of account balances. Explain two distinct things that can go wrong, and describe how working Java code avoids these problems without the programmer reasoning about the memory model in every line.",
+      "reference": "Two different failures. First, a race on a compound action: reading a balance, adding to it and writing it back is several steps, and two threads can interleave so that one update is lost. Second, visibility: without synchronisation the memory model does not guarantee that one thread sees another's write at all, or sees a structure in a consistent state, and an unsynchronised ordinary map can be corrupted. Working code avoids the question by design. It shares immutable objects, which cannot be seen half-changed, and keeps shared mutable state in concurrent collections or atomic types, using their single atomic operations for check-then-update. Two separate calls on a concurrent map are still not atomic together. Or state is confined to one thread or moved into the database.",
+      "rubric": [
+        "Describes the lost update from interleaved read-modify-write",
+        "Describes the visibility or consistency problem: no guarantee a write is seen without synchronisation",
+        "Names immutable objects as a way to share data safely",
+        "Names concurrent collections or atomic operations, noting that compound steps must be one atomic operation"
+      ]
+    },
+    {
+      "concept": "Static typing in a large codebase",
+      "q": "Most of the work in a bank is reading and safely changing code written by others. Explain how static typing supports that, with a concrete example of a change, and state one kind of mistake it does not catch.",
+      "reference": "With static typing every variable, parameter and return value has a declared type, and the compiler checks every call in the whole codebase against those declarations before anything runs. If I change a method's parameters, rename a field or change a return type, every use that no longer fits fails to compile, including code owned by other teams and paths that tests rarely exercise. In a dynamically typed language the same mistakes surface only when the line executes, possibly in production. Types also document intent and let tools navigate and refactor reliably, which is what makes unfamiliar code readable. What the compiler does not catch is wrong logic that is well-typed: a fee computed with the wrong rate, the wrong rounding mode, or two arguments of the same type swapped.",
+      "rubric": [
+        "Says the compiler checks all uses against declared types before the program runs",
+        "Gives a concrete change, such as a signature change, whose stale callers fail at build time",
+        "Contrasts with errors that surface only at run time in a dynamically typed language, or notes the support for navigation and refactoring",
+        "Names a limit: logic errors that are type-correct, such as a wrong rate or swapped same-type arguments"
+      ]
+    },
+    {
+      "concept": "A framework that wires by annotation and convention",
+      "q": "A Spring Boot service has no code that creates its own controllers, services or database connections, yet they exist and are connected at run time. Explain what the framework is doing, why this is opaque to a newcomer, and what that implies when debugging an inherited service.",
+      "reference": "The framework performs dependency injection. At start-up it scans the application for classes marked with annotations, creates one instance of each, works out what each one needs from its constructor, and passes those objects in. By convention it also configures common infrastructure, such as a web server or a database connection pool, according to which libraries are present and what the configuration properties say. It is opaque because the wiring is not written anywhere as ordinary code: there is no call to follow, and behaviour depends on annotations, on libraries being present and on defaults. When debugging, one must ask which objects the framework created, which implementation was injected where, and which default or property produced a behaviour, instead of looking for the line that constructs it.",
+      "rubric": [
+        "Says the framework creates the objects and supplies their dependencies, driven by annotations",
+        "Says convention and the libraries present determine automatic configuration",
+        "Explains the opacity: the wiring is not visible as explicit code or calls",
+        "Draws the debugging consequence: find what was created and injected, and which default or property applies"
+      ]
+    }
+  ]
+}

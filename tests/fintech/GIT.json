@@ -1,0 +1,160 @@
+{
+  "course": "GIT",
+  "label": "Git & version control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A branch is a movable pointer",
+      "q": "A feature branch was merged into `main` with a merge commit, and then the feature branch was deleted. An auditor later asks to see the individual commits of that feature. What is the situation?",
+      "options": [
+        "They are gone, because deleting a branch deletes the commits that were made while working on it",
+        "They exist only in the reflog of the developer who deleted the branch, and only for a limited time",
+        "They are still in the history, reachable from `main` through the merge commit's second parent",
+        "They were combined into the merge commit, which now holds their changes as one single snapshot"
+      ],
+      "answer": 2,
+      "why": "A branch is only a name pointing at a commit. Deleting the name removes nothing from the graph, and these commits remain reachable because the merge commit names the old branch tip as a parent. A merge commit does not absorb or replace the commits it joins. The reflog would matter only if nothing else referred to them."
+    },
+    {
+      "concept": "Merging preserves, rebasing tidies",
+      "q": "A team wants the repository to show that a risk-limit change was developed on its own line over two weeks and joined `main` on a particular day. Which integration method records that?",
+      "options": [
+        "A rebase onto `main` followed by a fast-forward, which lays the commits in a single straight line",
+        "A merge commit, which has two parents and leaves the feature's commits and their hashes as they were",
+        "A squash, which replaces the feature's commits with one new commit placed on top of `main`",
+        "A force-push of the feature branch over `main`, which makes `main` point at the feature's tip"
+      ],
+      "answer": 1,
+      "why": "A merge commit records the join itself: two parents, one from each line, with the original commits untouched. A rebase re-creates the commits on a new base so the history reads as if the work had started from today's `main`, and a squash discards the intermediate commits. Both tidy the story. Force-pushing over `main` would discard what `main` held."
+    },
+    {
+      "concept": "A rebase creates new commits",
+      "q": "A reviewer approved a pull request and the approval record quotes the hash of the last commit reviewed. The author then rebases the branch onto the latest `main`, with no conflicts and no edits. What is true of the branch now?",
+      "options": [
+        "Its commits have new hashes, so the approved hash no longer names any commit on the branch",
+        "Its commits keep their hashes, because a rebase with no conflicts leaves the content identical",
+        "Only the first rebased commit has a new hash, and all the commits after it are left unchanged",
+        "Its commits keep their hashes, but each one gains a second parent that points to `main`"
+      ],
+      "answer": 0,
+      "why": "A commit's hash covers its parent. Replaying onto a new base gives the first commit a new parent and so a new hash, and every later commit then has a changed parent as well. Identical diffs do not make identical commits. This is why platforms can be set to dismiss an approval when the branch changes: what was reviewed is, strictly, a different object."
+    },
+    {
+      "concept": "A lost commit is usually still there",
+      "q": "A developer deletes a local branch that held three unpushed, unmerged commits, and realises the mistake a minute later. What is the sound next step?",
+      "options": [
+        "Accept the loss, because commits that no branch refers to are removed at once",
+        "Run `git fetch`, so that the remote sends the deleted commits back again",
+        "Run garbage collection, which restores commits that have become unreachable",
+        "Find the old tip in the reflog and create a branch that points at it again"
+      ],
+      "answer": 3,
+      "why": "Deleting the branch removed a pointer. The commits remain in the object store, unreferenced, and the reflog records where `HEAD` has recently been, including that tip. Pointing a new branch at it brings everything back. The remote never had them, so fetching cannot help, and garbage collection is the process that eventually deletes unreachable commits, not one that restores them."
+    },
+    {
+      "concept": "Rewriting a shared branch",
+      "q": "Two colleagues have branched from your pushed branch. You squash its commits and force-push. What happens to their work?",
+      "options": [
+        "Nothing, because Git matches commits by their content and treats the squashed commit as the same",
+        "Their branches rest on commits the remote branch no longer has, so integrating gives duplicates or conflicts",
+        "Their local clones are marked as corrupt and have to be cloned again before any further work is done",
+        "Their commits are removed from their machines the next time they fetch from the shared remote"
+      ],
+      "answer": 1,
+      "why": "Their commits have your old commits as ancestors. The remote now holds a different commit carrying the same changes, and Git identifies commits by hash, not by resemblance, so bringing the two histories together replays the old changes against the new: duplicates and conflicts. A fetch never deletes local commits and nothing is corrupt, which is exactly what makes the result confusing."
+    },
+    {
+      "concept": "Branch protection makes review a control",
+      "q": "A firm's written policy says every change to `main` needs a reviewed pull request. The repository does not enforce it, and during an incident an engineer pushes a fix directly. From an auditor's point of view, what is the weakness?",
+      "options": [
+        "The fix was made in a hurry, and changes made during an incident are less reliable than others",
+        "The engineer did not write a long enough commit message to explain the context of the incident",
+        "The direct push produced a commit with a single parent, which the history cannot represent well",
+        "The control depends on people choosing to follow it, so it cannot be shown to have always held"
+      ],
+      "answer": 3,
+      "why": "A control that is only a convention holds until someone is under pressure. Branch protection makes the unreviewed path technically unavailable, so the review can be evidenced for every change and exceptions leave a visible, deliberate trace. The quality of this particular fix or its message is beside the point, and single-parent commits are perfectly ordinary history."
+    },
+    {
+      "concept": "Review is part of the control",
+      "q": "Branch protection requires one approval before merging. A developer opens a pull request and uses a second account of their own to approve it. Which statement describes the result?",
+      "options": [
+        "The requirement is met in form but the control has failed, because no second person examined the change",
+        "The control has worked, because the rule asks for an approval and an approval has been recorded",
+        "The merge will be refused, because Git itself compares the author of a commit with its approver",
+        "The change is safe as long as the automated tests passed, because tests replace the need for review"
+      ],
+      "answer": 0,
+      "why": "The purpose of review is independent examination by someone other than the author. An approval the author gave to themselves records the form without the substance, and it is exactly what an auditor looks for. Git has no notion of approvers; that belongs to the hosting platform's rules, which should exclude the author. Tests check behaviour, not intent or authorisation."
+    },
+    {
+      "concept": "Secrets and permanent history",
+      "q": "An API key for a payment provider was committed and pushed. Ten minutes later the author pushes a new commit that deletes the line. What is the correct assessment?",
+      "options": [
+        "The key is safe again, because the latest version of the file no longer contains the line",
+        "The key is safe provided nobody has cloned the repository in those ten minutes",
+        "The key is still readable in the earlier commit, so it must be revoked and replaced",
+        "The key is hidden, because Git stores old versions of a file in an encrypted form"
+      ],
+      "answer": 2,
+      "why": "Every commit is a permanent snapshot, so the earlier one still contains the key and anyone with access to the repository, a clone or a backup can read it. Deleting the line only changes the newest snapshot. The key has to be treated as disclosed: revoke it and issue another. Rewriting history is secondary, cannot recall existing copies, and Git does not encrypt old content."
+    },
+    {
+      "concept": "Small, well-described commits",
+      "q": "A single commit titled `misc fixes` changes 4,000 lines: a fee calculation, a logging format and a dependency upgrade. A year later the fee calculation is questioned. What has the team lost by committing this way?",
+      "options": [
+        "Nothing of substance, because the full difference is still stored and can be read line by line",
+        "The ability to recover the old code, because large commits are compressed with some loss of detail",
+        "The ability to merge that branch, because commits above a certain size cannot have two parents",
+        "The ability to tie the fee change to its own reason and review, and to revert it without the rest"
+      ],
+      "answer": 3,
+      "why": "History is evidence only if a stranger can read it. One commit mixing three purposes cannot say why the fee logic changed or show that it was reviewed for what it was, and reverting it would also undo the upgrade and the logging change. The lines are all still there, stored without loss, but the meaning that separates one change from another was never recorded."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Merge against rebase",
+      "q": "Explain, in terms of the commit graph, what a merge does and what a rebase does. Then say which one preserves what happened and which one tidies it, and give one case where rebasing is the wrong choice.",
+      "reference": "A merge creates one new commit with two parents, the tips of the two lines of work. Every existing commit keeps its hash, and the graph records that work happened in parallel and when it was joined. A rebase replays the commits of one branch on top of a new base. Because a commit's identity includes its parent, the replayed commits are new commits with new hashes, and the originals become unreferenced. The result is a straight line that reads as if the work had started from the new base: tidier, but not what happened. Rebasing is wrong for a branch others have already built on, because their work still descends from the old commits.",
+      "rubric": [
+        "Merge adds a commit with two parents and leaves existing commits unchanged",
+        "Rebase creates new commits with new hashes on a new base",
+        "Says merge preserves the actual history and rebase tidies it into a line",
+        "Names a shared or already-pushed branch as the wrong case, with the reason"
+      ]
+    },
+    {
+      "concept": "Secrets must never be committed",
+      "q": "A database password was committed to a repository three weeks ago and has just been noticed. Describe what you would do and in what order, and explain why removing it in a new commit is not a fix.",
+      "reference": "Treat the password as disclosed. First rotate it: change the credential at the database so the committed value stops working, and check access logs for use during the three weeks. This comes first because it is the only step that removes the exposure. Removing the line in a new commit does not help, because history is a chain of permanent snapshots and the old commit still contains the value, as do every clone, fork and backup. Rewriting history to purge it can follow, but it forces everyone to re-sync and cannot reach copies already made. Finally prevent recurrence: load secrets from the environment or a secret store, and scan commits before they are pushed.",
+      "rubric": [
+        "Rotates or revokes the credential first, because the committed value must be assumed known",
+        "Explains that earlier commits still contain it, so a new commit removes nothing from history",
+        "Notes that rewriting history cannot recall clones or copies and is secondary",
+        "Adds a preventive measure such as a secret store or pre-push scanning"
+      ]
+    },
+    {
+      "concept": "Branch protection as a control",
+      "q": "A regulated firm requires that every change to the main branch passes through a reviewed pull request. Explain why this is enforced by branch protection and not left to team discipline, and what an auditor can then read from the repository.",
+      "reference": "The review is a control: a second person examines a change before it can affect production. A control that relies on habit fails under exactly the conditions where it matters, such as deadlines and incidents, and nobody can demonstrate afterwards that it was never bypassed. Branch protection removes the unreviewed path: direct pushes to the main branch are rejected and a merge requires approval from someone other than the author. Because the rule is enforced by the system, each change on the main branch carries its own evidence. The auditor can read who wrote it, who approved it, what was changed and when it was merged, without relying on anyone's memory or on a separate log.",
+      "rubric": [
+        "Says a rule kept by discipline can be bypassed and cannot be evidenced as always followed",
+        "Says protection makes the unreviewed route technically impossible, including a reviewer who is not the author",
+        "Lists what the history then shows: author, reviewer, content and time of each change"
+      ]
+    },
+    {
+      "concept": "Commits a stranger can audit",
+      "q": "What makes a commit auditable by someone who was not there, a year later? Describe the properties of the commit and its message, and what concretely becomes harder when a team commits a week of mixed work at once.",
+      "reference": "An auditable commit does one thing. Its difference is small enough to read in full, and its message says what changed and why, with a reference to the request or issue that motivated it, since the code shows what was done but not the reason. With that, a reader can connect any line in production to a purpose, a reviewer and a date. A week of mixed work in one commit breaks each of those links. The review cannot have examined every change properly, the message cannot explain several unrelated purposes, a search for when a behaviour changed ends at a commit that changed everything, and a faulty part cannot be reverted without undoing the sound parts.",
+      "rubric": [
+        "Says a commit should hold one purpose and be small enough to read",
+        "Says the message must give the reason, not only the content",
+        "Names a concrete loss from mixed commits: weak review, no single explanation, or history searches that end at a catch-all commit",
+        "Notes that a mixed commit cannot be reverted selectively"
+      ]
+    }
+  ]
+}

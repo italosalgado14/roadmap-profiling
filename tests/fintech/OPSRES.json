@@ -1,0 +1,161 @@
+{
+  "course": "OPSRES",
+  "label": "Operational resilience & SRE",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Error budget arithmetic",
+      "q": "A service level objective states that 99.9% of payments complete within two seconds, measured over a 30-day window. In the current window 10,000,000 payments were attempted, and one incident caused 7,500 of them to fail or exceed two seconds. No other payment missed the target. How much error budget remains?",
+      "options": [
+        "None; the budget of 1,000 payments was exceeded several times over",
+        "7,500 payments, three quarters of the budget of 10,000 payments",
+        "2,500 payments, one quarter of the budget of 10,000 payments",
+        "92,500 payments, most of the budget of 100,000 payments"
+      ],
+      "answer": 2,
+      "why": "The objective permits 0.1% of payments to miss: `0.001 * 10000000 = 10000`. The incident used 7,500, leaving 2,500, a quarter of the budget. A budget of 1,000 would correspond to 99.99% and one of 100,000 to 99%. The value of the calculation is that the remaining figure tells the team how much more risk the window can absorb."
+    },
+    {
+      "concept": "What the error budget is for",
+      "q": "A team with a 99.9% objective has delivered 100% for three quarters by releasing rarely and only after long manual sign-off. Product managers complain that features arrive slowly. How does error budget reasoning read this situation?",
+      "options": [
+        "The budget is going unspent, so the team could release faster or take more risk and still meet what users were promised",
+        "The team is performing ideally, since the purpose of an objective is to be exceeded by as wide a margin as is possible",
+        "The objective should be raised to 100% immediately, since the team has shown that perfect reliability can be achieved",
+        "The team should stop measuring, since an objective that is always met gives no information and costs effort to track"
+      ],
+      "answer": 0,
+      "why": "The objective is the level of reliability users need, and the budget is the failure it permits. Reliability beyond the objective is paid for in speed and gains users nothing they were promised. Unspent budget is the arithmetic case for shipping faster, just as exhausted budget is the case for slowing down. A 100% target leaves no budget and makes every change a violation."
+    },
+    {
+      "concept": "Objectives defined from the user's side",
+      "q": "All servers are up, processor load is normal and every dashboard is green. Customers nevertheless report that payments time out, because a connector to a partner bank is hanging. Which objective would have detected the problem?",
+      "options": [
+        "Server availability: every host answers its health check for at least 99.9% of each calendar month",
+        "Resource headroom: processor and memory utilisation stay below 70% on every node of the service",
+        "Deployment health: every release passes the automated test suite before it reaches production",
+        "User outcome: at least 99.9% of payment requests complete successfully within two seconds"
+      ],
+      "answer": 3,
+      "why": "A service level objective is a target for what users experience. Host health, utilisation and test results describe the machinery, and all of them can be perfect while the user's payment fails somewhere along its path. Only a measure taken on the payment itself, success within a time limit, moves when the user is affected, whatever the cause turns out to be."
+    },
+    {
+      "concept": "Traces locate the problem",
+      "q": "A payment passes through eight services. Latency at the 99th percentile has doubled at the API gateway, while each service's own metrics look only slightly worse than usual. Which tool most directly answers where a slow payment spends its time?",
+      "options": [
+        "A dashboard of the average processor utilisation of each of the eight services, compared with the same hour last week",
+        "A distributed trace of one slow payment, showing the time spent in each service and in each call between services",
+        "The application logs of the gateway alone, since the gateway is the service at which the slowness was first measured",
+        "A count of the error responses returned by each service, since slow requests are always caused by errors downstream"
+      ],
+      "answer": 1,
+      "why": "Metrics say that the service is unhealthy and logs say what happened inside one component, but neither connects the hops of a single request. A trace follows one payment across every service it touched and shows where the time went, including waits between services. In a distributed system the question is where, and averages of utilisation or error counts do not answer it."
+    },
+    {
+      "concept": "Incident roles",
+      "q": "During a major outage the most senior engineer is debugging the database, answering executives' questions and deciding who works on what. Recovery is slow and the status messages contradict each other. What does a rehearsed incident structure change?",
+      "options": [
+        "It adds more senior engineers to the call, since the speed of recovery is proportional to the expertise that is present",
+        "It requires written approval from management for each action, so that no change is made without a formal sign-off",
+        "It postpones all communication until the incident is over, so that engineers are not interrupted by status requests",
+        "It separates coordination, hands-on repair and communication into distinct roles, so no one person carries all three"
+      ],
+      "answer": 3,
+      "why": "The failure here is one person holding three jobs that compete for attention. An incident structure assigns a coordinator who decides and delegates, people who work on the fault, and someone who handles communication, and it is rehearsed so the roles are taken up without discussion. More people without roles add confusion, approvals slow the repair, and silence fails customers and the supervisor."
+    },
+    {
+      "concept": "Blameless post-mortems",
+      "q": "An engineer ran a command against production that was meant for the test environment, causing an outage. A manager wants the review to name the engineer and record a disciplinary warning. What is the most likely long-term effect of that practice?",
+      "options": [
+        "People learn to conceal mistakes and near misses, so the organisation loses the information it needs to fix its systems",
+        "Outages become rarer, because fear of a warning makes engineers careful enough to stop making this kind of error",
+        "Reviews become more accurate, because naming the individual identifies the root cause of the incident precisely",
+        "Nothing changes, because the content of a review has no influence on how engineers behave in later incidents"
+      ],
+      "answer": 0,
+      "why": "A blameless review asks what in the system allowed the action to cause harm: why the two environments looked alike, why nothing asked for confirmation. Punishing the person fixes none of that and teaches everyone to hide errors, so the next weakness goes unreported until it fails. 'Human error' is where the analysis should begin, not the root cause it ends on."
+    },
+    {
+      "concept": "Impact tolerance for a business service",
+      "q": "A firm has recovery targets per system: four hours for the database, two for the message broker, one for the gateway. Its supervisor asks which services matter to customers and for how long customers could bear being unable to make payments. What is missing from the firm's approach?",
+      "options": [
+        "Nothing: the answer is simply the largest of the system targets, since the systems are all recovered in parallel",
+        "A service-level view: the tolerable disruption to payments as customers see it, mapped to the systems behind it",
+        "A tighter target per system: every component should be given the same recovery time as the fastest one of them",
+        "An availability percentage: an impact tolerance is the share of uptime that a service achieved over the past year"
+      ],
+      "answer": 1,
+      "why": "Impact tolerance is set from the outside in: name the important business service, decide the longest disruption that is bearable, then map the systems and third parties it depends on and test against that. Component targets do not add up to a service outcome, because dependencies recover in sequence and interact. An availability percentage describes the past, not a limit on a single disruption."
+    },
+    {
+      "concept": "Recovery must be tested",
+      "q": "A firm has a detailed, documented plan to fail its payments database over to a second site within 30 minutes. The plan has never been executed. Take as given that the firm must show it can stay within its impact tolerance. What counts as evidence?",
+      "options": [
+        "The plan itself, provided it has been reviewed and signed by the head of each of the teams that it involves",
+        "The vendor's published figures for failover time, since the database product is certified for this use",
+        "A failover exercise actually carried out, with the recovery time achieved measured against the tolerance",
+        "The absence of any outage during the past year, which shows that the recovery arrangements are adequate"
+      ],
+      "answer": 2,
+      "why": "A plan is a hypothesis until it has been run. Exercises routinely expose stale credentials, missing data, steps that depend on one person and timings far from the estimate. The duty is to prove recovery by testing, and the output is a measured recovery time. Signatures, vendor figures and a quiet year are not observations of this firm's recovery."
+    },
+    {
+      "concept": "Third-party accountability",
+      "q": "A firm runs its payments platform on a cloud provider. A regional outage at the provider stops payments for five hours. Take as given that regulation holds the firm accountable for services it obtains from third parties. Which statement is correct?",
+      "options": [
+        "The outage is the provider's incident, so the duty to classify it and report it to the supervisor rests with the provider",
+        "It remains the firm's incident: the firm must classify and report it, and should have planned for the provider failing",
+        "The firm is covered provided that its contract includes a service level agreement with financial penalties for downtime",
+        "The firm had no duty to plan for it, since the failure of a major cloud provider is outside any firm's reasonable control"
+      ],
+      "answer": 1,
+      "why": "Outsourcing a system does not outsource responsibility for the service the customer receives. The firm's customers could not pay, so the firm classifies and reports the incident on the deadline and answers for the impact. It is expected to know its dependencies and to have tested how it would continue or recover. Contractual penalties compensate the firm; they do not restore the service."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Service level objectives and error budgets",
+      "q": "Explain what a service level objective and an error budget are, using a payments service as the example, and how the pair turns the argument between shipping features and protecting stability into arithmetic.",
+      "reference": "A service level objective is a target for what users experience, measured on their requests, for example that 99.9% of payments complete within two seconds over a month. The error budget is the failure the target permits: here 0.1% of payments, a concrete number once the volume is known. Every failed or slow payment, from incidents or risky releases, spends budget. While budget remains, the team may release and experiment; when it is exhausted, releases stop and work goes to reliability until the window recovers. Both sides agree on the rule in advance, so the decision follows from a measurement and not from who argues harder. It also shows that 100% is the wrong target.",
+      "rubric": [
+        "Defines the objective as a target on user-experienced outcomes, with an example such as payments completed within a time",
+        "Defines the error budget as the failure the objective allows and shows it is a countable quantity",
+        "Explains the policy: budget remaining permits releases, budget exhausted shifts work to reliability",
+        "Says this replaces opinion with an agreed measurement, or that a 100% target leaves no room to change anything"
+      ]
+    },
+    {
+      "concept": "Observability signals",
+      "q": "Customers report that some transfers take twenty seconds. Describe the three kinds of observability data and how you would use each, in order, to find the cause in a system where a transfer crosses many services.",
+      "reference": "Metrics are numeric series about the health of a service: rates, errors, latency percentiles. They show that something is wrong, when it started and how many users are affected, and they drive alerts. Traces follow one request across every service it touched, with the time spent in each hop. Taking traces of slow transfers shows where the twenty seconds go, for instance waiting on one downstream call. Logs are the detailed record of what happened inside a component; once the trace has pointed at a service, its logs for that request explain why, such as a retry loop or a timeout. A shared request identifier ties the three together. The question in a distributed system is where, and the trace answers it.",
+      "rubric": [
+        "Says metrics show that and when the service is unhealthy and how widely",
+        "Says a trace follows one transfer across services and locates where the time is spent",
+        "Says logs give the detailed events inside the component the trace pointed to",
+        "Uses them in a sensible order, or notes that a shared identifier links the signals"
+      ]
+    },
+    {
+      "concept": "Impact tolerance",
+      "q": "Explain the regulatory idea of an important business service with an impact tolerance, the steps a firm takes to apply it, and how it relates to the engineering idea of a service level objective.",
+      "reference": "The firm starts from the customer's side. It identifies its important business services, such as making a payment or accessing a balance, whose disruption would harm customers or the market. For each it sets an impact tolerance: the longest disruption that is bearable. It then maps the people, systems and third parties the service depends on, and tests with severe but plausible scenarios whether it can stay within the tolerance, fixing what the tests expose. This is the same thought as a service level objective, a target stated in terms of the user's experience and not of components. The objective governs normal operation as a rate over time; the tolerance bounds a single severe disruption and must be proved by testing.",
+      "rubric": [
+        "Says important business services are identified from the customer's or market's point of view",
+        "Defines impact tolerance as the maximum bearable disruption to that service",
+        "Says dependencies are mapped and the ability to stay within tolerance is tested",
+        "Relates it to the objective: both are defined by the user's experience, not by component health"
+      ]
+    },
+    {
+      "concept": "What regulation adds to engineering practice",
+      "q": "A startup with a strong reliability culture becomes a regulated payment firm. Name three duties that regulation adds which good engineering habits do not supply by themselves, and say what each changes in how the team works.",
+      "reference": "First, incidents must be classified and reported to the supervisor on a deadline measured in hours. The incident process therefore needs a severity classification applied early, someone responsible for the notification, and facts about impact captured while the incident is still running. Second, recovery must be tested and not merely documented. Failover and restore are exercised on a schedule and the achieved recovery time is recorded as evidence. Third, the firm remains accountable for third parties. A cloud or payment provider's failure is the firm's failure, so dependencies are inventoried, their failure is included in tests, and contracts and exit plans are reviewed. In each case the change is from doing the right thing to being able to prove it.",
+      "rubric": [
+        "Names incident classification and reporting on a deadline and a consequence for the incident process",
+        "Names tested recovery and says exercises must produce a measured result",
+        "Names accountability for third parties and says provider failure must be planned for and tested",
+        "Says the common thread is evidence: the firm must be able to demonstrate these, not only do them"
+      ]
+    }
+  ]
+}

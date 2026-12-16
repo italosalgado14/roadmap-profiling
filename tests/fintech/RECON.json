@@ -1,0 +1,159 @@
+{
+  "course": "RECON",
+  "label": "Reconciliation & settlement",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Net settlement with fees deducted",
+      "q": "A processor settles each day's card payments as one net bank credit. For one day the ledger holds 400 captured payments totalling 50,000.00 EUR and refunds totalling 1,200.00 EUR. The processor's fee is 1.5% of the gross captured amount, and both the fee and the refunds are deducted from the settlement. What credit should the ledger expect on the bank statement?",
+      "options": [
+        "49,250.00 EUR",
+        "48,050.00 EUR",
+        "48,068.00 EUR",
+        "48,800.00 EUR"
+      ],
+      "answer": 1,
+      "why": "The fee is `0.015 * 50000 = 750.00`, so the net is `50000 - 750 - 1200 = 48050.00` EUR. The figure 49,250 forgets the refunds and 48,800 forgets the fee. The figure 48,068 charges the fee on the amount after refunds, which is not the rule stated. A reconciliation engine has to reproduce this arithmetic to explain a single bank line."
+    },
+    {
+      "concept": "The ledger is a claim",
+      "q": "A fintech's ledger is perfectly balanced: debits equal credits in every transaction. It states that 2.0 million EUR of customer funds is held at a partner bank. Which statement about that figure is correct?",
+      "options": [
+        "It is proved by the balanced ledger, since double entry guarantees every recorded balance corresponds to real money",
+        "It is proved once the ledger has passed an internal review, since such a review confirms the balances it contains",
+        "It cannot be wrong unless the database is corrupted, since each entry was written when the money actually moved",
+        "It is a claim about money held elsewhere, and only comparison with the bank's own record shows whether it is true"
+      ],
+      "answer": 3,
+      "why": "Double entry guarantees internal consistency, not agreement with the outside world. A payment recorded twice, a reversal never received or a fee never booked all leave the ledger balanced and wrong. The balance at the bank is known only from the bank's statement, an independent record, and a claim that nobody checks against it drifts. That comparison is what reconciliation is."
+    },
+    {
+      "concept": "One-to-many matching",
+      "q": "The bank statement shows a single credit of 48,050.00 EUR from a card processor. The matching engine searches the ledger for one record of that amount, finds none, and raises a break every day. Which matching strategy is appropriate?",
+      "options": [
+        "Match the line to the group of ledger records in that settlement batch, checking their sum less the expected fee equals it",
+        "Widen the amount tolerance until the bank line matches the nearest single card payment recorded in the ledger that day",
+        "Post the bank line to the suspense account every day, since a line with no equal ledger record cannot be explained",
+        "Require the processor to send one bank transfer per card payment, since reconciliation needs one-to-one correspondence"
+      ],
+      "answer": 0,
+      "why": "The two sides do not correspond one to one: the processor nets hundreds of payments, refunds and its fee into one transfer. The engine must group the internal records that belong to the settlement and compare their net total with the bank line. A wide tolerance would produce a false match with an unrelated payment, and suspense is for money that is truly unidentified."
+    },
+    {
+      "concept": "Timing differences",
+      "q": "An outgoing transfer of 5,000.00 EUR is recorded in the ledger on Friday. Friday's bank statement does not show it; Monday's does. How should Friday's reconciliation treat the item?",
+      "options": [
+        "As a true break to be corrected by reversing the ledger entry, since the bank's record is always the authoritative one",
+        "As matched, since an outgoing payment that the firm itself initiated needs no confirmation from the bank statement",
+        "As a timing difference: open, expected to clear within the usual window, and escalated only if it does not appear",
+        "As a duplicate, since the same payment is going to be present in two different reconciliation periods of the month"
+      ],
+      "answer": 2,
+      "why": "The two records are both right and merely describe different moments, so the item is a timing difference. It stays open and visible, with an expected window in which the counterpart should arrive. Reversing it would create an error, and marking it matched without evidence defeats the control: if the bank never shows it, the item must age into a true break."
+    },
+    {
+      "concept": "Matching within a tolerance",
+      "q": "A reconciliation engine matches automatically when two amounts differ by up to 1.00 EUR, to absorb rounding by a correspondent bank. The differences themselves are not recorded anywhere. What is the risk in this design?",
+      "options": [
+        "Small real errors are hidden and add up unseen; each accepted difference should be posted to an explicit account and reviewed",
+        "There is no risk, since a difference below one unit of currency is immaterial however many times it happens to occur",
+        "Matching becomes slower, since comparing amounts within a range costs the engine far more than a test for equality does",
+        "The tolerance creates timing differences, since payments matched approximately appear on later statements than exact ones"
+      ],
+      "answer": 0,
+      "why": "A tolerance is a decision to accept a difference, not to make it vanish. The ledger and the bank still disagree by that amount, so it has to be booked somewhere visible, such as a rounding or fee account, where its total can be watched. Unrecorded, thousands of small differences accumulate into an unexplained gap, and a systematic error under the threshold is never noticed."
+    },
+    {
+      "concept": "True breaks",
+      "q": "A bank statement shows two debits of 800.00 EUR with the same reference on the same day. The ledger holds one payment of 800.00 EUR with that reference. After one debit is matched, how should the remaining one be classified?",
+      "options": [
+        "A timing difference, since the second debit corresponds to a ledger entry that will be recorded on the next business day",
+        "A tolerance match, since its amount is identical to an existing ledger record and so falls within any matching threshold",
+        "Not a break at all, since items on a bank statement that have no ledger record are outside the scope of reconciliation",
+        "A true break, probably a duplicate payment: waiting will not clear it, so it needs an owner and a recovery action"
+      ],
+      "answer": 3,
+      "why": "A timing difference clears by itself when the other side catches up. Nothing in the ledger is waiting to pair with this debit, so time will not resolve it: money left the account twice for one obligation. It is a true break of the duplicate kind, to be assigned and recovered. Matching it again to the record already used would hide a real loss."
+    },
+    {
+      "concept": "Ageing breaks",
+      "q": "A break report lists 300 open items without saying how long each has been open. Why do reconciliation teams insist on ageing breaks?",
+      "options": [
+        "Because old breaks are written off automatically, so the age shows which items the system is about to remove from the report",
+        "Because the bank charges a fee on unreconciled items in proportion to the number of days that each one has stayed open",
+        "Because a day-old item is usually timing noise, while one open for weeks is likely an unrecognised loss that needs action",
+        "Because items have to be investigated strictly in the order in which they arose, whatever their amount or probable cause"
+      ],
+      "answer": 2,
+      "why": "Most new breaks are timing differences that clear within days, so a flat list buries the few that matter. An item that outlives every normal settlement window is no longer explained by timing: it is probably a duplicate, a missing reversal or a wrong amount, and the longer it stays the harder it is to trace and recover. Age, together with amount, sets the priority."
+    },
+    {
+      "concept": "The suspense account",
+      "q": "Incoming payments that cannot be attributed to a customer are posted to a suspense account. Its balance has grown every month for half a year. What does this tell the firm?",
+      "options": [
+        "The process is healthy, since a growing balance shows that unidentified money is being captured and safely held",
+        "Unidentified items arrive faster than they are resolved; the account should trend to zero, so this is a warning",
+        "The firm is earning income, since money in suspense that nobody has claimed belongs to the firm after a month",
+        "Nothing, since a suspense account is an ordinary asset account whose balance carries no particular meaning"
+      ],
+      "answer": 1,
+      "why": "Suspense is a temporary holding place for money whose owner is not yet known, so every item in it is unfinished work and its balance should trend to zero. Steady growth means the investigation process is failing and the firm holds a rising amount it cannot assign to customers. The money is not the firm's, and capturing it is only the first half of the job."
+    },
+    {
+      "concept": "Making the ledger expect its counterpart",
+      "q": "A firm's reconciliation takes each bank statement line and looks for a matching ledger record. One day a processor sends no settlement at all. What happens, and which design prevents it?",
+      "options": [
+        "Nothing is flagged, since there is no line to match; the ledger should record each expected settlement so absence shows",
+        "A break is raised at once, since a reconciliation that starts from the bank lines also detects any lines that are missing",
+        "Nothing is flagged and nothing can be done, since money that has not yet arrived cannot be represented in a ledger",
+        "A break is raised the next day, since a bank statement lists the payments that the firm should have received and did not"
+      ],
+      "answer": 0,
+      "why": "A process driven only by what arrived cannot see what did not arrive. If the ledger records what should settle, an expected amount on an expected date, then a missing settlement is an open expectation that ages like any other break. Receivables and clearing accounts represent exactly such money, and a bank statement lists only what happened, never what should have."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why reconciliation is critical",
+      "q": "A founder calls reconciliation 'back-office work we can automate later'. Explain what reconciliation establishes that a correct, balanced ledger does not, and describe what can happen to a firm holding customer funds at partner banks when it is neglected.",
+      "reference": "The ledger is the firm's own claim about money that is actually held elsewhere: at banks, with processors, in schemes. Double entry makes the claim internally consistent but cannot make it true. Reconciliation compares every internal balance with an independent external record, a bank statement or a settlement file, and turns every difference into a break that someone must explain. Without it errors accumulate silently: duplicates, missed reversals, unbooked fees. For a firm holding customer funds the end state is that the balances shown to customers no longer add up to the money at the partner banks, nobody can say whose money is missing, and customers lose access while it is worked out. That is a failure of the product, not of the back office.",
+      "rubric": [
+        "Says the ledger is a claim about money held elsewhere and balance alone does not prove it",
+        "Says reconciliation compares internal balances with an independent external record and makes each difference a break",
+        "Describes the failure: customer balances that cannot be matched to funds actually held, with customers harmed"
+      ]
+    },
+    {
+      "concept": "Matching strategies",
+      "q": "Describe the matching strategies a reconciliation engine needs, and for each give a realistic situation between a ledger and a bank statement that requires it. Mention one danger of making matching too permissive.",
+      "reference": "Exact matching pairs one ledger record with one bank line on amount, date and reference; it suits single transfers that carry a unique reference end to end. One-to-many matching pairs one bank line with a group of records, as when a processor settles a day's card payments as a single net amount with fees deducted. Tolerance matching accepts small amount differences, for rounding or a correspondent's charge, and books the difference explicitly. Matching across a timing window pairs items dated differently, as when a Friday transfer appears on Monday's statement. References truncated by an intermediary may need partial matching. Permissive rules create false matches: a wrong pairing hides two real breaks, and unrecorded tolerances hide a systematic error.",
+      "rubric": [
+        "Describes exact matching and one-to-many matching with a fitting example such as net card settlement",
+        "Describes tolerance matching and matching across a timing window with fitting examples",
+        "Names a danger of loose matching: false matches that hide breaks, or small differences accumulating unseen"
+      ]
+    },
+    {
+      "concept": "Classifying and ageing breaks",
+      "q": "After matching, a set of items remains unmatched. Explain how they should be classified, why they are aged, and what role a suspense account plays. Give two examples of a true break.",
+      "reference": "Unmatched items fall into two classes. A timing difference is one where both records are correct and one side simply has not caught up; it will clear by itself within a known window. A true break will not clear by waiting: a duplicate payment, a missing reversal, a wrong amount, an unbooked fee. Each break gets an owner and is aged. Age separates the two classes in practice, since an item a day old is usually noise and one that has outlived every settlement window is a loss nobody has recognised, and older items are harder to trace. Money received that cannot be attributed sits in a suspense account, which is temporary by definition and should trend to zero; growth there is a warning.",
+      "rubric": [
+        "Distinguishes timing differences, which clear by themselves, from true breaks, which do not",
+        "Gives two valid examples of a true break, such as a duplicate, a missing reversal or a wrong amount",
+        "Says ageing shows which items have outlived normal timing and are likely unrecognised losses",
+        "Says suspense holds unidentified money temporarily and its balance should trend to zero"
+      ]
+    },
+    {
+      "concept": "Designing the ledger for reconciliation",
+      "q": "Explain the design principle of making the ledger expect its counterpart. Describe how a payout to a bank account would be recorded under this principle, and what the design detects that a reconciliation driven only by bank statement lines cannot.",
+      "reference": "The principle is to record not only what has happened but what should happen next, so that absence becomes detectable. When a payout is initiated, the ledger moves the amount from the customer's balance into a clearing or in-transit account and stores an expected bank debit with its amount, reference and expected date. When the statement line arrives it is matched to the expectation and the clearing account is released, returning to zero. Anything left in the clearing account, or any expectation still open after its window, is a break with an age and an owner. A process that only starts from bank lines can explain what arrived but never notices a settlement that failed to arrive, or a debit that never happened.",
+      "rubric": [
+        "States the principle: record what should settle so that a missing counterpart is visible",
+        "Describes an expected item or a clearing account that is opened at initiation and cleared on the bank line",
+        "Says an expectation still open after its window, or a clearing balance that is not zero, is a detected break",
+        "Says a bank-line-driven process cannot detect money that never arrived"
+      ]
+    }
+  ]
+}

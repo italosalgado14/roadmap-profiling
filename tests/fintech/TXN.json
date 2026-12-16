@@ -1,0 +1,161 @@
+{
+  "course": "TXN",
+  "label": "Transactions & data consistency",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Lost update",
+      "q": "An account holds 100. Two withdrawal requests of 80 run concurrently at an isolation level where a plain read takes no lock. Each reads 100, checks that 100 >= 80, computes 20 in the application and writes `balance = 20`. Both commit and both pay out. What is the result?",
+      "options": [
+        "The stored balance is 20 and 160 has been paid out",
+        "The stored balance is -60 and 160 has been paid out",
+        "The stored balance is 20 and 80 has been paid out, since one commit fails",
+        "The stored balance is 100 and nothing is paid out, since both roll back"
+      ],
+      "answer": 0,
+      "why": "Each request wrote a value computed from the same stale read, so the second write silently overwrote the first: a lost update. The balance says 20 while 160 left the account. Nothing at this level makes either commit fail. A balance of -60 would need each write to subtract in the database, which this code did not do."
+    },
+    {
+      "concept": "Isolation comes in levels",
+      "q": "After a double spend, a developer says that both withdrawals ran inside database transactions, so they could not have interfered with each other. What is wrong with this reasoning?",
+      "options": [
+        "Nothing, so the cause must be a hardware fault or a corrupted index and not the transactions",
+        "Transactions only guarantee durability, and say nothing about partial writes or concurrency",
+        "A transaction is atomic, but what concurrent ones see of each other depends on the isolation level",
+        "Transactions isolate fully only when they touch different tables, and these touched the same one"
+      ],
+      "answer": 2,
+      "why": "Atomicity means all or nothing for one transaction. Isolation is a separate promise that comes in levels, each defined by the anomalies it still permits, and the default of most databases is not the strongest. Two atomic transactions can both read the same balance and both commit. Being in a transaction is not the same as being serializable."
+    },
+    {
+      "concept": "Write skew",
+      "q": "A rule says accounts A and B, both 50, must together stay at or above 0. Under snapshot isolation, T1 checks the sum (100) and withdraws 80 from A; T2 concurrently checks the sum (100) and withdraws 80 from B. Both commit, leaving -60 in total. Why did a check for conflicting writes to the same row not stop this?",
+      "options": [
+        "Because snapshot isolation never detects conflicts of any kind, including two writes to the same row",
+        "Because the sum was computed in the application, and conditions computed there are invisible to locks",
+        "Because one of the transactions must have read uncommitted data written by the other one",
+        "Because they wrote different rows; each changed what the other had read, not written"
+      ],
+      "answer": 3,
+      "why": "This is write skew: each transaction checks a condition over several rows, then writes a row the other does not write. No single row has two writers, so a first-writer-wins rule sees no conflict. Neither read uncommitted data; both read a consistent snapshot. Preventing it needs serializable isolation or an explicit lock on everything the condition reads."
+    },
+    {
+      "concept": "Phantom",
+      "q": "A payout job checks that no payout row exists for a merchant today, then inserts one. Two instances run at once; each locks the rows its check returned with `SELECT ... FOR UPDATE`, finds none, and inserts. The merchant is paid twice. Why did the row locks not help?",
+      "options": [
+        "Row locks are released as soon as the `SELECT` statement finishes, before the insert",
+        "There were no matching rows to lock, so nothing stopped the other instance's insert",
+        "Row locks only block readers, and both instances were writers on that table",
+        "The two instances took the same lock, and a lock can be shared by any number of writers"
+      ],
+      "answer": 1,
+      "why": "The check was about the absence of a row, and a row that does not exist cannot be locked. The other instance's insert is a phantom: a row that appears after a check that did not see it. The fix must cover the gap, with a unique constraint on merchant and day or serializable isolation."
+    },
+    {
+      "concept": "Pessimistic locking",
+      "q": "The withdrawal code is changed to lock the account row before reading the balance, in a database where a locking read waits and then returns the latest committed row. The account holds 100 and two withdrawals of 80 arrive together. What happens to the second request?",
+      "options": [
+        "It reads 100 at once, but its write is rejected at commit because the row changed",
+        "It fails immediately with a conflict error and the client must send the request again",
+        "It waits for the first to commit, then reads 20 and is declined for insufficient funds",
+        "It waits for the first to commit, then proceeds with the 100 it would have read earlier"
+      ],
+      "answer": 2,
+      "why": "A lock taken before the read makes the second request wait, so its read happens after the first commit and sees the true balance. That is why the lock must come before the read, not just before the write. Reading first and failing at commit describes optimistic concurrency, not locking."
+    },
+    {
+      "concept": "Optimistic concurrency",
+      "q": "Withdrawal code reads the balance and a `version`, then writes with the condition that `version` is unchanged. For one request the write reports zero rows affected. What must the application do?",
+      "options": [
+        "Start again from the read: fetch the current balance and version, re-check the funds, then try the write",
+        "Repeat the same write without the version condition, since the balance it computed from its own read is still valid",
+        "Treat the withdrawal as applied, since zero rows affected means the value was already in place",
+        "Repeat the same write with the version increased by one, so that the condition now matches"
+      ],
+      "answer": 0,
+      "why": "Zero rows means another transaction changed the row after the read, so the balance this request reasoned from is stale. The whole decision must be redone on fresh data. Forcing the write through, with no condition or a guessed version, reintroduces the lost update the version check exists to prevent."
+    },
+    {
+      "concept": "Serializable isolation requires retry",
+      "q": "A team moves its ledger writes to serializable isolation. In load tests some transactions now end with a serialization failure. How should this be read?",
+      "options": [
+        "As data corruption, since a correct database would never refuse a valid transaction",
+        "As a bug in the queries, which should be rewritten until the error no longer appears",
+        "As a reason to return to the weaker level, where the same transactions succeed",
+        "As the mechanism working: one side of a conflict was aborted and must be retried"
+      ],
+      "answer": 3,
+      "why": "Serializable isolation prevents anomalies by detecting transactions that could not have run one after another and aborting one. The abort is the guarantee, not a fault, and it only becomes correct behaviour if the application retries the whole transaction. At the weaker level the same transactions succeed because the anomaly is allowed to happen."
+    },
+    {
+      "concept": "Cost under contention",
+      "q": "A platform uses optimistic concurrency for all balance updates. It works well, except for one merchant account that receives thousands of payments per second, where most attempts fail and retry several times. What explains the difference?",
+      "options": [
+        "Optimistic concurrency has a fixed limit on the number of versions a single row can reach",
+        "It is cheap when conflicts are rare; on one hot row most attempts conflict and are wasted",
+        "The hot account's row has grown too large to be read in one operation, so reads time out",
+        "Retries are slow because each one must wait for a lock that the earlier attempt still holds"
+      ],
+      "answer": 1,
+      "why": "Optimistic concurrency does the work first and checks afterwards, betting that nobody else changed the row. On a contended row that bet usually loses, and every loser repeats its work. Locking would queue the writers instead. Neither is free under contention, which is why the choice is measured per workload. Optimistic attempts hold no lock."
+    },
+    {
+      "concept": "Idempotent writes",
+      "q": "A client sends a withdrawal, the database commits it, and the response is lost in a timeout. The client retries with the same idempotency key. Which design makes the retry safe?",
+      "options": [
+        "The service keeps recent keys in the memory of the instance that handled the first request",
+        "The service compares amount and account with the latest withdrawal and skips if they match",
+        "The service writes the key to a cache before starting the transaction and checks the cache first",
+        "The service stores the key under a unique constraint in the same transaction as the withdrawal"
+      ],
+      "answer": 3,
+      "why": "The key and the withdrawal must commit or fail together, so a retry finds the key exactly when the withdrawal exists. A cache written before the transaction can record a key whose transaction then aborted, or lose one that committed. Instance memory misses retries routed elsewhere. Matching on amount blocks a customer's genuine second withdrawal."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Double spend as an isolation bug",
+      "q": "Describe, step by step, how two concurrent withdrawals can overdraw an account even though the code checks the balance before withdrawing, and explain why reviewing that code line by line would not reveal the bug.",
+      "reference": "Both requests start a transaction and read the balance, say 100. Neither has written yet, so each sees 100, each finds it enough for a withdrawal of 80, and each writes its result and commits. The account is overdrawn, or one write overwrites the other, and 160 is paid out. Every line is correct when executed alone: the fault is in the interleaving, which the code does not show. It depends on the isolation level, which decides what concurrent transactions see of each other, and the default level of most databases permits this. The check and the write were not one indivisible step.",
+      "rubric": [
+        "Shows both requests reading the same balance before either writes",
+        "Shows both passing the check and both committing, so more is paid out than was held",
+        "Says each line is correct alone and the fault is in the interleaving of two transactions",
+        "Says the isolation level decides this and the usual default allows it"
+      ]
+    },
+    {
+      "concept": "Three remedies and their cost",
+      "q": "Compare pessimistic locking, optimistic concurrency and serializable isolation as ways to prevent a double spend. For each, say how it prevents it and what it costs when many requests hit the same account.",
+      "reference": "Pessimistic locking takes a row lock before reading, so the second request waits and then sees the updated balance. Under contention requests queue behind the lock, latency grows, and lock ordering mistakes can deadlock. Optimistic concurrency reads without locking and makes the write conditional on a version; a conflict fails the write and the request starts again. It is cheap when conflicts are rare and wasteful on a hot row, where most attempts are thrown away. Serializable isolation lets the database detect conflicting transactions and abort one, which the application must retry; it also covers write skew and phantoms, at the cost of aborts and overhead under contention.",
+      "rubric": [
+        "Pessimistic: lock before the read so the second waits; cost is queueing or deadlock risk",
+        "Optimistic: version check on write and retry from the read; cost is wasted work when conflicts are frequent",
+        "Serializable: the database aborts one side and the application retries; cost is aborts and overhead",
+        "Says the choice depends on measured contention, not on one being best everywhere"
+      ]
+    },
+    {
+      "concept": "Lost update, write skew and phantom",
+      "q": "Define lost update, write skew and phantom, giving a money example of each. Explain why a version column on each account row prevents the first but not the other two.",
+      "reference": "A lost update is two transactions reading the same row and each writing a value computed from it, so one write silently replaces the other: two withdrawals each writing the old balance minus their amount. Write skew is two transactions each checking a condition over several rows and writing different rows, together breaking it: two accounts that must jointly stay positive, each drained by a different transaction. A phantom is a row that appears after a check that did not see it: two jobs each finding no payout for today and each inserting one. A version column detects two writers of one row. In write skew the writers touch different rows, and in a phantom the row did not exist.",
+      "rubric": [
+        "Defines lost update with an example of one write overwriting another on the same row",
+        "Defines write skew with an example of a condition over several rows broken by writes to different rows",
+        "Defines phantom with an example of a row inserted after a check found none",
+        "Says a row version only detects two writers of the same existing row"
+      ]
+    },
+    {
+      "concept": "Retries, idempotency and testing the guarantee",
+      "q": "Your service retries transactions that abort or time out. Explain why the write must be idempotent for this to be safe. Then explain why you would still test the withdrawal path under concurrency even though the database's documentation promises a strong isolation level, and outline such a test.",
+      "reference": "After a timeout the caller cannot know whether the transaction committed. A retry that is not idempotent may apply the withdrawal a second time. Recording an idempotency key in the same transaction as the write lets the retry find the earlier result and return it. A documented guarantee is a claim: independent testing has repeatedly found databases that allowed anomalies their documentation excluded, and the application may also be configured below the level it assumes. A test runs many concurrent withdrawals against a few accounts, with injected aborts and retries, then checks invariants: no balance below zero, total paid out equal to total debited, and each key applied once.",
+      "rubric": [
+        "Says the outcome after a timeout is unknown, so a retry may apply the write twice",
+        "Says an idempotency key recorded atomically with the write makes the retry safe",
+        "Says documented isolation is a claim that may not hold, or the configured level may differ",
+        "Outlines a concurrent test that checks invariants such as no negative balance and each request applied once"
+      ]
+    }
+  ]
+}

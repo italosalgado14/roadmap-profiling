@@ -1,0 +1,161 @@
+{
+  "course": "CPP",
+  "label": "C++",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Value semantics",
+      "q": "`Order` is a plain struct with a `qty` member. Code runs `Order b = a;` and then `b.qty = 5;`. What is `a.qty` afterwards?",
+      "options": [
+        "It is 5, because `b` is a second name for the same object and the write goes through to `a`",
+        "It is unchanged, because `b` is a separate object holding its own copy of the bytes of `a`",
+        "It is 5 until `b` goes out of scope, at which point the original value of `a` is restored",
+        "It is undefined, because copying a struct leaves both of the objects in an unspecified state"
+      ],
+      "answer": 1,
+      "why": "With value semantics an object is its bytes, stored where it was declared. Initialising `b` from `a` copies those bytes into a second, independent object, so writing to one leaves the other alone. Sharing would have to be asked for with a reference or a pointer. This is the opposite of languages where assignment binds another name to one object, and nothing is undefined about a plain copy."
+    },
+    {
+      "concept": "RAII",
+      "q": "A function locks a mutex by hand at the top and unlocks it at the bottom. A new early `return` on an error path skips the unlock, and later callers block forever. What does a lock-guard object, created as a local variable, change?",
+      "options": [
+        "It makes the early return a compile error, since a function that locks may have only one exit",
+        "It releases the mutex after a fixed interval, so a forgotten unlock is corrected by a timer",
+        "It asks a background collector to release the mutex once nothing refers to the guard any more",
+        "Its destructor releases the mutex on every exit from the scope, early returns included"
+      ],
+      "answer": 3,
+      "why": "RAII ties a resource to an object's lifetime: the constructor acquires, the destructor releases, and the language runs the destructor whenever the object's scope ends, by whichever path. Release can no longer be forgotten because nobody writes it. No timer or collector is involved, and early returns stay legal; they simply become safe."
+    },
+    {
+      "concept": "Deterministic lifetime",
+      "q": "A local object that owns a socket is declared inside a block. When does its destructor run, and so when is the socket closed?",
+      "options": [
+        "When control leaves the block, at a point that can be read directly from the source code",
+        "When the runtime next reclaims unused memory, at a moment the program does not control",
+        "When the function that contains the block returns, however early the block itself has ended",
+        "When the program exits, unless the code calls the destructor by hand before that point"
+      ],
+      "answer": 0,
+      "why": "A local object's lifetime ends where its scope ends, and the destructor runs exactly there, in reverse order of construction among the block's objects. That determinism is what lets a resource be held for precisely as long as needed. There is no collector deciding the moment, the end of the enclosing function is too late, and calling destructors by hand is not the mechanism."
+    },
+    {
+      "concept": "Move semantics",
+      "q": "`a` is a `std::vector` holding a million ticks. Code runs `std::vector<Tick> b = std::move(a);`. What happens?",
+      "options": [
+        "Every tick is copied into a new buffer owned by `b`, and `a` keeps its own contents as well",
+        "`b` becomes a reference to `a`, so the two names share a single buffer from that point on",
+        "`b` takes over the buffer of `a` with no tick copied, and `a` no longer holds that data",
+        "The buffer is freed and allocated again for `b`, and the ticks are transferred one at a time"
+      ],
+      "answer": 2,
+      "why": "A move transfers ownership: `b` takes the pointer to the existing buffer, which costs the same whether it holds ten ticks or a million. `a` is left valid but must not be relied on to contain the data. A copy would duplicate every element, and the two vectors do not share: there is exactly one owner before and one after."
+    },
+    {
+      "concept": "Templates",
+      "q": "A function template `clamp_price<T>` is called in one place with `int` and in another with `double`. What does the compiler produce?",
+      "options": [
+        "Two specialised functions, one per type, each generated and optimised at compile time",
+        "One generic function that inspects the type of its argument each time it is called",
+        "One function taking a pointer to a base type, dispatched through a table at run time",
+        "No code until run time, when the first call with each type triggers its compilation"
+      ],
+      "answer": 0,
+      "why": "A template is a pattern the compiler instantiates for each set of types it is used with. Each instance is ordinary code for that exact type, which can be inlined and optimised like a hand-written function, so the abstraction carries no run-time cost. Type inspection per call and table dispatch describe other mechanisms, and nothing is compiled while the program runs."
+    },
+    {
+      "concept": "Memory layout decides speed",
+      "q": "A program sums a field over a million orders, once stored in a contiguous array and once in a linked list whose nodes were allocated separately over time. Both loops visit each order once. Why is the array version much faster?",
+      "options": [
+        "The array loop is of a lower complexity class, since indexing lets it skip over most of the orders",
+        "The linked list must be sorted before it can be traversed, and the sorting dominates the time",
+        "The array is kept in processor registers for the whole loop, while the list lives in memory",
+        "The array is read in order through the cache; each list node may need a trip to main memory"
+      ],
+      "answer": 3,
+      "why": "Both loops do a million steps, so the algorithm is the same. The difference is where the bytes are. Neighbouring array elements share cache lines and the processor fetches ahead along a predictable sequence. List nodes are scattered, so following each pointer can miss the cache and wait for main memory, which is far slower than the arithmetic. No sorting is involved and an array does not fit in registers."
+    },
+    {
+      "concept": "Dangling references",
+      "q": "Code takes `Order& first = book[0];` where `book` is a `std::vector<Order>`, then calls `book.push_back(o);`, then reads `first.qty`. What is the risk?",
+      "options": [
+        "None, because a reference is updated automatically whenever the object it refers to is moved",
+        "The vector may have moved its elements to a new buffer, so `first` refers to freed memory",
+        "The read throws an exception, because a vector detects references that are no longer valid",
+        "The value read is always that of the new element, because the insertion shifts every index by one place"
+      ],
+      "answer": 1,
+      "why": "A vector keeps its elements in one contiguous buffer. When it runs out of capacity, `push_back` allocates a larger buffer, moves the elements and frees the old one. A reference is just an address and is not updated, so `first` may now dangle, and reading through it is undefined behaviour. Nothing detects this, and it will often appear to work, which is the danger."
+    },
+    {
+      "concept": "Undefined behaviour",
+      "q": "A loop reads one element past the end of an array. The tests pass in the debug build. What does it mean that this read is undefined behaviour?",
+      "options": [
+        "The program is guaranteed to crash at that line, although it may happen only in release builds",
+        "The read returns zero by definition, so the only effect is a small error in the computed total",
+        "The language imposes no requirement, so it may seem to work and may change with the build",
+        "The compiler is required to reject the program, and a passing build shows the read is in bounds"
+      ],
+      "answer": 2,
+      "why": "Undefined behaviour is not an error the program reports. The standard places no constraint on what happens, and the compiler may optimise on the assumption that it never occurs. The result can be a plausible value, a crash, or corrupted data elsewhere, and it can differ between optimisation levels and machines. Passing tests therefore prove nothing, and no diagnostic is required."
+    },
+    {
+      "concept": "Sanitisers",
+      "q": "A team builds its test suite with an address sanitiser enabled. What does that give them, and what does it not?",
+      "options": [
+        "A proof at compile time that no invalid memory access can occur anywhere in the program",
+        "An automatic repair of invalid accesses, so that the released program is safe without code changes",
+        "A faster binary, because the checks let the compiler remove bounds tests from the hot paths",
+        "Run-time reports of invalid accesses on the paths the tests execute, and nothing beyond them"
+      ],
+      "answer": 3,
+      "why": "A sanitiser instruments the build so that invalid accesses, such as out-of-bounds reads or use after free, are caught and reported at the moment they happen instead of silently doing something arbitrary. It observes only what runs, so its value depends on tests that exercise the code. It proves nothing statically, repairs nothing, and makes the instrumented binary slower, not faster."
+    }
+  ],
+  "open": [
+    {
+      "concept": "RAII and deterministic lifetime",
+      "q": "Explain RAII and why it depends on deterministic lifetime. Use a lock or a socket as the example, and contrast it with releasing the resource by hand and with relying on a garbage collector.",
+      "reference": "RAII ties a resource to the lifetime of an object: the constructor acquires it and the destructor releases it. In C++ a destructor runs at a known point, when a local object's scope ends or when its owner is destroyed, on every path out, including early returns and exceptions. So a lock guard declared at the top of a function releases the mutex wherever the function exits. Releasing by hand requires the release on every path, and the one forgotten on an error path becomes a deadlock or a leaked socket. A garbage collector reclaims memory at a time the program does not control, which is too late and too unpredictable for a lock or a connection that others are waiting for.",
+      "rubric": [
+        "Says the resource is acquired in a constructor and released in the destructor of an owning object",
+        "Says the destructor runs at a known point on every exit path, including exceptions or early returns",
+        "Says manual release fails when one path forgets it, with a consequence such as a deadlock or leak",
+        "Says a collector's timing is not deterministic, so it cannot manage locks or sockets promptly"
+      ]
+    },
+    {
+      "concept": "Memory layout and the cache",
+      "q": "A market data handler keeps its price levels in a linked structure with one heap allocation per level. A colleague proposes a contiguous array of structs. Both designs do the same number of operations per update. Explain why the array is likely to be faster and what value semantics has to do with it.",
+      "reference": "At microsecond scale the cost is dominated by where the data lives, not by the count of operations. Reading main memory is far slower than reading the cache. A contiguous array places neighbouring levels in the same or adjacent cache lines, and a sequential walk is predictable, so the processor fetches ahead and the data is read at the pace of the cache. In a linked structure each node sits wherever the allocator put it, so each pointer followed can miss the cache and wait for main memory. Value semantics is what makes the array possible: an array of structs stores the objects themselves, inline, with no hidden pointer per element, so the programmer decides the layout.",
+      "rubric": [
+        "Says memory access cost, not operation count, dominates at this scale",
+        "Says contiguous data shares cache lines and is fetched ahead on a sequential walk",
+        "Says scattered nodes cause cache misses on each pointer followed",
+        "Says value semantics stores objects inline with no hidden indirection, which gives control of layout"
+      ]
+    },
+    {
+      "concept": "Undefined behaviour",
+      "q": "Explain what undefined behaviour is and why it is more dangerous than an error that stops the program. Give two examples of how it arises, and describe the habits that keep it out of a trading system.",
+      "reference": "Undefined behaviour is an operation for which the language sets no requirement on what the program does. The program may give the expected result, a wrong one, crash later somewhere unrelated, or behave differently under another optimisation level, because the compiler may assume the situation never occurs. It is more dangerous than a crash because it can pass every test and then send a wrong price or corrupt state in production. Examples: reading past the end of an array, and using a reference or pointer to an object that has been destroyed, such as a reference into a vector that has since reallocated. Habits: build and run the tests under sanitisers, enable and read compiler warnings, inspect what the compiler emitted when in doubt, and express ownership with RAII types.",
+      "rubric": [
+        "Defines it as behaviour the language does not constrain, with no guaranteed error",
+        "Says it can appear to work and differ by build or optimisation, so tests can pass",
+        "Gives two valid sources, such as an out-of-bounds access and a dangling reference or pointer",
+        "Names habits: sanitisers, warnings, reading compiler output, or ownership types"
+      ]
+    },
+    {
+      "concept": "Move semantics and ownership",
+      "q": "Explain the difference between copying and moving a large object such as a buffer of market data, in terms of ownership and cost. Say what state the moved-from object is in, and why this makes passing large objects cheap.",
+      "reference": "A copy creates a second, independent object: a new buffer is allocated and every element duplicated, so the cost grows with the size, and afterwards there are two owners of two buffers. A move transfers ownership of the existing resource: the destination takes the pointer to the buffer, and the source gives it up. No element is touched, so the cost is a few machine words whatever the size. The moved-from object remains valid, in the sense that it can be destroyed or assigned a new value, but its contents must not be relied on. Because a move is so cheap, large objects can be returned from functions and handed between components by value, keeping single clear ownership without copying and without shared pointers.",
+      "rubric": [
+        "Says a copy duplicates the data at a cost proportional to its size and yields two owners",
+        "Says a move hands over the existing buffer without copying elements, at constant cost",
+        "Says the moved-from object stays valid to destroy or reassign but its contents must not be used",
+        "Connects cheap moves to passing or returning large objects by value with a single owner"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "FIX",
+  "label": "Market data & FIX protocol",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Session layer: detecting a gap",
+      "q": "In a FIX session each side numbers its messages consecutively. A receiver that expects message 105 from its counterparty receives message 108 instead. What should it do?",
+      "options": [
+        "Accept 108 as the next message and expect 109, since the numbers only need to keep increasing",
+        "Ask the counterparty to resend messages 105 to 107, since a gap means messages were missed",
+        "Ask the counterparty to resend everything from message 1, since the whole session is now in doubt",
+        "Renumber 108 as 105 on its own side, since the counterparty has evidently miscounted"
+      ],
+      "answer": 1,
+      "why": "Consecutive numbering exists so that a missing message is detectable: 105, 106 and 107 were sent and not received, and any of them could be an execution report. The receiver requests exactly that range and restores order before carrying on. Skipping ahead silently discards business messages, and replaying the whole session is unnecessary because everything below 105 was received."
+    },
+    {
+      "concept": "Session layer: resend against gap fill",
+      "q": "A venue's counterparty asks it to resend messages 105 to 107. Message 105 was an execution report, 106 a heartbeat, and 107 a new order that the sender submitted twenty minutes ago. In general, how should the sender answer for messages like 106 and 107?",
+      "options": [
+        "Replay all three exactly as first sent, since the receiver must see every message in the range",
+        "Ignore the request, since the receiver can carry on from the latest message without the old ones",
+        "Replay 106 and 107 and skip 105, since the session messages matter more than the business ones",
+        "Cover them with a gap fill that advances the sequence, since they are no longer worth sending"
+      ],
+      "answer": 3,
+      "why": "A resend restores what the receiver must still know, such as an execution report. A heartbeat carries nothing to recover, and an order from twenty minutes ago would execute in a market it was not meant for. For these the sender issues a gap fill, which tells the receiver to move its expected number past them. Ignoring the request leaves the receiver stuck at the gap."
+    },
+    {
+      "concept": "Session layer: was the order received?",
+      "q": "A client sends a new order as its message 203 and the connection drops immediately afterwards. On reconnecting, the logon exchange shows that the venue expects the client's next message to be number 203. What does this tell the client?",
+      "options": [
+        "The venue never received message 203, so the order is not live and the client decides what to send",
+        "The venue processed message 203 and is confirming it, so the order is live in the market",
+        "The venue has lost its sequence state, so nothing can be inferred and all orders must be assumed live",
+        "The venue has cancelled the order in message 203, since a disconnect cancels everything in flight"
+      ],
+      "answer": 0,
+      "why": "The expected number is the first one the venue has not received. Expecting 203 means it has 202 and nothing after, so the order never arrived. This is how the session layer answers the dangerous question after a disconnect. The client then chooses deliberately: send the order again if it is still wanted, or gap fill over it. Had the venue expected 204, the order would have been received."
+    },
+    {
+      "concept": "Session layer: heartbeats",
+      "q": "A FIX session runs over a TCP connection, and both sides send a heartbeat whenever they have had nothing else to send for an agreed interval. Why is this needed when TCP already reports a closed connection?",
+      "options": [
+        "Because heartbeats carry the sequence numbers that TCP needs in order to deliver messages in order",
+        "Because heartbeats keep the market data flowing when no orders are being sent by the client",
+        "Because a peer can hang or a path can die silently, and only prolonged silence reveals it",
+        "Because heartbeats let the venue measure the client's latency and adjust its matching priority"
+      ],
+      "answer": 2,
+      "why": "A connection can look open while the process at the other end is frozen or the path between them has failed without any close being signalled. On an idle session that could go unnoticed indefinitely. With heartbeats, hearing nothing for longer than the interval is itself the evidence of a dead peer, so detection time is bounded. They have no role in TCP ordering or in matching."
+    },
+    {
+      "concept": "Order state machine: partial fill then cancel",
+      "q": "A client's order to buy 1,000 shares receives execution reports for a fill of 300 and then a fill of 200. The client then sends a cancel, and the venue accepts it. What is the final outcome?",
+      "options": [
+        "Nothing was bought, because cancelling an order reverses the fills it has received so far",
+        "1,000 shares were bought, because an order that has started filling can no longer be cancelled",
+        "300 shares were bought, because the cancel takes effect from the most recent fill backwards",
+        "500 shares were bought and stay bought, and the remaining 500 are cancelled"
+      ],
+      "answer": 3,
+      "why": "A fill is a completed trade and nothing in the order's later life undoes it. The order was partially filled with 300 + 200 = 500 executed and 1,000 - 500 = 500 still open; the cancel removes only the open part. The final state is cancelled with a cumulative quantity of 500. A system that zeroes the position on cancel has lost 500 shares."
+    },
+    {
+      "concept": "Races: a cancel crosses a fill",
+      "q": "A client sends a cancel for a resting order and marks it pending cancel. Before the venue processes the cancel, the order is fully filled. The client then receives the fill and a rejection of the cancel. What is the correct handling?",
+      "options": [
+        "Treat the order as cancelled, since the cancel was sent before the fill was received",
+        "Treat the order as filled, since the fill came first at the venue and the cancel was late",
+        "Send the cancel again, since a rejected cancel means that the venue failed to process it",
+        "Raise an alarm and stop trading, since a fill after a cancel request is a venue error"
+      ],
+      "answer": 1,
+      "why": "The venue's order of events is the truth, and there the fill came first. Pending cancel means only that a request is outstanding; it resolves to filled, and the rejection says there was nothing left to cancel. This race is normal, not a fault, and both sides must end in the same state. Booking the order as cancelled leaves a real position the client does not know it holds."
+    },
+    {
+      "concept": "The two order identifiers",
+      "q": "A client amends a resting order twice. In FIX, each request from the client carries a new client order id, while the venue assigns its own order id when it first accepts the order. Which statement about tracking the order is correct?",
+      "options": [
+        "The venue's id stays the same across the amendments, while the client's id changes with each request",
+        "The client's id stays the same across the amendments, while the venue's id changes with each request",
+        "Both ids change with every amendment, so the order must be tracked by its price and quantity",
+        "Neither id changes, so a client may reuse its original id on every later request for that order"
+      ],
+      "answer": 0,
+      "why": "The client's id identifies a request, a new order, a replace or a cancel, so each amendment has a fresh one that refers back to the previous. The venue's id identifies the order itself for its whole life. A system that keys its records only on the first client id loses the order after the first amendment; it must follow the chain and hold the venue's id as the stable handle."
+    },
+    {
+      "concept": "Market data: gaps and recovery",
+      "q": "A consumer builds an order book from an order-by-order feed delivered over multicast, where lost packets are not retransmitted automatically. It receives messages numbered 5001, 5002 and then 5004. What should it do?",
+      "options": [
+        "Apply 5004 and continue, since one missing message has only a small effect on the book",
+        "Wait for 5003 to arrive, however long it takes, since the transport will deliver it eventually",
+        "Treat the book as unreliable and recover the missing data or rebuild from a snapshot",
+        "Discard the book and start again empty, applying only the messages from 5004 onwards"
+      ],
+      "answer": 2,
+      "why": "Every message changes the book, so one missed add, delete or execution leaves a phantom or a missing order that later messages never correct. The sequence number exists to reveal this. The consumer must stop trusting the book and recover, from a retransmission if offered or from a snapshot plus the messages after it. This transport gives no delivery guarantee, and an empty start omits every resting order."
+    },
+    {
+      "concept": "Drop copies",
+      "q": "A firm's risk system computes positions from the fills its own trading system records. The venue also offers a drop copy: a separate session that reports every execution on the firm's accounts. What does consuming it add?",
+      "options": [
+        "A faster view of the market, since a drop copy arrives before the public market data feed",
+        "An independent record of executions that does not depend on the trading system being right",
+        "A way to cancel orders, since a drop copy session accepts order instructions from risk staff",
+        "A backup of the trading system's database, since the venue stores the firm's order history"
+      ],
+      "answer": 1,
+      "why": "If the trading system has a bug, misses a message or mishandles a race, its own record of fills is wrong and a risk system fed from it inherits the error. A drop copy comes from the venue over a separate path, so comparing the two exposes the difference. It is a report of executions for risk and compliance, not a market data feed and not an order entry channel."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The session layer",
+      "q": "Describe how the FIX session layer keeps a reliable, ordered conversation alive over a connection that can drop. Cover sequence numbers, logon, heartbeats, and the two ways a resend request can be answered.",
+      "reference": "Each side numbers every message it sends consecutively and tracks the next number it expects to receive. At logon the two sides establish the next number each expects, so messages missed while disconnected show up at once. Heartbeats are sent when a side has been idle for an agreed interval, so that prolonged silence reveals a dead peer or path. When a receiver sees a number higher than expected, it knows messages are missing and sends a resend request for the range. The sender answers by replaying the messages that still matter, such as execution reports, and by a gap fill for those that do not, such as heartbeats or stale orders, which simply advances the receiver's expected number.",
+      "rubric": [
+        "Says both sides number messages consecutively and track the next expected number",
+        "Says logon establishes each side's expected number, exposing what was missed",
+        "Says heartbeats on an idle session let silence reveal a dead peer",
+        "Says a gap triggers a resend request, answered by replay or by a gap fill for messages not worth sending"
+      ]
+    },
+    {
+      "concept": "The dangerous question after a disconnect",
+      "q": "A client sends an order and the connection drops before any acknowledgement arrives. Explain why this moment is dangerous, how the session layer lets the client find out whether the order was received, and what the client should do in each case.",
+      "reference": "The client does not know whether the order reached the venue. If it assumes not and sends a new one, it may have two live orders; if it assumes so and does nothing, it may have none while believing it is in the market. On reconnecting, the sequence numbers settle it. If the venue expects the number of the order message, it never received it: the client either sends the order again or, if it is no longer wanted, gap fills over it so that a stale order is not replayed. If the venue expects a later number, it received the order, and the client's own resend request recovers the acknowledgements and execution reports it missed, bringing its order state up to date.",
+      "rubric": [
+        "States the danger: the order's status is unknown, so guessing risks a duplicate or a missing order",
+        "Says the expected sequence numbers at reconnection show whether the message was received",
+        "Not received: resend deliberately or gap fill, so that a stale order is not replayed blindly",
+        "Received: recover missed execution reports by resend request and update the order's state"
+      ]
+    },
+    {
+      "concept": "Order state, identifiers and races",
+      "q": "Describe the life of an order as a state machine, explain the roles of the two order identifiers, and say how a client system must handle a cancel that crosses a fill.",
+      "reference": "An order moves through states reported by execution reports: new once accepted, partially filled, filled, or rejected; and, if the client asks to cancel, pending cancel and then cancelled. Fills are final, so a cancel removes only the open quantity. Two identifiers track it. The client's order id identifies each request and changes with every amendment or cancel, each new id referring to the one before. The venue's order id is assigned once and identifies the order throughout. Races are normal: a cancel can be in flight when the order fills. The client must treat pending cancel as provisional, apply the fill when it arrives, accept the cancel's rejection as expected, and end in the same state as the venue.",
+      "rubric": [
+        "Names the main states: new, partially filled, filled, pending cancel, cancelled, rejected",
+        "Says the client's id changes with each request while the venue's id stays fixed",
+        "Says pending cancel is provisional and a fill arriving first leaves the order filled",
+        "Says the venue's sequence of events decides, and both sides must end in the same state"
+      ]
+    },
+    {
+      "concept": "Market data as a separate channel",
+      "q": "Explain why market data is delivered on a different channel from orders, with different trade-offs, and describe how a consumer builds and maintains an order book from an order-by-order feed, including what it does when it misses a message.",
+      "reference": "Order entry needs every message delivered in order, one conversation per participant. Market data goes to everyone at once and is valued for speed, so venues publish compact binary messages over multicast and accept that a packet may be lost, leaving recovery to the consumer. The feed describes individual orders: add, modify, delete and execute. The consumer keeps every live order by its id and applies each message, deriving the book's price levels from them. Messages carry sequence numbers, so a missing one is detected immediately. The book can then no longer be trusted, because a missed change is never corrected later. The consumer recovers by obtaining a snapshot and applying the messages that follow it, buffering new ones meanwhile.",
+      "rubric": [
+        "Contrasts the channels: guaranteed ordered delivery for orders, speed and broadcast for market data",
+        "Says the book is rebuilt by applying add, modify, delete and execute messages per order",
+        "Says gaps are detected by sequence number and make the book unreliable",
+        "Says recovery uses a snapshot followed by the subsequent messages"
+      ]
+    }
+  ]
+}

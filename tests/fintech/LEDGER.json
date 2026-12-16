@@ -1,0 +1,161 @@
+{
+  "course": "LEDGER",
+  "label": "Ledgers & double-entry design",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Append-only: corrections are new entries",
+      "q": "Yesterday a fee of 5.00 was posted to a customer's account by mistake. The statement for yesterday has already been produced. How does a soundly designed ledger put this right?",
+      "options": [
+        "It deletes the two entries of the fee transaction, so the account history shows only valid activity",
+        "It posts a new transaction today that reverses the fee, and leaves yesterday's entries as they are",
+        "It updates the amount of yesterday's fee entries to 0.00 and records who made the change",
+        "It adjusts the customer's stored balance upward by 5.00 without adding entries to the history"
+      ],
+      "answer": 1,
+      "why": "Entries are never changed or removed, so the history read later is the history that happened, including the mistake and its correction. Deleting or zeroing the entries makes yesterday's statement disagree with the ledger and hides the error from an auditor. Adjusting a balance without entries leaves a figure nothing can explain."
+    },
+    {
+      "concept": "Every transaction sums to zero",
+      "q": "A ledger database rejects any transaction whose entries do not sum to zero. A bug in a promotions service tries to credit a customer 500.00 with no other entry. What does the constraint achieve here?",
+      "options": [
+        "It lets the credit through but flags the account for a reconciliation job to repair overnight",
+        "It adds a balancing entry to a suspense account by itself, so the books still add up",
+        "It has no effect, because a single entry is trivially consistent with itself",
+        "It refuses the write, so money cannot be created without naming the account it comes from"
+      ],
+      "answer": 3,
+      "why": "Requiring each transaction to sum to zero turns conservation of money into something the database enforces. A lone credit has no source, so it fails. The service must name the funding account, such as a promotions expense. A constraint that silently balanced the entry itself would hide the bug in a suspense account."
+    },
+    {
+      "concept": "A balance is derived from entries",
+      "q": "An auditor asks what a customer's balance was at the end of 31 March. System X keeps only a `balance` column updated in place. System Y keeps immutable timestamped entries and derives balances. Which statement is right?",
+      "options": [
+        "Only Y can answer from its own records, by summing the account's entries up to that moment",
+        "Both can answer, because X can subtract from today's balance everything it remembers changing",
+        "Neither can answer, because a past balance is not recorded anywhere unless a snapshot was taken",
+        "Only X can answer exactly, because a stored balance is not subject to summation errors"
+      ],
+      "answer": 0,
+      "why": "When entries are the truth and the balance is a sum over them, the balance at any past moment is the same sum cut off at that moment. A column updated in place has overwritten every earlier value. A cached balance is fine for speed, but it must be reproducible from the entries."
+    },
+    {
+      "concept": "Normal balance, debit and credit",
+      "q": "In a wallet company's ledger, customer accounts and fee revenue are credit-normal: a credit increases them. Customer A sends 100.00 in total, of which customer B receives 98.00 and the company keeps a 2.00 fee. Which set of entries is correct?",
+      "options": [
+        "Credit A 100.00; debit B 98.00; debit fee revenue 2.00",
+        "Debit A 100.00; credit B 100.00; credit fee revenue 2.00",
+        "Debit A 100.00; credit B 98.00; credit fee revenue 2.00",
+        "Debit A 98.00; credit B 98.00; debit fee revenue 2.00"
+      ],
+      "answer": 2,
+      "why": "A debit reduces a credit-normal account, so A is debited 100.00. B and revenue increase, so they are credited 98.00 and 2.00, and debits equal credits at 100.00. The reversed set increases A and reduces B. Crediting B the full 100.00 leaves credits of 102.00 against debits of 100.00."
+    },
+    {
+      "concept": "Pending against posted",
+      "q": "A customer has a posted balance of 100.00. A card payment of 80.00 is authorized but will not clear for two days. The ledger records only posted transactions and shows the customer 100.00 to spend. What is the consequence?",
+      "options": [
+        "None, since the authorization moved no money and the customer still has 100.00",
+        "The first payment will be declined at clearing if the balance has changed by then",
+        "The customer sees 20.00 too little, because the 80.00 is already counted elsewhere",
+        "The customer can authorize a further 100.00, committing 180.00 against 100.00"
+      ],
+      "answer": 3,
+      "why": "An authorization reserves funds without moving them. If the ledger cannot express that reservation, the same 100.00 is offered again and the customer can commit more than they hold. The correct state is posted 100.00, held 80.00, available 20.00. Clearing does not get declined for lack of funds; the promise was already made."
+    },
+    {
+      "concept": "Pending against posted",
+      "q": "Amounts in one currency. A customer has 100.00 posted and no holds. A fuel payment is authorized for 80.00, placing a hold. It later clears for 75.00, the final amount. What state must the ledger reach after clearing?",
+      "options": [
+        "Posted 25.00, held 0.00, available 25.00",
+        "Posted 20.00, held 0.00, available 20.00",
+        "Posted 25.00, held 5.00, available 20.00",
+        "Posted 100.00, held 75.00, available 25.00"
+      ],
+      "answer": 0,
+      "why": "The hold was a reservation, not a movement. At clearing the whole 80.00 hold is released and the actual 75.00 is posted, so posted is 100.00 minus 75.00, 25.00, all of it available. Posting 80.00 charges the authorized amount, not the real one. Keeping 5.00 held hides money the customer has."
+    },
+    {
+      "concept": "Exact money representation",
+      "q": "A bill of 100.00 in a currency with two decimal places is split equally among three customers. Amounts are stored as integer minor units. Which result is sound?",
+      "options": [
+        "Charge 3333 minor units to each customer and let the bill show 9999 as paid in full",
+        "Charge 33.333333 to each, stored as floating point, and round only when displaying",
+        "Charge 3333, 3333 and 3334 minor units, with a stated rule for who takes the extra unit",
+        "Charge 3334 minor units to each customer and book the extra 2 units as a rounding gain"
+      ],
+      "answer": 2,
+      "why": "Money is counted in whole minor units, so 10000 cannot be divided into three equal parts. The remainder must be allocated by an explicit rule so the parts sum to exactly 10000. Dropping a unit leaves the bill short, floats cannot represent the amounts exactly, and overcharging by 2 units takes money nobody owes."
+    },
+    {
+      "concept": "Currencies never share an account",
+      "q": "A customer converts 100.00 USD into EUR at a rate of 0.90 EUR per USD, so 90.00 EUR. Which design records this correctly?",
+      "options": [
+        "One transaction: debit the customer's account 100.00 and credit the same account 90.00, tagging each line",
+        "Entries in USD that sum to zero and entries in EUR that sum to zero, through FX accounts, with the rate stored",
+        "One entry: multiply the customer's balance by 0.90 and change the account's currency field to EUR",
+        "Entries converted to a single base currency before posting, so that only base amounts are ever stored"
+      ],
+      "answer": 1,
+      "why": "An account holds one currency, and each currency must balance on its own: the customer's USD account is debited against an FX account in USD, and an FX account in EUR is debited against the customer's EUR account. Storing the rate makes the conversion auditable. Mixing currencies in one account makes its sum meaningless."
+    },
+    {
+      "concept": "Pending incoming funds",
+      "q": "An incoming transfer of 200.00 has been announced to a customer's account but is not yet final and may still be returned. Which treatment fits a ledger that distinguishes pending from posted?",
+      "options": [
+        "Record nothing until the transfer is final, so that the ledger never shows uncertain money",
+        "Record it as pending, visible to the customer but not spendable, and post it at finality",
+        "Post it at once as an ordinary credit, and reverse it later if the transfer is returned",
+        "Post it at once to the customer and move 200.00 of the firm's own funds as cover"
+      ],
+      "answer": 1,
+      "why": "Pending expresses exactly this state: known, expected, not yet the customer's to spend. Recording nothing hides money the customer has reason to expect and support cannot explain it. Posting at once lets the customer spend funds that may be returned, which is an unrecorded loan and a loss if the reversal finds an empty account."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Append-only history",
+      "q": "A developer proposes fixing wrong ledger entries with an `UPDATE` statement, on the grounds that it is simpler than posting reversals. Explain why a ledger is append-only and how a mistake is corrected under that rule.",
+      "reference": "A ledger is the record of who is owed what, and its history must be the history that happened. If entries can be updated or deleted, past statements, reports and reconciliations stop matching the ledger, and nobody can show what the books said at an earlier time or who changed them. An auditor, or an engineer hunting a discrepancy, loses the trail. Under the append-only rule a mistake is corrected by posting a new transaction that reverses the wrong one, followed by the correct one if needed. Both the error and its correction stay visible, each with its own time, and earlier balances remain reproducible.",
+      "rubric": [
+        "Says entries are never updated or deleted, so the recorded history is what actually happened",
+        "Says in-place changes break agreement with past statements or reconciliations, or destroy the audit trail",
+        "Says a mistake is corrected by a new reversing transaction, plus the correct one where needed",
+        "Says the error and the correction both remain visible and past balances stay reproducible"
+      ]
+    },
+    {
+      "concept": "Pending and posted",
+      "q": "Explain why a ledger must distinguish pending from posted amounts. Describe the two opposite failures of a ledger that cannot, one for an authorized card payment and one for an incoming transfer that is not yet final.",
+      "reference": "Some events reserve or announce money without moving it. An authorized card payment is a promise to pay later: the funds must stop being spendable now, although no entry moves them until clearing. An incoming transfer that is not final is expected but may be returned. A ledger with only posted amounts has two bad choices. If it ignores the authorization, the customer can spend the same money twice. If it posts the incoming transfer early, the customer can spend money that may be returned; if it records nothing, it hides money the customer has. Separate pending and posted states give a posted balance and an available balance.",
+      "rubric": [
+        "Says pending reserves or announces funds without moving them, while posted is the actual movement",
+        "Says ignoring an authorization hold lets the customer spend the same money twice",
+        "Says an incoming non-final transfer is either spendable too early or hidden from the customer",
+        "Says the result is two figures, a posted balance and an available balance"
+      ]
+    },
+    {
+      "concept": "Exact money and multiple currencies",
+      "q": "State how monetary amounts should be represented in a ledger and why floating point is wrong for it. Then explain why amounts in two currencies must not share an account, and outline the entries for a customer converting one currency into another.",
+      "reference": "Amounts are stored exactly, as integer minor units or as decimals, each with an explicit currency. Binary floating point cannot represent most decimal fractions, so sums drift by tiny amounts and equal-looking totals compare unequal, which breaks the rule that entries sum to zero. An account holds one currency because adding amounts in different currencies gives a number with no meaning. A conversion is therefore one transaction with two balanced legs: the customer's account in the first currency is debited against an FX account in that currency, and an FX account in the second currency is debited against the customer's account in it. The rate is recorded.",
+      "rubric": [
+        "Says amounts are integer minor units or decimals with an explicit currency",
+        "Says floats cannot represent decimal amounts exactly, so sums drift or fail to balance",
+        "Says a sum over mixed currencies is meaningless, so each account holds one currency",
+        "Describes a conversion as balanced entries per currency through FX accounts with the rate recorded"
+      ]
+    },
+    {
+      "concept": "What breaks without the rules",
+      "q": "A startup's wallet stores one `balance` number per customer and changes it in place on every payment. It has worked for a year. Today the sum of all balances is 1,240.00 higher than the money in its bank account. Explain why the team cannot find the cause, and which ledger rules would have made it findable or impossible.",
+      "reference": "With only a mutable balance there is no record of the individual movements, so the team cannot recompute any balance, cannot see what the totals were on an earlier day to find when they diverged, and cannot tell which change lacked a counterpart. Immutable entries with balances derived from them would let the team recompute totals for each past day and narrow down the moment the difference appeared. Requiring every transaction to sum to zero would have rejected any write that created money on one account without taking it from another, so that class of error could not occur. Regular reconciliation against the bank would have caught it early.",
+      "rubric": [
+        "Says a balance updated in place keeps no history, so past totals cannot be recomputed",
+        "Says immutable entries with derived balances allow finding when the difference first appeared",
+        "Says a zero-sum constraint per transaction would have rejected a one-sided change",
+        "Mentions comparing ledger totals with the bank regularly so divergence is caught early"
+      ]
+    }
+  ]
+}
