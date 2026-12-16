@@ -1,0 +1,161 @@
+{
+  "course": "ASSUREAUT",
+  "label": "Assuring learning-enabled autonomy",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A field update invalidates earlier evidence",
+      "q": "A perception model was tested extensively and its results support a safety case. The supplier then ships retrained weights that score higher on the same benchmark. What is the status of the safety case's test evidence?",
+      "options": [
+        "It still holds, since a model that scores higher overall is at least as safe on every input as the one before",
+        "It no longer supports the claim, since it describes the previous version and must be gathered again",
+        "It still holds for a transition period, as long as the architecture and the input format did not change",
+        "It is strengthened, since the new score can be added to the old results as further evidence for the claim"
+      ],
+      "answer": 1,
+      "why": "Evidence is about the artefact that was tested. Retrained weights are a different function: a higher average can hide new failures on inputs the old version handled. The classical model of verify once and leave unchanged has no place for this, which is exactly the break this course studies. An unchanged architecture says nothing about behaviour, and old results cannot be pooled with new ones."
+    },
+    {
+      "concept": "Simplex moves the proof burden",
+      "q": "A drone uses a learned controller for performance, a simple verified controller as backup, and a decision module that switches between them. What does this architecture change about the safety argument?",
+      "options": [
+        "The learned controller is now verified, because it runs inside an architecture that contains a verified part",
+        "No proof is needed any more, because two independent controllers are very unlikely to fail at the same moment",
+        "The learned controller must now be proved equivalent to the backup across the whole operating region",
+        "The proof is now owed for the monitor and the backup, and the learned controller may stay unverified"
+      ],
+      "answer": 3,
+      "why": "Simplex does not make the learned controller trustworthy. It makes the system's safety rest on two simpler things that can be analysed: a decision module that switches in time and a fallback that reaches a safe state. The argument is a proof about those, not a redundancy count, and nothing requires the two controllers to behave alike."
+    },
+    {
+      "concept": "The monitor checks a recoverable set",
+      "q": "A runtime monitor is designed to switch to the fallback controller at the moment the system state enters the unsafe set. Why is this design wrong?",
+      "options": [
+        "By then the fallback can no longer prevent harm; the switch must fire while a safe state is still reachable",
+        "The unsafe set cannot be defined for a learned controller, so no monitor is able to test membership in it",
+        "It makes the monitor intervene far too often, which is the main way that such monitors come to be disabled",
+        "The fallback must run in parallel from the start, so a monitor that switches at any single moment is unsound"
+      ],
+      "answer": 0,
+      "why": "A fallback needs time and space to act: a vehicle cannot stop instantly. The monitor must therefore watch the boundary of the set of states from which the fallback can still reach safety, computed from a dynamics model with worst-case delay. Switching at the unsafe boundary is too late, not too frequent. The unsafe set is a property of the system, not of the controller."
+    },
+    {
+      "concept": "Recoverable set with worst-case delay",
+      "q": "A vehicle moves at a constant 20 m/s toward a stopped obstacle. The verified fallback brakes at a constant 5 m/s^2. The worst-case delay between the monitor's decision and the start of braking is 0.5 s, during which speed stays at 20 m/s. With no other margin, what is the smallest distance to the obstacle at which the switch must fire?",
+      "options": [
+        "10 m",
+        "40 m",
+        "50 m",
+        "80 m"
+      ],
+      "answer": 2,
+      "why": "During the delay the vehicle covers `20 * 0.5 = 10 m`. Braking from 20 m/s at 5 m/s^2 takes `v^2 / (2 a) = 400 / 10 = 40 m`. The switch must fire at `10 + 40 = 50 m`. Stopping at 40 m forgets the delay, 10 m counts only the delay, and 80 m drops the factor of two in the braking distance."
+    },
+    {
+      "concept": "A monitor sharing perception shares its failures",
+      "q": "A runtime monitor decides whether to switch to the fallback using the obstacle list produced by the same neural detector that feeds the learned planner. What is the weakness of this arrangement?",
+      "options": [
+        "The monitor adds latency to the detector's output, which makes the planner's decisions arrive too late",
+        "An obstacle the detector misses is invisible to both, so the monitor stays silent when it is needed",
+        "The monitor will disagree with the planner constantly, since both read the same list in different ways",
+        "The detector must now be retrained together with the monitor each time the planner is updated"
+      ],
+      "answer": 1,
+      "why": "The monitor's protection is only as independent as its inputs. If controller and monitor both rely on one perception channel, a missed detection is a common-cause failure: the planner drives on and the monitor sees nothing wrong. The claim that the monitor catches the controller's errors then does not cover perception errors, which are often the dominant ones."
+    },
+    {
+      "concept": "False interventions are measured too",
+      "q": "A team evaluates a runtime monitor only by how rarely it misses a real hazard, and tunes it to be very conservative. In field use it triggers the fallback several times an hour with no hazard present. Why is this a safety problem and not only an annoyance?",
+      "options": [
+        "Each needless switch wears out the fallback controller, which then responds more slowly to a real hazard",
+        "Needless switches show that the recoverable set was computed with too small a delay and must be enlarged",
+        "A conservative monitor always misses more real hazards, since the two error rates rise and fall together",
+        "A monitor that intervenes needlessly tends to be disabled or bypassed, and then protects against nothing"
+      ],
+      "answer": 3,
+      "why": "A monitor only protects while it is switched on and trusted. Frequent false interventions make operators and engineers turn it off, loosen it or work around it, and abrupt fallback manoeuvres can carry risk of their own. So false interventions are measured alongside missed ones. Conservative tuning trades one error for the other; they do not move together."
+    },
+    {
+      "concept": "Safety performance indicators",
+      "q": "A safety case for a driverless shuttle claims that hard-braking events caused by late pedestrian detection occur less than once per 10,000 km, and defines this as a safety performance indicator. Field data show three per 10,000 km. What follows?",
+      "options": [
+        "The named claim is falsified by measurement, so the case must be revised and not left to stand",
+        "Nothing yet, since an indicator is a trend to watch and only an actual injury can invalidate a safety case",
+        "The threshold should be raised to three, since the indicator is meant to describe what the fleet really does",
+        "The whole safety case is void, since one violated indicator shows that every claim in it is unreliable"
+      ],
+      "answer": 0,
+      "why": "A safety performance indicator is a measured threshold tied to a specific claim, and exceeding it means that claim is false as stated. The response is to revise the argument or the system. Waiting for harm defeats the purpose, and moving the threshold to match the data turns a test into a description. Other claims are affected only where they depend on this one."
+    },
+    {
+      "concept": "An operational design domain needs runtime sensing",
+      "q": "A delivery robot's operational design domain excludes icy pavements. The robot has cameras and wheel encoders but nothing that can detect ice. What is the standing of that exclusion in the safety argument?",
+      "options": [
+        "It is fully effective, since stating a condition in the operational design domain removes it from the hazard analysis",
+        "It is effective as long as ice was absent from the training and test data used for the robot",
+        "It cannot be enforced by the system, so it holds only if something outside the robot guarantees it",
+        "It is irrelevant, since an operational design domain is documentation and plays no part in safety claims"
+      ],
+      "answer": 2,
+      "why": "A domain boundary protects only if leaving the domain triggers a response, and the robot cannot respond to what it cannot sense. The exclusion is then an assumption that someone else must guarantee, for example an operator who withdraws the fleet in frost, and the case must say so. Writing the condition down, or omitting it from the data, does not keep the robot off ice."
+    },
+    {
+      "concept": "A foundation model is third-party software you cannot inspect",
+      "q": "A product uses a vision-language model from an outside supplier, with no access to its training data or internals. Which approach to its place in the safety argument is defensible?",
+      "options": [
+        "Write a complete specification for the model after the fact and verify the model against it line by line",
+        "Argue at system level from black-box tests, pin the version, and repeat the tests when it changes",
+        "Rely on the supplier's published benchmark results, since those were produced with full access to the model",
+        "Leave the model out of the argument, since a component that cannot be inspected cannot be reasoned about"
+      ],
+      "answer": 1,
+      "why": "With no specification, no training data and no internals, the developer cannot argue about the model from the inside. What remains is evidence about behaviour in this system, gathered by testing, plus measures around the model. That evidence belongs to one version, so the version is pinned and the evidence repeated on change. Supplier benchmarks do not describe this product's use."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What classical standards assume and what breaks",
+      "q": "Classical functional safety standards were written for a certain kind of component. State what they assume about it, explain how a pretrained model with field updates violates each assumption, and say what remains unresolved.",
+      "reference": "The classical standards assume a function with a complete specification, verified against it once and then left unchanged. A pretrained model breaks the first assumption: it arrives without a specification of what it should do on every input, and without access to the data it was trained on, so there is nothing complete to verify against and the component cannot be inspected. Field updates break the second: evidence gathered on one version says nothing certain about the next, so each update invalidates it. Runtime assurance, safety performance indicators and dynamic assurance are partial answers, but there is no agreed method yet for certifying a system that changes in the field.",
+      "rubric": [
+        "States the assumption: complete specification, verified once, then frozen",
+        "Says a pretrained model comes with no specification and no access to training data, so it cannot be verified in the classical sense",
+        "Says a field update invalidates evidence gathered on the previous version",
+        "Says certifying a system that changes in the field has no agreed method yet"
+      ]
+    },
+    {
+      "concept": "Simplex architecture and what must be proved",
+      "q": "You are asked to make a mobile robot with a learned navigation policy safe by adding a simplex architecture. Describe its parts, where the proof burden lies, and the conditions the monitor must meet for the argument to hold.",
+      "reference": "An unverified high-performance controller, the learned policy, acts in normal operation. A verified safety controller stands by, and a decision module switches to it. The system's safety then rests on the monitor and the fallback, not on the policy. For that to hold, the switch must fire while the fallback can still reach a safe state, so the monitor checks a recoverable set computed from a dynamics model that includes worst-case delay, not the unsafe set. Its inputs must not depend on the same perception as the policy, or a shared failure blinds both. False interventions must be measured as well as missed ones, because a monitor that intervenes needlessly gets disabled.",
+      "rubric": [
+        "Names the three parts: unverified controller, verified fallback and a decision module that switches",
+        "Says the proof burden moves from the learned model to the monitor and the fallback",
+        "Says the monitor checks a recoverable set with worst-case delay, so the fallback can still reach safety",
+        "Mentions independence from the controller's perception or the need to measure false interventions"
+      ]
+    },
+    {
+      "concept": "Goal-based cases, indicators and dynamic assurance",
+      "q": "Explain how a goal-based safety case argues safety for a product with no human supervisor, what a safety performance indicator is, and how dynamic assurance uses field data. Say why the case cannot be a document written once.",
+      "reference": "A goal-based case states the claim that the system is acceptably safe and supports it with an argument and evidence, without prescribing how. With no supervisor, no person may be credited with catching a fault: every hazard must be handled by the system or by a stated assumption. A safety performance indicator is a measured threshold attached to a named claim, and its violation falsifies that claim. Dynamic assurance closes the loop: measurements from operation are compared with the indicators and revise the risk assessment. Because both the software and the evidence change, the case is versioned with the software, and a case left as written describes a system that no longer exists.",
+      "rubric": [
+        "Describes a goal-based case as claims supported by argument and evidence, with no person credited for catching faults",
+        "Defines a safety performance indicator as a measured threshold whose violation falsifies a named claim",
+        "Says field data revises the risk assessment, closing the loop",
+        "Says the case is versioned with the software because both change over time"
+      ]
+    },
+    {
+      "concept": "Arguing safety around a foundation-model component",
+      "q": "A warehouse robot uses a third-party vision-language model to interpret scenes. The supplier gives no training data and may update the model. Explain how you would treat this component in the safety argument, and what limits apply to the operational design domain you declare.",
+      "reference": "The model is treated as third-party software that cannot be inspected: no claim is made about its internals. The argument is made at system level, from black-box evidence of how the whole robot behaves with the model in it, and from measures around the model such as a runtime monitor with a verified fallback. The evidence belongs to one version, so the version is pinned, and when the supplier changes the model the evidence is repeated before the new version is used. The operational design domain may only rely on attributes the robot can sense at runtime, since leaving the domain must trigger a response. Any condition it cannot sense is an assumption that someone else must guarantee.",
+      "rubric": [
+        "Says the argument is at system level from black-box evidence, since the model cannot be inspected",
+        "Says the version is pinned and the evidence repeated when the supplier changes the model",
+        "Says the operational design domain is enforceable only for attributes the system can sense at runtime",
+        "Adds a measure around the model, such as a monitor with fallback, or names unsensed conditions as external assumptions"
+      ]
+    }
+  ]
+}

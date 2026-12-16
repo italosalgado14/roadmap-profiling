@@ -1,0 +1,161 @@
+{
+  "course": "RTEMB",
+  "label": "Real-time & embedded systems",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Real time means a bounded worst case",
+      "q": "A control cycle must finish within 20 ms every time. Board A answers in 5 ms on average and 80 ms at worst. Board B answers in 12 ms on average and 15 ms at worst. Which board suits the job?",
+      "options": [
+        "Board A, because its average leaves the most slack and the slow cycles are rare enough to be averaged out",
+        "Board B, because its worst case is inside the deadline and the average is not what is checked",
+        "Board A, because a faster average means the worst case can be tuned down later",
+        "Neither, because a real-time board must answer in under a millisecond"
+      ],
+      "answer": 1,
+      "why": "A deadline is checked against the worst case, and only board B stays under 20 ms in every cycle. Board A is fast but not real-time: each 80 ms cycle is a missed deadline, however rare. A good average promises nothing about the tail. Real time sets no absolute speed; it means the bound is known and met."
+    },
+    {
+      "concept": "Choosing a bus",
+      "q": "Six motor drives are spread along a robot arm and must share one cable run with the main controller in an electrically noisy environment. A drive that starts misbehaving must not block the others from communicating. Which link fits?",
+      "options": [
+        "SPI, because it is a fast link with a clock line and a select line that can be routed to each drive in turn",
+        "I2C, because it addresses many devices over two shared wires",
+        "UART, because it needs only a transmit and a receive wire",
+        "CAN, because it is a shared bus that takes a faulty node off the bus"
+      ],
+      "answer": 3,
+      "why": "CAN is built for several nodes on one shared bus across a machine: arbitration settles who transmits, and error counters remove a node that keeps producing errors. SPI and I2C are meant for chips on one board, not for cable runs, and neither isolates a faulty device. A UART is a point-to-point link between two ends, not a bus for seven."
+    },
+    {
+      "concept": "Rate-monotonic priority encodes rate, not importance",
+      "q": "A microcontroller runs three periodic tasks under fixed-priority preemptive scheduling: a motor loop every 1 ms, sensor fusion every 10 ms, and a safety monitor every 100 ms that the team considers the most important. Under rate-monotonic assignment, which gets the highest priority?",
+      "options": [
+        "The motor loop, because it has the shortest period",
+        "The safety monitor, because priority should follow how much a task matters",
+        "The sensor fusion task, because it has the longest execution time per run",
+        "The safety monitor, because the longest period has the tightest schedule"
+      ],
+      "answer": 0,
+      "why": "Rate-monotonic assignment orders tasks by period alone: the shortest period gets the highest priority. Priority here states how often a task must run, not how much it matters. The safety monitor still meets its deadline, because it has 100 ms to do so and is only ever preempted briefly. Ordering by importance or by execution time breaks the analysis the bound rests on."
+    },
+    {
+      "concept": "Utilization bound and earliest-deadline-first",
+      "q": "One core runs three independent periodic tasks, preemptively, with deadlines equal to periods. Execution time and period are 1 ms in 4 ms, 2 ms in 8 ms, and 3 ms in 10 ms. For three tasks the rate-monotonic utilization bound is about 0.78. Which conclusion is correct?",
+      "options": [
+        "Utilization is 0.80, so rate-monotonic scheduling is certain to miss deadlines and earliest-deadline-first is too",
+        "Utilization is 0.60, so the bound guarantees the deadlines under rate-monotonic scheduling",
+        "Utilization is 0.80, so the bound gives no guarantee, while earliest-deadline-first would meet the deadlines",
+        "Utilization is 0.80, so both are guaranteed, because any figure below 1 passes the bound"
+      ],
+      "answer": 2,
+      "why": "Utilization is 1/4 + 2/8 + 3/10 = 0.80. That is above 0.78, so the rate-monotonic bound gives no guarantee. The bound is sufficient, not necessary, so exceeding it does not prove a miss; an exact analysis would be needed. Earliest-deadline-first can use the whole core, so 0.80 is schedulable under it. Only that scheduler has 1 as its limit."
+    },
+    {
+      "concept": "Overload under fixed priority and under earliest-deadline-first",
+      "q": "For a short time the tasks on one core demand more processor time than exists. How do fixed-priority scheduling and earliest-deadline-first differ in what happens next?",
+      "options": [
+        "Fixed priority misses deadlines in every task equally, while earliest-deadline-first protects the most urgent task and sheds the rest",
+        "Fixed priority makes the low-priority tasks miss, while under earliest-deadline-first it is hard to predict which tasks miss",
+        "Fixed priority stops all tasks until the overload ends, while earliest-deadline-first keeps running them in order",
+        "Both behave the same way, because overload is decided by utilization and not by the scheduler"
+      ],
+      "answer": 1,
+      "why": "With fixed priorities the high-priority tasks keep preempting, so the overload lands on the lowest priorities, and that can be known in advance. Earliest-deadline-first has no fixed order: priorities shift with deadlines, a late task can make others late, and which ones miss is hard to predict. That is the price of being able to use the whole core in normal operation."
+    },
+    {
+      "concept": "Priority inversion",
+      "q": "A low-priority task L holds a lock. A high-priority task H blocks waiting for that lock. A medium-priority task M, which never uses the lock, becomes ready. The lock has no priority inheritance. What happens?",
+      "options": [
+        "H takes the lock from L immediately, because the scheduler always favours the highest priority that is waiting",
+        "M is held back until H has run, because H is ready first",
+        "L and M share the core in turns, so H waits about twice as long",
+        "M preempts L, so H waits for as long as M chooses to run"
+      ],
+      "answer": 3,
+      "why": "H cannot run until L releases the lock, and L cannot run because M outranks it. So M, which has nothing to do with the lock, effectively runs ahead of H for an unbounded time. A lock is not taken away from its holder, and H is blocked, not ready. Priority inheritance fixes it by lending L the priority of H."
+    },
+    {
+      "concept": "Interrupt handlers record and defer",
+      "q": "An interrupt handler for an incoming sensor frame parses the frame and runs a filter on it, which takes 3 ms. The system also has a 1 ms control task at the highest task priority. What is the flaw?",
+      "options": [
+        "While the handler runs the control task cannot, so its cycle is delayed by up to 3 ms",
+        "The handler runs at a lower priority than every task, so the frame is parsed too late to be of use",
+        "The handler may be preempted by the control task and lose the frame",
+        "The handler cannot read sensor data, because only tasks may touch hardware"
+      ],
+      "answer": 0,
+      "why": "An interrupt handler runs ahead of every task, including the highest-priority one, so 3 ms inside it is 3 ms taken from a 1 ms loop. The handler should only record the event, for example by copying the frame and signalling a task, and leave parsing and filtering to a task with a suitable priority. Handlers are not below tasks and are not preempted by them."
+    },
+    {
+      "concept": "No unbounded operations in the real-time path",
+      "q": "A control loop allocates a buffer from the heap in every cycle. In a week of testing the cycle time never exceeded its deadline. Why is the design still not acceptable for a hard deadline?",
+      "options": [
+        "Heap allocation is slower on average than a static buffer, so the loop wastes processor time that other tasks need",
+        "Heap allocation always fragments memory until the system runs out",
+        "Heap allocation has no bounded duration, so a rare long call can still miss the deadline",
+        "Heap allocation is forbidden by compilers for code in real-time threads"
+      ],
+      "answer": 2,
+      "why": "The objection is not average cost. An allocator may search, merge blocks or ask the operating system for memory, and nothing bounds how long that takes, so a test that saw no miss has not shown there is none. Page faults and blocking I/O are banned for the same reason. Fragmentation is a possible effect, not a certain one, and no compiler enforces this."
+    },
+    {
+      "concept": "CAN arbitration",
+      "q": "Two nodes on a CAN bus start sending at the same instant, one with identifier `0x120` and one with identifier `0x300`. What is the outcome?",
+      "options": [
+        "The `0x120` frame goes through intact, and the other node backs off and sends afterwards",
+        "The `0x300` frame goes through intact, and the other node backs off and sends afterwards",
+        "Both frames are corrupted by the collision, and each node resends after a random wait",
+        "Both frames are sent in full, interleaved bit by bit, and separated by the receivers"
+      ],
+      "answer": 0,
+      "why": "During arbitration each node watches the bus while sending its identifier, and the node with the higher identifier sees the other one override it and stops. The lowest identifier wins and its frame is not damaged, so no time is lost. Collision followed by a random wait describes other networks, not CAN. The loser simply tries again when the bus is free."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Hard and soft real time, jitter and worst-case execution time",
+      "q": "A colleague benchmarks a board, reports a mean response of 4 ms and calls the system real-time. Explain what is missing from that claim. Cover the difference between hard and soft real time, what jitter is, and which figure a deadline is checked against.",
+      "reference": "Real time means the worst case is bounded and inside the deadline, not that the average is small. A mean of 4 ms says nothing about the slowest cycle, which may be many times longer; such a board is fast, not real-time. Whether that matters depends on the deadline. In a hard system, such as a motor loop, one late cycle is a failure. In a soft system, such as a video stream, a late cycle only costs quality. Jitter is the variation in when a periodic task actually runs from one cycle to the next. The figure to check a deadline against is the worst-case execution time, together with the worst delay before the task starts.",
+      "rubric": [
+        "Says real time means a bounded worst case, which a mean does not show",
+        "Distinguishes hard, where a late cycle is a failure, from soft, where it costs quality, with an example of either",
+        "Defines jitter as variation in when a periodic task runs",
+        "Says a deadline is checked against the worst-case execution time, not the average"
+      ]
+    },
+    {
+      "concept": "Priority inversion and priority inheritance",
+      "q": "A high-priority control task sometimes misses its deadline by a wide margin, although it needs little processor time. It shares a lock-protected buffer with a low-priority logging task, and several medium-priority tasks exist. Explain the likely mechanism step by step and how priority inheritance removes it.",
+      "reference": "The logging task takes the lock. The control task becomes ready, preempts it, then blocks on the same lock. That much is expected and short: it lasts only until the logger leaves its critical section. The problem is that a medium-priority task becomes ready and preempts the logger, because it outranks it. The logger cannot finish, so the lock is not released, and the control task waits behind work of lower priority than its own for as long as the medium tasks run. That is priority inversion and its duration is unbounded. With priority inheritance the logger runs at the control task's priority while it holds the lock, so medium tasks cannot preempt it and the wait shrinks to the critical section.",
+      "rubric": [
+        "Says the high-priority task blocks on a lock held by the low-priority task",
+        "Says a medium-priority task preempts the lock holder, so the high-priority task waits behind it without bound",
+        "Says inheritance raises the holder to the waiter's priority while it holds the lock",
+        "Says the wait is then limited to the length of the critical section"
+      ]
+    },
+    {
+      "concept": "Splitting the hard loop from inference",
+      "q": "A robot uses a Jetson running a perception model and a microcontroller driving the motors. Explain why the hard control loop belongs on the microcontroller and not on the Jetson, and how the loop should treat the results the Jetson sends it.",
+      "reference": "A hard loop needs a bounded worst case. An RTOS on a microcontroller is small enough to analyse, so the bound can be argued from the code. Linux with a real-time kernel gives low wake-up latencies, but they are measured, not proven, and GPU inference adds latency that varies with thermal throttling and contention for the device. So the microcontroller closes the loop at a fixed rate, and the Jetson only supplies setpoints. Each result carries a timestamp. The loop uses it as a setpoint if it is fresh and rejects it if it is stale, falling back to a safe behaviour such as holding or stopping. The loop never waits for inference.",
+      "rubric": [
+        "Says the microcontroller with an RTOS can be analysed for its worst case, while Linux latency is measured and not proven",
+        "Says GPU inference latency varies, for example with throttling or contention",
+        "Says results are timestamped setpoints, rejected when stale",
+        "Says the loop keeps its own fixed rate and never blocks waiting for a result"
+      ]
+    },
+    {
+      "concept": "Watchdog and the safe state",
+      "q": "A design restarts its watchdog from a periodic timer interrupt, and after a watchdog reset the firmware's start-up code commands the motors to stop. Identify the two weaknesses in this design and describe what a sound watchdog arrangement looks like.",
+      "reference": "A watchdog resets the processor unless it is restarted in time, and its value depends on who restarts it. A timer interrupt keeps firing even when the main control code is stuck in a loop or deadlocked, so this watchdog would never trip in exactly the failures it exists for. It should be restarted only by code that has shown the system is healthy, for example after the control task has completed a cycle on time. Second, the safe state here depends on start-up code running correctly, on the same processor that just failed. The safe state must need no software: when reset or unpowered the hardware itself, through its default pin states or a brake, leaves the motors disabled.",
+      "rubric": [
+        "Says restarting from a timer interrupt hides a hung main task, because the interrupt still runs",
+        "Says the watchdog must be restarted only by code that proves the system is healthy",
+        "Says the safe state must not depend on software running after the reset",
+        "Gives a hardware default as the safe state, such as outputs disabled or a brake applied at reset"
+      ]
+    }
+  ]
+}

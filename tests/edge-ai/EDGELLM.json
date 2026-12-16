@@ -1,0 +1,161 @@
+{
+  "course": "EDGELLM",
+  "label": "On-device LLM inference",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Decode speed is capped by memory bandwidth over model size",
+      "q": "A board has 60 GB/s of memory bandwidth and runs a language model whose weights occupy 4 GB. Generation is at batch size one and each new token reads every weight once. What is the approximate ceiling on decode speed, however fast the GPU is?",
+      "options": [
+        "About 4 tokens per second",
+        "About 15 tokens per second",
+        "About 60 tokens per second",
+        "About 240 tokens per second"
+      ],
+      "answer": 1,
+      "why": "Each token needs the whole 4 GB to pass through memory once, and the board can move 60 GB each second, so at most `60 / 4 = 15` tokens fit in a second. Multiplying the two numbers gives 240, which has no physical meaning, and neither 4 nor 60 uses both quantities. Compute speed does not appear because memory is the limit."
+    },
+    {
+      "concept": "Prefill and decode are different phases",
+      "q": "An assistant on a Jetson receives a 200-token prompt. A change to the application makes the prompt 4,000 tokens, with the same model and settings. Which effect on the two headline numbers should you expect?",
+      "options": [
+        "Time to first token and tokens per second both get worse by about the same factor, since both depend on the prompt",
+        "Time to first token stays the same because the prompt is processed in parallel, while tokens per second falls sharply",
+        "Neither number moves noticeably; a longer prompt costs memory for the cache but no time in either phase",
+        "Time to first token grows a great deal, while tokens per second during generation changes little"
+      ],
+      "answer": 3,
+      "why": "Prefill runs the whole prompt through the model before anything is emitted, so its cost grows with prompt length and the first token arrives later. Decode still reads the same weights once per token, so its speed is set mainly by model size and bandwidth. Parallel processing makes prefill efficient per token, not free."
+    },
+    {
+      "concept": "The two numbers need different fixes",
+      "q": "On a board, a model decodes at 14 tokens per second, and memory bandwidth divided by model size predicts a ceiling of 15. The product needs about 25. Which change can lift decode speed well above 15?",
+      "options": [
+        "Storing the weights at 4 bits where they are now at 8, so each token reads about half the bytes",
+        "Fitting a GPU with twice the compute throughput while keeping the same memory and the same bandwidth",
+        "Cutting the prompt from 2,000 tokens to 500 so that there is less text to process before generation starts",
+        "Giving prefill more parallel threads so that the prompt is pushed through the model in larger batches"
+      ],
+      "answer": 0,
+      "why": "Decode is already at the bandwidth ceiling, so only reading fewer bytes per token or having more bandwidth can raise it. Halving the weights roughly doubles the ceiling. More compute does nothing for a memory-bound phase. A shorter prompt and faster prefill improve time to first token, which is a different number with a different cause."
+    },
+    {
+      "concept": "A Jetson has one shared memory pool",
+      "q": "A 5 GB model loads and runs on an 8 GB Jetson in a test with nothing else running. In the product, with the camera pipeline active and a long conversation, the process is killed for lack of memory. What is the most likely explanation?",
+      "options": [
+        "The GPU has its own separate memory, which is smaller than system memory and was full all along",
+        "Quantized weights are expanded back to full precision once generation has run for long enough",
+        "Weights, cache, camera buffers and the operating system share one pool; the test left most out",
+        "The model file is copied into memory a second time whenever a new conversation turn begins"
+      ],
+      "answer": 2,
+      "why": "A Jetson has unified memory: CPU and GPU share one pool, so the model gets what the camera pipeline and the operating system leave, and the key-value cache grows as the conversation lengthens. The bench test measured only the weights. There is no separate GPU memory on such a board, and weights are neither expanded nor reloaded per turn."
+    },
+    {
+      "concept": "Quantization with and without calibration data",
+      "q": "You must quantize a model to 4 bits and have no representative input data at all. Which statement about your options is correct?",
+      "options": [
+        "No 4-bit method is available, since every scheme needs activations to choose its scales",
+        "GGUF k-quants remain available, since they work from the weights alone, block by block",
+        "AWQ and GPTQ remain available, since they work from the weights alone and need no data",
+        "Any method works equally well, since calibration data only speeds the conversion up"
+      ],
+      "answer": 1,
+      "why": "K-quants split the weights into blocks and store a scale for each, which needs nothing but the weights. AWQ and GPTQ run calibration inputs through the model and use the activations to find which weights matter most and protect them, so without data they cannot be applied properly. Calibration changes quality, not conversion time."
+    },
+    {
+      "concept": "Quality cost below 4 bits and for small models",
+      "q": "Two models, one with 1 billion parameters and one with 8 billion, both run acceptably at 4 bits. To save memory you take both to 3 bits. What should you expect before measuring?",
+      "options": [
+        "Both lose about as much as they lost going from 8 bits to 4, since each removed bit costs the same",
+        "The large model degrades more, because it has more weights for the rounding error to accumulate in",
+        "Neither degrades noticeably, because the cost of quantization only appears below 2 bits per weight",
+        "Both lose more than they did down to 4 bits, and the small model is hurt more than the large one"
+      ],
+      "answer": 3,
+      "why": "The quality cost is not linear in bits: it is modest down to about 4 and rises sharply below. A small model has less redundancy to absorb the error, so the same step hurts it more. More weights do not mean more accumulated damage; the larger model tolerates coarse weights better. This is an expectation to confirm by measurement."
+    },
+    {
+      "concept": "Context length is a memory budget",
+      "q": "With a context of 2,048 tokens filled, a model's key-value cache occupies 300 MB. You raise the context to 8,192 tokens and fill it, with the same model and the same cache precision. About how much memory does the cache need now?",
+      "options": [
+        "About 300 MB",
+        "About 600 MB",
+        "About 1.2 GB",
+        "About 4.8 GB"
+      ],
+      "answer": 2,
+      "why": "The cache stores keys and values for every token in the context, so it grows linearly with context length. The context is four times longer, so the cache is `4 * 300 MB = 1.2 GB`. A cache that stayed at 300 MB would ignore the added tokens, and 4.8 GB assumes quadratic growth, which applies to neither the cache nor its size."
+    },
+    {
+      "concept": "Constrained decoding guarantees form, not correctness",
+      "q": "A robot's language model emits commands under a JSON grammar. Over 500 requests every output parses, yet 70 of the commands name the wrong action. What does this result tell you?",
+      "options": [
+        "The grammar works as intended; it removes forbidden tokens but cannot make the model choose the right content",
+        "The grammar is being applied incorrectly, since a correctly constrained model cannot emit a wrong command",
+        "The sampler is ignoring the grammar on some requests, which is the usual reason for wrong fields in valid JSON",
+        "The grammar is too strict and is forcing the model away from the correct action on those 70 requests"
+      ],
+      "answer": 0,
+      "why": "Constrained decoding masks, at each step, every token the grammar does not allow. That guarantees the output's structure and nothing about its meaning: the model still picks among the allowed tokens, and it can pick wrongly. Validity and correctness are therefore scored separately. An ignored grammar would show up as outputs that fail to parse, which did not happen."
+    },
+    {
+      "concept": "Measure at thermal equilibrium",
+      "q": "A 30-second benchmark on a fanless board gives 22 tokens per second. The product generates continuously, and after ten minutes of that the same board gives 15. Which figure belongs in the tokens-per-joule comparison for the product?",
+      "options": [
+        "The 22 figure, since it shows what the hardware can do before outside conditions interfere",
+        "The 15 figure, with its power draw, since it is the steady state the product will run in",
+        "The average of the two, since the product will spend time in both conditions",
+        "Either, since throttling lowers speed and power together and leaves the ratio unchanged"
+      ],
+      "answer": 1,
+      "why": "Sustained generation heats the board until it throttles, and a product that generates continuously lives in that throttled state. Speed and power must both be read there. The short run describes a cold board the product never sees for long. Throttling does not scale speed and power by the same factor, so the ratio has to be measured, not assumed."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Prefill, decode and their different limits",
+      "q": "A user complains that an on-device assistant is slow. Explain the two phases of generation, what limits each one, and why you must find out which number the complaint is about before changing anything.",
+      "reference": "Prefill processes the whole prompt in parallel before any output. It is limited by compute, and its duration grows with prompt length, so it sets the time to first token. Decode then emits one token at a time and reads nearly every weight for each, so its speed is limited by memory bandwidth divided by model size, whatever the GPU. A slow first token is fixed by a shorter prompt or more compute. Slow generation is fixed by smaller weights, through quantization or a smaller model, or by more bandwidth. A fix for one phase leaves the other where it was.",
+      "rubric": [
+        "Says prefill handles the whole prompt in parallel, is compute-bound, and sets time to first token, which grows with prompt length",
+        "Says decode emits one token at a time reading nearly all weights, so tokens per second is capped near bandwidth divided by model size",
+        "Gives a fix that matches each phase, such as a shorter prompt for the first and smaller weights for the second",
+        "States that a fix for one phase does not improve the other, so the complaint must be located first"
+      ]
+    },
+    {
+      "concept": "4-bit weight quantization",
+      "q": "Explain why 4-bit weight quantization helps an on-device language model in two separate ways, how GGUF k-quants differ from AWQ and GPTQ in what they need, and where the approach stops paying.",
+      "reference": "Storing weights at about 4 bits cuts the model to a fraction of its 16-bit size, so it fits in the device's memory. Because decode speed is capped by bandwidth over model bytes, fewer bytes per token also means more tokens per second. K-quants store blocks of weights with a scale per block and work from the weights alone. AWQ and GPTQ run calibration data through the model and use the activations to protect the weights that matter most. The quality cost is small down to about 4 bits, rises sharply below that, and is larger for small models, so the level has to be chosen by measuring the task.",
+      "rubric": [
+        "Says smaller weights let the model fit in memory",
+        "Says decode gets faster because fewer bytes are read per token under a bandwidth limit",
+        "Distinguishes k-quants, block scales with no data, from AWQ and GPTQ, which use calibration activations to protect important weights",
+        "Says quality falls sharply below about 4 bits and more so for small models"
+      ]
+    },
+    {
+      "concept": "Memory and context as a shared budget",
+      "q": "You are planning a language model on a Jetson that also runs a camera pipeline. Describe how you would work out what model and context length fit, and what a longer context costs you beyond memory.",
+      "reference": "A Jetson has one memory pool shared by CPU and GPU, so the model's budget is total memory minus the operating system, the camera pipeline and any other process, measured while they run. Inside that budget go the weights, fixed by parameter count and bits per weight, and the key-value cache, which grows linearly with context length. A longer context therefore takes memory that could have gone to a larger or less quantized model. It also costs time: if the context is filled with prompt, prefill takes longer and the first token is delayed. The context is chosen as the smallest the task needs, not the largest the model allows.",
+      "rubric": [
+        "Says the pool is shared, so the model gets what the operating system and camera pipeline leave",
+        "Counts both the weights and a key-value cache that grows linearly with context",
+        "Says a longer prompt also delays the first token because prefill takes longer",
+        "Concludes that context is traded against model size or precision and should be set by the task's need"
+      ]
+    },
+    {
+      "concept": "Device against server, and the small specialized model",
+      "q": "A product team must decide between a small language model on the device and a large one on a server, for a narrow task: turning spoken requests into one of thirty machine commands. Set out the trade and argue which way the task's shape pushes the decision.",
+      "reference": "Running on the device removes the network round trip, keeps working without connectivity, keeps the audio and text private, and has no cost per request. The server offers a larger model and so better answers on broad or hard requests. The task here is narrow and repetitive, which needs no broad knowledge, so a small model tuned for it can reach the needed quality while fitting in memory and decoding faster, since speed scales inversely with model size. A grammar can force the output to be one of the valid commands, though it cannot make the choice correct, so correctness still has to be measured on the device before the decision is final.",
+      "rubric": [
+        "Names at least three of latency, connectivity, privacy and cost as what the device offers, against answer quality on the server",
+        "Says a narrow task needs no broad knowledge, so a small tuned model can be good enough",
+        "Says the small model also fits and decodes faster on the device",
+        "Notes that constrained output guarantees a valid command but not a correct one, so correctness must be measured"
+      ]
+    }
+  ]
+}

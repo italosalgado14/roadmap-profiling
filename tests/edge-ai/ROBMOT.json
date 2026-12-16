@@ -1,0 +1,161 @@
+{
+  "course": "ROBMOT",
+  "label": "Robot kinematics & motion control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Composition order of rigid transforms",
+      "q": "A mobile robot starts at the world origin facing world `+x`. Two motions are available, each expressed in the robot's own current frame: move 1 m along its `x` axis, and rotate 90 degrees counterclockwise. Order A moves and then rotates. Order B rotates and then moves. Where does the robot end?",
+      "options": [
+        "Both orders end at (1, 0) facing `+y`, since the same two motions are applied",
+        "Order A ends at (0, 1) and order B ends at (1, 0), both facing `+y`",
+        "Order A ends at (1, 0) and order B ends at (0, 1), both facing `+y`",
+        "Both orders end at (1, 1) facing `+y`, since the displacements simply add up"
+      ],
+      "answer": 2,
+      "why": "In order A the robot drives 1 m along world `+x` and then turns on the spot, ending at (1, 0). In order B it turns first, so its own `x` axis now points along world `+y` and the move takes it to (0, 1). The headings agree but the positions do not, which is why transforms compose by matrix multiplication in an order that matters."
+    },
+    {
+      "concept": "Forward kinematics is unique, inverse kinematics is not",
+      "q": "A planar arm has two revolute joints, two links of different lengths and no joint limits. A target point lies strictly inside its reachable region, away from the inner and outer boundaries. Only the position of the tip matters. How many joint configurations place the tip there?",
+      "options": [
+        "Exactly one, because the forward map from joint angles to tip position is unique and so is its inverse",
+        "Exactly two, an elbow-up and an elbow-down configuration",
+        "Infinitely many, because any pair of angles can be adjusted",
+        "None in general, because two joints cannot fix a point in a plane"
+      ],
+      "answer": 1,
+      "why": "Two joints give two degrees of freedom for a two-coordinate target, so solutions are isolated, and the arm can reach the point with the elbow on either side. Each of those gives the same tip position through forward kinematics, which is unique in the forward direction only. Infinitely many solutions need more joints than the task has coordinates."
+    },
+    {
+      "concept": "Redundancy gives infinitely many solutions",
+      "q": "An arm with seven revolute joints must hold its end effector at a given position and orientation in space, well inside its workspace. What is true of the inverse kinematics?",
+      "options": [
+        "There is exactly one solution, because a full pose pins every joint and the seventh joint simply follows the other six",
+        "There are exactly two solutions, mirror images of each other",
+        "There is no solution, because seven joints over-constrain six coordinates",
+        "There are infinitely many, because the elbow can move while the hand stays fixed"
+      ],
+      "answer": 3,
+      "why": "A pose in space has six coordinates and the arm has seven joints, so one degree of freedom is left over: the arm can swing its elbow through a continuous family of configurations without moving the end effector. More joints than coordinates is redundancy, not over-constraint. A finite count of solutions is what a non-redundant arm gives."
+    },
+    {
+      "concept": "Differential-drive kinematics",
+      "q": "A differential-drive base has wheels 0.5 m apart. The left wheel moves over the ground at 0.4 m/s and the right wheel at 0.6 m/s. What are the forward speed and the magnitude of the turn rate?",
+      "options": [
+        "0.5 m/s and 0.4 rad/s",
+        "0.5 m/s and 0.1 rad/s",
+        "1.0 m/s and 0.4 rad/s",
+        "0.5 m/s and 0.2 rad/s"
+      ],
+      "answer": 0,
+      "why": "Forward speed is the mean of the wheel speeds, (0.4 + 0.6) / 2 = 0.5 m/s. Turn rate is their difference divided by the wheel separation, 0.2 / 0.5 = 0.4 rad/s. Adding the speeds gives 1.0, multiplying the difference by the separation gives 0.1, and leaving the separation out gives 0.2."
+    },
+    {
+      "concept": "A differential-drive base cannot move sideways",
+      "q": "A differential-drive base must reach a spot 1 m directly to its left and finish with the heading it started with. Its wheels do not slip. What must it do?",
+      "options": [
+        "Spin one wheel forward and the other backward at equal speed, which slides the base sideways while keeping the heading",
+        "Run both wheels at the same speed, since equal speeds produce a sideways shift",
+        "Change heading along the way, for example turn, drive and turn back",
+        "Nothing can be done, because the spot is outside the set it can reach"
+      ],
+      "answer": 2,
+      "why": "The wheels roll only along the direction the base faces, so its instantaneous velocity has no sideways component. It can still reach any pose, but only by combining turning and driving, such as rotating 90 degrees, driving 1 m and rotating back. Opposite wheel speeds turn the base on the spot, and equal speeds drive it straight ahead."
+    },
+    {
+      "concept": "Trajectory generation and jerk",
+      "q": "A joint follows a trapezoidal velocity profile that respects its velocity and acceleration limits. The mechanism still shakes at the start and end of each ramp. What explains it?",
+      "options": [
+        "The velocity jumps at the corners of the trapezoid, so the motor is asked for a step in speed that no drive can follow",
+        "The acceleration jumps at the corners of the trapezoid, so jerk is unbounded there",
+        "The position is discontinuous at the corners, so the joint is asked to teleport",
+        "The trapezoid exceeds the acceleration limit during the constant-speed section"
+      ],
+      "answer": 1,
+      "why": "In a trapezoidal profile velocity is continuous, but acceleration switches instantly between zero and its ramp value at each corner. That step in acceleration is a step in demanded force, which excites the structure. A jerk-limited profile ramps the acceleration instead. Position and velocity do not jump, and acceleration is zero in the constant-speed section."
+    },
+    {
+      "concept": "The cascade of loops",
+      "q": "A servo axis has a current loop inside a velocity loop inside a position loop. To sharpen positioning, an engineer raises the position loop's bandwidth until it matches the velocity loop's. The axis begins to oscillate. Why?",
+      "options": [
+        "The current loop is now slower than the position loop, and the outermost loop must always be the fastest of the three",
+        "The position loop has no integrator, so a high gain produces a growing steady error",
+        "The velocity loop saturates whenever two loops share the same sample rate",
+        "The position loop can no longer treat the velocity loop as fast, and the inner lag removes its margin"
+      ],
+      "answer": 3,
+      "why": "A cascade works because each inner loop is several times faster than the one around it, so the outer loop sees it as a near-ideal actuator. When the bandwidths meet, the inner loop's lag falls at the outer crossover and eats its phase margin. The ordering is the reverse of the first option: current fastest, position slowest."
+    },
+    {
+      "concept": "Model predictive control: receding horizon",
+      "q": "At one control step a model predictive controller solves its optimization and obtains a sequence of 20 future inputs. What does it do with that sequence?",
+      "options": [
+        "Applies the first input, then solves again from the newly measured state at the next step",
+        "Applies all 20 inputs in order, then solves again once the whole sequence has been used up",
+        "Applies the average of the 20 inputs, which smooths the command",
+        "Applies the last input, since it is the one that reaches the goal"
+      ],
+      "answer": 0,
+      "why": "Only the first input is applied; at the next step the horizon moves forward and the problem is solved again from the measured state. That repetition is what makes it feedback: disturbances and model error are corrected at every step. Running the whole sequence blind would be open loop for 20 steps. The later inputs exist to make the first one a good choice."
+    },
+    {
+      "concept": "Where a learned policy plugs in",
+      "q": "A learned policy runs at 10 Hz. The joint controller below it runs at 500 Hz. Why does the policy output a chunk of future setpoints instead of a single setpoint per inference?",
+      "options": [
+        "A chunk makes the inference time bounded, which lets the network take over the role of the 500 Hz loop",
+        "A chunk gives the fast loop setpoints to track between inferences, including when one is late",
+        "A chunk lets the joint controller run at 10 Hz as well, saving processor time",
+        "A chunk removes the need for a model of the robot inside the joint controller"
+      ],
+      "answer": 1,
+      "why": "The fast loop needs a setpoint in every cycle, 50 of them for each inference. A chunk of future setpoints supplies a trajectory it can track at its own rate, and covers the gap when an inference arrives late. The chunk does not bound inference time, and the classical loop keeps its rate: the network never becomes the low-level loop."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The Jacobian and singularities",
+      "q": "An arm follows a slow straight line with its end effector. As it approaches full extension, two joints suddenly demand very high speeds and the drive faults. Explain what the Jacobian is, what is happening here, and what a damped inverse does about it, including what it gives up.",
+      "reference": "The Jacobian is the matrix that maps joint velocities to end-effector velocity at the current configuration. To follow a Cartesian velocity the controller inverts that map. At a singularity, such as a fully stretched arm, the Jacobian loses rank: there is a direction in which the end effector cannot move at all, whatever the joints do. Near the singularity that direction is only barely reachable, so even a small Cartesian velocity component along it requires very large joint velocities, which is what tripped the drive. A damped inverse adds a penalty on joint speed when solving, so the joint velocities stay bounded. The cost is that the end effector no longer follows the commanded velocity exactly near the singularity: it deviates from the line or slows down.",
+      "rubric": [
+        "Defines the Jacobian as the map from joint velocities to end-effector velocity",
+        "Says a singularity is where the Jacobian loses rank, so some Cartesian direction is lost",
+        "Says near it a small Cartesian velocity needs very large joint velocities",
+        "Says damping keeps joint velocities bounded at the price of a Cartesian tracking error"
+      ]
+    },
+    {
+      "concept": "ros2_control as one fixed-rate loop",
+      "q": "Inside the update step of a custom controller, a developer calls a planning service and waits for the reply, and builds a new vector for the result each cycle. The robot occasionally jerks. Using how the ros2_control loop is structured, explain what is wrong and how the code should be arranged.",
+      "reference": "ros2_control runs one loop at a fixed rate: read the hardware state, update every controller, write the commands. All controllers share that cycle, so the time one controller spends in its update is taken from the whole loop. Nothing with unbounded duration may run inside it. Waiting for a service reply blocks for as long as the planner takes, and building a vector allocates from the heap, which has no bounded duration either. When either runs long the cycle overruns, commands are written late or held, and the robot jerks. The planning call belongs in a separate non-real-time thread that hands its latest result to the update step through a non-blocking exchange, and buffers should be allocated once at configuration time.",
+      "rubric": [
+        "Describes the loop as read, update, write at a fixed rate, shared by all controllers",
+        "Says nothing unbounded may run in it, and names the blocking wait as such",
+        "Names the per-cycle allocation as a second unbounded operation",
+        "Moves the service call outside the loop with a non-blocking hand-over, and allocates in advance"
+      ]
+    },
+    {
+      "concept": "Why the low-level loop is never the network",
+      "q": "A team proposes that a neural policy output motor currents directly, removing the classical loops to simplify the stack. Explain why this is unsound and describe the layering that should be used instead, with the relative rates of each layer.",
+      "reference": "A current loop runs at kilohertz rates, and a loop that fast tolerates only a very small delay before it loses its stability margin. Inference takes far longer than that, and worse, it has no bounded worst-case time, so even a fast network cannot promise every cycle. The low-level loop is therefore never the network. Instead each layer turns a slower, abstract command into a faster, concrete one. The policy runs at a few to tens of hertz and emits a chunk of future setpoints. A classical controller tracks them at hundreds of hertz or more, and beneath it sits the cascade: position, then velocity, then current inside the drive, each inner loop several times faster than the one around it.",
+      "rubric": [
+        "Says inference latency exceeds the delay a fast loop tolerates",
+        "Says inference has no bounded worst-case time, which a hard loop requires",
+        "Places the policy at a low rate, emitting setpoints that a classical loop tracks at a much higher rate",
+        "Describes the cascade with current innermost and fastest, each inner loop faster than the outer"
+      ]
+    },
+    {
+      "concept": "What model predictive control needs",
+      "q": "A mobile robot's controller must respect speed and acceleration limits while following a path, and a team chooses model predictive control with a 25 ms control period. Describe what the controller does at each step, what it needs in order to work, and what goes wrong if the solver sometimes takes 40 ms.",
+      "reference": "At every step the controller measures the state and solves an optimization over a finite horizon: it searches for the input sequence that best follows the path, as predicted by a model of the robot, subject to the limits as explicit constraints. It applies only the first input and repeats at the next step from the new state. Handling constraints inside the optimization is its advantage over a fixed feedback law. It needs two things: a model good enough to predict over the horizon, and a solve that fits inside the period every time. A 40 ms solve in a 25 ms period means the input arrives late and was computed for a state that has passed. The remedies are a shorter horizon, a simpler model, or a longer period.",
+      "rubric": [
+        "Describes a constrained optimization over a finite horizon, solved at every step",
+        "Says only the first input is applied and the problem is solved again from the new state",
+        "Says it needs a model of the robot to predict with",
+        "Says the solve must fit in the period, and a 40 ms solve gives a late input based on an old state"
+      ]
+    }
+  ]
+}

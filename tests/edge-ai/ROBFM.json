@@ -1,0 +1,161 @@
+{
+  "course": "ROBFM",
+  "label": "Robot foundation models & humanoids",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A foundation model is a prior you fine-tune",
+      "q": "A team downloads an open vision-language-action model trained on many robots and plans to run it unchanged on their own arm, which was not in the training data. Which expectation matches what is established?",
+      "options": [
+        "It should work as it is, since training across many robots makes the policy independent of the embodiment",
+        "It cannot help at all, since a policy only ever transfers to the exact robot that produced its training data",
+        "It is a starting point: fine-tuning on tens of demonstrations from their arm is what has been shown to work",
+        "It should work as it is once the instruction is phrased carefully, since language conditioning covers the gap"
+      ],
+      "answer": 2,
+      "why": "The pretrained model is a prior over behaviour. What the evidence supports is that adapting it with a modest number of demonstrations from the target robot works, where a per-task policy would start from nothing. Reliable use on an unseen robot with no adaptation is not established, and prompt wording does not supply the missing action mapping. The prior still has real value."
+    },
+    {
+      "concept": "Token decoding against a flow-matching action head",
+      "q": "Two vision-language-action models share a backbone. One emits actions as discrete tokens decoded one at a time; the other uses a flow-matching head. Why does the first struggle to reach high control rates?",
+      "options": [
+        "Every token of every action needs its own sequential pass, while the head denoises a whole chunk at once",
+        "Discrete tokens cannot represent joint angles finely enough, so the controller must slow down to stay accurate",
+        "The flow-matching head skips the vision backbone at inference, while token decoding must run it for every image",
+        "Token decoding needs a larger backbone than a flow-matching head does, and the larger backbone runs more slowly"
+      ],
+      "answer": 0,
+      "why": "Autoregressive decoding produces one token per pass, and an action has several dimensions, so a single action costs several sequential passes and inference sits at a few hertz. A diffusion or flow-matching head produces a whole chunk of continuous actions in a handful of denoising steps. Both designs run the backbone on the image, and resolution is not the rate limit."
+    },
+    {
+      "concept": "Inference latency makes actions stale",
+      "q": "A robot is controlled at 50 Hz. Computing one action chunk takes 200 ms, starting from an observation captured when the computation begins. When the first action of that chunk becomes available, how many control periods old is the observation it was computed from?",
+      "options": [
+        "4 control periods",
+        "10 control periods",
+        "25 control periods",
+        "50 control periods"
+      ],
+      "answer": 1,
+      "why": "A control period at 50 Hz lasts 20 ms, and `200 ms / 20 ms = 10`, so ten periods pass while the chunk is computed. During them the robot keeps executing the previous chunk open loop. Every action in the new chunk is at least that stale, which is why latency, not only average rate, decides how well a chunked policy reacts."
+    },
+    {
+      "concept": "Jerk at chunk boundaries",
+      "q": "A chunked policy runs smoothly inside each chunk, but the arm jerks each time execution switches to a newly computed chunk. What is the cause that real-time chunking addresses?",
+      "options": [
+        "The motors need a pause at each switch to load the new chunk, and the pause appears as a jerk in the motion",
+        "The chunks are too short, so the arm reaches the end of each one and stops before the next one is ready",
+        "The control rate is higher than the camera frame rate, so the same image is used for two successive chunks",
+        "The new chunk was computed from an older observation without regard to the actions executed meanwhile"
+      ],
+      "answer": 3,
+      "why": "Each chunk is generated separately, and while it is computed the robot keeps moving under the previous one. If the new chunk does not account for the actions already committed, its start need not agree with where the motion is, and the switch shows as a discontinuity. Real-time chunking generates the new chunk to be consistent with those committed actions."
+    },
+    {
+      "concept": "The dual-system pattern",
+      "q": "A humanoid stack uses a large reasoning model that runs a few times per second and a small action model that runs far faster and is conditioned on the first one's output. What trade does this design make explicit?",
+      "options": [
+        "Safety against performance: the slow model checks and can veto each command the fast model produces",
+        "Simulation against reality: the slow model is trained in simulation and the fast one on real hardware",
+        "Deliberation against reaction rate: understanding updates slowly so motor commands can be issued fast",
+        "Vision against language: the slow model handles the instruction and the fast one handles all the images"
+      ],
+      "answer": 2,
+      "why": "Scene and instruction understanding is expensive and changes slowly; motor commands are cheap but must come at a high rate. Splitting them lets each run at its own rate. It is the same trade action chunking makes, a slow computation feeding fast execution, built into the architecture. The slow model is not a safety monitor and the split is not by modality or data source."
+    },
+    {
+      "concept": "Pooling robots requires reconciling actions",
+      "q": "You pool demonstrations from two arms. One logs absolute joint positions in radians; the other logs end-effector displacements in millimetres. You concatenate the datasets and train one policy. What is the main problem?",
+      "options": [
+        "None, since a large enough model learns to tell the robots apart from the images and adapts its output",
+        "The datasets differ in size, and the policy will only ever imitate the robot that contributed more episodes",
+        "The camera viewpoints differ, which matters far more than anything about how the actions were recorded",
+        "The same output numbers mean different things per robot, so action spaces and scales must be reconciled"
+      ],
+      "answer": 3,
+      "why": "An action vector has meaning only within its convention: which quantities, in which frame, in which units and range. Mixed without mapping and normalization, one output is asked to mean two things at very different scales. This is why pooled datasets require reconciled action spaces. Size imbalance and viewpoint are real issues, but they do not make the targets inconsistent."
+    },
+    {
+      "concept": "A success rate is a binomial estimate",
+      "q": "Policy A succeeds in 16 of 20 real-robot trials and policy B in 13 of 20, under the same conditions. A report concludes that A is the better policy. How should that conclusion be judged?",
+      "options": [
+        "It is sound, since both policies were run under the same conditions and A succeeded more often",
+        "It is not supported: with 20 trials each interval spans tens of points and the two overlap heavily",
+        "It is sound, since a gap of 15 percentage points is far larger than any trial-to-trial variation",
+        "It is not supported, but only because the two policies should each have been run on a different robot"
+      ],
+      "answer": 1,
+      "why": "Each rate is a binomial estimate from 20 trials. The interval around 16 of 20 runs from under 60% to over 90%, and the one around 13 of 20 is as wide, so the data are consistent with B being equal or better. Identical conditions are necessary but do not shrink sampling error. More trials are the remedy, not different robots."
+    },
+    {
+      "concept": "Per-step reliability compounds over a task",
+      "q": "A household task takes 6 steps in sequence and fails if any step fails. A humanoid completes each step with probability 0.9, independently of the others. What is the probability that it completes the task?",
+      "options": [
+        "About 53%",
+        "About 40%",
+        "About 84%",
+        "About 90%"
+      ],
+      "answer": 0,
+      "why": "Independent steps that must all succeed multiply: `0.9^6 = 0.531`, about 53%. The task rate is not the step rate, which is the error behind 90%. Subtracting 10 points per step gives 40%, a lower bound and not the value, and 84% subtracts one point per step. This compounding is why a short demo says little about a long deployment."
+    },
+    {
+      "concept": "Saturated simulation benchmarks do not predict hardware",
+      "q": "A new policy scores 97% on a simulation benchmark where recent models all score above 95%. A manager asks what this says about how it will do on the company's real robot. Which answer is sound?",
+      "options": [
+        "It will perform at about 97% on the robot, provided the robot's task resembles the benchmark tasks",
+        "It will perform better than the other models on the robot, since it leads them on the benchmark",
+        "Very little: the benchmark no longer separates models and is not known to predict hardware",
+        "Nothing, since simulation results have no connection with any behaviour on any real system at all"
+      ],
+      "answer": 2,
+      "why": "When every model is near the ceiling, differences are within noise and the benchmark cannot rank them. Beyond that, no shared benchmark has been shown to predict real-robot performance, because simulation carries a reality gap. The score is weak evidence, not zero evidence: it shows the pipeline runs. Trials on the actual robot are the only measurement that answers the manager."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Action chunking under an embedded budget",
+      "q": "A vision-language-action model runs at about 10 inferences per second on an embedded computer, and the robot needs commands at 50 Hz. Explain how action chunking makes this workable, what the inference latency costs, and what goes wrong at chunk boundaries.",
+      "reference": "Each inference outputs a chunk of several future actions, not one, so the robot can execute them at 50 Hz while the next chunk is computed. At 10 inferences per second each one must supply at least five actions. The cost is that the chunk is executed open loop: the actions were computed from an observation that is one inference time old before the first is used, and older for the later ones, so the robot reacts late to anything that changed. At the switch to a new chunk, the new plan may not agree with the motion already under way, which appears as a jerk. Real-time chunking generates the new chunk consistently with the actions already committed.",
+      "rubric": [
+        "Says one inference yields a chunk of actions executed at the control rate while the next chunk is computed",
+        "Says the chunk runs open loop, so latency determines how stale each action is and how late the robot reacts",
+        "Explains boundary jerk as disagreement between the new chunk and the motion already committed",
+        "Relates the two rates, for example at least five actions per inference at 10 Hz and 50 Hz"
+      ]
+    },
+    {
+      "concept": "Evaluation as the unsolved problem",
+      "q": "A paper reports that its policy reaches 80% success against 65% for a baseline, each over 20 real-robot trials, and 98% on a common simulation benchmark. Explain what these numbers do and do not show, and what a trustworthy report would contain.",
+      "reference": "A success rate is a binomial estimate. With 20 trials the 95% interval around 80% runs from roughly 58% to 92%, and the baseline's interval overlaps it, so the data do not show that the new policy is better. The simulation score adds little: a benchmark where models cluster near the ceiling cannot separate them, and simulation results have not been shown to predict hardware. A trustworthy report gives the number of trials and a confidence interval, written success criteria fixed beforehand, the initial conditions, both policies run under the same conditions, and the failure modes observed. Enough trials are run for the interval to be narrower than the claimed difference.",
+      "rubric": [
+        "Says a rate from 20 trials has an interval tens of points wide, so the two results are not distinguishable",
+        "Says a saturated simulation benchmark neither separates models nor predicts real-robot performance",
+        "Lists what a report needs: trial count with interval, written success criteria and documented initial conditions",
+        "Says more trials are needed until the interval is narrower than the difference claimed"
+      ]
+    },
+    {
+      "concept": "Data is the bottleneck",
+      "q": "Explain why data, not model size, limits robot foundation models. Go through the main sources of robot training data and say what holds each one back.",
+      "reference": "Language and vision models train on data that already exists at scale; robot actions do not exist anywhere until someone records them. Teleoperation gives real observations paired with real actions but needs a person and a robot for every minute, so it is costly and slow. Simulation is cheap and unlimited but carries a reality gap in physics and appearance, so policies trained there can fail on hardware. Human video is abundant but has no action labels, so the motor commands must be inferred. Pooling data across robots increases volume but the robots differ in action space and scaling, which must be reconciled and normalized before one model can learn from all of them.",
+      "rubric": [
+        "Says teleoperation yields real paired data but is costly because it needs a person and a robot",
+        "Says simulation is cheap but carries a reality gap",
+        "Says human video is plentiful but has no action labels",
+        "Says pooling robots requires reconciling action spaces and normalization"
+      ]
+    },
+    {
+      "concept": "A humanoid as two learned layers, and demo against deployment",
+      "q": "Describe the two learned layers in a current humanoid stack and how each is trained. Then explain why a humanoid that looks competent in a short demonstration can still be far from a deployable product.",
+      "reference": "The lower layer is a whole-body controller that keeps the robot balanced and tracks commanded motions. It is trained by reinforcement learning in simulation and transferred, so it inherits a sim-to-real gap. Above it sits a manipulation model, a vision-language-action policy, that turns images and an instruction into commands for the controller, trained mostly by imitation. A demonstration shows a short task under chosen conditions. A deployment chains many steps, and errors compound: at 95% per step, ten steps succeed together only about 60% of the time. Usable task reliability therefore needs per-step reliability far above what demos show, and whether that holds outside demos is not yet established.",
+      "rubric": [
+        "Names a whole-body controller trained by reinforcement learning in simulation as the lower layer",
+        "Names a manipulation or vision-language-action model above it that commands the controller",
+        "Explains that per-step success multiplies over a multi-step task, with an example such as 95% over ten steps giving about 60%",
+        "Concludes that a short demo under chosen conditions does not establish reliable deployment"
+      ]
+    }
+  ]
+}

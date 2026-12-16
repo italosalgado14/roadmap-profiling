@@ -15,8 +15,8 @@ This is a consolidated reference to the Edge / Physical AI skill stack; the dema
 
 *Medium term (2 to 5 years):*
 - **Machine learning, Deep learning & PyTorch, MLOps fundamentals** (the spine): the [WEF Future of Jobs Report 2025](https://www.weforum.org/publications/the-future-of-jobs-report-2025/) (Jan 2025; employer survey across 55 economies, 2025 to 2030) ranks AI and big data the fastest-growing skill and AI and machine learning specialists the third fastest-growing job. In the US, [BLS](https://www.bls.gov/ooh/math/data-scientists.htm) projects data scientists to grow 34.6% over 2025 to 2035 (released Aug 2026), against 3.5% for all jobs.
-- **ROS2, Computer vision, 3D geometry & SLAM, RL & imitation learning** (Robotics / Physical AI): the [McKinsey Technology Trends Outlook 2026](https://www.mckinsey.com/~/media/mckinsey/business%20functions/mckinsey%20digital/our%20insights/the%20top%20trends%20in%20tech%202026/mckinsey%20technology%20trends%20outlook%202026.pdf) (Sep 2026; 2024 to 2025 job postings, mainly English-speaking countries) counts robotics postings up 12%, with machine learning engineers now the largest robotics role and growing demand for skills in "robot perception, model training, and control systems". Gartner's [Top Strategic Technology Trends for 2026](https://www.gartner.com/en/newsroom/press-releases/2025-10-20-gartner-identifies-the-top-strategic-technology-trends-for-2026) (Oct 2025) names physical AI and says organizations "need new skills that bridge IT, operations, and engineering"; that is a technology-direction call, not a jobs forecast.
-- **LLM serving & inference** (Edge inference & compilers): the same McKinsey outlook counts AI infrastructure postings up 47% in 2024 to 2025, nearly triple their 2022 level.
+- **ROS2, Computer vision, 3D geometry & SLAM, RL & imitation learning, Classical control, Robot kinematics & motion control** (Robotics / Physical AI): the [McKinsey Technology Trends Outlook 2026](https://www.mckinsey.com/~/media/mckinsey/business%20functions/mckinsey%20digital/our%20insights/the%20top%20trends%20in%20tech%202026/mckinsey%20technology%20trends%20outlook%202026.pdf) (Sep 2026; 2024 to 2025 job postings, mainly English-speaking countries) counts robotics postings up 12%, with machine learning engineers now the largest robotics role and growing demand for skills in "robot perception, model training, and control systems". Gartner's [Top Strategic Technology Trends for 2026](https://www.gartner.com/en/newsroom/press-releases/2025-10-20-gartner-identifies-the-top-strategic-technology-trends-for-2026) (Oct 2025) names physical AI and says organizations "need new skills that bridge IT, operations, and engineering"; that is a technology-direction call, not a jobs forecast.
+- **TensorRT, ML compilers & runtimes, On-device LLM inference** (Edge inference & compilers): the same McKinsey outlook counts AI infrastructure postings up 47% in 2024 to 2025, nearly triple their 2022 level. That category is AI infrastructure as a whole, not an edge-specific count, so read it as demand for inference and optimization skill in general.
 - **Domain vertical, Jetson & edge deploy, OT & industrial security** (Chile, large-scale mining): the [Consejo de Competencias Mineras and Fundación Chile workforce study 2025 to 2034](https://ccm-eleva.cl/wp-content/uploads/2025/12/Estudio-Fuerza-Laboral-de-la-Gran-Mineria-2025-2034.pdf) (Dec 2025) projects autonomous haul trucks growing from 178 to about 550 by 2034, with AI implemented or piloted by 44% to 54% of respondents depending on the operating area, and cybersecurity in place in every integrated operations centre surveyed (nine company responses). Chile also had the region's highest AI human-talent score in [ILIA 2025](https://www.cepal.org/en/pressreleases/latin-america-and-caribbean-accelerate-adoption-artificial-intelligence-though) (CENIA and ECLAC, Oct 2025), and 2.4% of its 2025 job postings mentioned AI skills, against 2.6% in the US ([Stanford AI Index 2026, Lightcast data](https://lightcast.io/resources/research/stanford-ai-index-2026)).
 
 *Counter-signals:* the same WEF survey expects robots and autonomous systems to be the largest net displacer of jobs by 2030 (about 5 million globally): the demand is for the people who build, deploy and maintain them, not for the work they replace. McKinsey notes robotics postings are still below earlier highs. Most of the 36,895 new mining workers the Chilean study projects to 2034 are replacement hires for technicians and operators; the engineering opening is the advanced maintenance, digital support and technology management that it says autonomy creates.
@@ -24,16 +24,16 @@ This is a consolidated reference to the Edge / Physical AI skill stack; the dema
 *Long term (5 to 15 years):* no quantitative forecast reaches past 2035. McKinsey's [Agents, Robots, and Us](https://www.mckinsey.com/~/media/mckinsey/mckinsey%20global%20institute/our%20research/agents%20robots%20and%20us%20skill%20partnerships%20in%20the%20age%20of%20ai/agents-robots-and-us-skill-partnerships-in-the-age-of-ai.pdf) (Nov 2025, US) estimates that robots could technically take on activities in about 13% of US work hours, against 44% for software agents; that is technical potential, not a forecast of job losses. Read the rest as a scenario argument rather than a projection: whichever of the WEF's [Four Futures](https://www.weforum.org/stories/2026/01/here-are-four-ways-ais-impact-on-job-markets-might-take-shape/) (Jan 2026) arrives, a model running on a vehicle, robot or plant still needs someone accountable for its latency, power and failure behaviour on real hardware.
 
 **Three priority levels throughout:**
-- `critical`: Minimum needed to *understand* a node, given the track you choose. Non-negotiable for that track.
-- `desirable`: Competitive edge. Significant ROI but not blocking.
-- `frontier`: Future bets. Long-term positioning.
+- `critical`: What your track's capstone rests on. The course is on the prerequisite chain to that capstone, or is the capstone itself. The critical courses of one track are sized to fit the two years on their own: 16 for Edge inference & compilers, 20 for Robotics / Physical AI and 20 for Industrial safety & ML assurance, five of them the Phase 0 refreshers. They are listed per track in *Critical path* near the end.
+- `desirable`: Competitive edge, taken when the critical courses of the phase are done or when the job in front of you asks for it. Not blocking, and not all of them fit in two years.
+- `frontier`: Forecasts. They sit in Phase 7, and every track has one of its own next to its capstone. The tooling is unstable and the hiring market is not established, so each says what is known, what is open and what would have to be true for the bet to pay.
 
 **Three specializations** (pick one or more in the malla; the doc explains the study material for each node):
-- **Edge inference & compilers**: ONNX export, TensorRT, LiteRT and OpenVINO, Jetson, GPU kernels and ML compilers, VLMs on device
-- **Robotics / Physical AI**: ROS2, RL and imitation learning, sensor fusion, 3D geometry and SLAM, Isaac Sim, fleet
-- **Industrial safety & ML assurance**: IEC 61508 and ISO 26262, perception verification, ML safety cases (AMLAS, SOTIF, ISO/PAS 8800), IEC 62443 OT security, industrial edge targets
+- **Edge inference & compilers**: ONNX export, TensorRT, LiteRT and OpenVINO, Jetson, then by choice GPU kernels and ML compilers, on-device LLMs and VLMs. Frontier: neuromorphic computing
+- **Robotics / Physical AI**: ROS2, real-time and embedded systems, classical control, 3D geometry and SLAM, RL and imitation learning, robot kinematics and motion control. Frontier: robot foundation models and humanoids
+- **Industrial safety & ML assurance**: real-time and embedded systems, IEC 61508 and ISO 26262, perception verification, ML safety cases (AMLAS, SOTIF, ISO/PAS 8800), IEC 62443 OT security, industrial edge targets. Frontier: assuring learning-enabled autonomy
 
-The LLM-application courses (RAG and vector databases, multi-agent systems, general LLM fine-tuning) live in the Applied AI roadmap. This path keeps only the edge-relevant slice: adapting small models for a device, folded into *Domain-specific models*. The data and ML platform work (pipelines, lakehouse, streaming, feature stores, Kubernetes and cloud ML) was a fourth specialization here and now has its own [Data Engineering & Platforms](#/data-roadmap) roadmap, for the same reason: its spine is data, not C++ and model export.
+The LLM-application courses (RAG and vector databases, multi-agent systems, general LLM fine-tuning) live in the Applied AI roadmap. This path keeps only the edge-relevant slice: adapting small models for a device, folded into *Domain-specific models*, and running them there, in *On-device LLM inference*. Server-side LLM serving and AI safety & governance are courses of the Applied AI roadmap and are no longer repeated here. The data and ML platform work (pipelines, lakehouse, streaming, feature stores, Kubernetes and cloud ML) was a fourth specialization here and now has its own [Data Engineering & Platforms](#/data-roadmap) roadmap, for the same reason: its spine is data, not C++ and model export.
 
 **Resource tagging:**
 - **Best match**: the first resource of every node, the same one the graph card leads with
@@ -51,7 +51,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### Linux & CLI `critical`
 **Prerequisites:** none
-**Unlocks:** Docker & CI/CD, ROS2, AI-assisted dev workflows
+**Unlocks:** Docker & CI/CD, ROS2, AI-assisted dev workflows, Real-time & embedded systems
 **Resources:**
 - **Best match:** [MIT: The Missing Semester, 2026 edition, lectures 1 "Course Overview + Introduction to the Shell", 2 "Command-line Environment" and 4 "Debugging and Profiling"](https://missing.csail.mit.edu/) (free, about an hour each), why: the shell as a programming language (pipes, redirection, exit codes), then ssh and tmux for work on a remote machine, then how to find where time and memory went; the other six lectures belong to later courses
 - [Linux Journey, the Grasshopper courses "Command Line", "Permissions", "Processes" and "Packages"](https://labex.io/linuxjourney) (free; the site moved from linuxjourney.com to LabEx), why: the filesystem, ownership and mode bits, signals and job control, and the package model, which is the vocabulary every later error message uses; the Journeyman and Networking Nomad tracks are system administration and can wait
@@ -62,7 +62,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### Python `critical`
 **Prerequisites:** none
-**Unlocks:** Machine learning, ROS2, AI-assisted dev workflows
+**Unlocks:** Machine learning, ROS2, AI-assisted dev workflows, Classical control
 **Resources:**
 - **Best match:** Coursera: **Python for Everybody Specialization**, University of Michigan, courses 1 "Programming for Everybody (Getting Started with Python)" and 2 "Python Data Structures" (Coursera Plus), why: the language core up to dictionaries and files; courses 3 to 5 on web data and databases are not needed for this path
 - [The Python Tutorial, chapter 6 "Modules", sections 8.7 and 8.8 on clean-up actions, sections 9.8 to 9.10 on iterators and generators, and chapter 12 "Virtual Environments and Packages"](https://docs.python.org/3/tutorial/index.html) (free, about 30 pages), why: the import system and package layout, `with` as guaranteed release, lazy iteration, and isolated environments, in the language's own words
@@ -74,7 +74,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### C++ `critical`
 **Prerequisites:** none
-**Unlocks:** ROS2, CUDA & GPU computing, TensorRT, GPU kernels & profiling, Neuromorphic computing
+**Unlocks:** ROS2, CUDA & GPU computing, Real-time & embedded systems, TensorRT, GPU kernels & profiling, Neuromorphic computing
 **Resources:**
 - **Best match:** Book: *A Tour of C++*, third edition, Bjarne Stroustrup (paid, ~$40, about 250 pages). C++20 throughout; short enough that the whole book is the course.
 - [learncpp.com, chapters 12 "Compound Types: References and Pointers", 14 "Introduction to Classes", 15 "More on Classes" and 22 "Move Semantics and Smart Pointers"](https://www.learncpp.com/) (free), why: references versus pointers, constructors and destructors as the RAII mechanism, and `unique_ptr`, `shared_ptr` and `std::move`, explained slowly enough to land; the other two dozen chapters are lookup material
@@ -86,7 +86,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### Math for ML refresher `critical`
 **Prerequisites:** none
-**Unlocks:** Machine learning, CUDA & GPU computing, Sensor fusion, 3D geometry & SLAM, Quantum-AI hybrids
+**Unlocks:** Machine learning, CUDA & GPU computing, Classical control, Sensor fusion, 3D geometry & SLAM, Quantum-AI hybrids
 **Resources:**
 - **Best match:** Coursera: **Mathematics for Machine Learning Specialization**, Imperial College London (Coursera Plus). Three courses, each the size of one topic: "Linear Algebra", "Multivariate Calculus" and "PCA".
 - [3Blue1Brown: *Essence of linear algebra*](https://www.3blue1brown.com/topics/linear-algebra) and [*Essence of calculus*](https://www.3blue1brown.com/topics/calculus), YouTube (free, about three hours each)
@@ -145,7 +145,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### Docker & CI/CD `critical`
 **Prerequisites:** Linux & CLI, Git & version control
-**Unlocks:** MLOps fundamentals, Jetson & edge deploy, LLM serving & inference, Distributed systems
+**Unlocks:** MLOps fundamentals, Jetson & edge deploy, Distributed systems
 **Resources:**
 - **Best match:** Docker documentation, four pages: ["What is a container?"](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/), ["How image layers and the build cache work"](https://docs.docker.com/learn/content/how-image-layers-and-the-build-cache-work/?path=build-and-share-your-own-images), ["Shrink your image with multi-stage builds"](https://docs.docker.com/learn/content/shrink-your-image-with-multi-stage-builds/?path=build-and-share-your-own-images) and ["Multi-platform builds"](https://docs.docker.com/build/building/multi-platform/) (free), why: a container as an isolated process, layers as the reason instruction order sets build time, the build stage left behind, and building an ARM image from an x86 machine; Swarm, Desktop and Hub administration are dead weight here
 - Coursera: **Continuous Integration and Continuous Delivery (CI/CD)**, IBM (Coursera Plus, about 15 hours), why: the pipeline stages and the reasoning behind continuous integration, if the practice is new to you; it is one course of IBM's DevOps and Software Engineering certificate and the only one needed
@@ -157,7 +157,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### ROS2 `critical`
 **Prerequisites:** C++, Python, Linux & CLI
-**Unlocks:** NVIDIA Isaac Sim, Capstone: Physical AI
+**Unlocks:** NVIDIA Isaac Sim, Robot kinematics & motion control, Capstone: Physical AI
 **Resources:**
 - **Best match:** Udemy: **ROS 2 for Beginners (ROS Jazzy - 2026)**, Edouard Renard (paid, ~$15 on sale, about 13 hours)
 - ROS 2 Jazzy documentation, three concept pages: ["Basic Concepts"](https://docs.ros.org/en/jazzy/Concepts/Basic.html), ["Quality of Service settings"](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Quality-of-Service-Settings.html) and ["Tf2"](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Tf2.html) (free), why: nodes, topics, services, actions, parameters and launch stated precisely, which QoS policies must match for two nodes to connect, and how frames and timestamps are tracked; Jazzy is the long-term release the course above uses, and these pages read the same on the newer Lyrical
@@ -186,7 +186,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### Deep learning & PyTorch `critical`
 **Prerequisites:** Machine learning
-**Unlocks:** ONNX & model export, Computer vision, LLM fundamentals, AI evaluation, RL & imitation learning, Domain vertical, Data engine & synthetic data, AI safety & governance
+**Unlocks:** ONNX & model export, Computer vision, LLM fundamentals, AI evaluation, RL & imitation learning, Domain vertical, Data engine & synthetic data
 **Resources:**
 - **Best match:** Coursera: **Deep Learning Specialization**, Andrew Ng, courses 1 "Neural Networks and Deep Learning", 2 "Improving Deep Neural Networks: Hyperparameter Tuning, Regularization and Optimization" and 4 "Convolutional Neural Networks" (Coursera Plus), why: backpropagation derived, the optimizers and normalization that make training converge, and convolutional architectures; the labs are in TensorFlow, so take the ideas and write the code in PyTorch, and leave course 5 on sequence models to the LLM course
 - [PyTorch tutorials: the "Learn the Basics" series](https://docs.pytorch.org/tutorials/beginner/basics/intro.html), eight short pages from "Tensors" to "Save, Load and Use Model" (free, about 3 hours), why: `Dataset` and `DataLoader`, `nn.Module`, autograd and the optimization loop written out by hand; the deployment and mobile tutorials belong to later courses
@@ -222,6 +222,19 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** Implement a matrix-multiplication kernel in CUDA C++. Benchmark against `cuBLAS`. Profile with Nsight Compute. Reach >50% of `cuBLAS` performance for at least one tile size. Public on GitHub with profile traces.
 
+### Real-time & embedded systems `critical`
+**Prerequisites:** C++, Linux & CLI
+**Unlocks:** Functional safety for ML, Robot kinematics & motion control
+**Resources:**
+- **Best match:** [Shuhao Wu: "Real-time programming with Linux", parts 1 "What is real-time?", 2 "Configuring Linux for real-time", 3 "Sources of latency in real-time applications" and 4 "C++ application tutorial"](https://shuhaowu.com/blog/2022/01-linux-rt-appdev-part1.html) (free, four articles, 2022), why: real time as a bound on the worst case, where latency comes from in hardware, kernel and application, `cyclictest` as the acceptance test, why page faults, allocation and system calls are kept out of the real-time section, `mlockall`, and a priority-inheriting mutex in a working C++ loop; written while PREEMPT_RT was still a separate patch set, so read the installation steps as history
+- [Shawn Hymel for DigiKey: "Introduction to RTOS", parts 1 "What is a Real-Time Operating System (RTOS)?", 3 "Task Scheduling", 6 "Mutex", 9 "Hardware Interrupts" and 11 "Priority Inversion"](https://www.youtube.com/playlist?list=PLEBQazB0HUyQ4hAPU1cJED6t3DU0h34bz) (free, YouTube, one short video each), why: the same ideas on a microcontroller under FreeRTOS: preemption by priority, an interrupt handler that only defers work to a task, and bounded and unbounded priority inversion shown on a real board; the other seven parts are FreeRTOS API practice
+- PREEMPT_RT as it stands today, two short pages: the Linux kernel documentation's ["Theory of operation"](https://docs.kernel.org/core-api/real-time/theory.html) under "Real-time preemption", and the Jetson Linux Developer Guide's ["Installing Real-Time Kernel"](https://docs.nvidia.com/jetson/archives/r39.2.2/DeveloperGuide/SD/Kernel/RealTimeKernel.html) (free), why: what the option changes inside the kernel (sleeping spinlocks, threaded interrupts, priority inheritance), and what NVIDIA actually ships: a separate real-time kernel package at developer-preview quality, with its measured latency table for loaded and isolated cores
+- The link between the two computers, three pages: CSS Electronics ["CAN Bus Explained"](https://www.csselectronics.com/pages/can-bus-simple-intro-tutorial) and ["CAN Bus Errors Explained"](https://www.csselectronics.com/pages/can-bus-errors-intro-tutorial), and micro-ROS ["Features and Architecture"](https://micro.vulcanexus.org/docs/overview/features/) (free), why: the frame, arbitration by identifier, the five error types, error counters and the bus-off state, then how a client on the microcontroller reaches the ROS 2 graph through an agent on the Linux side; the data-logging and product sections of the CAN pages are not the point
+
+**Study approach:** Real time means a bounded worst case, not a fast average: a board that answers in 5 ms on average and 80 ms at worst is fast, not real-time. Hard differs from soft: a late cycle is a failure in a motor loop and lost quality in a video stream. Jitter is variation in when a periodic task runs; worst-case execution time is the figure a deadline is checked against. Under fixed-priority preemptive scheduling, rate-monotonic assignment gives the shortest period the highest priority, so priority encodes rate and not importance, and n periodic tasks meet their deadlines if total utilization is at most n(2^(1/n) - 1), about 69% for many tasks, while earliest-deadline-first can use a whole core but fails unpredictably in overload. In priority inversion a medium-priority task preempts a low-priority one holding a lock a high-priority task needs; priority inheritance lends the holder the waiter's priority. An interrupt handler only records the event and defers the work to a task, since it delays everything else. Heap allocation, page faults and blocking I/O are banned from the real-time path: none has bounded duration. PREEMPT_RT, in mainline Linux since 6.12 and a developer-preview kernel on Jetson, gives worst-case wake-up latencies around a hundred microseconds, measured and not proven, while an RTOS on a microcontroller is small enough to analyse. That is why the microcontroller closes the hard loop while the Jetson runs inference: GPU latency varies with throttling and contention, so the loop treats each result as a timestamped setpoint and rejects it when stale. SPI and I2C reach chips on one board, UART is a point-to-point link, and CAN is a shared bus where the lowest identifier wins arbitration without corrupting the frame and error counters remove a faulty node. A watchdog resets the processor unless healthy code restarts it, into a safe state that needs no software, and micro-ROS puts the microcontroller in the ROS 2 graph through an agent on Linux. Skip drivers, board bring-up and electronics.
+
+**Project:** Build the two-computer split and measure it. A microcontroller board (an STM32 Nucleo or an ESP32, about $15 to $25) runs a 1 kHz loop under Zephyr or FreeRTOS that toggles a pin every cycle and drives a simulated or real actuator output; a Linux computer (a Jetson, a Raspberry Pi or a laptop) runs a vision model and sends setpoints to it through micro-ROS over UART. Give the loop a hardware watchdog and a stale-setpoint timeout that puts the output in a defined safe state, then kill the inference process and unplug the cable to show both work. Publish on GitHub: the loop's jitter histogram captured with a $10 logic analyzer, with the Linux side idle and under full inference load; `cyclictest` histograms for the Linux computer on its stock kernel and on a PREEMPT_RT kernel; the distribution of inference latency including its worst case; and a one-page argument for which deadlines the system can guarantee and which it cannot.
+
 ---
 
 ## PHASE 3: Vision, LLMs & Export
@@ -250,7 +263,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** Train YOLOv11 (or current SOTA) on a custom dataset with no public benchmarks. Deploy as a real-time webcam demo. Compare against a classical baseline (Haar/HOG). Report mAP, FPS, and a public confusion-matrix breakdown.
 
-### Vision Transformers `critical`
+### Vision Transformers `desirable`
 **Prerequisites:** Computer vision
 **Unlocks:** Vision-language models
 **Resources:**
@@ -263,9 +276,9 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** Build a CLIP-powered semantic image search over a 10k+ image dataset. Deploy with a vector DB (Chroma or pgvector). Public demo + writeup of the embedding-space exploration (t-SNE visualization, retrieval failure cases).
 
-### LLM fundamentals `critical`
+### LLM fundamentals `desirable`
 **Prerequisites:** Deep learning & PyTorch
-**Unlocks:** LLM serving & inference, Vision-language models, Domain-specific models, AI safety research
+**Unlocks:** Vision-language models, Domain-specific models, On-device LLM inference
 **Resources:**
 - **Best match:** Coursera: **Generative AI with Large Language Models**, DeepLearning.AI + AWS (Coursera Plus, about 17 hours)
 - [Andrej Karpathy: "Let's build GPT: from scratch, in code, spelled out."](https://www.youtube.com/watch?v=kCc8FmEb1nY), YouTube (free, 2 hours). Must-watch.
@@ -277,7 +290,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Project:** Implement a small GPT (10-50M params) from scratch in PyTorch (no `transformers` library). Train on TinyShakespeare. Document the math line-by-line in a notebook. Compare your loss curve to nanoGPT.
 
 ### Security fundamentals & threat modeling `critical`
-**Prerequisites:** None, this is a starting node
+**Prerequisites:** none
 **Unlocks:** OT & industrial security
 **Resources:**
 - **Best match:** Book: *Threat Modeling: Designing for Security*, Adam Shostack (paid), why: chapters 1 to 4, "Dive In and Threat Model!", "Strategies for Threat Modeling", "STRIDE" and "Attack Trees", about 100 of its 600 pages, are this course: data-flow diagrams, trust boundaries and the two enumeration methods; the rest is reference for practitioners, and a second edition is announced for 2027
@@ -287,6 +300,19 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Study approach:** This course belongs to the safety specialization only, and it is there because safety and security answer different questions about the same system. Safety asks what happens when a component fails at random; security asks what happens when someone makes it fail on purpose, and a hazard analysis that assumes random faults says nothing about an adversary who picks the worst input at the worst moment. The course is built on three ideas. A trust boundary is any place where data or control crosses between parties that should not fully trust each other, and drawing the data-flow diagram of a system with its boundaries marked is the skill everything else hangs on. A structured method, STRIDE or attack trees, turns "what could go wrong" from brainstorming into enumeration, so the result can be reviewed and repeated. And risk ranking decides which of the enumerated threats earn a mitigation, because a list nobody prioritised is not a threat model. For an ML system the diagram gains elements a classic one lacks: the training data, the model file, the camera feed and the update channel are all things an attacker can touch. Cryptographic detail, penetration testing and compliance frameworks are safe to leave alone here; the OT security course two phases later supplies the industrial specifics.
 
 **Project:** A STRIDE threat model of a perception model deployed at the edge: a data-flow diagram from sensor to actuator with trust boundaries, the threats per element (include a poisoned training set, a swapped model file and a spoofed camera), and the five mitigations you would fund first, ranked by risk. Keep it; the OT security course turns it into a zone-and-conduit design.
+
+### Classical control `critical`
+**Prerequisites:** Math for ML refresher, Python
+**Unlocks:** Robot kinematics & motion control
+**Resources:**
+- **Best match:** [Åström & Murray, *Feedback Systems: An Introduction for Scientists and Engineers*, second edition, chapters 2 "Feedback Principles" and 11 "PID Control", with sections 10.3 "Stability Margins" and 7.5 "Linear Quadratic Regulators"](https://fbswiki.org/wiki/index.php/Feedback_Systems:_An_Introduction_for_Scientists_and_Engineers) (free PDF from the authors, one file per chapter, about 60 pages in all), why: first and second order responses and what feedback does to disturbances and to plant variation, the three PID terms with integral windup and a sampled implementation, gain and phase margin read from a Bode plot, and LQR as a weighting of error against effort; the Nyquist derivation, root locus and the robust-performance chapters are not needed here
+- MathWorks Tech Talks, six videos: *Understanding PID Control* parts [1 "What Is PID Control?"](https://www.mathworks.com/videos/understanding-pid-control-part-1-what-is-pid-control--1527089264373.html), [2 "Anti-windup for PID control"](https://www.mathworks.com/videos/understanding-pid-control-part-2-expanding-beyond-a-simple-integral-1528310418260.html), [3 "Expanding Beyond a Simple Derivative"](https://www.mathworks.com/videos/understanding-pid-control-part-3-expanding-beyond-a-simple-derivative-1531120808026.html) and [7 "Important PID Concepts"](https://www.mathworks.com/videos/understanding-pid-control-part-7-important-pid-concepts-1533639185431.html), and from *Control Systems in Practice* [part 4 "Why Time Delay Matters"](https://www.mathworks.com/videos/control-systems-in-practice-part-4-why-time-delay-matters-1536913253300.html) and [part 3 "What Is Feedforward Control?"](https://www.mathworks.com/videos/control-systems-in-practice-part-3-what-is-feedforward-control-1535712796292.html) (free, 11 to 16 minutes each), why: the same ideas shown on moving plots, and the time delay video is the one this course turns on, since it lists where delay enters a loop (sensors, filters, sampling, processing time, the network) and shows it consuming phase margin; the tuning and model-building parts 4 to 6 are optional
+- [Wittenmark, Åström & Årzén, 2002: *Computer Control: An Overview*, IFAC Professional Brief, sections 1 "Introduction", 2 "Sampling and Reconstruction", 6 "Approximation of Analog Controllers", 8 "PID Control" and 11 "Practical Issues"](https://lup.lub.lu.se/record/8602660) (free PDF from Lund University, about 35 of its 90 pages), why: aliasing and the antialiasing filter, the zero-order hold, turning a continuous controller into a difference equation, computational delay, choosing the sampling period, and saturation with windup in code; the pole-placement, optimization and z-transform sections belong to a control specialist
+- [Steve Brunton, *Control Bootcamp*: "Linear Quadratic Regulator (LQR) Control for the Inverted Pendulum on a Cart"](https://www.youtube.com/watch?v=1_UobILf3cc) (free, YouTube, 13 minutes), why: state feedback on a plant with four states, and how changing the Q and R weights changes the motion, which is all the LQR this course asks for
+
+**Study approach:** Control is the discipline of acting on a measurement that is already old. Understand why open loop fails: a command computed from a model alone never sees disturbances or model error, so nothing corrects them. Understand the plant as a transfer function: a first order response reaches about 63 percent of a step in one time constant, and a second order response is set by natural frequency and damping ratio, where low damping means overshoot. Understand the PID terms by what each costs: proportional action alone leaves a steady error against a constant load on a plant with no integrator of its own, integral action removes it but adds phase lag, and derivative action adds damping but amplifies sensor noise. Understand stability as a margin read from a Bode plot: phase margin is the extra lag the loop tolerates at the crossover frequency, where loop gain equals one, and gain margin is the extra gain it tolerates where phase reaches minus 180 degrees. Understand dead time as the margin killer: a delay T leaves gain untouched and subtracts ωT radians of phase, so the tolerable delay is the phase margin in radians divided by the crossover frequency. A loop crossing at 10 rad/s with 45 degrees of margin goes unstable near 79 ms of added delay, which is why inference and sensor latency cap the bandwidth of any loop a model sits in, and why worst-case latency matters more than the mean. Understand sampling: a zero-order hold acts like half a sample period of delay, and content above half the sample rate aliases onto low frequencies unless filtered first. Understand windup: while the actuator is saturated the integrator keeps accumulating and causes overshoot unless it is clamped. Understand LQR as the state feedback gain, for a plant in state-space form, that minimises a weighted sum of state error and control effort, and feedforward as acting on the reference before any error appears. Root locus by hand, compensator design, and nonlinear and robust control are safe to skip.
+
+**Project:** Build a latency budget for a perception-driven loop and prove it in simulation. In Python with the python-control library, model a second order plant (a camera gimbal axis or a DC motor position servo), close it with a discrete PID at a fixed sample rate, and add a dead time block that stands for the perception model. Compute the phase margin, the crossover frequency and the delay margin they predict, then sweep the injected delay from 0 to 300 ms and find the delay at which the simulated loop actually goes unstable; the two numbers should agree within about 10 percent. Feed in real latency traces, including jitter, measured from one of your own models at two or three precisions or batch sizes, and report for each the highest closed-loop bandwidth that keeps 45 degrees of phase margin. Add actuator saturation and show the step response with and without anti-windup, then add a feedforward term and an LQR controller on the same plant and compare tracking error. Publish the repo, the Bode and step plots, and a one-page table of model latency against achievable bandwidth.
 
 ---
 
@@ -307,9 +333,9 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project (KEYSTONE):** Quantize a YOLO model FP32 → FP16 → INT8 with calibration. Deploy on Jetson Orin Nano. Publish a blog post with the full benchmark table (latency, accuracy, model size, power draw). This is the single most career-defining portfolio project for the edge track.
 
-### LiteRT & OpenVINO `desirable`
+### LiteRT & OpenVINO `critical`
 **Prerequisites:** ONNX & model export
-**Unlocks:** Capstone: Edge inference
+**Unlocks:** Capstone: Edge inference, Capstone: Safety case
 **Resources:**
 - **Best match:** LiteRT documentation, three pages: ["Post-training quantization"](https://ai.google.dev/edge/litert/conversion/tensorflow/quantization/post_training_quantization), ["LiteRT Delegates"](https://ai.google.dev/edge/litert/performance/delegates) and ["LiteRT for Microcontrollers"](https://ai.google.dev/edge/litert/microcontrollers/overview) (free; LiteRT is the renamed TensorFlow Lite), why: dynamic-range, full-integer and float16 quantization and what each needs, how a delegate claims the operators it supports and leaves the rest on the CPU, and what inference looks like with no operating system and a fixed memory arena
 - OpenVINO documentation, three pages: ["Convert to OpenVINO IR"](https://docs.openvino.ai/2026/openvino-workflow/model-preparation/convert-model-to-ir.html), ["Post-training Quantization"](https://docs.openvino.ai/2026/openvino-workflow/model-optimization-guide/quantizing-models-post-training.html) and ["CPU Device"](https://docs.openvino.ai/2026/openvino-workflow/running-inference/inference-devices-and-modes/cpu-device.html) (free), why: the intermediate representation, 8-bit quantization with a calibration set through NNCF, and what the CPU plugin does with threads and precision; this is the Intel path the safety track needs
@@ -335,7 +361,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### AI evaluation `critical`
 **Prerequisites:** Deep learning & PyTorch, MLOps fundamentals
-**Unlocks:** Perception verification, AI governance engineering
+**Unlocks:** Perception verification, AI governance engineering, Capstone: Edge inference
 **Resources:**
 - **Best match:** Book: *Designing Machine Learning Systems*, Chip Huyen, chapter 6 "Model Development and Offline Evaluation" (paid; the book is already on your shelf from MLOps fundamentals), why: baselines, slice-based evaluation, perturbation and invariance tests and calibration, which is this course in one chapter
 - Book: *AI Engineering*, Chip Huyen, chapters 3 "Evaluation Methodology" and 4 "Evaluate AI Systems" (paid, about 100 pages), why: evaluating open-ended outputs, a model used as judge and how far to trust it, and designing an evaluation pipeline; needed only if your track works with LLM or VLM outputs
@@ -360,7 +386,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### RL & imitation learning `critical`
 **Prerequisites:** Deep learning & PyTorch
-**Unlocks:** NVIDIA Isaac Sim; beyond this graph, modern policy-learning robotics and VLA models
+**Unlocks:** NVIDIA Isaac Sim, Capstone: Physical AI, Robot foundation models & humanoids
 **Resources:**
 - **Best match:** [Berkeley CS 285 Deep Reinforcement Learning, Sergey Levine, lectures 2 and 3 "Behavioral Cloning", 4 "RL Basics", 5 "Policy Gradients", 6 "Actor Critic" and 7 "Value-Based RL"](https://rail.eecs.berkeley.edu/deeprlcourse/) (free, recordings linked from the course page), why: imitation and its compounding-error problem first, then the two families of algorithms and how actor-critic joins them; the later lectures on model-based, offline and theoretical RL are graduate depth you can return to
 - OpenAI Spinning Up, ["Introduction to RL" parts 1 to 3](https://spinningup.openai.com/en/latest/spinningup/rl_intro.html) and the ["Proximal Policy Optimization"](https://spinningup.openai.com/en/latest/algorithms/ppo.html) page (free, four pages), why: the notation, a taxonomy of algorithms, the policy gradient derived in full, and a readable PPO to compare your own against
@@ -384,8 +410,8 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Project:** Calibrate a real camera with OpenCV, then build a minimal stereo or monocular visual odometry pipeline on a public dataset (KITTI or TUM RGB-D) and compare its trajectory against ground truth (ATE and RPE). Add bundle adjustment or loop closure and show the drift it removes.
 
 ### Functional safety for ML `critical`
-**Prerequisites:** MLOps fundamentals, Computer vision
-**Unlocks:** ML safety assurance; beyond the graph, senior roles in regulated industries (industrial, medical, automotive)
+**Prerequisites:** MLOps fundamentals, Computer vision, Real-time & embedded systems
+**Unlocks:** ML safety assurance
 **Resources:**
 - **Best match:** Book: *Embedded Software Development for Safety-Critical Systems*, Chris Hobbs, third edition (paid, ~$80, about 370 pages), why: how IEC 61508 and ISO 26262 requirements become real engineering; the opening background part on standards, safety cases and failure analysis and the design-patterns part on redundancy, diagnostics and watchdogs carry this course, while the coding and tool-verification parts are reference
 - [IEC Advisory Committee on Safety: *IEC 61508 & Functional Safety*](https://assets.iec.ch/public/acos/IEC%2061508%20&%20Functional%20Safety-2022.pdf) (free, 24 slides, 2022), why: the standard's own short account of the safety lifecycle, hazard and risk analysis, safety integrity levels and the split between random hardware and systematic failures
@@ -399,11 +425,11 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ## PHASE 5: Deploy & Build
 
-*Multi-agent systems moved to the Applied AI roadmap.*
+*Multi-agent systems and LLM serving moved to the Applied AI roadmap; the device side of LLM inference is On-device LLM inference (Phase 6).*
 
-### Domain vertical `critical`
+### Domain vertical `desirable`
 **Prerequisites:** Deep learning & PyTorch, MLOps fundamentals
-**Unlocks:** OT & industrial security, Domain-specific models, AI systems architecture, Bio-digital / medical AI
+**Unlocks:** Domain-specific models, AI systems architecture, Bio-digital / medical AI
 **Resources by vertical:**
 - **Best match:** Industrial and mining: [OPC UA Part 1 "Overview and Concepts"](https://reference.opcfoundation.org/Core/Part1/v105/docs/) (free online), why: the idea that a machine publishes a typed, browsable address space rather than raw registers, plus the security and subscription model every plant integration assumes; [Part 3 "Address Space Model"](https://reference.opcfoundation.org/Core/Part3/v105/docs/) is the reference to open when a node class is unclear. Pair it with Coursera **Advanced Manufacturing Process Analysis**, University at Buffalo (Coursera Plus), one course of the Digital Manufacturing & Design Technology Specialization, for how production data is captured and used
 - Medical: Coursera **AI for Medical Diagnosis**, DeepLearning.AI (Coursera Plus), course 1 of the AI for Medicine Specialization, why: class imbalance, patient-level splits and sensitivity against specificity on real imaging data; plus [DICOM PS3.1 "Introduction and Overview"](https://dicom.nema.org/medical/dicom/current/output/html/part01.html) (free online, the shortest part of the standard), why: how an image carries its acquisition metadata and patient identity, which is what makes medical data both usable and legally heavy
@@ -416,7 +442,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 ### Jetson & edge deploy `critical`
 **Prerequisites:** TensorRT, Docker & CI/CD
-**Unlocks:** Vision-language models, NVIDIA Isaac Sim, Capstone: Edge inference, AI fleet architect, Capstone: Physical AI, Neuromorphic computing
+**Unlocks:** Vision-language models, On-device LLM inference, NVIDIA Isaac Sim, Capstone: Edge inference, AI fleet architect, Capstone: Physical AI, Neuromorphic computing
 **Resources:**
 - **Best match:** NVIDIA Jetson documentation, three pages: [Jetson Linux Developer Guide, "Platform Power and Performance" for the Orin Nano, Orin NX and AGX Orin series](https://docs.nvidia.com/jetson/archives/r36.5/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html), Jetson AI Lab ["SSD + Docker Setup"](https://www.jetson-ai-lab.com/tutorials/ssd-docker-setup), and the DeepStream ["Quickstart Guide"](https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_Quickstart.html) with its ["GStreamer Plugin Overview"](https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_plugin_Intro.html) (free), why: `nvpmodel` power modes, `jetson_clocks` and thermal management, containers on NVMe storage matched to the JetPack release, and a decode, inference and tracking pipeline assembled from plugins
 - NVIDIA DLI: **Getting Started with AI on Jetson Nano** (free, 8 hours), why: a guided first pass at collecting data, training and running inference on the board, and the course behind the Jetson AI Specialist certificate; written for the older Nano, so expect small differences on an Orin
@@ -427,22 +453,9 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** End-to-end edge deployment pipeline on Jetson: TensorRT-optimized model + DeepStream pipeline + Docker container + remote OTA updates + basic monitoring (Prometheus). Public architecture diagram and a writeup of one production gotcha you discover.
 
-### LLM serving & inference `critical`
-**Prerequisites:** LLM fundamentals, Docker & CI/CD
-**Unlocks:** none in this graph
-**Resources:**
-- **Best match:** [Kwon et al., 2023: *Efficient Memory Management for Large Language Model Serving with PagedAttention*](https://arxiv.org/abs/2309.06180) (free, arXiv), why: the vLLM paper; why the key-value cache fragments memory, how paging it in fixed blocks fixes that, and how continuous batching schedules requests on top
-- vLLM documentation, two pages: ["Optimization and Tuning"](https://docs.vllm.ai/en/latest/configuration/optimization.html) and ["Automatic Prefix Caching"](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching.html) (free), why: the memory and scheduler settings that actually move the numbers, preemption when the cache runs out, and reuse of a shared prompt prefix; the rest of the site is an API listing
-- [Zheng et al., 2023: *SGLang: Efficient Execution of Structured Language Model Programs*](https://arxiv.org/abs/2312.07104) (free, arXiv), why: RadixAttention for automatic cache reuse across requests and compressed state machines for constrained output; the sections on those two techniques are the part to read
-- Book: *AI Engineering*, Chip Huyen, chapter 9 "Inference Optimization" (paid, about 45 pages), why: latency metrics, model-level against service-level optimization and what each costs, which puts these numbers in the context of a product decision
-
-**Study approach:** Serving a language model is a memory-management problem disguised as a latency problem. Understand that generation has two distinct phases: a prefill pass that processes the whole prompt in parallel and is compute-bound, then decoding that emits one token at a time and is bound by memory bandwidth, which is why time to first token and tokens per second are separate numbers that respond to different fixes. Understand the key-value cache as the dominant consumer of GPU memory: it grows with sequence length and with every concurrent request, so it, not the weights, usually decides how many users one GPU can serve. Understand paged attention as the insight that this cache can be managed in fixed blocks like virtual memory, which removes the fragmentation that made naive serving waste most of its memory. Understand continuous batching as the scheduling counterpart, admitting and retiring requests mid-flight instead of waiting for a batch to finish together, and understand the trade it makes between throughput and tail latency. Understand prefix caching as the reason a shared system prompt should be paid for once. Understand quantization here as a memory decision rather than a speed one, since a smaller model leaves more room for cache and therefore more concurrency. Every tuning choice should move time to first token, tokens per second, or memory under concurrency, and if it moves none of them it was not a tuning choice.
-
-**Project:** Serve a 4-bit quantized open model (AWQ or GPTQ) with vLLM on one GPU, load-test it at increasing concurrency, and publish latency percentiles, throughput and cost per million tokens against the FP16 baseline. Edge-track readers: repeat the measurement on a Jetson and compare.
-
 ### ML compilers & runtimes `desirable`
 **Prerequisites:** GPU kernels & profiling, ONNX & model export
-**Unlocks:** Capstone: Edge inference
+**Unlocks:** none in this graph
 **Resources:**
 - **Best match:** [*Machine Learning Compiler* course notes, Tianqi Chen and others, chapters 2 "Tensor Program Abstraction", 3 "End to End Model Execution", 4 "Automatic Program Optimization" and 7 "Computational Graph Optimization"](https://book.mlc.ai/) with the matching [recorded lectures](https://mlc.ai/summer22/schedule) (free), why: the one open course that treats ML compilation as a subject, covering the program and schedule split, lowering a whole model, search-based tuning and graph rewrites; chapters 5 and 6 on framework integration and GPU targets can follow when needed
 - [MLIR Toy tutorial, chapters 2 "Emitting Basic MLIR", 3 "High-level Language-Specific Analysis and Transformation", 5 "Partial Lowering to Lower-Level Dialects for Optimization" and 6 "Lowering to LLVM and CodeGeneration"](https://mlir.llvm.org/docs/Tutorials/Toy/) (free), why: what a dialect is and what happens at each lowering step, which is the structure every modern compiler stack now shares; chapters 1, 4 and 7 are language front-end detail
@@ -479,7 +492,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Project:** A verification report for your CV model: accuracy under a corruption suite matched to the site (dust, glare, low light), an OOD detector with its false-alarm rate, conformal prediction sets at a stated coverage, and one formally verified local robustness property on a small classifier head. Write it as evidence a safety case could cite.
 
 ### OT & industrial security `critical`
-**Prerequisites:** Domain vertical, Security fundamentals & threat modeling
+**Prerequisites:** Security fundamentals & threat modeling
 **Unlocks:** Capstone: Safety case
 **Resources:**
 - **Best match:** [ISA Global Cybersecurity Alliance: *Quick Start Guide: An Overview of ISA/IEC 62443 Standards*](https://21577316.fs1.hubspotusercontent-na1.net/hubfs/21577316/2023%20ISA%20Website%20Redesigns/ISAGCA/PDFs/ISAGCA%20Quick%20Start%20Guide%20FINAL.pdf) (free PDF, short), why: zones, conduits and security levels, and the division of responsibility between asset owner, integrator and product supplier
@@ -491,25 +504,11 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** A zone-and-conduit design for an ML inference box added to a plant cell: threat model, target security levels, segmentation, update path and remote-access policy, mapped to IEC 62443-3-3 requirements. Include how a compromised model or camera feed would be detected.
 
-### AI safety & governance `desirable`
-**Prerequisites:** Deep learning & PyTorch
-**Unlocks:** none in this graph; background for AI governance engineering in Phase 6
-**Why:** EU AI Act is in force. Vocabulary tier: pair with the implementation-oriented *AI governance engineering* node in Phase 6 for the full profile.
-**Resources:**
-- **Best match:** [Ethics of AI, University of Helsinki](https://ethics-of-ai.mooc.fi/) (free, seven short chapters)
-- [EU AI Act, Chapter III Section 2 "Requirements for high-risk AI systems" (Articles 8 to 15)](https://artificialintelligenceact.eu/section/3-2/) with [Annex III](https://artificialintelligenceact.eu/annex/3/) (free, about 15 pages), why: the obligations themselves and the list of uses that trigger them, since secondary summaries paraphrase both badly; the rest of the Act is procedure
-- [Goodfellow, Shlens & Szegedy, 2014: *Explaining and Harnessing Adversarial Examples*](https://arxiv.org/abs/1412.6572) (free, arXiv, 11 pages), why: why adversarial examples exist at all, a consequence of near-linear behaviour in high dimensions
-- [Madry et al., 2017: *Towards Deep Learning Models Resistant to Adversarial Attacks*](https://arxiv.org/abs/1706.06083) (free, arXiv), why: adversarial training as the defence that holds, framed as a min-max problem, and what it costs in accuracy and compute
-
-**Study approach:** The knowledge here has two halves that are usually taught apart and belong together. On the governance side, understand that regulation is organised by risk rather than by technology: a use case is classified, and that classification, not the model, determines the obligations, which is why the same network can be unregulated in one product and high-risk in another. Understand the recurring requirements across frameworks, data governance, documentation, human oversight, accuracy and robustness claims, logging, and post-market monitoring, because they are the same list in different wording and they mostly amount to being able to show afterwards what the system did and why. On the technical side, understand adversarial examples as a direct consequence of high-dimensional decision boundaries: a perturbation too small to see can cross one, so this is a property of the models rather than a bug in a particular one. Understand that adversarial training is the defence that holds up and that it costs accuracy, and understand data poisoning and prompt injection as the same lesson at different layers, that any input a model treats as instruction is an attack surface. Understand why these halves meet: the robustness claim a regulation requires you to make is exactly the one adversarial work shows is hard to support.
-
-**Project:** Red-team an open model for adversarial inputs: prompt injection on an LLM, or an adversarial patch against your perception model. Document successful attacks, propose mitigations, validate them with an eval harness. Public writeup. Bonus: contribute a finding to a public AI red-teaming benchmark.
-
 ---
 
 ## PHASE 6: Integration
 
-### Distributed systems `critical`
+### Distributed systems `desirable`
 **Prerequisites:** MLOps fundamentals, Docker & CI/CD
 **Unlocks:** AI systems architecture
 **Resources:**
@@ -520,9 +519,9 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** Design (in writing) a distributed inference system for 1000 concurrent users with sub-100ms latency. Cover replication, partitioning, drift detection, OTA model updates. Submit for peer review on a forum (e.g., HackerNews's "Show HN", or a serious engineering blog).
 
-### Vision-language models `critical`
+### Vision-language models `desirable`
 **Prerequisites:** Vision Transformers, Jetson & edge deploy, LLM fundamentals
-**Unlocks:** none in this graph
+**Unlocks:** Robot foundation models & humanoids
 **Resources:**
 - **Best match:** [Jetson AI Lab: "TensorRT Edge-LLM on Jetson"](https://www.jetson-ai-lab.com/tutorials/tensorrt-edge-llm) (free, one tutorial), why: the fastest route to a vision-language model on real hardware, quantization, ONNX export, engine build and C++ inference, with the settings that make it fit
 - [Liu et al., 2023: *Visual Instruction Tuning*](https://arxiv.org/abs/2304.08485) (free, arXiv), why: the LLaVA paper; a vision encoder, a learned projection and a language model joined into one, which is the architecture nearly every edge VLM still follows
@@ -546,6 +545,19 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** Fine-tune a small open LLM or VLM (1-4B parameters) with LoRA on a curated domain dataset, build a custom domain eval, and compare against the base model. Then quantize the adapted model, deploy it on Jetson, and report the accuracy retained and the latency. Open everything (dataset, training code, eval results, model card) on HuggingFace Hub.
 
+### On-device LLM inference `desirable`
+**Prerequisites:** LLM fundamentals, Jetson & edge deploy
+**Unlocks:** none in this graph
+**Resources:**
+- **Best match:** llama.cpp, two pages: the [`quantize` tool README](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md), sections "Memory/Disk Requirements" and "Quantization", and the [GBNF Guide](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md) with its section "JSON Schemas → GBNF" (free), why: the table of quantization types for one 8B model, bits per weight against file size, prompt-processing speed and generation speed, which shows decode speeding up as the weights shrink while prefill barely moves; then how a grammar restricts which tokens may be sampled and which parts of JSON Schema it can express; the build and conversion commands are reference
+- [Finbarr Timbers: "How is LLaMa.cpp possible?"](https://finbarr.ca/how-is-llama-cpp-possible/) (free, one article, 2023), why: the arithmetic of this course: at batch size one, time per token is about model bytes divided by memory bandwidth, worked for a GPU, a laptop and a Raspberry Pi; the hardware figures are from 2023 and the author marks the post as dated, so take the method and redo the numbers for your board
+- [Maarten Grootendorst: "A Visual Guide to Quantization"](https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-quantization) (free, one article, 2024), why: how a float range is mapped to a few bits, what calibration data is for, and GPTQ and the GGUF block scheme drawn step by step; the closing parts on quantization-aware training and 1-bit models are optional
+- [Belcak et al., 2025: *Small Language Models are the Future of Agentic AI*](https://arxiv.org/abs/2506.02153) (free, arXiv), why: the argument for a small model specialized to a narrow, repetitive task over one general model, and for mixing model sizes in one system; a position paper from NVIDIA Research, so read it as an argument to test and not as a result
+
+**Study approach:** Running a language model on a device is a memory problem twice: capacity decides what fits and bandwidth decides how fast it talks. Understand the two phases of generation: prefill processes the whole prompt in parallel and is compute-bound, so time to first token grows with prompt length, while decode emits one token at a time and reads nearly every weight for each one, so tokens per second is capped near memory bandwidth divided by model size. A 2.5 GB model on a board with 100 GB/s cannot pass about 40 tokens per second whatever the GPU, so the two numbers need different fixes. A Jetson holds weights, key-value cache, camera pipeline and operating system in one shared pool, so the model gets what the rest leaves. Understand 4-bit weight quantization as what makes a model both fit and decode faster: GGUF k-quants store blocks of weights with a scale per block and need no data, while AWQ and GPTQ use calibration activations to protect the weights that matter most, and the quality cost rises sharply below 4 bits and is larger for small models. Context length is a budget: the key-value cache grows linearly with it and a longer prompt delays the first token. Know what each runtime is for: llama.cpp for portability across CPUs and GPUs, ExecuTorch for PyTorch models on phones and embedded accelerators, MLC LLM for compiled code on many GPU backends, and TensorRT Edge-LLM as NVIDIA's open-source C++ path on Jetson. A small model tuned for one task wins on a device: it fits, runs faster, and a narrow task needs no broad knowledge. Constrained decoding masks every token a grammar forbids, so the output always parses but can still be wrong. Sustained generation heats the board until it throttles, so tokens per joule is measured at thermal equilibrium. The choice against a server trades latency, connectivity, privacy and cost against answer quality. Multi-user batching and paged attention are server concerns and safe to skip.
+
+**Project:** Run a small open model (1 to 4 billion parameters) on a Jetson Orin Nano with llama.cpp or TensorRT Edge-LLM, or without hardware on a laptop CPU with llama.cpp. Measure it at four quantization levels (Q8_0, Q5_K_M, Q4_K_M, Q3_K_M) and three context lengths (512, 2,048 and 8,192 tokens): time to first token, tokens per second, peak memory, and on the Jetson power from `tegrastats`, each run long enough to reach thermal equilibrium. Add one task where the model must emit a JSON command under a grammar, and score how often the command is valid and how often it is correct at each quantization level. Publish the repository and a table with tokens per joule, the measured decode speed against the ceiling predicted from memory bandwidth, and one paragraph on the largest configuration you would ship and why.
+
 ### NVIDIA Isaac Sim `desirable`
 **Prerequisites:** ROS2, Jetson & edge deploy, RL & imitation learning
 **Unlocks:** none in this graph
@@ -559,9 +571,22 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** Train a manipulation policy in Isaac Sim, deploy on Jetson with TensorRT, evaluate on a real or simulated robot arm. Document sim2real transfer challenges in a writeup (domain randomization, observation gap, action delay).
 
+### Robot kinematics & motion control `critical`
+**Prerequisites:** Classical control, ROS2, Real-time & embedded systems
+**Unlocks:** Capstone: Physical AI
+**Resources:**
+- **Best match:** [Lynch & Park, *Modern Robotics: Mechanics, Planning, and Control*, chapters 3 "Rigid-Body Motions", 4 "Forward Kinematics", 5 "Velocity Kinematics and Statics", 6 "Inverse Kinematics" and 9 "Trajectory Generation", and from chapter 13 "Wheeled Mobile Robots" the sections on modeling nonholonomic wheeled robots and on odometry](https://hades.mech.northwestern.edu/index.php/Modern_Robotics) (free preprint PDF; a short video for each section is linked from the same page), why: frames and rigid transforms, forward kinematics as a product of transforms, the Jacobian with its singularities, numerical inverse kinematics, time scaling a path with trapezoidal and S-curve profiles, and the differential-drive model; chapter 8 on dynamics, chapter 11 on control and chapter 12 on grasping are outside this course
+- ros2_control documentation (Lyrical), two pages: ["Getting Started", sections "Architecture" and "Hardware Components"](https://control.ros.org/lyrical/doc/getting_started/getting_started.html) and ["Controller Chaining / Cascade Control"](https://control.ros.org/lyrical/doc/ros2_control/controller_manager/doc/controller_chaining.html) (free), why: the controller manager's read, update, write cycle, state and command interfaces as the contract between a controller and the hardware, and how one controller's output becomes the reference of the next, shown on a differential-drive controller feeding two wheel PID loops; the installation sections and the per-controller parameter listings are reference
+- MathWorks Tech Talks, *Understanding Model Predictive Control*, parts [1 "Why Use MPC?"](https://www.mathworks.com/videos/understanding-model-predictive-control-part-1-why-use-mpc--1526484715269.html), [2 "What Is MPC?"](https://www.mathworks.com/videos/understanding-model-predictive-control-part-2-what-is-mpc--1528106359076.html), [3 "MPC Design Parameters"](https://www.mathworks.com/videos/understanding-model-predictive-control-part-3-mpc-design-parameters-1530607670393.html) and [5 "How to Run MPC Faster"](https://www.mathworks.com/videos/understanding-model-predictive-control-part-5-how-to-run-mpc-faster-1533108818950.html) (free, 5 to 8 minutes each), why: prediction with a plant model, an optimization solved at every step under constraints, the prediction and control horizons, and why the solve time limits the sample rate; parts 6 to 9 are toolbox walkthroughs
+- [Black, Galliker & Levine, 2025: *Real-Time Execution of Action Chunking Flow Policies*](https://arxiv.org/abs/2506.07339) (free, arXiv, NeurIPS 2025), why: what happens when a policy's inference takes longer than a control period, why naive chunk switching produces pauses and jerks, and how the actions already committed are frozen while the rest of the next chunk is generated; the problem statement and the method are the point, the benchmark details are optional
+
+**Study approach:** A robot moves because each layer turns a slower, abstract command into a faster, concrete one. Understand a rigid transform as a rotation plus a translation between two frames, composed by matrix multiplication in an order that matters. Understand forward kinematics as the unique map from joint angles to end-effector pose, and inverse kinematics as its hard inverse, with no solution, several or infinitely many. Understand the Jacobian as the matrix mapping joint velocities to end-effector velocity, and a singularity as a configuration where it loses rank, so nearby a small Cartesian velocity demands very large joint velocities, which is why solvers damp the inverse. Understand the differential-drive base: forward speed is the mean of the two wheel speeds, turn rate is their difference divided by the wheel separation, and it cannot move sideways. Understand trajectory generation as putting a time law on a path under velocity, acceleration and jerk limits, because a trapezoidal velocity profile still steps the acceleration. Understand the cascade: a current loop running at several kilohertz or more inside the drive, within a slower velocity loop, within a slower position loop, each inner loop several times faster than the one around it. Understand model predictive control as solving a constrained optimization over a finite horizon at every step, applying only the first input and repeating, which needs a model and a solve that fits in the period. Understand ros2_control as one fixed-rate loop that reads the hardware, updates the controllers and writes commands, with nothing unbounded inside it. Understand where a policy plugs in: it runs at a few to tens of hertz and emits a chunk of future setpoints that a classical loop tracks at hundreds of hertz or more. The low-level loop is never the network, because inference has no bounded worst-case time and its latency exceeds the delay a fast loop tolerates. Manipulator dynamics, force and impedance control, and legged locomotion are safe to skip.
+
+**Project:** Put a slow policy on top of a fast loop and measure the seam. In free simulation (Gazebo or MuJoCo) bring up a six or seven joint arm under ros2_control with a joint trajectory controller running at 500 Hz or more. Write the bridge node yourself: it receives chunks of end-effector waypoints at 10 Hz from a policy node (a scripted policy is enough; the one trained in RL & imitation learning is better), solves damped least squares inverse kinematics, and streams joint setpoints limited in velocity, acceleration and jerk. Inject inference delays of 0, 50, 150 and 300 ms and report, for each, the end-effector tracking error, the peak jerk at chunk boundaries, and the jitter of the update loop, first with naive chunk switching and then with the committed actions frozen across the boundary. Drive one trajectory near a singularity and show the joint velocities with and without damping. Publish the workspace, a video, and the table of delay against tracking error and jerk. A low-cost arm such as the SO-101 can replace the simulator if you have one.
+
 ### ML safety assurance `critical`
 **Prerequisites:** Functional safety for ML, Perception verification
-**Unlocks:** Capstone: Safety case
+**Unlocks:** Capstone: Safety case, Assuring learning-enabled autonomy
 **Resources:**
 - **Best match:** [AMLAS: *Guidance on the Assurance of Machine Learning in Autonomous Systems*, Hawkins et al., University of York](https://www.york.ac.uk/assuring-autonomy/guidance/amlas/) (free, also at [arXiv 2102.01564](https://arxiv.org/abs/2102.01564)): a published end-to-end method for an ML safety case in six stages, with argument patterns you can reuse
 - ISO/PAS 8800:2024, *Road vehicles: Safety and artificial intelligence* (paid), why: the automotive answer to the same question, with its clauses on data-related safety considerations, verification and validation of AI systems and measures during operation; buy it only if your vertical is road vehicles
@@ -571,7 +596,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** An AMLAS-structured safety case for the perception function you verified in Phase 5: safety requirements traced to data and model requirements, the verification report as evidence, a runtime monitor with a defined safe state, and an explicit list of residual risks.
 
-### AI governance engineering `critical`
+### AI governance engineering `desirable`
 **Prerequisites:** MLOps fundamentals, AI evaluation
 **Unlocks:** none in this graph; beyond it, compliance engineering roles in regulated industries, where the EU AI Act's high-risk obligations (Dec 2027 / Aug 2028) make this work a legal requirement
 **Why:** Regulation-driven and durable. EU AI Act high-risk system requirements take full effect between Dec 2027 and Aug 2028; ISO/IEC 42001 adoption is accelerating; NIST AI RMF is being baked into US federal procurement. Every company shipping AI under these regimes needs engineers who can *implement* the standards, not just cite them.
@@ -585,25 +610,13 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 
 **Project:** Build a reference governance stack for a single ML model: a model registry with provenance metadata, an audit log of deployment decisions, an eval harness mapped to specific Annex IV requirements, and a written conformity-assessment document. Public repo + a writeup explaining how each component maps to a specific clause of the EU AI Act or ISO 42001. Examples in this space are scarce, so a working reference is high-signal.
 
-### AI safety research `desirable`
-**Prerequisites:** LLM fundamentals
-**Unlocks:** none in this graph; beyond it, frontier-lab research engineering and model evaluations roles
-**Why:** Distinct from governance (compliance) and red-teaming (adversarial probing). Research-grade safety = understanding model internals and measuring dangerous capabilities. Hiring concentrated at Anthropic, OpenAI, DeepMind, plus a growing tier of evals-focused orgs (METR, Apollo, MATS alumni).
-**Resources:**
-- **Best match:** [ARENA curriculum, chapter 1 "Transformer Interpretability"](https://learn.arena.education/chapter1_transformer_interp/), its first two exercise sets plus the toy-models set on superposition and sparse autoencoders, and [chapter 3 "LLM Evaluations"](https://learn.arena.education/chapter3_llm_evals/) (free), why: the de-facto on-ramp for alignment research engineering; you build a transformer, find a circuit, train a sparse autoencoder and go from a threat model to a running evaluation
-- [Elhage et al., 2022: *Toy Models of Superposition*](https://transformer-circuits.pub/2022/toy_model/index.html) (free), why: why a network stores more features than it has neurons, shown in a model small enough to see whole
-- [Bricken et al., 2023: *Towards Monosemanticity: Decomposing Language Models With Dictionary Learning*](https://transformer-circuits.pub/2023/monosemantic-features/index.html) (free), why: sparse autoencoders on a one-layer transformer, the result the project below reproduces; the feature-browsing appendices are optional
-- [Hubinger et al., 2024: *Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training*](https://arxiv.org/abs/2401.05566) (free, arXiv), why: a backdoored behaviour that survives fine-tuning and adversarial training, which is the case for inspecting internals rather than trusting behaviour
-
-**Study approach:** This field asks what a model is actually computing, and the knowledge is a small set of findings that reframe the question. Understand superposition first: a network represents more features than it has neurons by encoding them in overlapping directions, which is why a single neuron is usually not interpretable and why early attempts to read one failed. Understand sparse autoencoders as the response, learning an overcomplete basis in which those directions separate into features that mean one thing, and understand the honest caveats, that the number of features is chosen rather than discovered and that a feature's label is a human interpretation of what activates it. Understand a circuit as a claim about mechanism, a path through specific attention heads and layers that implements a behaviour, and understand why such a claim must be tested causally, by ablating or patching an activation and seeing whether the behaviour disappears, since correlation with an output proves nothing. Understand probing as the cheap version of the same question: train a small classifier on internal activations to ask whether some property is represented there at all. On the evaluation side, understand that measuring a dangerous capability is a question about an upper bound on what the model can be made to do, which is why elicitation effort matters and why a negative result is weak evidence. Understand that behaviour under training can diverge from behaviour at deployment, which is what the backdoored-model work demonstrates and why interpretability is treated as a safety tool rather than a curiosity. Reading without implementing does not transfer here: build one technique yourself.
-
-**Project:** Reproduce one published interpretability or evals result on a small open model. Examples: train sparse autoencoders on a tiny transformer and verify monosemantic features; build a capability-eval harness measuring a specific behavior. Public repo with notebooks, plus a writeup framing the result against the original paper.
-
 ---
 
-## PHASE 7: Architecture & Capstones
+## PHASE 7: Capstone & Frontier
 
-### AI systems architecture `critical`
+*The last phase has two jobs. The capstone proves the track on real hardware or a real safety case. The frontier course beside it looks past what is hired for today: Neuromorphic computing for the edge track, Robot foundation models & humanoids for robotics, Assuring learning-enabled autonomy for safety. Frontier courses are forecasts, so their resources age fastest; check dates before relying on any of them. Quantum-AI hybrids and Bio-digital / medical AI remain optional extras.*
+
+### AI systems architecture `desirable`
 **Prerequisites:** Distributed systems, Domain vertical
 **Unlocks:** Technical leadership, AI fleet architect
 **Resources:**
@@ -628,7 +641,7 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Project:** Write 6 technical blog posts in 12 months, all on your own domain expertise. Speak at one meetup or conference (NVIDIA GTC, PyDay/PyCon Latam, local AI meetup). Make one substantive open-source contribution to a project you actually use.
 
 ### Capstone: Edge inference `critical`
-**Prerequisites:** Jetson & edge deploy, LiteRT & OpenVINO, ML compilers & runtimes
+**Prerequisites:** Jetson & edge deploy, LiteRT & OpenVINO, AI evaluation
 **Unlocks:** none in this graph
 **Resources:**
 - **Best match:** No course. Publish the benchmark table (latency, accuracy, memory, power) and the profiler traces behind every optimization.
@@ -652,17 +665,17 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Project:** Contribute to Open-RMF OR build a simulated fleet of 5+ robots with central orchestration (task allocation, charging coordination, failure recovery). Edge-track alternative: a fleet of edge devices with staged over-the-air model rollout and automatic rollback. Document architecture decisions. Open-source the result.
 
 ### Capstone: Physical AI `critical`
-**Prerequisites:** Jetson & edge deploy, ROS2, 3D geometry & SLAM
+**Prerequisites:** Jetson & edge deploy, ROS2, 3D geometry & SLAM, RL & imitation learning, Robot kinematics & motion control
 **Unlocks:** none in this graph
 **Resources:**
 - **Best match:** No course. Ship it, document it publicly, and report the numbers that matter: latency, accuracy, power draw, and what broke.
 
 **Study approach:** This capstone exists to teach the thing simulation cannot: that in a physical system the model is rarely what fails. Understand that end-to-end latency, not inference latency, is what the robot experiences, and that it accumulates across exposure, transfer, preprocessing, inference and actuation, so a fast model inside a slow loop still misses the object. Understand that timing and geometry cause most failures here, a transform in the wrong frame, a timestamp from the wrong clock, a camera calibration that drifted, and that these produce behaviour that looks like a bad model and is not. Understand why the failure behaviour has to be designed rather than discovered: the system must have a defined response to a dropped frame, a late detection and a low-confidence output, because a physical actuator acting on a stale decision is the hazard. Pick a task with a physical outcome you can measure, start from the ROS2 graph and the calibration rather than the model, and record what broke, since that account is the evidence that you have actually done this.
 
-**Project:** One deployed perception-to-action system on real hardware: a calibrated sensor rig, an optimized model on Jetson, a ROS 2 control or decision loop, and measured latency and failure behaviour. Video, repo and a writeup of what broke. The proof for a Physical AI profile.
+**Project:** One deployed perception-to-action system on real hardware: a calibrated sensor rig, an optimized model on Jetson, a policy or decision layer that commands a fixed-rate classical control loop under ros2_control, and measured end-to-end latency, loop jitter and failure behaviour. Video, repo and a writeup of what broke. The proof for a Physical AI profile.
 
 ### Capstone: Safety case `critical`
-**Prerequisites:** ML safety assurance, OT & industrial security
+**Prerequisites:** ML safety assurance, OT & industrial security, LiteRT & OpenVINO
 **Unlocks:** none in this graph
 **Resources:**
 - **Best match:** No course. Publish the safety case and the evidence behind it, and state plainly which claims the evidence does not yet support.
@@ -684,6 +697,34 @@ The LLM-application courses (RAG and vector databases, multi-agent systems, gene
 **Study approach:** Neuromorphic computing replaces the clocked, dense arithmetic of a conventional accelerator with something closer to how nervous systems compute, and understanding that difference is the whole bet. Understand the spiking neuron model: a unit accumulates input until it crosses a threshold, emits a single event and resets, so information is carried in the timing and rate of discrete events rather than in continuous activation values. Understand why that is the source of the power advantage, because a neuron that is not spiking costs almost nothing, so energy scales with activity rather than with model size, which is the opposite of a GPU running at a fixed rate whatever the input. Understand event-driven sensing as the natural partner, since an event camera reports only pixels that changed and so produces almost no data from a static scene, and the pairing is where the real latency and power wins have been demonstrated. Understand the central difficulty honestly: a spike is not differentiable, so ordinary backpropagation does not apply, and the field works around it with surrogate gradients or by converting a conventional network, both of which give up something. Understand why this is marked frontier rather than desirable: the tooling is immature and Intel's framework is archived, so treat it as a long bet justified by an electronics and embedded background rather than by a current job market.
 
 **Project:** Implement a small SNN model in snnTorch. If you get hardware access through INRC, deploy on Loihi 2. Publish on a niche blog or arxiv. The community is small enough that one good blog post gets noticed.
+
+### Robot foundation models & humanoids `frontier`
+**Prerequisites:** RL & imitation learning, Vision-language models
+**Unlocks:** none in this graph
+**Why:** Models that map camera images and a language instruction directly to robot actions went from papers to open weights during 2025 and 2026, and fitting one on an embedded computer and measuring it honestly is edge work. It is a forecast, not an established job category: the open models are replaced every few months, no shared benchmark predicts real-robot performance, and reliable deployment outside demos is not yet shown.
+**Resources:**
+- **Best match:** [Capuano et al., 2025: *Robot Learning: A Tutorial*, sections 4 "Robot (Imitation) Learning" and 5 "Generalist Robot Policies"](https://arxiv.org/abs/2510.12403) (free, arXiv, from the Hugging Face LeRobot team), why: flow matching, action chunking with transformers, asynchronous inference, and then how a vision-language model becomes a vision-language-action model, with pi-zero and SmolVLA worked in LeRobot code; sections 2 and 3 on classical robotics and reinforcement learning repeat earlier courses
+- Two model papers: [Black et al., 2024: *π0: A Vision-Language-Action Flow Model for General Robot Control*](https://arxiv.org/abs/2410.24164) and [Bjorck et al., 2025: *GR00T N1: An Open Foundation Model for Generalist Humanoid Robots*](https://arxiv.org/abs/2503.14734) (free, arXiv), why: the flow-matching action expert and cross-embodiment pretraining in the first, the dual-system design and the mix of teleoperation, simulation and human video in the second; both have open code and weights to run ([openpi](https://github.com/Physical-Intelligence/openpi), which carries π0, π0-FAST and π0.5, and Isaac GR00T, at N1.7 since July 2026), and the benchmark tables in both are already dated
+- [Kress-Gazit et al., 2024: *Robot Learning as an Empirical Science: Best Practices for Policy Evaluation*](https://arxiv.org/abs/2409.09491) (free, arXiv), why: what a success rate must be reported with, the number of trials, the initial conditions, written success criteria, interleaved and blind comparisons, a statistical analysis and the failure modes; the sections on signal temporal logic metrics are optional
+- [Gu et al., 2025: *Humanoid Locomotion and Manipulation: Current Progress and Challenges in Control, Planning, and Learning*, sections VII-A "Skill Learning: Reinforcement Learning from Scratch" and VIII "Foundation Models for Humanoid Robots"](https://arxiv.org/abs/2501.02116) (free, arXiv), why: how a whole-body controller is trained in simulation and what the sim-to-real gap consists of, then where a foundation model sits above it; the sections on contact planning, model predictive control and tactile sensing are for control specialists
+
+**Study approach:** A robot foundation model is a pretrained prior over behaviour that you fine-tune. Understand a vision-language-action model as a vision-language backbone with an action output, trained across many robots and tasks and conditioned on an instruction, where a per-task policy starts from nothing; what is established is that fine-tuning it on tens of demonstrations works, not that it works untouched on your robot. Understand the two ways actions are produced: discrete tokens decoded one at a time, as in OpenVLA, which holds inference to a few hertz, against a diffusion or flow-matching head that denoises a whole chunk of continuous actions, as in pi-zero, which is what makes 50 Hz control reachable. Understand action chunking as the link between the two rates: the robot executes a chunk open loop while the next is computed, so inference latency decides how stale each action is, and the jerk at chunk boundaries is what real-time chunking removes. Understand the dual-system pattern, a slow reasoning model feeding a fast action model, as the same trade made explicit. Understand why data, not model size, is the bottleneck: teleoperation is costly, simulation carries a reality gap, human video has no action labels, and pooling robots as Open X-Embodiment does requires reconciling action spaces and normalization. Understand evaluation as the unsolved problem: a success rate is a binomial estimate, so 16 of 20 trials is consistent with anything from about 58% to 92%, and saturated simulation benchmarks such as LIBERO do not predict hardware. Understand a humanoid as two learned layers, a whole-body controller trained by reinforcement learning in simulation beneath a manipulation model, and why 95% per step over ten steps gives 60% per task, the gap between a demo and a deployment. Understand the embedded budget: NVIDIA quotes about 10 Hz on a Jetson AGX Thor for its 3-billion-parameter GR00T N1.7. Whether video-based world-action models displace this recipe is open. Skip rigid-body dynamics and model predictive control.
+
+**Project:** Fine-tune SmolVLA (450 million parameters, open weights) with LeRobot on one manipulation task, either about 50 teleoperated episodes on a low-cost SO-101 arm or a LIBERO task suite in simulation, and train ACT from scratch on the same demonstrations as the baseline. Evaluate both over at least 50 trials per condition with written success criteria, fixed and documented initial conditions, and one deliberately out-of-distribution condition (moved camera, new object or new lighting). Then run the fine-tuned policy on a Jetson and measure inference latency per chunk, memory, and the control rate the chunk length allows. Publish the repo, the dataset, the rollout videos, a table of success rates with 95% confidence intervals, and a list of failure modes with their counts. State plainly what the numbers do not show.
+
+### Assuring learning-enabled autonomy `frontier`
+**Prerequisites:** ML safety assurance
+**Unlocks:** none in this graph
+**Why:** Safety standards were written for functions that are specified once and then frozen, and products now ship with large pretrained models and field updates that fit neither assumption. The methods here are published but not settled, the cross-sector specification for AI in safety functions is still a draft, and few job titles name the skill yet, so treat it as a long bet for someone already on the assurance track.
+**Resources:**
+- **Best match:** [Hobbs et al., 2023: *Run Time Assurance for Safety-Critical Systems: An Introduction to Safety Filtering Approaches for Complex Control Systems*](https://arxiv.org/abs/2110.03506) (free, arXiv; published in IEEE Control Systems Magazine), why: the simplex architecture and its descendants, an unverified primary controller, a monitor and a backup controller, the difference between switching to the backup and minimally modifying the command, and what has to be proved about the monitor; follow the architectures and the worked examples and leave the barrier-function derivations
+- [Koopman et al., 2019: *A Safety Standard Approach for Fully Autonomous Vehicles*](https://users.ece.cmu.edu/~koopman/pubs/Koopman19_WAISE_UL4600.pdf) (free, 6 pages), why: the reasoning behind UL 4600 from its lead author, a goal-based safety case for a product with no human supervisor, prompt lists of what the case must address, and feedback from field data; the standard itself (third edition, March 2023) is paid, with a free read-only view on the publisher's site after registration
+- [Denney & Pai, 2024: *Reconciling Safety Measurement and Dynamic Assurance*](https://arxiv.org/abs/2405.19641) (free, arXiv, SAFECOMP 2024), why: how safety indicators are derived from a safety case and how measurements in operation revise its risk assessment, on an autonomous aircraft taxiing example; the formal definition of consistency is optional
+- [Habli et al., 2025: *The BIG Argument for AI Safety Cases*](https://arxiv.org/abs/2503.11705) (free, arXiv, from the University of York group behind AMLAS), why: how a whole-system argument is structured when a component is a frontier or foundation model whose capabilities were not specified by the developer, and which parts of that argument are still open
+
+**Study approach:** This course starts where an AMLAS safety case stops: the component can no longer be specified, inspected or frozen. Understand what the classical standards assume, a function with a complete specification, verified once and then left unchanged, and what breaks: a pretrained model arrives with no specification and no access to its training data, and a field update invalidates evidence gathered on the previous version. Understand the simplex architecture: an unverified high-performance controller acts, a verified safety controller stands by, and a decision module switches between them, which moves the proof burden from the model to the monitor and the fallback. Understand what that proof requires: the switch must fire while the fallback can still reach a safe state, so the monitor checks a recoverable set computed from a dynamics model with worst-case delay, not the unsafe set itself, and a monitor fed by the same perception as the controller shares its failures. A monitor that intervenes needlessly gets disabled, so false interventions are measured alongside missed ones. Understand how UL 4600 argues safety without a human supervisor: a goal-based case in which no person is credited with catching a fault, with safety performance indicators, measured thresholds whose violation falsifies a named claim. Understand dynamic assurance as closing that loop, where field data revises the risk assessment and the case is versioned with the software. Understand a foundation-model component as third-party software you cannot inspect: you argue at system level from black-box evidence, pin the version, and repeat the evidence when the supplier changes it. Understand that an operational design domain is enforceable only for attributes the system can sense at runtime. Know the status: UL 4600 (third edition, 2023), ISO/PAS 8800:2024, ISO/IEC TR 5469:2024 and ASTM F3269-21 (runtime assurance) are published, ISO/IEC TS 22440 is not, and the EU AI Act's high-risk obligations now apply from December 2027 and August 2028. There is no agreed method yet for certifying a system that changes in the field. Skip barrier-function mathematics.
+
+**Project:** In a free simulator (a Gymnasium control task or a driving environment such as highway-env), wrap a learned controller in a runtime assurance architecture: a monitor that checks a recoverable set, a simple fallback controller whose safety you argue on paper under stated assumptions, and a decision module. Inject faults (sensor dropout, added latency, observations outside the operational design domain, and a swapped model version) and run at least 1,000 episodes per condition with and without the monitor. Report the unsafe-state rate, missed and false interventions, and the performance lost to the fallback. Publish the repo and a safety case in goal structuring notation with each claim linked to its evidence, two or three safety performance indicators with thresholds, and a section listing the claims the evidence does not support.
 
 ### Quantum-AI hybrids `frontier`
 **Prerequisites:** Math for ML refresher, Machine learning
@@ -738,19 +779,29 @@ The IBM RAG and Agentic AI Professional Certificate moved with the RAG and agent
 
 ## CRITICAL PATH (Summary)
 
-In priority order; these are the courses and projects that matter most:
+Two years at 10 to 15 hours a week is about 1,300 hours. The critical courses of one track are sized to fit inside that, at roughly 65 to 80 hours each with their projects; the Phase 0 refreshers take less. Everything marked desirable is a second pass, chosen by the job you are aiming at.
 
-1. **Finish Duke MLOps** (Phase 2)
-2. **TensorRT** (Phase 4): edge and robotics tracks
-3. **Transformer CV: ViT/CLIP/SAM** (Phase 3): modern transformer-era CV
-4. **Perception verification and ML safety assurance** (Phases 5 and 6): required for the safety track
-5. **English B2** (continuous from Phase 0): highest ROI non-technical
-6. **Read Chip Huyen's *Designing ML Systems*** (Phase 2)
-7. **ROS2** (Phase 1): required for the robotics path
-8. **Read Kleppmann's *Designing Data-Intensive Applications*** (Phase 6)
-9. **NVIDIA Jetson AI Specialist**: the free, project-based credential, earned with the Jetson deployment project
+Phase 0 is the same for every track: Linux & CLI, Python, C++, Math for ML refresher, Git & version control. Verify and skip what you already hold.
 
-Everything else is supporting material.
+| Phase | Edge inference & compilers | Robotics / Physical AI | Industrial safety & ML assurance |
+|-------|----------------------------|------------------------|----------------------------------|
+| 1 | Machine learning, Docker & CI/CD | Machine learning, Docker & CI/CD, ROS2 | Machine learning, Docker & CI/CD |
+| 2 | Deep learning & PyTorch, MLOps fundamentals | Deep learning & PyTorch, MLOps fundamentals, Real-time & embedded systems | Deep learning & PyTorch, MLOps fundamentals, Real-time & embedded systems |
+| 3 | ONNX & model export, Computer vision | ONNX & model export, Computer vision, Classical control | ONNX & model export, Computer vision, Security fundamentals & threat modeling |
+| 4 | TensorRT, LiteRT & OpenVINO, AI evaluation | TensorRT, 3D geometry & SLAM, RL & imitation learning | LiteRT & OpenVINO, AI evaluation, Functional safety for ML |
+| 5 | Jetson & edge deploy | Jetson & edge deploy | Perception verification, OT & industrial security |
+| 6 | none: start the capstone | Robot kinematics & motion control | ML safety assurance |
+| 7 | Capstone: Edge inference | Capstone: Physical AI | Capstone: Safety case |
+
+Phase 4 is the heaviest quarter in every track, and Phases 5 and 6 are light on purpose: they absorb what Phase 4 did not finish and give the capstone an early start.
+
+What to add first when there is time left:
+- **Edge inference & compilers** has the most room. Its identity courses are the compiler chain (CUDA & GPU computing, GPU kernels & profiling, ML compilers & runtimes) and On-device LLM inference; take one of the two.
+- **Robotics / Physical AI**: Sensor fusion, then NVIDIA Isaac Sim.
+- **Industrial safety & ML assurance**: AI governance engineering, then Domain vertical.
+- **Every track**: English working fluency, continuous from Phase 0, and a Domain vertical to set the capstone in.
+
+Phase 7 closes each track with one frontier course beside the capstone: Neuromorphic computing, Robot foundation models & humanoids, or Assuring learning-enabled autonomy. These are forecasts, read for direction and not for a job title that exists today.
 
 ---
 
@@ -761,7 +812,7 @@ In priority order:
 | # | Book | Phase | Priority | Cost | Why |
 |---|------|-------|----------|------|-----|
 | 1 | **Designing Machine Learning Systems**, Chip Huyen | P2 | critical | ~$50 | Production ML lifecycle. The first book to read. |
-| 2 | **Designing Data-Intensive Applications**, Kleppmann | P6 | critical | ~$60 | Most important technical book in this roadmap. Read Year 2. |
+| 2 | **Designing Data-Intensive Applications**, Kleppmann | P6 | desirable | ~$60 | The book behind Distributed systems. Read in Year 2 if you take that course. |
 | 3 | **System Design Interview Vol 1 & 2**, Alex Xu | P7 | desirable | ~$80 | Essential for senior/staff interviews. Buy before job hunting. |
 | 4 | **AI at the Edge**, Situnayake & Plunkett | P5 | desirable | ~$50 | Good reference for non-NVIDIA edge stacks. Skim if Jetson is your default. |
 | 5 | **Deep Learning for Vision Systems**, Elgendy | P3 | desirable | ~$50 | Detection families and running a vision project. Chapters 4 and 7 only. |
@@ -830,7 +881,7 @@ Assuming 10-15 hours/week outside work, which is what makes each phase about a q
 | italki English | 1 |
 | Total | ~11 |
 
-The other tracks swap the track-specific rows for their own Phase 5-6 courses at the same hours: data engine and Isaac Sim for robotics, perception verification and ML safety assurance for safety.
+The other tracks swap the track-specific rows for their own Phase 5-6 courses at the same hours: robot kinematics and motion control and Isaac Sim for robotics, perception verification and ML safety assurance for safety.
 
 ---
 
