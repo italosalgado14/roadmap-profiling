@@ -1,0 +1,160 @@
+{
+  "course": "RTCMKT",
+  "label": "Round-the-clock markets & tokenized settlement",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Trade date is not the calendar date",
+      "q": "A venue's trading day opens at 9 pm Eastern, and trades from that moment carry the next day's trade date. Settlement is T+1 and every weekday of the week is a business day. A trade executes at 9:30 pm on Monday. On which day does it settle?",
+      "options": [
+        "Tuesday, since the trade date is Monday and settlement is one day later",
+        "Tuesday, since a trade made after the close settles at the next open",
+        "Wednesday, since the trade date is Tuesday and settlement is a day later",
+        "Thursday, since the trade date is Tuesday and evening trades add one more day"
+      ],
+      "answer": 2,
+      "why": "The session that opens at 9 pm on Monday belongs to Tuesday, so the trade date is Tuesday although the calendar says Monday. T+1 counts from the trade date, which gives Wednesday. Counting from the calendar date gives Tuesday and settles the trade a day early in the firm's books. Evening trades add no extra day beyond the rollover."
+    },
+    {
+      "concept": "An explicit session calendar",
+      "q": "A surveillance report groups trades with `date(timestamp)` in Eastern time. After the venue starts opening at 9 pm for the next trade date, the report's daily totals no longer match the clearing house's. What is the cause and the fix?",
+      "options": [
+        "Calendar date and trade date now differ in the evening; map each timestamp through an explicit session calendar",
+        "The clearing house reports in UTC; convert the report's timestamps to UTC before taking the date of each trade",
+        "Overnight trades are not cleared; drop every trade executed outside the daytime session from the report's totals",
+        "Clock drift between the venue and the firm; synchronise the servers more tightly so the dates agree at midnight"
+      ],
+      "answer": 0,
+      "why": "Between 9 pm and midnight the calendar date is one day behind the trade date, so a grouping by calendar date puts three hours of each session in the wrong day. No time zone conversion repairs that, because the boundary is a market rule and not a clock offset. The fix is a function from timestamp to trade date that knows sessions, holidays and clock changes."
+    },
+    {
+      "concept": "The end-of-day batch loses its window",
+      "q": "A firm's end-of-day batch recomputes all positions, margin and reference data from scratch and takes four hours. The market now pauses for only one hour a day. Which redesign fits?",
+      "options": [
+        "Run the same batch during the pause, and stop accepting the firm's orders for the three further hours it needs",
+        "Run the same batch once a week at the weekend, and use the previous week's positions and margin until then",
+        "Run the same batch at 4 pm on a snapshot, and leave trades made after it out of margin until the next snapshot",
+        "Update positions and margin incrementally as each trade arrives, so no step needs the market to be closed"
+      ],
+      "answer": 3,
+      "why": "A batch from scratch assumes a long quiet period in which nothing changes, and that period is gone. Computing incrementally keeps positions and margin current at every moment and needs no window. Blocking orders gives up the hours the market added, and a snapshot that ignores later trades leaves overnight exposure outside margin exactly when it is hardest to fund."
+    },
+    {
+      "concept": "A corporate action takes effect at an instant",
+      "q": "A 2-for-1 stock split is recorded as effective 'on 14 May', and a job applies it to positions and open orders at midnight. The session carrying trade date 14 May opened at 9 pm on 13 May. What goes wrong?",
+      "options": [
+        "Nothing, since a split changes only the share count, and that count is the same whichever hour the job applies it",
+        "For three hours trades at the new price meet positions and orders on the old basis; it needs a stated instant",
+        "The split is applied one day early, since trades made before midnight belong to the trade date of 13 May instead",
+        "Trading in the stock has to stop for the whole session, since a split cannot take effect while a market is open"
+      ],
+      "answer": 1,
+      "why": "A date was precise enough when the market was shut between one day and the next. With trading across the boundary, 'on 14 May' covers a session that began at 9 pm, so the market trades at the split price while the firm's positions and resting orders are still unadjusted. The action must be tied to an exact instant that every system shares."
+    },
+    {
+      "concept": "A reference price that ages",
+      "q": "At 3 am a risk system values an equity position at the price of the previous 4 pm closing auction, which remains the official close. News moved the stock overnight. How should the system treat that mark?",
+      "options": [
+        "As a reference eleven hours old: the value is uncertain by the move since, and the mark's age should be tracked",
+        "As exact until the next closing auction, since the official close is the only valid price for valuing a position",
+        "As replaced by the latest overnight trade, since the most recent print becomes the official close for that day",
+        "As unusable, so that positions held overnight carry no value and no risk in the system until the next auction"
+      ],
+      "answer": 0,
+      "why": "The official close is still set once a day, so overnight valuation and risk work from a reference that gets older by the hour. The honest treatment keeps the mark, records how old it is and allows for the movement since. Calling it exact hides real exposure, and an overnight print in a thin market does not become the official close."
+    },
+    {
+      "concept": "Thinner overnight protections",
+      "q": "In the overnight session a venue accepts limit orders only and checks prices against a static band, set around one reference price for the whole session and not moved with recent trades. What does this imply for a firm's own pre-trade checks?",
+      "options": [
+        "They can be relaxed overnight, since limit orders alone make an erroneous execution price impossible",
+        "They can be switched off overnight, since a static band is stricter than one that follows the market",
+        "They carry more weight overnight, since the venue's coarser checks pass orders far from the market",
+        "They are unchanged overnight, since venue protections are identical in every session of the trading day"
+      ],
+      "answer": 2,
+      "why": "Daytime protections follow the market closely; a band fixed for the whole session does not, so an order priced far from the current market can still sit inside it. A limit order with a mistyped price is still an erroneous order. The venue catches less, so the firm's own price collars have to catch more, in a market with less liquidity to absorb a mistake."
+    },
+    {
+      "concept": "Margin and funding are the hard limit",
+      "q": "A broker's clients build large positions at 2 am. Margin requirements rise, but the broker's treasury desk and the payment system it uses to move cash are closed until morning. Why is this called the hard limit of round-the-clock trading?",
+      "options": [
+        "Because trades made overnight are not cleared, so the positions do not legally exist until the payment system opens",
+        "Because exposure grows in hours when it cannot be funded, so buffers must be held in advance or exposure capped",
+        "Because margin is calculated once a day at the close, so overnight positions can never raise a margin requirement",
+        "Because software cannot compute margin at night, since reference data is published only after the closing auction"
+      ],
+      "answer": 1,
+      "why": "Trading and clearing can run through the night, but the cash and securities that cover the resulting exposure move through systems and desks that keep shorter hours. A requirement that arises at 2 am cannot be met with money that cannot move until morning. Software can be rewritten; this limit is set by when funding is available, so it is managed with prefunded buffers and limits."
+    },
+    {
+      "concept": "Atomic and instant are separate properties",
+      "q": "A trade settles the next day through a delivery-versus-payment mechanism: securities and cash move together, or neither moves. How is this settlement described?",
+      "options": [
+        "Instant but not atomic, since the legs are linked together, yet the transfer waits until the next day",
+        "Both atomic and instant, since linking the two legs together removes any delay after the trade is made",
+        "Neither atomic nor instant, since only settlement on a shared ledger is able to have either property",
+        "Atomic but not instant, since both legs move or neither does, yet a gap after the trade remains"
+      ],
+      "answer": 3,
+      "why": "Atomic describes the link between the two legs: both happen or neither does. Instant describes time: no gap between trade and settlement. Delivery versus payment on the next day has the first without the second, which shows the two are independent. Neither property requires a particular technology, and treating them as one idea hides the liquidity cost that belongs to instant settlement."
+    },
+    {
+      "concept": "Instant gross settlement gives up netting",
+      "q": "A dealer starts the day with no shares, buys 10,000 shares at 20.00 USD at 10:00 and sells the same 10,000 shares at 20.10 USD at 15:00. Ignore margin. Compare end-of-day net settlement with instant gross settlement of each trade at the moment it is made. How much cash must the dealer have in place to settle the purchase?",
+      "options": [
+        "200,000 USD under both; netting changes only the timing",
+        "1,000 USD under netting; 200,000 USD under instant gross",
+        "None under netting; 200,000 USD under instant gross",
+        "None under netting; 1,000 USD under instant gross"
+      ],
+      "answer": 2,
+      "why": "The purchase costs `10000 * 20.00 = 200000` USD and the sale brings `10000 * 20.10 = 201000` USD. Netted at the end of the day the dealer owes no shares and receives 1,000 USD, so it delivers no cash. Settled gross at 10:00 the full 200,000 USD must already be there, because the sale has not happened yet. The 1,000 USD is the day's gain, not a funding need."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Assumptions tied to a close",
+      "q": "A post-trade system was built for a market that closes every afternoon. The market now trades almost around the clock, with a one-hour pause and a trading day that begins in the evening. Describe three assumptions in such a system that fail, and what replaces each.",
+      "reference": "First, that trade date equals calendar date. A trade in the evening session belongs to the next day, so everything keyed on date needs an explicit session calendar that maps a timestamp to trade date and settlement date. Second, that there is a long quiet period for an end-of-day batch. With an hour or less, positions, margin and reference data have to be computed incrementally as events arrive. Third, that a change dated to a day is unambiguous: a corporate action must take effect at a stated instant, since the market is open across the boundary. The same loss of a quiet period removes the maintenance window, so deployment and support have to work while the market trades.",
+      "rubric": [
+        "Says trade date no longer equals calendar date, so date-keyed logic needs an explicit session calendar",
+        "Says the end-of-day batch has no window, so positions, margin and reference data are computed incrementally",
+        "Gives a third failed assumption with its replacement, such as a corporate action needing a stated instant or the lost maintenance window"
+      ]
+    },
+    {
+      "concept": "Risk through the overnight hours",
+      "q": "Explain why managing risk in the overnight session is harder than in the daytime session. Cover the price used for valuation, the venue's protections, and margin and funding, and say which of the three is the hard limit and why.",
+      "reference": "The official close is still the afternoon auction, so overnight valuation and risk rest on a reference price that ages: the later the hour, the less it says about the current value, and the system should know how old its mark is. Venue protections are thinner overnight, limit orders only and static price bands, so an erroneous order is less likely to be stopped by the venue and the firm's own collars carry more weight. Margin and funding are the hard limit: exposure keeps building through hours when treasury desks and some payment and securities systems are closed, so a requirement can arise that cannot be funded until morning. Software can be rewritten; funding hours cannot be changed by the firm.",
+      "rubric": [
+        "Says overnight valuation uses a reference price from the afternoon close that grows stale",
+        "Says venue protections are thinner overnight, so the firm's own price collars matter more",
+        "Says exposure builds while treasury desks and some payment or securities systems are closed",
+        "Names margin and funding as the hard limit, because it depends on when money can move and not on the firm's software"
+      ]
+    },
+    {
+      "concept": "Atomic against instant settlement",
+      "q": "Define atomic settlement and instant settlement and show with an example that one can hold without the other. Then explain what instant gross settlement removes from a market and what it costs.",
+      "reference": "Atomic settlement means the two legs are linked: securities and cash both move or neither does. Instant settlement means there is no gap between the trade and its settlement. They are separate: delivery versus payment on the day after the trade is atomic and not instant. Settling every trade instantly and gross removes settlement fails and counterparty exposure, since nothing is left pending. It also removes netting, because there is no period over which purchases and sales can offset. Every trade must then be prefunded in full, with the cash or the securities in place beforehand, so liquidity needs multiply, and fails disappear partly because trades that could not be prefunded are never made.",
+      "rubric": [
+        "Defines atomic as both legs or neither and instant as no gap after the trade",
+        "Gives a case with one property and not the other, such as next-day delivery versus payment",
+        "Says instant gross settlement removes fails and counterparty exposure",
+        "Says it also removes netting, so every trade is prefunded in full and liquidity needs multiply"
+      ]
+    },
+    {
+      "concept": "What is established and what is a bet",
+      "q": "The first live tokenized securities services at major market infrastructures leave netting and the settlement cycle unchanged, and the tokens carry no collateral or settlement value in the infrastructure's risk system. Explain why that design is consistent with what is known about instant settlement, and state what would have to become true for tokenized settlement to replace the present model, with the reason for each condition. Keep what is established apart from what is a forecast.",
+      "reference": "Established: longer trading hours and shorter settlement cycles are in production, and it is arithmetic, not opinion, that instant gross settlement gives up netting and so multiplies the liquidity each participant must hold. A service that kept its netting and its cycle and gave tokens no risk value is therefore the cautious reading of that fact: it adds a representation without touching how risk is managed. The forecast is that three conditions arrive. Central bank money must be usable on the same ledger at all hours, or the cash leg cannot settle together with the securities leg in a safe asset. Clearing houses must accept tokenized collateral, or tokens cannot meet margin. Netting must survive in some form, or the liquidity cost stays. None of these is settled.",
+      "rubric": [
+        "Says the loss of netting and the resulting liquidity cost of instant gross settlement is established, which explains why live services keep netting and the cycle",
+        "Says central bank money must be usable on the same ledger at all hours, so the cash leg can settle with the securities leg",
+        "Says clearing houses must accept tokenized collateral and netting must survive in some form, with a reason for each",
+        "Presents these conditions as open, not as an outcome that is already decided"
+      ]
+    }
+  ]
+}

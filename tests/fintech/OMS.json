@@ -1,0 +1,160 @@
+{
+  "course": "OMS",
+  "label": "Order management & pre-trade risk controls",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Exposure is position plus working orders",
+      "q": "A firm limits its long position in one stock to 1,000 shares and enforces the limit on exposure: the check assumes every working buy order fills and no working sell order does. The position from fills is long 600 shares. One buy order for 300 shares and one sell order for 200 shares are working, both unfilled. What is the largest new buy order the check should accept?",
+      "options": [
+        "400 shares",
+        "300 shares",
+        "100 shares",
+        "0 shares"
+      ],
+      "answer": 2,
+      "why": "Worst-case long exposure is the position plus working buys: `600 + 300 = 900`, leaving `1000 - 900 = 100` shares. The figure 400 counts fills only and would be breached when the resting buy fills. The figure 300 nets the working sell, which may never fill. Zero adds the sell order as if it increased the long side."
+    },
+    {
+      "concept": "A check after sending is only a monitor",
+      "q": "A firm evaluates its position limit in a service that reads the stream of orders already sent to the venue and raises an alert within 50 ms of a breach. Why is this not a pre-trade control?",
+      "options": [
+        "It acts after the order has left, so it can report a breach but cannot prevent one",
+        "It is too slow, since a pre-trade control has to give its answer in under a millisecond",
+        "It reads orders and not fills, and a position limit can be judged only from the fills",
+        "It runs as a separate service, and a control has to share a process with the strategy"
+      ],
+      "answer": 0,
+      "why": "A pre-trade check sits in the order path and decides, synchronously, whether the order leaves at all. Anything that observes orders already sent is a monitor, however fast: the breaching order is at the venue before the alert exists. Speed is not the criterion, position limits must count working orders as well as fills, and where the code runs matters less than whether it can block."
+    },
+    {
+      "concept": "A missing limit means reject",
+      "q": "A new instrument starts trading mid-session and the risk engine has no limits loaded for it. A strategy sends a limit order priced from the market at that moment, and loading the limits will take an operator several minutes. What should the pre-trade check do, and why?",
+      "options": [
+        "Accept it, since rejecting a valid order costs the firm a trade and the limit can be loaded afterwards",
+        "Accept it under the limits of the most similar instrument, so that the strategy is not interrupted",
+        "Hold it in a queue until an operator loads the limits, and then release it to the venue unchanged",
+        "Reject it, since an order with no limit to be compared against passes through no control at all"
+      ],
+      "answer": 3,
+      "why": "A check is a comparison against a limit, so without the limit there is no check. Accepting by default turns a configuration gap into unlimited risk in exactly the instrument nobody has reviewed, and borrowed limits are a guess. Releasing a queued order later sends a stale price into a market that has moved. Failing closed costs a trade; failing open has no bound."
+    },
+    {
+      "concept": "The kill switch must not depend on the failing system",
+      "q": "A kill switch is written as a function inside the strategy process: it sets a flag that the order loop checks on each pass, then sends the cancels over the strategy's own session. What is the weakness of this design?",
+      "options": [
+        "It cancels working orders, when a kill switch ought only to block new orders and leave the rest",
+        "It relies on the system it must stop: a hung or runaway process may never reach that check",
+        "It acts at the firm, when only the venue is allowed to cancel the resting orders of a member",
+        "It is too quick: a kill switch ought to wait for a second person to confirm before it cancels"
+      ],
+      "answer": 1,
+      "why": "The switch is needed precisely when the trading system is misbehaving: stuck in a loop, deadlocked, or running code nobody intended. A switch that needs that process to cooperate fails with it. It has to run separately, with its own path to block order flow and cancel at the venue. Blocking new orders and cancelling working ones are both its job."
+    },
+    {
+      "concept": "Cancel-on-disconnect",
+      "q": "A market maker's server loses its network link to the venue while its quotes are resting in the book. Which control removes those quotes, and who carries it out?",
+      "options": [
+        "The kill switch, carried out by the firm's OMS over the session that has just been lost",
+        "The message throttle, carried out by the venue once the firm's message rate falls to zero",
+        "The price collar, carried out by the broker as the market price moves away from the resting quotes",
+        "Cancel-on-disconnect, carried out by the venue when it detects that the session has dropped"
+      ],
+      "answer": 3,
+      "why": "Once the link is gone the firm cannot send a cancel, so nothing on the firm's side can remove the quotes. Only the venue can still act, and cancel-on-disconnect has it cancel a session's working orders when the session drops. A throttle limits a high message rate and a collar rejects badly priced new orders; neither touches orders already resting."
+    },
+    {
+      "concept": "Why firm, broker and venue repeat the checks",
+      "q": "A trading firm with rigorous pre-trade checks of its own asks why its broker and the venue apply similar checks again to the same orders. Which is the best reason?",
+      "options": [
+        "Each layer protects a different party, and none can assume the layer before it worked",
+        "Each layer examines different fields of the order, so that together they cover the message",
+        "The repetition is a legacy of older systems that adds latency and no protection of its own",
+        "The later layers exist to measure how often the firm's own checks fail to reject an order"
+      ],
+      "answer": 0,
+      "why": "The firm's checks protect the firm. The broker is liable for what its client sends under its market access, so it protects its own capital. The venue protects the market and its other members. Each has its own loss to prevent and its own limits, and a bug in one layer, as when a firm's own controls fail, is exactly the case the next layer exists for."
+    },
+    {
+      "concept": "Recovery: reconcile before trading",
+      "q": "An OMS crashes and restarts. Replaying its event log shows a child order as working with nothing filled. The venue's order status reports the same order as fully filled during the outage. What should the OMS do?",
+      "options": [
+        "Trust its own log, since the log is the firm's system of record, and resume trading at once",
+        "Cancel the order at the venue, so that the venue's state is brought into line with the log",
+        "Stay out of the market until the fill is applied and its state agrees with the venue's",
+        "Resume trading now and let the end-of-day reconciliation correct the position afterwards"
+      ],
+      "answer": 2,
+      "why": "The log holds only what the OMS saw before it died; the fill happened at the venue regardless. Trading on the replayed state means a wrong position and wrong exposure, so every limit is checked against false numbers. The OMS reconciles against the venue's order status and drop copy, applies what it missed, and trades only once the two agree. A filled order cannot be cancelled."
+    },
+    {
+      "concept": "Parent and child orders",
+      "q": "A parent order is to buy 10,000 shares. Child A was for 4,000 and is fully filled. Child B is for 3,000, with 1,000 filled and 2,000 still working. Child C was for 2,000 and was cancelled after 500 filled. How many shares can new child orders carry without risking an overfill of the parent?",
+      "options": [
+        "1,000 shares",
+        "2,500 shares",
+        "3,000 shares",
+        "4,500 shares"
+      ],
+      "answer": 1,
+      "why": "Filled so far: `4000 + 1000 + 500 = 5500`. Still able to fill: 2,000 working on child B. Remaining: `10000 - 5500 - 2000 = 2500`. The figure 4,500 ignores the working quantity and overfills if child B completes. The figure 1,000 subtracts the original child sizes and forgets that 1,500 shares of child C were cancelled and returned to the parent."
+    },
+    {
+      "concept": "Runaway orders pass single-order checks",
+      "q": "A strategy bug resends the same child order again and again without counting the fills it receives. Each order is for 100 shares at the current best price. Which pre-trade control is able to stop the damage?",
+      "options": [
+        "A position limit that counts working orders, since exposure grows though each order alone is normal",
+        "The price collar, since the repeated orders push the price until it leaves the permitted band",
+        "The maximum order size, since the check adds up the orders of the day against that single limit",
+        "Self-trade prevention, since the repeated orders would otherwise be matched against one another"
+      ],
+      "answer": 0,
+      "why": "Every order is small and priced at the market, so the collar and the maximum size pass each one: they judge a single order. The harm is cumulative, and only controls that look across orders see it: exposure against a position limit, repeated-order detection, a message throttle. Orders on the same side cannot match each other, so self-trade prevention is not involved."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Exposure against position",
+      "q": "Explain how an OMS derives a position and how exposure differs from it. Give a short example showing how a position limit checked against fills alone is breached without any single check failing, and state what the check should compare instead.",
+      "reference": "A position is derived from fills: the sum of executed buys less executed sells, never a number entered by hand. Exposure adds every working order that could still fill. A limit checked against fills alone ignores orders already resting at the venue. Example: the limit is 1,000 shares and the position is zero. A strategy sends ten buy orders of 500 shares; none has filled when each is checked, so each passes. When they fill, the position is 5,000. The check should compare the limit with the position plus all working orders on the same side plus the new order, assuming the worst case that every one of them fills.",
+      "rubric": [
+        "Says positions are derived from fills",
+        "Says exposure is the position plus working orders that could still fill",
+        "Gives a valid example in which resting orders pass a fills-only check and then breach the limit",
+        "Says the check compares the limit with position plus working orders plus the new order"
+      ]
+    },
+    {
+      "concept": "Designing a synchronous pre-trade check",
+      "q": "A team proposes to run its risk limits in a separate analytics service that queries a database and flags breaches a few seconds after each order. Explain why this is not a pre-trade control, and describe the properties a real pre-trade check must have, including what it does when a limit is missing. Refer to what a monitor that can watch but not block allows.",
+      "reference": "A pre-trade check sits in the order path and rejects before anything leaves the firm. A service that examines orders after sending is a monitor: by the time it flags a breach the orders are at the venue and may have filled. A runaway system sends thousands of orders in the seconds a monitor takes, which is how a firm with position monitoring that could not block lost a fortune in under an hour. A real check is synchronous, so it must be fast: a comparison against limits held in memory, not a database query, with its added latency measured. It fails closed: a missing limit means reject. Monitors remain useful as a second layer, but only something in the path is a control.",
+      "rubric": [
+        "Says a check that runs after the order is sent can only report, not prevent",
+        "Says a real check is synchronous in the order path and rejects before sending",
+        "Says limits are held in memory and the latency is measured, since the check is on the critical path",
+        "Says a missing limit must mean reject"
+      ]
+    },
+    {
+      "concept": "Layers of control and market access",
+      "q": "A client trades its own algorithms through a broker's market access in the US. The client asks to manage its own credit and order limits in the broker's system, arguing that it already runs the same checks itself. Explain what the firm's, the broker's and the venue's checks each protect, and why the market-access rule requires the broker to keep the limits under its direct and exclusive control.",
+      "reference": "The same checks are repeated because each layer protects a different party. The client's own checks protect the client from its strategies. The broker's checks protect the broker, whose name and capital stand behind every order sent under its access, and through it the clearing system. The venue's checks protect the market and its other participants. A limit the client can change is not the broker's control: it is the client's control repeated, and it fails in the same event, a client bug or a client decision to raise it. The rule therefore puts pre-set credit and capital thresholds under the broker's direct and exclusive control, so that the party bearing the risk is the one that holds the limit.",
+      "rubric": [
+        "Says each layer protects a different party: the client itself, the broker's capital, the market and other participants",
+        "Says the broker is responsible for orders sent under its access, so it bears the loss if the client's controls fail",
+        "Says a limit the client can alter fails together with the client's own controls, which is why the broker must control it exclusively"
+      ]
+    },
+    {
+      "concept": "Crash recovery and reconciliation",
+      "q": "An OMS process dies in the middle of a trading session with orders working at two venues. Describe how it should recover its state, which sources it uses and why each is needed, and the condition under which it may trade again. Say what protects the firm while the OMS is down.",
+      "reference": "The OMS first rebuilds orders, fills, positions and cash by replaying its own append-only event log, which gives the state as of the last event it recorded. That is not enough: orders went on filling, or were cancelled or rejected, while it was down. It then reconciles against each venue's order status and the drop copy, an independent feed of the firm's executions, and applies whatever it missed. It does not trade while its state and the venues' differ, because every limit would be checked against a wrong position, and an unresolved difference goes to a person. While the OMS is down, cancel-on-disconnect has the venue cancel working orders when the session drops, and a kill switch outside the OMS can still block and cancel.",
+      "rubric": [
+        "Says state is rebuilt by replaying the event log, which is complete only up to the crash",
+        "Says the rebuilt state is reconciled against the venue's order status and drop copy to capture what happened during the outage",
+        "Says trading does not resume while the two differ, because limits would be checked against wrong positions",
+        "Names cancel-on-disconnect or an independent kill switch as protection during the outage"
+      ]
+    }
+  ]
+}

@@ -262,7 +262,7 @@ and Edge AI now has three specializations.
 software foundation is deliberately the same as Applied AI's (Python, SQL,
 backend services, testing and distributed systems carry the same ids), and its
 cryptography and key management are the AI Security courses. That is 12 of its
-66 ids shared with Applied AI (0.18 of the FinTech graph, 0.30 of Applied AI's)
+74 ids shared with Applied AI (0.16 of the FinTech graph, 0.25 of Applied AI's)
 and 8 with AI Security, well under the half that would make it a specialization
 of either. From Phase 2 on the spine is ledgers, payment systems, transactions,
 regulation and operational resilience, which no other graph teaches.

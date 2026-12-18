@@ -1,0 +1,161 @@
+{
+  "course": "ROLLUP",
+  "label": "Rollups, bridges & interoperability",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What a rollup posts to the base chain",
+      "q": "A rollup executes a batch of 2,000 transfers on its own nodes. What has to reach the base chain for that batch, and what do base-chain nodes do with it?",
+      "options": [
+        "Only the final account balances, which base-chain nodes accept on the operator's signature and keep as the new state",
+        "The transaction data and a commitment to the resulting state, which base-chain nodes order and store without re-executing",
+        "Every transfer as an ordinary base-chain transaction, which base-chain nodes re-execute one by one at a reduced fee",
+        "Nothing until a user withdraws, at which point base-chain nodes re-execute that user's history to check the balance"
+      ],
+      "answer": 1,
+      "why": "A base chain is slow because every node re-executes and stores every transaction. A rollup moves execution elsewhere and posts only the data and a commitment to the state it produced, which the bridge contract checks. Re-executing each transfer on the base chain would remove the gain, and balances accepted on a signature alone would make the operator a trusted custodian."
+    },
+    {
+      "concept": "An optimistic rollup needs one honest watcher",
+      "q": "An optimistic rollup's operator posts a state commitment that credits the operator with funds it does not own. During the whole challenge window no independent party checks the posted state. What happens?",
+      "options": [
+        "The bridge contract rejects the commitment, since it re-executes every batch itself before accepting a state",
+        "The base chain's validators reject the commitment, since they verify rollup state as part of their consensus",
+        "The commitment stays pending for ever, since a state needs an explicit approval from a watcher to be accepted",
+        "The commitment is accepted when the window ends, and the bridge will pay withdrawals proved against it"
+      ],
+      "answer": 3,
+      "why": "An optimistic rollup accepts a state unless fraud is proved in time. Silence counts as agreement, so safety rests on at least one honest party who watches, holds the data and is able to challenge. The bridge contract does not re-execute batches unless a challenge asks it to, and base-chain validators order the rollup's data without checking what it means."
+    },
+    {
+      "concept": "Why the withdrawal delay differs",
+      "q": "A user withdraws through the native bridge of an optimistic rollup and waits about a week. On a validity rollup that adds no delay of its own, the same withdrawal completes within hours. What explains the difference?",
+      "options": [
+        "The optimistic state is trusted only once the time to prove fraud has passed; a verified validity proof settles it at once",
+        "The optimistic rollup publishes its transaction data to the base chain weekly; the validity rollup publishes every few hours",
+        "The optimistic rollup has to wait for base-chain finality; the validity rollup does not depend on base-chain finality at all",
+        "The optimistic operator may hold exits for a week to earn a yield; the validity operator is prevented by its proof from doing so"
+      ],
+      "answer": 0,
+      "why": "The base-chain bridge pays out only against a state it can trust. In an optimistic design that trust comes from an unchallenged window, so an exit waits it out. In a validity design it comes from a proof checked on the base chain, so the exit waits only for verification. Both post data frequently and both depend on base-chain finality."
+    },
+    {
+      "concept": "Data must be published",
+      "q": "A network posts validity proofs and state commitments to the base chain but keeps its transaction data on the operator's own servers. The operator then stops serving that data, while the proofs keep verifying. What is the problem for users?",
+      "options": [
+        "None, since a valid proof shows the state is correct and that is everything a user needs in order to exit",
+        "The proofs become forgeable, since a validity proof is only sound while the underlying data remains public",
+        "The state is correct but unknown: users cannot recompute balances or build the proof needed to exit",
+        "The state reverts to the last batch with data, since the bridge contract discards any batch that lacks it"
+      ],
+      "answer": 2,
+      "why": "A proof says the transition was computed correctly; it does not say what the new state is. Without the data nobody can recompute balances, so a user cannot show the bridge what they own and funds are frozen though nothing was stolen. The proof stays sound, and the contract cannot discard batches for lacking data it was never given."
+    },
+    {
+      "concept": "Data is the cost that grows with usage",
+      "q": "A validity rollup pays the base chain two costs per batch: a fixed 0.30 ETH to verify the proof, whatever the batch size, and 0.0002 ETH of published data per transaction. What is the base-chain cost per transaction in a batch of 3,000 transactions, and which part of the batch's total cost grows with usage?",
+      "options": [
+        "0.0001 ETH; the data part grows with usage",
+        "0.0003 ETH; the data part grows with usage",
+        "0.0003 ETH; the proof part grows with usage",
+        "0.0002 ETH; the proof part grows with usage"
+      ],
+      "answer": 1,
+      "why": "The proof costs `0.30 / 3000 = 0.0001` ETH per transaction and the data 0.0002, so the total is 0.0003 ETH. The fixed proof cost is spread thinner as batches fill, while the data cost is paid again for every transaction, so data is the part that scales with usage. The figure 0.0001 forgets the data and 0.0002 forgets the proof."
+    },
+    {
+      "concept": "Forced inclusion past a censoring sequencer",
+      "q": "A rollup has a single sequencer, which begins ignoring every transaction sent from one user's address. The rollup supports forced inclusion. What can the user do?",
+      "options": [
+        "Nothing until the operator relents, since only the sequencer is able to add a transaction to the rollup's ordering",
+        "Ask the base chain's validators to vote the sequencer out, since they supervise the operator of each rollup",
+        "Send the transaction to a second sequencer, since every rollup is required to run several competing operators",
+        "Submit the transaction to the rollup's contract on the base chain, which obliges it to be included"
+      ],
+      "answer": 3,
+      "why": "The sequencer is usually one operator, so a rollup needs a route around it. Forced inclusion lets a user post the transaction to the rollup's base-chain contract, and the rollup's rules then require it to be processed within a bounded time. Base-chain validators do not supervise rollup operators, and most rollups have no second sequencer to turn to."
+    },
+    {
+      "concept": "Who holds the upgrade keys",
+      "q": "A rollup has a working proof system. Its bridge contract can be upgraded at any moment, with no delay, by three of five keys held by the operating company. What does a depositor actually rely on?",
+      "options": [
+        "On those key holders: an upgrade can replace the contract's rules and move deposits, whatever the proofs say",
+        "On the proof system alone: an upgrade cannot reach deposits, since those are protected by the base chain itself",
+        "On the base chain's validators: an upgrade to any bridge contract must be approved by them before it applies",
+        "On the sequencer alone: an upgrade changes only how transactions are ordered, and never who can withdraw funds"
+      ],
+      "answer": 0,
+      "why": "The proof system protects deposits only while the contract that checks proofs stays the same. Whoever can swap that contract instantly can change the rules or take the funds, so the keys are the real trust assumption. This is what the maturity stages summarise: how far the proofs are in control and whether users get time to exit before an upgrade."
+    },
+    {
+      "concept": "A deposit has several finalities",
+      "q": "An exchange credits deposits made on a rollup as soon as the sequencer confirms the transaction, and lets customers withdraw the value to a bank at once. Which statement describes its exposure?",
+      "options": [
+        "There is none, since a sequencer confirmation means that the base chain has already finalized the transaction's batch",
+        "There is none for deposits, since the challenge window applies afterwards and it protects the exchange from any loss",
+        "The confirmation is one operator's promise: until the data is posted and final on the base chain it can be undone",
+        "The confirmation is final for the exchange, but the customer must wait out the challenge window before withdrawing"
+      ],
+      "answer": 2,
+      "why": "A soft confirmation comes from the sequencer alone and precedes both the data reaching the base chain and that data becoming final. If the sequencer fails, reorders or the base chain reorganises, the deposit can vanish after the money has left. The challenge window is a different stage: it governs when an exit through the native bridge becomes executable."
+    },
+    {
+      "concept": "A bridge is as safe as its attestor",
+      "q": "A lock-and-mint bridge holds assets on chain A and issues tokens on chain B. Assets on A are released when five of nine named validators sign. An attacker obtains five of the keys. Neither chain's consensus is touched. What follows?",
+      "options": [
+        "Nothing lasting, since chain A's consensus rejects any release that does not match a real burn of tokens on chain B",
+        "The attacker can release the locked assets on A, leaving the tokens on B with nothing behind them",
+        "The attacker can mint new tokens on B, but the assets locked on A stay safe for as long as chain A is honest",
+        "The bridge halts by itself, since the four remaining validators outvote any message signed with stolen keys"
+      ],
+      "answer": 1,
+      "why": "Chain A cannot see chain B. It releases funds when the bridge's attestors say so, and here five signatures are the whole check. With five keys the attacker signs a false message and drains the lock, so the bridged tokens become unbacked claims. Both chains worked as designed: the failure is in the trust model of the bridge, not in consensus."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Optimistic against validity rollups",
+      "q": "Compare an optimistic rollup with a validity rollup: what makes a posted state trustworthy in each, what that means for a withdrawal through the native bridge, and why both need the transaction data to be published.",
+      "reference": "An optimistic rollup accepts a posted state unless someone proves fraud within a challenge window. Its safety therefore needs at least one honest party who watches, has the data and can challenge, and a native withdrawal waits until the window has passed. A validity rollup posts a proof that the state transition was computed correctly, so the state is trusted once the proof is verified and a withdrawal waits only for that, unless the network adds a delay of its own. Both need the data published: without it nobody can recompute the state, a watcher cannot build a challenge, and a user cannot prove a balance in order to exit, even when the state itself is correct.",
+      "rubric": [
+        "Says an optimistic state is accepted unless fraud is proved in the window, so safety needs at least one honest watcher able to challenge",
+        "Says a validity rollup posts a proof of correct computation, so the state is trusted when the proof is verified",
+        "Says the optimistic withdrawal waits out the challenge window while the validity withdrawal waits only for the proof",
+        "Says that without published data nobody can recompute the state, challenge it or exit"
+      ]
+    },
+    {
+      "concept": "Which finality a custodian credits on",
+      "q": "A custodian accepts customer deposits made on an optimistic rollup. Describe the stages of finality a rollup transaction passes through and what each depends on, explain what the custodian's crediting policy must state, and say why the withdrawal delay is a separate matter.",
+      "reference": "First comes the sequencer's soft confirmation, which is one operator's promise about ordering. Next the batch data is posted to the base chain, after which the transaction is fixed unless the base chain reorganises. Then that data reaches base-chain finality, after which undoing it would mean breaking the base chain. The custodian must name the stage it credits on: the soft confirmation is fast but exposes it to the sequencer failing or reordering, while base-chain finality is slower and safe, so larger amounts justify the later stage. The withdrawal delay is something else: it governs when an exit through the native bridge becomes executable on the base chain, not when a deposit on the rollup is settled.",
+      "rubric": [
+        "Lists the stages in order: sequencer soft confirmation, data posted to the base chain, base-chain finality",
+        "Says the soft confirmation rests on the sequencer alone and can be undone, while finalized base-chain data cannot without breaking the base chain",
+        "Says the policy must name the stage it credits on, trading speed against the risk of a reversed deposit",
+        "Says the challenge or withdrawal delay concerns exits becoming executable on the base chain, not the finality of a deposit"
+      ]
+    },
+    {
+      "concept": "Bridge mechanisms and trust models",
+      "q": "Describe three mechanisms a bridge can use to move value between two chains, and explain the statement that a bridge is only as safe as whoever attests to the other chain. Include what the theft of enough validator keys does to a multisig bridge, and what cross-chain messaging changes.",
+      "reference": "A bridge can lock an asset on the origin chain and mint a representation on the destination, burn on one chain and mint on the other, or swap against liquidity pools held on both sides. In each case one chain cannot see the other, so something must attest that the event over there happened: a multisig of validators, a light client, an optimistic watcher with a challenge period, or a proof. That attestor is the trust model. If enough keys of a multisig are stolen, the attacker signs false messages and releases the locked assets, leaving the minted tokens unbacked, although neither chain's consensus failed. Cross-chain messaging carries arbitrary calls instead of token transfers and inherits the same trust model.",
+      "rubric": [
+        "Names lock and mint, burn and mint, and swapping against a liquidity pool",
+        "Says a chain cannot observe another, so safety rests on the attestor: a multisig, a light client, an optimistic watcher or a proof",
+        "Says stolen keys above the threshold let an attacker release locked assets and leave bridged tokens unbacked, with no chain consensus broken",
+        "Says cross-chain messaging extends the bridge to arbitrary calls and inherits its trust model"
+      ]
+    },
+    {
+      "concept": "Canonical and bridged tokens",
+      "q": "An issuer mints a stablecoin directly on chain A. On rollup B two versions of it circulate: one created by the rollup's native bridge and one by a third-party bridge. Explain why these are not the same asset, what this does to liquidity, and what has to be reconciled.",
+      "reference": "Each version is a different contract backed by a different party. The token on chain A is a claim on the issuer. Each bridged copy is a claim on the assets locked in one bridge, so it is only as good as that bridge's contract, attestors and upgrade keys: if the bridge is drained, its copy loses its backing while the original is untouched. Since the copies are not interchangeable, liquidity is split among them and users have to swap between versions. Supply therefore has to be reconciled chain by chain: for each bridge, the amount locked on the origin chain should equal the supply of its copy on the destination at a finalized block, with transfers in flight explained.",
+      "rubric": [
+        "Says the canonical token and each bridged copy are different contracts backed by different parties",
+        "Says a bridged copy depends on the bridge that holds the locked assets, so a bridge failure hits the copy and not the original",
+        "Says the copies are not interchangeable, so liquidity fragments across versions",
+        "Says supply is reconciled per chain: locked amount on the origin against the bridged supply on the destination"
+      ]
+    }
+  ]
+}
