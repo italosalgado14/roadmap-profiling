@@ -1,0 +1,161 @@
+{
+  "course": "PERCEP",
+  "label": "Perception for control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Pinhole projection",
+      "q": "A calibrated camera has `fx = 600` pixels and `cx = 320` pixels, with no distortion. A point at `X = 0.5 m`, `Z = 2 m` in the camera frame appears at column `u = 470`. The point moves straight away from the camera to `Z = 4 m` with `X` unchanged. At which column does it appear, using `u = fx X/Z + cx`?",
+      "options": [
+        "Column 245",
+        "Column 395",
+        "Column 470",
+        "Column 620"
+      ],
+      "answer": 1,
+      "why": "The projection divides by depth: `u = 600 * 0.5/4 + 320 = 75 + 320 = 395`. Doubling `Z` halves the offset from the principal point, from 150 to 75 pixels, so the point slides toward the image centre. Column 470 ignores the change in depth, 620 drops the division by `Z` altogether, and 245 puts the offset on the wrong side of the principal point."
+    },
+    {
+      "concept": "Extrinsic error is a bias",
+      "q": "A camera is mounted on a vehicle with 1.5 degrees more yaw than the extrinsic calibration file says. A Kalman filter fuses its bearing measurements to a landmark over many minutes. What happens to the resulting heading error?",
+      "options": [
+        "A constant offset remains, because the filter averages out noise and not bias",
+        "The offset fades with time, because averaging more frames cancels mounting error",
+        "The offset shows up as larger covariance, because the filter senses the mismatch",
+        "The offset is removed by intrinsic calibration, because focal length absorbs yaw"
+      ],
+      "answer": 0,
+      "why": "A wrong mounting angle shifts every measurement the same way, and a filter built for zero-mean noise treats the shifted values as truth. Averaging removes what varies from frame to frame, not what is constant. The covariance still shrinks, so the filter grows confident in a wrong answer. The error goes only if the extrinsics are recalibrated or the misalignment is added as a state to estimate."
+    },
+    {
+      "concept": "One camera measures bearing, not range",
+      "q": "A single image from a calibrated camera shows another drone whose physical size is unknown. What does that one image determine about the drone's position in the camera frame?",
+      "options": [
+        "Its full position, since `Z` follows from the focal length and the pixel row",
+        "Its range but not its direction, since apparent size encodes the distance",
+        "Its direction, a ray from the camera, but not how far along the ray it lies",
+        "Nothing at all, until the camera's extrinsics on the vehicle are also known"
+      ],
+      "answer": 2,
+      "why": "The pinhole equations give only the ratios `X/Z` and `Y/Z`, which fix a ray through the camera centre. Every point on that ray lands on the same pixel, so depth is unobservable from one view unless something of known size or a second viewpoint is added. Apparent size gives range only when the true size is known. Extrinsics relate the camera to the vehicle and are not needed for a camera-frame bearing."
+    },
+    {
+      "concept": "Range noise of lidar and stereo",
+      "q": "A stereo camera and a lidar both show a range error of 2 cm on a target at 2 m. The target moves to 8 m. The stereo baseline, focal length and disparity noise are unchanged, and the target stays well inside the lidar's rated range. Which pair of range errors is expected at 8 m?",
+      "options": [
+        "Stereo about 8 cm, lidar about 8 cm",
+        "Stereo about 8 cm, lidar about 2 cm",
+        "Stereo about 32 cm, lidar about 32 cm",
+        "Stereo about 32 cm, lidar about 2 cm"
+      ],
+      "answer": 3,
+      "why": "Stereo depth comes from disparity, which is inversely proportional to depth, so a fixed disparity error produces a depth error growing as `Z^2`: four times the distance gives 16 times the error, 32 cm. Lidar times a pulse, and its range noise is nearly constant with distance, so it stays near 2 cm. Linear growth, 8 cm, is the usual wrong guess for stereo."
+    },
+    {
+      "concept": "Latency costs phase",
+      "q": "A position loop has a crossover frequency of 1.5 Hz and a phase margin of 60 degrees when the sensor is treated as instantaneous. The real vision pipeline adds a pure delay of 80 ms. A pure delay has unit gain, so the crossover does not move. What phase margin is left?",
+      "options": [
+        "About 17 degrees",
+        "About 31 degrees",
+        "About 43 degrees",
+        "About 59 degrees"
+      ],
+      "answer": 0,
+      "why": "A delay `T` costs `360 * f_c * T` degrees at the crossover: `360 * 1.5 * 0.08 = 43.2` degrees, leaving `60 - 43.2 = 16.8`. Forty-three degrees is the loss, not what remains. Thirty-one comes from leaving the crossover frequency out of the product. Fifty-nine comes from computing the lag in radians, 0.75, and subtracting it as if it were degrees."
+    },
+    {
+      "concept": "Timestamp at capture, not arrival",
+      "q": "A vehicle moves at a steady 4 m/s. Its camera pipeline takes 150 ms from exposure to output, and each position fix is stamped with the time it arrives at the estimator, which fuses it as if it were taken at that stamp. What is the effect on the position estimate?",
+      "options": [
+        "It gets noisier but stays unbiased, since a delay only adds random error to it",
+        "It is unchanged, since the filter's process model absorbs any fixed delay",
+        "It is pulled back toward where the vehicle was, by an error growing with speed",
+        "It is pushed ahead of the vehicle, by an error that shrinks as the speed rises"
+      ],
+      "answer": 2,
+      "why": "The fix describes the vehicle at exposure, 150 ms earlier, when it was `4 * 0.15 = 0.6 m` behind. Fused as current, it drags the estimate backward by an amount proportional to velocity, so the error is systematic and vanishes only at rest. That speed dependence is the signature of the bug. Nothing in a standard process model knows about the delay unless the measurement carries its capture time."
+    },
+    {
+      "concept": "Innovation gating",
+      "q": "A learned detector reports an obstacle position with confidence 0.9. The filter has been consistent with its other sensors, and this measurement's innovation is 8 standard deviations of the innovation covariance, far outside the chi-square gate. The confidence score has never been calibrated. What should the estimator do?",
+      "options": [
+        "Fuse it with a small measurement noise, since a confidence of 0.9 means 90% correct",
+        "Reject it at the gate, since the Mahalanobis distance marks it as an outlier",
+        "Reset the state to the detection, since a learned detector outranks the model",
+        "Fuse it with weight 0.9, since the confidence score is the proper Kalman gain"
+      ],
+      "answer": 1,
+      "why": "The gate asks whether the measurement is plausible given the predicted state and its uncertainty, and 8 standard deviations is not. A raw network score is not a probability until it has been calibrated against data, so it cannot overrule that test or serve as a gain. A Kalman update assumes Gaussian errors, and one fused false positive can move the state farther than many good measurements can repair."
+    },
+    {
+      "concept": "Image-based against position-based servoing",
+      "q": "The focal length in a camera's calibration file is 5% wrong. An image-based servo is given its goal as desired pixel positions of four features. A position-based servo is given its goal as a metric pose relative to the target. Both converge. Which outcome is expected?",
+      "options": [
+        "Both stop at a biased pose, since both schemes read the same miscalibrated camera",
+        "Both reach the exact goal, since closing the loop cancels any calibration error",
+        "Position-based reaches its goal pose exactly; image-based stops at a biased pose",
+        "Image-based puts the features on their goal pixels; position-based stays biased"
+      ],
+      "answer": 3,
+      "why": "Image-based control regulates an error measured directly in pixels, so a calibration error only distorts the interaction matrix and the path taken; the error still goes to zero at the goal image. Position-based control regulates a pose reconstructed through the calibration, so every calibration error becomes an error in the pose it believes it has reached. Feedback cannot remove a bias in the quantity being fed back."
+    },
+    {
+      "concept": "Camera retreat",
+      "q": "An image-based visual servo using four point features is started at a pose that differs from the goal by a rotation of nearly 180 degrees about the optical axis. What does the camera do?",
+      "options": [
+        "It spins in place about the optical axis, with no translation at any time",
+        "It backs away along the optical axis while the features head for their goals",
+        "It circles the target sideways, holding its distance to the target constant",
+        "It stays still, since a rotation of the image about its centre leaves zero error"
+      ],
+      "answer": 1,
+      "why": "The control law drives each feature along a straight line in the image toward its goal. For a large rotation about the optical axis those lines pass near the image centre, and features converging on the centre is what backing away looks like, so the camera retreats. A pure spin would move the features on arcs, which the law does not ask for. This is why image-based control is only locally stable."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Latency bounds bandwidth, and how an estimator restores timing",
+      "q": "A vision pipeline delivers position at 15 Hz with 100 ms of latency. Explain why this limits the bandwidth of a loop closed directly on it, and describe how an estimator with a fast inertial sensor recovers rate and timing. Name the integration mistake that most often defeats the scheme.",
+      "reference": "A pure delay `T` leaves gain alone and subtracts `360 * f_c * T` degrees of phase at the crossover frequency `f_c`, so 100 ms costs 36 degrees at 1 Hz and more at higher crossover. The margin runs out as the crossover rises, which caps the bandwidth. An estimator avoids feeding the delayed signal straight back: it propagates the state at the high rate of the inertial sensor, keeps a buffer of past states, and fuses each image at its capture time against the buffered state of that instant, then carries the correction forward to the present. The controller sees a current, fast estimate. The scheme fails if the timestamp is taken at arrival instead of capture, or a frame transform is applied backwards.",
+      "rubric": [
+        "Says a delay costs phase in proportion to crossover frequency and delay, so margin limits the bandwidth",
+        "Says the state is propagated on fast inertial data between images",
+        "Says each image is fused at its capture time against buffered past states",
+        "Names timestamping at arrival, or an inverted frame transform, as the common bug"
+      ]
+    },
+    {
+      "concept": "A learned detector as a black-box sensor",
+      "q": "A neural network detector supplies obstacle positions to a tracking filter that feeds a controller. Explain how its errors differ from those of a sensor with Gaussian noise, how the estimator should protect its state, and what the perception side must hand to the controller besides the estimate.",
+      "reference": "A learned detector fails in ways a Gaussian model does not describe: it reports objects that are not there, misses objects that are, and attaches a confidence that is not a probability until it has been calibrated. A Kalman update trusts every measurement in proportion to its stated covariance, so one false positive can corrupt the state. Each output is therefore gated on its innovation: the Mahalanobis distance between measurement and prediction is compared with a chi-square threshold, and implausible outputs are discarded. Missed detections and rejections mean the measurement is sometimes absent, so the controller must receive a covariance and a validity flag with the estimate, and needs a degraded mode, such as slowing or holding on prediction, for dropouts.",
+      "rubric": [
+        "Names false positives and missed detections as non-Gaussian errors",
+        "Says the confidence is a probability only after calibration",
+        "Describes gating on the innovation with a Mahalanobis distance against a chi-square threshold",
+        "Says the controller needs a covariance and validity flag, and a degraded mode for dropouts"
+      ]
+    },
+    {
+      "concept": "Image-based against position-based visual servoing",
+      "q": "Compare image-based and position-based visual servoing: what each one regulates, what each needs to know, and the characteristic weakness of each. Include the role of the interaction matrix.",
+      "reference": "Image-based control regulates the error `e` between measured and desired feature positions in the image, commanding camera velocity `v = -lambda L^+ e`. The interaction matrix `L` relates camera velocity to feature velocity and depends on the depth of each feature, which a single camera does not measure, so it is approximated. Because the error is defined in pixels, the scheme tolerates calibration error, but it is only locally stable: for a large rotation about the optical axis the straight-line feature paths make the camera retreat. Position-based control estimates the pose of the target from the image and regulates that pose in Cartesian space. Its motion is well behaved, but the pose comes through the calibration, so it inherits every calibration error.",
+      "rubric": [
+        "Says image-based control regulates a feature error in the image, position-based an estimated pose",
+        "Says the interaction matrix maps camera velocity to feature velocity and depends on depth",
+        "Says image-based tolerates calibration error but is only locally stable, with camera retreat as the example",
+        "Says position-based inherits calibration error because the pose is reconstructed through the calibration"
+      ]
+    },
+    {
+      "concept": "What each sensor measures, and calibration",
+      "q": "A ground robot must measure the distance to objects between 1 m and 20 m. Compare what a single camera, a stereo pair and a lidar each provide for this, including how the range error behaves with distance. Then explain what intrinsic and extrinsic calibration are and why an extrinsic error is especially harmful.",
+      "reference": "A single camera gives the bearing to a point, since projection keeps only `X/Z` and `Y/Z`; range needs known size, as with a fiducial marker whose four corners of known spacing give a full pose, or a second view. A stereo pair measures depth from disparity, and its error grows as `Z^2`, so it is good at 1 m and poor at 20 m. Lidar range noise is nearly constant with distance. Intrinsics describe the camera itself: focal lengths, principal point and distortion. Extrinsics are the pose of the sensor on the vehicle. An extrinsic error shifts every measurement consistently, so it is a bias, and no filter removes a bias unless it is modelled as a state.",
+      "rubric": [
+        "Says one camera gives bearing and not range, unless size is known or a second view is added",
+        "Says stereo depth error grows as `Z^2` while lidar range noise is nearly constant",
+        "Distinguishes intrinsics (focal lengths, principal point, distortion) from extrinsics (sensor pose on the vehicle)",
+        "Says an extrinsic error is a bias that filtering does not remove unless it is estimated as a state"
+      ]
+    }
+  ]
+}

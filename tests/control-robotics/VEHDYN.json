@@ -1,0 +1,161 @@
+{
+  "course": "VEHDYN",
+  "label": "Vehicle & flight dynamics modeling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Frame conventions",
+      "q": "A navigation filter reports velocity in a north-east-down frame. An altitude-hold controller written for a frame with z pointing up reads the third component as climb rate, with no conversion. The aircraft is climbing at 2 m/s. What happens?",
+      "options": [
+        "The controller sees a climb of 2 m/s, since both frames share one vertical axis",
+        "The software reports a frame mismatch, since the two conventions cannot be mixed",
+        "The controller sees a descent of 2 m/s and commands more climb, with no error",
+        "The controller sees a climb rate of zero, since the down axis carries no velocity"
+      ],
+      "answer": 2,
+      "why": "In a north-east-down frame a climb is a negative third component, so the controller reads minus 2 m/s as a descent and pushes the aircraft further up: the feedback sign is inverted. Nothing in the numbers marks which convention they follow, so no error is raised. This is why every model and interface states its frame, and why mixed conventions are found by test and not by inspection."
+    },
+    {
+      "concept": "Dynamic pressure and coefficients",
+      "q": "An aircraft in steady level flight at 20 m/s needs a lift coefficient of `C_L = 0.8`, with lift given by `L = 0.5 rho V^2 S C_L`. Weight, air density and wing area are unchanged. What `C_L` does steady level flight at 40 m/s need?",
+      "options": [
+        "`C_L = 0.2`",
+        "`C_L = 0.4`",
+        "`C_L = 0.8`",
+        "`C_L = 1.6`"
+      ],
+      "answer": 0,
+      "why": "Level flight needs lift equal to weight, which has not changed. Dynamic pressure `0.5 rho V^2` grows with the square of speed, so doubling the speed quadruples it, and the coefficient must fall to a quarter: `0.8/4 = 0.2`. Halving it assumes lift is linear in speed. This is why the trim angle of attack falls as speed rises, and why forces are modelled through coefficients."
+    },
+    {
+      "concept": "Static pitch stability",
+      "q": "Ballast is moved aft in an aircraft until the centre of gravity lies behind the neutral point. With the controls held fixed, a gust then increases the angle of attack. How does the airframe respond?",
+      "options": [
+        "`C_m_alpha` is still negative, so the nose comes back down, only more slowly",
+        "`C_m_alpha` is now zero, so the aircraft keeps the angle the gust left it at",
+        "`C_m_alpha` does not depend on the centre of gravity, so nothing has changed",
+        "`C_m_alpha` is now positive, so the pitching moment raises the angle further"
+      ],
+      "answer": 3,
+      "why": "Static pitch stability means an increase in angle of attack produces a nose-down moment, `C_m_alpha < 0`, and that holds only while the centre of gravity is ahead of the neutral point. Behind it the sign reverses: more angle of attack gives a nose-up moment, which gives more angle of attack. Zero is the boundary case, with the centre of gravity exactly at the neutral point."
+    },
+    {
+      "concept": "Trim",
+      "q": "What does a trim routine compute for steady level flight of a fixed-wing aircraft at 25 m/s?",
+      "options": [
+        "The matrices `A` and `B`, found by fitting a linear model to flight data",
+        "The states and inputs, found numerically, at which accelerations are zero",
+        "The states and inputs, found by setting every state and every input to zero",
+        "The feedback gains, found numerically, at which the closed loop is stable"
+      ],
+      "answer": 1,
+      "why": "Trim is an equilibrium of the nonlinear model: an angle of attack, a pitch angle, an elevator setting and a throttle at which the forces and moments balance. The equations are nonlinear, so it is found by numerical root-finding, and the answer is far from all zeros. Linearization comes afterwards and is done about that point, by differentiating the model and not by fitting data. Gains come later still."
+    },
+    {
+      "concept": "Multirotor mixer",
+      "q": "A quadrotor's rotors are numbered around the frame, so 1 and 3 are opposite each other. Rotors 1 and 3 spin clockwise, 2 and 4 counter-clockwise. Each gives thrust `k_T w^2` and reaction torque `k_Q w^2`. Which change yaws the vehicle while leaving total thrust and the roll and pitch moments unchanged?",
+      "options": [
+        "Raise `w^2` on all four of the rotors together, each by the same amount",
+        "Raise `w^2` on rotors 1 and 2, and lower it equally on rotors 3 and 4",
+        "Raise `w^2` on rotors 1 and 3, and lower it equally on rotors 2 and 4",
+        "Raise `w^2` on rotor 1 alone, and leave the other three as they were"
+      ],
+      "answer": 2,
+      "why": "Yaw comes from the imbalance of reaction torques, which have opposite signs for the two spin directions. Speeding up the clockwise pair and slowing the other pair by the same amount in `w^2` leaves the sum of thrusts unchanged, and since each pair is diagonal, the roll and pitch moments stay balanced. Raising rotors 1 and 2 tilts the vehicle with no net yaw torque. One rotor alone changes everything at once."
+    },
+    {
+      "concept": "Validity of the kinematic bicycle model",
+      "q": "A path tracker built on the kinematic bicycle model predicts yaw rate accurately in a car park. On a flat track, in a fast curve near the grip limit, the measured yaw rate departs clearly from the prediction. Which assumption of the model has failed?",
+      "options": [
+        "That the vehicle is a rigid body, with no flex in the chassis at high speed",
+        "That each wheel travels where it points, with no slip angle at the tyres",
+        "That aerodynamic drag is negligible, with no force opposing the motion",
+        "That the road surface is level, with gravity adding no lateral force"
+      ],
+      "answer": 1,
+      "why": "The kinematic model is pure geometry: the velocity at each axle lies along the wheel. A tyre produces lateral force only by running at a slip angle, so the assumption is tolerable while the lateral force needed is small and fails as lateral acceleration approaches what the friction allows. Then the dynamic model, with force generated from slip, is required. Drag and chassis flex do not explain a yaw-rate error that appears with cornering load."
+    },
+    {
+      "concept": "Understeer gradient",
+      "q": "In the convention `K = W_f/C_f - W_r/C_r`, with `W` the axle load and `C` the cornering stiffness of the whole axle, the steady-state steering angle on a curve of radius `R` is `delta = L/R + K * a_y/g`. A car has `W_f = 9000 N`, `C_f = 90000 N/rad`, `W_r = 7000 N`, `C_r = 100000 N/rad`. What is `K`, and what does it mean on a constant radius?",
+      "options": [
+        "`K = 0.03 rad`: understeer, so the steering angle must grow as speed rises",
+        "`K = 0.03 rad`: oversteer, so the steering angle must shrink as speed rises",
+        "`K = -0.03 rad`: oversteer, so the steering angle must shrink as speed rises",
+        "`K = -0.03 rad`: understeer, so the steering angle must grow as speed rises"
+      ],
+      "answer": 0,
+      "why": "`K = 9000/90000 - 7000/100000 = 0.10 - 0.07 = 0.03 rad`. A positive value means the front axle needs a larger slip angle than the rear for the same lateral acceleration, so on a fixed radius the driver must add steering as `a_y` rises with speed: understeer. A negative value would mean steering must be taken off, which is oversteer. The sign follows from the convention stated."
+    },
+    {
+      "concept": "Friction circle",
+      "q": "A tyre has a force limit of `mu F_z = 4000 N`, modelled as an ideal friction circle. Under braking it is already producing 2400 N of longitudinal force. What is the largest lateral force it can produce at the same time?",
+      "options": [
+        "1600 N",
+        "2400 N",
+        "3200 N",
+        "4000 N"
+      ],
+      "answer": 2,
+      "why": "The friction circle bounds the vector sum of the two forces: `F_x^2 + F_y^2 <= (mu F_z)^2`. So `F_y = sqrt(4000^2 - 2400^2) = sqrt(10240000) = 3200 N`. Subtracting directly, 1600 N, treats the limit as a sum and understates the grip. Four thousand ignores the coupling altogether, which is the error that makes a car that brakes and turns together leave the road."
+    },
+    {
+      "concept": "Longitudinal load transfer",
+      "q": "A car of mass 1500 kg, with its centre of gravity 0.5 m above the road and a wheelbase of 2.5 m, brakes at a steady 6 m/s^2 on a level road. Using `m a h / L`, how does the normal load on the axles change from its static value?",
+      "options": [
+        "9000 N moves from the rear axle to the front axle",
+        "1800 N moves from the front axle to the rear axle",
+        "4500 N moves from the rear axle to the front axle",
+        "1800 N moves from the rear axle to the front axle"
+      ],
+      "answer": 3,
+      "why": "The transfer is `1500 * 6 * 0.5 / 2.5 = 1800 N`, and under braking it goes forward: the decelerating force acts at the road while the mass sits above it, which pitches load onto the front axle. Nine thousand newtons is the whole braking force `m a`, and 4500 leaves out the wheelbase. Since tyre force saturates near `mu F_z`, the unloaded rear axle loses grip."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Six-degree-of-freedom rigid-body equations",
+      "q": "The same rigid-body equations, `m(v_dot + omega x v) = F` and `J omega_dot + omega x (J omega) = M` in body axes, serve for an aircraft and for a multirotor. Explain what the `omega x v` term is for, what differs between the two vehicles, and how the forces and moments are built in each case.",
+      "reference": "The equations are written in body axes, a frame that rotates with the vehicle, so the rate of change of velocity seen in that frame must be corrected by `omega x v` to give the inertial acceleration; the same holds for angular momentum. Only the force `F` and moment `M` differ between vehicles. For an aircraft they scale with dynamic pressure `q = 0.5 rho V^2` through non-dimensional coefficients, and the coefficients are expanded in angle of attack, sideslip, body rates and surface deflections, the slopes being the stability derivatives. For a multirotor each rotor gives thrust `k_T w^2` and reaction torque `k_Q w^2`, and a matrix maps the squared rotor speeds to total thrust and three moments; the mixer inverts it.",
+      "rubric": [
+        "Says `omega x v` appears because the body frame rotates, so body-frame derivatives are not inertial accelerations",
+        "Says the equations are common and only the forces and moments differ between vehicles",
+        "Says aircraft forces scale with dynamic pressure through coefficients expanded in alpha, beta, rates and deflections",
+        "Says rotor thrust and torque go as rotor speed squared and the mixer inverts the map to thrust and moments"
+      ]
+    },
+    {
+      "concept": "Trim and linearization",
+      "q": "A colleague linearizes an aircraft model at straight and level flight at 25 m/s, designs a pitch controller on the resulting `A` and `B`, and proposes to use it unchanged for a slow approach near stall. Explain what trim is, how it is found, what the linear model represents, and what is wrong with the proposal.",
+      "reference": "Trim is a steady flight condition: the set of states and inputs, such as angle of attack, pitch angle, elevator and throttle, at which the accelerations are zero. The equations are nonlinear, so it is found by numerical root-finding and not by hand. Linearizing the model about that point gives `A` and `B`, which describe small deviations from the trim condition and are valid only near it. Near stall the dynamic pressure is much lower and the coefficients are no longer on the linear part of their curves, so the stability derivatives, and with them `A` and `B`, differ. The controller needs a model trimmed and linearized at the approach condition, checked against the nonlinear model.",
+      "rubric": [
+        "Defines trim as states and inputs that make the accelerations zero",
+        "Says trim is found by numerical root-finding on the nonlinear model",
+        "Says `A` and `B` describe small deviations and are valid only near the trim point",
+        "Says the slow, high-alpha condition has different dynamic pressure or derivatives, so it needs its own trim and linearization"
+      ]
+    },
+    {
+      "concept": "Kinematic and dynamic bicycle models and tyre limits",
+      "q": "Compare the kinematic and the dynamic bicycle model of a car: what each assumes, how the dynamic model generates lateral force, and where each stops being valid. Include what happens to tyre force under hard combined braking and cornering.",
+      "reference": "The kinematic bicycle model assumes the tyres do not slip sideways, so the path follows from steering geometry alone. It holds at low lateral acceleration, where little tyre force is needed. The dynamic bicycle model lets each axle run at a slip angle and generates lateral force from it, `F_y = C_alpha alpha` for small angles, which captures understeer and the yaw response at speed. That linear law fails in turn as the tyre saturates near `mu F_z`. Lateral and longitudinal force share one limit, the friction circle, so braking uses up cornering capacity. Braking at deceleration `a` also shifts load `m a h / L` onto the front axle, lowering the rear limit. Beyond these points a nonlinear tyre model is needed.",
+      "rubric": [
+        "Says the kinematic model assumes no tyre slip and is valid only at low lateral acceleration",
+        "Says the dynamic model produces lateral force from slip angle, linear for small angles",
+        "Says tyre force saturates near `mu F_z`, so the linear tyre law has its own limit",
+        "Says combined forces are bounded by the friction circle, or that braking shifts load forward and changes each axle's limit"
+      ]
+    },
+    {
+      "concept": "Validation, envelope and actuators",
+      "q": "A team fits the cornering stiffnesses of a vehicle model to ten recorded runs, shows that the model reproduces those ten runs closely, and declares the model finished. Explain what is missing before a controller should be designed on it, including what the model must say about the actuators.",
+      "reference": "Agreement with the data used for fitting shows only that the parameters can absorb those runs; it says nothing about prediction. A model is finished when it is validated against data it was not fitted to, for example by fitting on some runs and comparing on others, with the error reported. It must also state its envelope: the range of speed, lateral acceleration and manoeuvres over which that agreement was shown, since outside it the assumptions, such as linear tyres, may fail without warning. Finally the plant includes its actuators. Steering, throttle and control surfaces have rate limits, position limits and delay, and a controller designed without them will command what the vehicle cannot deliver and lose margin to the unmodelled lag.",
+      "rubric": [
+        "Says fit quality on the fitting data does not show the model predicts",
+        "Says validation needs data the model was not fitted to",
+        "Says the validity envelope must be stated, because assumptions fail outside it",
+        "Says actuator rate limits, position limits and delay belong in the model, with a consequence of omitting them"
+      ]
+    }
+  ]
+}

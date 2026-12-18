@@ -1,0 +1,161 @@
+{
+  "course": "RTASSURE",
+  "label": "Runtime assurance & certified autonomy",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Traceability and trained networks",
+      "q": "Classical airborne software assurance expects every requirement to trace to code and to tests. Why does a controller implemented as a trained neural network break that chain?",
+      "options": [
+        "Its inference code is too long for any reviewer to trace by hand",
+        "Its behaviour is set by weights that map to no single requirement",
+        "Its outputs are random, so no test gives the same result twice",
+        "Its training data is confidential, so an auditor cannot inspect it"
+      ],
+      "answer": 1,
+      "why": "In conventional software a requirement becomes a piece of logic that a reviewer can point to. In a network the behaviour is distributed over thousands of trained weights, and no weight or group of weights corresponds to a requirement. The inference code is short and easy to review, and a trained network is deterministic at run time. The gap is in what the artefact is, not in its size."
+    },
+    {
+      "concept": "Structural coverage says nothing about a network",
+      "q": "A team achieves full structural coverage, up to modified condition/decision coverage, of the inference code that runs a neural network: the matrix products and the activation functions. What does this show about the control law the network computes?",
+      "options": [
+        "That every weight has been exercised, so the control law is fully tested",
+        "That the control law is correct for all the inputs that the tests reached",
+        "That the control law is safe, provided the tests were requirement-based",
+        "That the code was exercised, but not which function the weights encode"
+      ],
+      "answer": 3,
+      "why": "Structural coverage shows that no branch or condition of the code went unexercised, which matters when the logic is in the code. Here the code is a generic loop of multiplications, and one input covers it all. Swap in different weights and the coverage is identical while the function is completely different. The measure was designed to find untested logic, and the logic is no longer where it looks."
+    },
+    {
+      "concept": "Where the simplex safety argument rests",
+      "q": "In a simplex architecture the advanced controller, a neural network, is retrained and behaves differently. The plant, monitor, switch, recovery controller and disturbance bounds are all unchanged. What happens to the safety argument?",
+      "options": [
+        "It still holds, since it never relied on the advanced controller's output",
+        "It is void until the new network has been verified over all of its inputs",
+        "It still holds, but only if the new network triggers the switch less often",
+        "It is void until the monitor's safe set is recomputed for the new weights"
+      ],
+      "answer": 0,
+      "why": "The architecture is built so that safety follows from three verified parts: the monitor sees trouble coming, the switch hands over, and the recovery controller keeps the state safe from wherever the handover happens. The advanced controller may output anything. That is the whole point: it can be retrained or replaced without reopening the argument. Performance and the rate of intervention may change, and those are not safety claims."
+    },
+    {
+      "concept": "The switching condition",
+      "q": "An aircraft must stay above an altitude floor. A designer sets the monitor to hand over to the recovery controller at the instant the altitude equals the floor. Why is this design unsound?",
+      "options": [
+        "The switch should wait until the floor is crossed, to avoid needless handovers",
+        "The advanced controller, not the monitor, has to decide when to hand over",
+        "The recovery controller needs margin: from the floor it may not stay above",
+        "The floor is a soft limit, so the monitor should average it over a window"
+      ],
+      "answer": 2,
+      "why": "At the floor the aircraft may be descending fast, and no controller can reverse that instantly. The monitor's boundary must enclose a set of states, altitude and descent rate together, from which the recovery controller can keep the state safe for ever: a set it renders invariant. The physical limit is the constraint; the switching boundary lies inside it, by an amount that depends on what the recovery controller can do."
+    },
+    {
+      "concept": "Conservatism against soundness",
+      "q": "A monitor lets the advanced controller keep command while the state is inside a set, here called the switching set, and hands over to the recovery controller when the state leaves it. The set was computed for a monitor latency of one control period. The monitor is moved to a slower processor and its latency becomes four periods; the disturbance bound is unchanged. What must happen for the safety argument to remain sound?",
+      "options": [
+        "Nothing, since latency affects performance and not the safety argument",
+        "The switching set must shrink, so more of the safe region is given up",
+        "The switching set must grow, so the advanced controller keeps its room",
+        "The recovery controller must be retuned to act four times as quickly"
+      ],
+      "answer": 1,
+      "why": "During the latency the unverified controller is still in command and may do its worst, so the set must leave room for four periods of worst-case motion before the recovery controller takes over. That makes the set smaller and the handover earlier, at a cost in performance. Keeping the old set, or enlarging it, claims safety from states where it has not been shown. This is the central trade of the method."
+    },
+    {
+      "concept": "Backup-trajectory monitoring",
+      "q": "A monitor uses the backup-trajectory method in place of a safe set computed offline. Before it lets the advanced controller's command through, what does it check?",
+      "options": [
+        "It simulates the advanced controller forward and checks it stays inside the limits",
+        "It compares the command with the recovery command and rejects a large difference",
+        "It checks the advanced controller's confidence in its command against a threshold",
+        "It simulates the recovery controller forward and checks it reaches a safe set"
+      ],
+      "answer": 3,
+      "why": "The question is always whether recovery is still possible after this command. The implicit method answers it online: from the state the command would lead to, roll the recovery controller forward and confirm the trajectory stays safe and ends in a set known to be safe. Simulating the advanced controller proves nothing, since its future behaviour is exactly what cannot be trusted. Similarity of commands and confidence scores are not safety properties."
+    },
+    {
+      "concept": "What neural network verification proves",
+      "q": "A sound verifier reports that a property holds for a small network: for every input in the box `|x_i| <= 1`, the output is at most 5. What has been established?",
+      "options": [
+        "The bound holds for every input in the box, and nothing is said outside it",
+        "The bound held at every test point the verifier sampled from inside the box",
+        "The bound holds for all inputs, since the box is a representative sample",
+        "The bound holds with high probability for inputs drawn from inside the box"
+      ],
+      "answer": 0,
+      "why": "Verification is a proof about a set, not a test of points: an input set, an output property, and a guarantee covering every input in the set. Soundness means a reported proof is never wrong. It is not statistical and it does not sample. Equally, it is silent about inputs outside the box, so the input set must cover what the network will meet in operation for the result to matter."
+    },
+    {
+      "concept": "The scaling limit of complete verification",
+      "q": "A team has verified a small controller network with a complete verifier, one that always ends in a proof or a counterexample. It plans to apply the same tool to a camera-based perception network. What does the established evidence say about this plan?",
+      "options": [
+        "It should work, since the cost of complete methods is linear in network size",
+        "It cannot work, since complete methods are unsound once inputs are images",
+        "It will not scale: complete methods reach small networks with few inputs",
+        "It should work, since a perception network has simpler output properties"
+      ],
+      "answer": 2,
+      "why": "The cost of complete verification grows steeply with the number of neurons and with input dimension. It is practical for small networks with low-dimensional inputs, such as a controller acting on a few states, and not for perception networks with image inputs. Soundness is not what is lost; the method simply does not finish. This is why the unverifiable component is bounded by architecture instead."
+    },
+    {
+      "concept": "Operational design domain",
+      "q": "A runtime assurance design is shown safe for gusts up to 10 m/s, the bound stated in its operational design domain. Why is a monitor that detects conditions outside that domain a safety function and not a diagnostic extra?",
+      "options": [
+        "Because a regulator requires one monitor for each learned component",
+        "Because outside the domain the argument's assumptions no longer hold",
+        "Because the advanced controller performs worse in unfamiliar conditions",
+        "Because it lets the recovery controller be removed inside the domain"
+      ],
+      "answer": 1,
+      "why": "The invariant set, the switching boundary and any verification result were all derived under stated bounds. A gust beyond the bound can push the state out of a set that was invariant only for smaller gusts, so the proof no longer applies. Detecting that the system has left its domain is then the only thing standing between it and an unsupported safety claim. Poorer performance of the learned part is not the issue."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why classical certification fails for a network, and the architectural answer",
+      "q": "Explain why the two main instruments of classical software certification, requirements traceability and structural coverage, give no assurance for a trained neural network, and how the simplex pattern of runtime assurance gets around the problem. State what the safety argument then rests on.",
+      "reference": "Classical certification assumes traceable code: each requirement maps to code and tests, and structural coverage shows that no logic went unexercised. In a trained network the behaviour lives in weights that correspond to no requirement, and the inference code is a generic computation, so covering every line says nothing about the function computed. Runtime assurance answers with architecture instead of verifying the network. The unverified advanced controller runs in normal operation, a monitor watches the state, and a switch hands control to a simple, verified recovery controller before safety is lost. The safety argument rests only on the monitor, the switch and the recovery controller, so the advanced controller can be arbitrarily complex, or wrong, without affecting it.",
+      "rubric": [
+        "Says a network's behaviour is in weights that trace to no requirement",
+        "Says coverage of inference code says nothing about the function the weights compute",
+        "Describes advanced controller, monitor, switch and verified recovery controller",
+        "Says the safety argument rests only on monitor, switch and recovery controller"
+      ]
+    },
+    {
+      "concept": "Designing the switching condition",
+      "q": "The switching condition is called the hard part of a runtime assurance design. Explain what property the monitor's boundary must have, name the ways such a boundary can be obtained, and describe the trade between a boundary that is too small and one that is too large.",
+      "reference": "The monitor must switch while recovery is still possible, so its boundary must enclose a set that the recovery controller can keep invariant: once inside under recovery control, the state stays inside and safe, despite disturbances. Such a set can come from reachability analysis, from a control barrier function, or implicitly, by simulating the backup trajectory forward online and checking that it reaches a known safe set. The set has to be sized for the worst-case disturbance and for the monitor's latency, during which the unverified controller still acts. That makes it conservative: safe states are rejected and performance is thrown away. Enlarging it to recover performance is unsound, because safety is then claimed from states where recovery was never shown.",
+      "rubric": [
+        "Says the boundary must be a set the recovery controller can keep invariant",
+        "Names at least two of: reachability analysis, control barrier function, online backup-trajectory simulation",
+        "Says the set must allow for worst-case disturbance and monitor latency",
+        "States the trade: a small set costs performance, a set that is too large is unsound"
+      ]
+    },
+    {
+      "concept": "Neural network verification and its limit",
+      "q": "Describe what neural network verification establishes about a network and what it does not, and explain why it has not removed the need for runtime assurance in systems that include learned perception.",
+      "reference": "Verification attacks the component itself: it proves that an output property holds for every input in a bounded input set, or produces a counterexample. A sound method never reports a proof that is false, so the result is a guarantee and not a test statistic. It says nothing about inputs outside the set, and nothing about whether the property chosen is the right one. The limit is scale: complete verification is practical only for small networks with low-dimensional inputs, such as a controller acting on a few state variables, and not for perception networks with image inputs. So the large learned components remain unverified, and the system-level argument still has to bound them from outside with a monitor and a verified recovery controller.",
+      "rubric": [
+        "Says verification proves an output property over a bounded input set",
+        "Says a sound result is a guarantee for every input in the set, not a sample-based claim",
+        "Says complete verification scales only to small networks with low-dimensional inputs, not to perception",
+        "Concludes the unverified component must still be bounded by architecture"
+      ]
+    },
+    {
+      "concept": "Operational design domain, safety case, and what is open",
+      "q": "A runtime assurance design works in simulation with zero violations. Explain what an operational design domain and a safety case contribute beyond that result, and state what is established and what is still open about this route to certified autonomy.",
+      "reference": "Every step of the argument assumes bounds: on disturbances, on sensor behaviour, on the conditions the learned part was built for. The operational design domain states them, the argument holds only inside it, and detecting departure from it, out-of-distribution monitoring, is therefore a safety function. A safety case is the deliverable: a structured argument that the system is safe, with each claim supported by evidence and each assumption stated, which simulation results feed but do not replace. What is established is the method: a verified monitor, switch and recovery controller bound an unverified one. What is open is whether regulators will accept such architectural arguments as a means of compliance, and whether recovery controllers with invariant sets large enough to be useful exist for real systems.",
+      "rubric": [
+        "Says the argument holds only inside the operational design domain, so leaving it must be detected",
+        "Defines a safety case as a structured argument with evidence, which test results support but do not replace",
+        "Names regulatory acceptance of architectural arguments as open",
+        "Names the existence of recovery controllers with usefully large invariant sets as open"
+      ]
+    }
+  ]
+}

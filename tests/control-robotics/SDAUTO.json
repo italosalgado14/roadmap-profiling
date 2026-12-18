@@ -1,0 +1,161 @@
+{
+  "course": "SDAUTO",
+  "label": "Software-defined automation & autonomous plants",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Design first, map to devices afterwards",
+      "q": "In one approach to portable control software, the application is designed as a single network of function blocks for the whole system, and only afterwards are parts of it assigned to particular devices. What does that order make possible?",
+      "options": [
+        "Running the blocks without any runtime, since the network compiles to bare device firmware",
+        "Meeting any cycle time, since blocks assigned late are scheduled ahead of the device's own tasks",
+        "Moving the same application to other devices or vendors, since its logic was never tied to one",
+        "Dropping the commissioning tests, since a design made before mapping is correct on any device"
+      ],
+      "answer": 2,
+      "why": "When the application is described independently of hardware and mapped afterwards, changing the hardware means remapping, not rewriting. That is the portability software-defined automation needs, since the application must outlive the box. It still needs a compliant runtime on each device, timing still depends on where each block lands, and a remapped system still has to be tested."
+    },
+    {
+      "concept": "A container shares its host kernel",
+      "q": "A virtual PLC runs in a container on a general-purpose Linux server alongside other workloads. Its 2 ms control cycle is usually met but is occasionally late by several milliseconds. What is the most direct explanation and remedy?",
+      "options": [
+        "The container shares the host kernel, which can delay it; use a real-time kernel and isolated cores",
+        "The container has its own kernel, which is not real-time; install a real-time kernel inside the image",
+        "The container emulates the processor, which is slow; move the runtime to a server with a faster one",
+        "The container hides the clock, which then drifts; synchronise the runtime to a network time source"
+      ],
+      "answer": 0,
+      "why": "A container is a set of isolated processes on the host's kernel. If that kernel can preempt or defer the control task for other work, the cycle is occasionally late however fast the average is. The remedy is on the host: a real-time kernel and cores reserved for the runtime. There is no kernel inside the image to replace, and nothing is emulated."
+    },
+    {
+      "concept": "Time-sensitive networking",
+      "q": "After moving to a real-time kernel with isolated cores, a virtual controller computes every cycle on time. Its outputs travel to remote drives over standard Ethernet through switches shared with other traffic, and the drives still sometimes receive commands late. What is missing?",
+      "options": [
+        "A faster link, since a higher bit rate bounds the delay of every frame that crosses a switch",
+        "A larger buffer in the drives, since queued commands arrive on time when replayed in order",
+        "A second real-time kernel in each switch, since switches schedule frames as hosts schedule tasks",
+        "Time-sensitive networking, since synchronised clocks and scheduled traffic bound the delay"
+      ],
+      "answer": 3,
+      "why": "Determinism has to hold end to end. On an ordinary switched network a control frame can queue behind other traffic, so its delay has no bound even if the sender is punctual. Time-sensitive networking gives all nodes a common clock and reserves scheduled slots for critical frames. A faster link lowers the average, not the worst case, and buffering adds delay to a loop."
+    },
+    {
+      "concept": "Bounded cycle time and jitter",
+      "q": "A virtualised runtime shows an average cycle of 0.2 ms with rare cycles of 3 ms. A plant considers it for two jobs: a tank temperature loop running every 100 ms, and synchronised multi-axis motion needing a 0.5 ms cycle. What is the sound conclusion?",
+      "options": [
+        "Suitable for both, since an average cycle of 0.2 ms is faster than either job requires",
+        "Suitable for the temperature loop only, since motion needs the worst case bounded",
+        "Suitable for the motion job only, since slow loops gain nothing from a fast runtime",
+        "Suitable for neither, since any variation in cycle time makes a control loop unstable"
+      ],
+      "answer": 1,
+      "why": "A loop needs a bounded cycle time and jitter, so the figure that matters is the worst case. A rare 3 ms cycle is invisible to a 100 ms loop and is six missed periods for 0.5 ms motion. This is why slow process loops are the easy case for virtualisation and sub-millisecond motion with microsecond jitter remains open. Jitter small against the period does no harm."
+    },
+    {
+      "concept": "A server is a common cause; failover time",
+      "q": "Forty control loops are moved from eight separate controllers onto one server, with a standby server that takes over in about two seconds while outputs hold their last value. Which statement about this design is sound?",
+      "options": [
+        "Availability is unchanged, since a server fails no more often than a controller does",
+        "The standby removes the concern, since after any failover every loop resumes control",
+        "It is acceptable only for loops whose process tolerates two seconds without control",
+        "It is unacceptable for all loops, since any interruption of control destabilises a plant"
+      ],
+      "answer": 2,
+      "why": "One server is a common cause for every loop on it: a fault that used to stop five loops now stops forty. Redundancy answers that, but the failover time then becomes a design quantity to compare with each loop's dynamics. A slow temperature loop will not notice two seconds with a held output; a fast pressure or motion loop may. Resuming afterwards does not undo what happened in the gap."
+    },
+    {
+      "concept": "Independence of a virtualised safety function",
+      "q": "A plant runs its control loops on a virtualisation host and plans to run the safety function on the same host, in a fail-safe runtime certified for safety use. What is the remaining objection?",
+      "options": [
+        "A fault of the shared host can hit control and protection together, so independence is lost",
+        "A certified runtime cannot execute on virtual hardware, so its certificate is void once deployed",
+        "A safety function needs a faster cycle than control, so no shared host can ever serve them both",
+        "A fail-safe runtime trips on every host fault, so the plant would suffer constant spurious trips"
+      ],
+      "answer": 0,
+      "why": "The protection is only worth its number if it does not fail together with what it protects against. A shared host, hypervisor or power supply is a common cause: the same fault can disturb the control loops and silence the safety function. Certification of the runtime shows the software is fit for safety use; it does not create independence from the host. Whether virtualised safety becomes routine is still open."
+    },
+    {
+      "concept": "Security: patchability against attack surface",
+      "q": "A vendor argues that a virtual controller is simply more secure than a hardware PLC because a fix can be rolled out as a new image in minutes. Which assessment is right?",
+      "options": [
+        "Correct: a system that can be patched within minutes has no lasting exposure to attack",
+        "Wrong: software controllers cannot be patched while the plant runs, so nothing is gained",
+        "Wrong: security depends on network segmentation alone, so the controller type is irrelevant",
+        "Incomplete: patching is easier, but orchestrator, images and hypervisor are new targets"
+      ],
+      "answer": 3,
+      "why": "Both effects are real. A controller that is software on a managed host can be updated far more readily than firmware in a cabinet, which shortens exposure to known flaws. But the stack that makes this possible, the orchestrator, the image supply and the hypervisor, is itself reachable and attackable, and compromising it reaches every controller it manages. The honest answer weighs a gain against a larger attack surface."
+    },
+    {
+      "concept": "A second channel that leaves core control untouched",
+      "q": "A plant wants to feed process and vibration data to an external optimisation service, and to let that service propose setpoint changes, without weakening its existing control system. Which arrangement follows the idea of leaving core control untouched?",
+      "options": [
+        "Open the control network to the service through a firewall, with write access limited to setpoints",
+        "Export data over a second, one-way channel, and pass any proposed change through a verification",
+        "Replace the controllers with open ones, so that the service can run inside the control application",
+        "Mirror the control system in the cloud, and let the mirror write back whenever the two disagree"
+      ],
+      "answer": 1,
+      "why": "The approach adds a second channel beside the existing automation: data flows out and nothing on that channel can write into core control, so monitoring and optimisation cannot disturb it. A change proposed from outside is a request, checked on the core side before it is acted on. A firewall with write access is the coupling this avoids, and replacing the controllers is the other, more invasive route."
+    },
+    {
+      "concept": "Learned control without guarantees",
+      "q": "A reinforcement-learning controller ran a distillation column unaided for several weeks, keeping quality in specification, and was then adopted. It comes with no proof of stability or of constraint satisfaction. What does this result establish?",
+      "options": [
+        "That learned controllers are now safer than model-based ones, since no violation was observed here",
+        "That a learned policy can run this plant in the conditions seen, not that it is safe beyond",
+        "That stability proofs are unnecessary in practice, since weeks of operation cover every case",
+        "That the result is worthless, since without a proof no field evidence counts for anything"
+      ],
+      "answer": 1,
+      "why": "A successful field trial is real evidence that the approach works on that unit under the disturbances that occurred. It says nothing certain about conditions outside that experience, because nothing bounds what the policy does there; a model predictive controller, by contrast, enforces constraints by construction. The claim is neither proven safe nor empty: it is a demonstrated capability with an open guarantee."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Determinism on shared hardware",
+      "q": "A control loop is to move from a dedicated PLC to a virtual PLC on a server. Explain what the loop requires of its execution platform, why a container or virtual machine puts that at risk, what has to be added to recover it, and which kinds of loop are easy or hard to move.",
+      "reference": "A loop needs its cycle to complete within a bounded time with bounded jitter, every cycle; the worst case matters, not the average. A dedicated PLC does little else, so it meets this by construction. A container is a group of processes sharing the host kernel with other workloads, so an ordinary kernel can delay the control task; it needs a real-time kernel and processor cores isolated for the runtime. A virtual machine adds a hypervisor that schedules the guest, so the hypervisor must be real-time as well. The path to the field must also be bounded, which time-sensitive networking provides through synchronised clocks and scheduled traffic. Process loops with cycles around 100 ms tolerate millisecond jitter and are easy; sub-millisecond motion needing microsecond jitter is still an open problem.",
+      "rubric": [
+        "Says a loop needs bounded cycle time and jitter: the worst case, not the average",
+        "Says a container shares the host kernel, so it needs a real-time kernel and isolated cores",
+        "Says a virtual machine needs a real-time hypervisor, and the network needs time-sensitive networking",
+        "Says slow process loops are easy and sub-millisecond motion with microsecond jitter is hard"
+      ]
+    },
+    {
+      "concept": "Consolidation, common cause and safety independence",
+      "q": "A plant proposes to consolidate all its controllers, including the safety functions, onto one pair of servers. Explain the dependability questions this raises that separate controllers did not, and how you would judge whether the design is acceptable.",
+      "reference": "With separate controllers a hardware fault stops a few loops. One server is a common cause for every loop on it, so the consequence of a single fault becomes the whole plant. Redundancy is then necessary, and the failover time becomes a design quantity: during the switch the outputs are held or lost, so the time must be shorter than the fastest process on the server can tolerate, and it must be measured, not assumed. The pair also shares software, configuration and power, which can fail both together. The safety function is the hardest part: its value rests on independence from the control system, and on a shared host one fault can disturb control and disable protection together. It should stay on separate equipment unless that independence is shown.",
+      "rubric": [
+        "Says one server is a common cause for every loop it hosts, enlarging the effect of one fault",
+        "Says redundancy is needed and failover time must be compared with what each process tolerates",
+        "Says a safety function sharing the host loses independence from the control it protects against",
+        "Gives a judgement criterion: measured failover time, or separate equipment for safety"
+      ]
+    },
+    {
+      "concept": "Two routes to an open architecture",
+      "q": "Two routes are offered to a plant locked into one vendor's control system. One replaces the core with interoperable distributed control nodes assembled from existing standards. The other keeps the core and adds a second channel for data, with packaged units that describe their own services. Compare what each changes, what each risks, and how modules that describe their services help.",
+      "reference": "The first route is a standard of standards: it defines a distributed control node and a connectivity framework by selecting existing standards, so that hardware and software from different suppliers can be combined and replaced independently. It changes the core itself, so the benefit is large and so is the risk: it depends on real multi-vendor interoperability, which must be certified and proven beyond pilots. The second route leaves core control untouched and takes data out through a separate one-way channel, any write back passing a verification of request; it risks little and unlocks monitoring and optimisation, but the core stays locked in. A module that describes its services in a standard package can be integrated by an orchestration layer that calls those services, without engineering its internals again.",
+      "rubric": [
+        "Says the first route rebuilds the core from existing standards so that components from different suppliers interoperate",
+        "Says the second leaves core control untouched and exports data one way, with write-back verified",
+        "Contrasts them: the first risks more and removes lock-in, the second risks little and leaves the core locked in",
+        "Says a self-describing module lets an orchestration layer call its services without re-engineering it"
+      ]
+    },
+    {
+      "concept": "What is established and what is open",
+      "q": "A colleague says: \"Software-defined automation is proven, so within a few years plants will run themselves.\" Separate what is established from what is open in that claim, giving the reason in each case, and say what evidence would change your assessment.",
+      "reference": "Established: a control runtime can be separated from its hardware and run in a container or virtual machine, such virtual PLCs operate production plants, a certified fail-safe variant exists, and an open architecture has certified products and at least one plant running on it. These show feasibility, mostly for slower loops. Open: deterministic execution for fast motion on shared hardware, whether safety functions can routinely share virtualised hosts without losing independence, whether multi-vendor systems interoperate beyond pilots, and whether lifetime cost actually falls. Autonomy is a graded scale, not a switch, and the learning controller shown on a real unit carries no stability or constraint guarantee. Evidence that would move the assessment: repeated multi-vendor deployments at scale, virtualised safety accepted as routine, published lifetime costs, and guarantees for learned control.",
+      "rubric": [
+        "Names what is established: runtimes separated from hardware run real plants, including certified examples",
+        "Names open problems with reasons: determinism for fast loops, independence of virtualised safety, interoperability or cost",
+        "Says autonomy is graded and learned control has been shown without stability or constraint guarantees",
+        "Names evidence that would change the view, such as multi-vendor deployments at scale or routine virtualised safety"
+      ]
+    }
+  ]
+}
