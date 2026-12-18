@@ -1,0 +1,161 @@
+{
+  "course": "QHDL",
+  "label": "Digital design & HDL for qubit control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An HDL describes a circuit, not a program",
+      "q": "A module contains `assign a = b & c;` followed by `assign d = a | e;`. A colleague swaps the two lines so that `d` is written first. What changes in the circuit?",
+      "options": [
+        "`d` now uses the value `a` had one clock cycle earlier, because it is evaluated before `a`",
+        "Nothing: each line is a piece of wiring, and all of them act at the same time",
+        "The tool reports an error, because `a` is read before the line that defines it",
+        "`d` is computed from an undefined `a` once at start-up and then stays at that value"
+      ],
+      "answer": 1,
+      "why": "Continuous assignments describe gates and wires that exist together, so their order in the file carries no meaning. Reading them as statements executed top to bottom is the software habit the language punishes. No clock is involved, so nothing can be a cycle old, and a net may be used before the line that drives it."
+    },
+    {
+      "concept": "Unintended latches",
+      "q": "A combinational block sets `sel_out = x` when `en` is 1 and has no `else` branch and no default value. What does synthesis build for `sel_out`?",
+      "options": [
+        "A flip-flop clocked by `en`, which updates `sel_out` on the rising edge of `en`",
+        "Pure combinational logic that drives `sel_out` to zero whenever `en` is 0",
+        "Pure combinational logic in which `sel_out` is left floating when `en` is 0",
+        "A latch that holds the last value of `sel_out` while `en` is 0"
+      ],
+      "answer": 3,
+      "why": "If no value is assigned on some path, the description says the output keeps its old value there, and keeping a value needs storage, so a level-sensitive latch is inferred. Nothing in the code asks for zero, and a latch is transparent while `en` is high, unlike an edge-triggered flip-flop. Writing the block as `always_comb` lets the tools flag it."
+    },
+    {
+      "concept": "Nonblocking assignments in clocked blocks",
+      "q": "Two separate blocks are clocked by the same edge. One contains `q1 = d;` and the other `q2 = q1;`, both blocking, and the intent is a two-stage shift register. What goes wrong?",
+      "options": [
+        "Simulation depends on which block runs first, so `q2` may take `d` directly, unlike the synthesized circuit",
+        "Synthesis refuses the design, because a blocking assignment is not allowed anywhere inside a block that is clocked",
+        "Simulation and hardware agree, but both lose one clock cycle of latency compared with the nonblocking version",
+        "Both blocks are turned into latches, because a blocking assignment never describes edge-triggered storage"
+      ],
+      "answer": 0,
+      "why": "A blocking assignment takes effect at once, so if the simulator runs the first block first, the second reads the new `q1` and the register collapses to one stage. Synthesis still builds two flip-flops in series. Nonblocking assignments sample every right-hand side before any update, which is what real flip-flops on one edge do. The code is legal and infers flip-flops, not latches."
+    },
+    {
+      "concept": "Moore and Mealy machines",
+      "q": "A pulse sequencer must raise `gate` when `trigger` arrives. Which statement correctly compares a Mealy and a Moore implementation?",
+      "options": [
+        "The Moore output can change in the cycle the trigger arrives, because it is computed from the inputs directly",
+        "Both outputs change in the same cycle, and the two styles differ only in how many states they need",
+        "The Mealy output can change in the cycle the trigger arrives, one cycle before the Moore output",
+        "The Mealy output changes one cycle later than the Moore output, since it passes through extra logic"
+      ],
+      "answer": 2,
+      "why": "A Moore output is a function of the state alone, so it can only react after the state register has updated on the next edge. A Mealy output is also a function of the inputs, so it follows the trigger combinationally within the same cycle. The price is that input glitches can reach the output, which is why sequencer outputs are often registered."
+    },
+    {
+      "concept": "Setup timing and maximum frequency",
+      "q": "A register-to-register path has clock-to-output delay 0.5 ns, slowest logic delay 3.0 ns, setup time 0.5 ns and hold time 0.2 ns. Ignoring clock skew and jitter, what is the highest clock frequency it supports?",
+      "options": [
+        "About 333 MHz",
+        "250 MHz",
+        "About 286 MHz",
+        "About 238 MHz"
+      ],
+      "answer": 1,
+      "why": "The period must cover clock-to-output plus logic plus setup: 0.5 + 3.0 + 0.5 = 4.0 ns, which is 250 MHz. 333 MHz counts the logic alone and 286 MHz leaves out one of the 0.5 ns terms. 238 MHz adds the hold time, which constrains the fastest path after the edge and does not enter the period."
+    },
+    {
+      "concept": "Hold violations",
+      "q": "A design shows corrupted data between two flip-flops on the board. Lowering the clock from 200 MHz to 10 MHz changes nothing. What is the most likely cause and remedy?",
+      "options": [
+        "A setup violation on the critical path; insert a pipeline register in the middle of that path",
+        "A setup violation on the critical path; lower the clock further until the errors disappear",
+        "A hold violation on a short path; raise the clock frequency so the data is captured sooner",
+        "A hold violation on a short path; add delay to that path or fix the clock skew"
+      ],
+      "answer": 3,
+      "why": "A setup failure disappears when the period grows, because the data has more time to arrive. A hold failure is a race at a single edge: new data arrives through a short path before the hold time has passed, and the period does not appear in that inequality. The cure is more delay on the data path or less skew, never a different clock frequency."
+    },
+    {
+      "concept": "Clock-domain crossing of a multi-bit word",
+      "q": "A 12-bit binary counter crosses into another clock domain through a two-flip-flop synchronizer on each bit. The receiver occasionally reads a wildly wrong value as the counter goes from `0x7FF` to `0x800`. Why?",
+      "options": [
+        "All twelve bits change at once and can resolve in different cycles, so old and new bits are mixed",
+        "Two flip-flops are too few for a 12-bit word, and a third stage on each bit would remove the wrong values",
+        "The synchronizers add two cycles of delay, so the receiver is reading the value from two counts earlier",
+        "Metastability flips bits at random in the word, including bits that were not changing at that moment"
+      ],
+      "answer": 0,
+      "why": "Each synchronizer resolves its own bit independently, so when many bits change together some arrive one cycle before others and the word is briefly a value the counter never held. More stages lower the metastability rate but do not align the bits. A plain delay would give an old but valid count. The fixes are Gray code, a handshake or an asynchronous FIFO."
+    },
+    {
+      "concept": "NCO output frequency",
+      "q": "An NCO has a 10-bit phase accumulator clocked at 512 MHz and adds a tuning word of 100 every clock cycle. What frequency does it output?",
+      "options": [
+        "5.12 MHz",
+        "0.5 MHz",
+        "50 MHz",
+        "51.2 MHz"
+      ],
+      "answer": 2,
+      "why": "The accumulator wraps after 2^10 = 1024 counts and advances 100 counts per cycle, so the output is 100 * 512 MHz / 1024 = 50 MHz. 0.5 MHz is the frequency resolution, the output for a tuning word of 1. 5.12 MHz divides the clock by the tuning word, and 51.2 MHz treats 2^10 as 1000."
+    },
+    {
+      "concept": "Fixed-point overflow",
+      "q": "Two pulse envelopes are added in signed 16-bit arithmetic. At the peak, where both are large and positive, the DAC output jumps to a large negative value for a few samples. What happened and what is the usual fix?",
+      "options": [
+        "The sum was truncated, which adds a negative bias; round the result to remove it",
+        "The sum overflowed and wrapped around; saturate the result at the largest value",
+        "The sum went metastable at the peak; register the adder output twice",
+        "The sum missed setup timing at the peak; insert a pipeline register in the adder"
+      ],
+      "answer": 1,
+      "why": "Two's complement addition that exceeds the largest positive value wraps to the negative end of the range, which on a DAC is a full-scale spike. Saturation clamps the result at the limit, a far smaller error. Truncation bias is a fraction of one least significant bit, not a sign flip, and timing or metastability faults would not be tied to the signal amplitude."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Timing as the physical contract",
+      "q": "Explain what limits the maximum clock frequency of a synchronous design, how a pipeline register raises it and what that costs, and why a hold violation cannot be fixed by slowing the clock.",
+      "reference": "Data launched at one clock edge must reach the next flip-flop and be stable a setup time before the following edge. The period must therefore exceed clock-to-output delay plus the slowest combinational path plus setup, and that critical path sets the maximum frequency. A pipeline register placed inside the critical path splits it into two shorter paths, so the period can shrink, but the result now arrives one cycle later, and every signal that travels with it must be delayed to match. Hold is different: data must stay stable a hold time after the same edge that captures it. A short path that changes too soon violates this whatever the period, so the fix is added path delay or less clock skew.",
+      "rubric": [
+        "States the setup condition: period must exceed clock-to-output plus slowest logic path plus setup time",
+        "Says a pipeline register splits the critical path so the period can shrink, at the cost of one cycle of latency",
+        "Says hold concerns the fastest path at a single edge, so the period does not appear in it",
+        "Gives the hold fix as added delay on the data path or reduced skew"
+      ]
+    },
+    {
+      "concept": "Metastability and clock-domain crossing",
+      "q": "An external trigger and a 16-bit pulse amplitude both arrive from a different clock domain. Explain what metastability is, how you would bring the single-bit trigger across, and why the same method is wrong for the 16-bit word.",
+      "reference": "A flip-flop whose input changes inside its setup and hold window can enter a metastable state, an intermediate output that takes an unpredictable time to settle to 0 or 1. For the trigger, two flip-flops in series in the receiving domain give the first one a full cycle to resolve before the second samples it, which makes failure very rare. The trigger may still be seen a cycle early or late. That uncertainty is the problem for a word: each of the 16 bits resolves independently, so bits can land in different cycles and the receiver reads a mixture of old and new values. A word needs a handshake that holds the data stable while a synchronized request crosses, Gray coding so only one bit changes, or an asynchronous FIFO.",
+      "rubric": [
+        "Defines metastability as an unresolved output caused by sampling inside the setup and hold window",
+        "Says a two-flip-flop synchronizer gives one cycle for the first stage to resolve",
+        "Says the bits of a word can land in different cycles, producing a value that was never sent",
+        "Names a valid multi-bit method: handshake, Gray code or asynchronous FIFO"
+      ]
+    },
+    {
+      "concept": "Digital down-converter",
+      "q": "A readout signal at an intermediate frequency of 50 MHz is sampled at 1 GS/s. Describe the three stages of a digital down-converter that turns it into I and Q, and say what each stage is for and what goes wrong if the stages are done in the wrong order.",
+      "reference": "First the samples are multiplied by a cosine and a sine from an NCO set to 50 MHz. Each product contains a difference component at baseband, which carries the amplitude and phase of the signal, and a sum component at 100 MHz. Second, a low-pass filter, typically an FIR, which is a weighted sum of delayed samples, removes the sum component and noise outside the signal band. Third, the filtered stream is decimated, keeping one sample in every several, because a narrow baseband signal does not need 1 GS/s. The two outputs are I and Q. Decimating before filtering is the error: the sum component and out-of-band noise would alias into the baseband and could not be removed afterwards.",
+      "rubric": [
+        "Says multiplying by NCO cosine and sine shifts the signal to baseband and also creates a sum-frequency component",
+        "Says the low-pass filter removes the sum component and out-of-band noise",
+        "Says decimation lowers the sample rate to what the narrow baseband needs",
+        "Says the filter must come before decimation, otherwise unwanted components alias into the band"
+      ]
+    },
+    {
+      "concept": "Fixed-point arithmetic",
+      "q": "An FIR filter multiplies 16-bit samples by 16-bit coefficients and sums eight products, and its output must fit a 16-bit DAC. Explain the three fixed-point decisions this forces: the width of the products, how bits are dropped, and what happens at the extremes.",
+      "reference": "A 16-bit by 16-bit product needs 32 bits to be exact, and summing eight of them needs three more bits of headroom, so the full-precision result is wider than the output. Keeping full width inside the filter and reducing it once at the end loses the least. Dropping low bits by truncation always rounds toward minus infinity, which adds a small constant bias, a DC offset in the output; rounding, adding half a least significant bit first, removes that bias. At the top, a result too large for 16 bits wraps to the opposite sign unless the logic saturates, clamping to the largest or smallest value. A wrap is a full-scale glitch, so saturation is the usual choice.",
+      "rubric": [
+        "Says an N-bit by M-bit product needs N+M bits, here 32, with extra headroom for the sum",
+        "Says truncation introduces a bias and rounding removes it",
+        "Says overflow wraps to the opposite sign unless the result is saturated",
+        "Recommends keeping full precision internally and reducing width once, or justifies another placement"
+      ]
+    }
+  ]
+}

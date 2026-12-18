@@ -1,160 +1,160 @@
 {
   "course": "QECR",
-  "label": "QEC & decoder research",
+  "label": "qLDPC codes & real-time decoding",
   "minutes": 60,
   "mcq": [
     {
-      "concept": "Why stabilizer simulation scales",
-      "q": "A distance-25 surface-code memory experiment involves over a thousand physical qubits, far beyond state-vector simulation, yet researchers simulate millions of shots of it on a laptop. What makes this possible?",
+      "concept": "What below threshold looks like",
+      "q": "In a surface-code memory below threshold, the logical error per cycle falls by a constant factor each time the distance rises by 2. Suppose that factor is 2 and the logical error per cycle at distance 3 is `4 * 10^-3`. If the trend holds, what is it at distance 11?",
       "options": [
-        "The simulator stores only the amplitudes that are non-zero, and a code state has very few of them",
-        "The simulator approximates the code by a much smaller one and rescales the error rates",
-        "The simulator runs each qubit separately, since the qubits of a code are not entangled",
-        "The circuits use only Clifford gates and Pauli noise, which are efficient to track classically"
-      ],
-      "answer": 3,
-      "why": "Syndrome-extraction circuits consist of Clifford gates, Pauli measurements and, in the usual models, Pauli errors. Such circuits can be simulated in time polynomial in the qubit count by tracking stabilizers or Pauli frames instead of amplitudes. Code states are highly entangled and have exponentially many non-zero amplitudes, so neither sparsity nor independence explains it. Non-Pauli noise is what breaks this efficiency."
-    },
-    {
-      "concept": "What a matching decoder computes",
-      "q": "In a surface code under a simple noise model, each single error flips the two stabilizers next to it, so errors appear as pairs of defects. What does a minimum-weight perfect matching decoder do with a set of defects?",
-      "options": [
-        "It pairs them up so that the total weight of the connecting paths is as small as possible",
-        "It flips every data qubit lying on the line between the two defects that are farthest apart",
-        "It discards defects that have no neighbour and corrects only the adjacent pairs",
-        "It measures the data qubits directly to find which of them carry an error"
+        "`2.5 * 10^-4`",
+        "`5 * 10^-4`",
+        "`1 * 10^-3`",
+        "`1.1 * 10^-3`"
       ],
       "answer": 0,
-      "why": "Chains of errors end at defects, so explaining the syndrome means joining defects in pairs, or to a boundary. With weights set from error probabilities, the minimum total weight pairing is the most likely set of independent errors consistent with the syndrome. Isolated defects still need an explanation, and data qubits are never measured directly during correction, since that would destroy the encoded state."
+      "why": "From distance 3 to 11 there are four steps of 2 (to 5, 7, 9 and 11), each halving the error: `4 * 10^-3 / 2^4 = 2.5 * 10^-4`. Suppression is exponential in distance, not proportional to it, which is the signature of operating below threshold. Three halvings give `5 * 10^-4`, two give `10^-3`, and scaling by `3/11` gives `1.1 * 10^-3`."
     },
     {
-      "concept": "Measurement errors and detection events",
-      "q": "In a memory experiment, a detection event is recorded whenever a stabilizer's outcome differs from its outcome in the previous round. One stabilizer is read out wrongly in round 5 only, with no other error. Which detection events appear?",
+      "concept": "Encoding rate: surface code against a qLDPC block",
+      "q": "Take a surface-code logical qubit to cost `2 d^2` physical qubits. A qLDPC block of 288 physical qubits holds 12 logical qubits at distance 12. How many times more physical qubits does the surface code need to hold the same 12 logical qubits at distance 12?",
       "options": [
-        "A single event on that stabilizer in round 5 and nothing afterwards",
-        "An event on that stabilizer in every round from 5 until the experiment ends",
-        "Two events on that stabilizer, in rounds 5 and 6, a pair separated in time",
-        "Two events in round 5, on that stabilizer and on one neighbouring stabilizer"
-      ],
-      "answer": 2,
-      "why": "The wrong outcome differs from round 4, giving an event in round 5, and the correct outcome in round 6 differs from the wrong one, giving a second event. A measurement error is therefore a pair of defects adjacent in time, as a data error is a pair adjacent in space. This is why decoding is done on a space-time graph over many rounds."
-    },
-    {
-      "concept": "The speed and accuracy trade between decoders",
-      "q": "A union-find decoder runs in almost linear time but has a slightly lower threshold than minimum-weight perfect matching. In which situation is it the sensible choice?",
-      "options": [
-        "Offline analysis of a small recorded dataset where the best accuracy is the only goal",
-        "A real-time system where decoding must keep pace with syndromes arriving each cycle",
-        "Any situation, since a lower threshold means it tolerates higher physical error rates",
-        "No situation, since a decoder that is less accurate can never be the right engineering choice"
+        "6 times",
+        "12 times",
+        "24 times",
+        "144 times"
       ],
       "answer": 1,
-      "why": "Decoders trade accuracy against time. When the decoder must keep up with the machine, a small loss in accuracy can be repaid with a slightly larger distance, while a decoder that is too slow cannot be used at all. Offline, with no time limit, the more accurate decoder wins. A lower threshold means it tolerates less noise, not more."
+      "why": "One surface-code logical qubit at distance 12 costs `2 * 12^2 = 288` physical qubits, so 12 of them cost `12 * 288 = 3,456`, against 288 for the block: a factor of 12. The surface code holds one logical qubit per patch whatever its size, so its rate falls as `1/(2 d^2)`, while the block code keeps 12 logical qubits in the space of one patch."
     },
     {
-      "concept": "Reading a threshold plot",
-      "q": "Logical error rates are simulated for distances 3, 5 and 7. At a physical error rate of 0.4% they are 2%, 1% and 0.5% in that order. At 1.2% they are 8%, 10% and 13%. What does this show?",
+      "concept": "Why matching decodes the surface code",
+      "q": "Minimum-weight matching decodes the surface code quickly. Why does the same method not carry over to a qLDPC code in which a single error can flip three checks?",
       "options": [
-        "The threshold lies below 0.4%, since the logical error rates there are still above the physical one",
-        "The threshold lies above 1.2%, since the code still returns an answer at that error rate",
-        "The decoder is faulty, since logical error should fall with distance at every physical error rate",
-        "The threshold lies between 0.4% and 1.2%, where the order of the curves reverses"
+        "Matching needs every check to have weight four, and qLDPC checks have a higher weight that it cannot handle",
+        "Matching needs the checks to be measured without error, and larger blocks make that assumption fail",
+        "Matching pairs up flipped checks along edges, and an error that flips three checks is not an edge",
+        "Matching needs one logical qubit per block, and it returns ambiguous pairings when there are several"
+      ],
+      "answer": 2,
+      "why": "In the surface code each error flips at most two checks, so errors are edges of a graph whose nodes are checks, and decoding is the problem of pairing flipped checks at least cost, which has a fast exact algorithm. An error touching three checks is a hyperedge, and that pairing structure is gone. Check weight, measurement noise and the number of logical qubits are not the obstacle."
+    },
+    {
+      "concept": "Why belief propagation struggles on quantum codes",
+      "q": "Belief propagation is the natural decoder for sparse codes. Which feature that quantum codes have, and classical codes lack, makes it fail to converge?",
+      "options": [
+        "Quantum syndromes are measured repeatedly, and the algorithm can only process a single round of checks",
+        "Quantum checks have constant weight, and the algorithm needs check weight to grow with the block size",
+        "Quantum errors are continuous rotations, and the algorithm can only represent discrete bit flips",
+        "Distinct errors with the same syndrome and the same effect split the beliefs between them"
       ],
       "answer": 3,
-      "why": "The threshold is where the curves for different distances cross. At 0.4% a larger distance gives a lower logical error, so that point is below threshold; at 1.2% a larger distance is worse, so it is above. Logical error exceeding the physical rate at small distance is not the criterion, and the reversal above threshold is expected behaviour, not a bug."
+      "why": "Quantum codes are degenerate: errors that differ by a stabilizer have the same syndrome and the same effect, so either is a correct answer. Belief propagation computes a marginal for each qubit, sees equal support for incompatible choices and settles on neither. Repeated rounds can be handled as a larger graph, constant-weight checks are what it wants, and syndrome measurement already reduces errors to discrete ones."
     },
     {
-      "concept": "Circuit-level noise against simpler models",
-      "q": "A paper reports a threshold near 10% for a new decoder, under a model with errors on data qubits only and perfect syndrome measurement. Your hardware has gate and measurement errors near 0.5%. What can you conclude?",
+      "concept": "The cost of ordered-statistics decoding",
+      "q": "Belief propagation followed by ordered-statistics decoding gives good accuracy on a qLDPC code in offline simulation. What makes this combination hard to use as a real-time decoder?",
       "options": [
-        "The hardware is twenty times below threshold, so small distances will be enough",
-        "The decoder is useless, since no real device can have errors on data qubits only",
-        "Little yet: with faulty gates and measurements in the model, thresholds are far lower",
-        "The threshold applies as stated, provided the experiment uses a single round of measurement"
-      ],
-      "answer": 2,
-      "why": "A model with perfect measurements leaves out most of the faults in a real syndrome circuit: two-qubit gate errors, measurement errors and idling. Thresholds under circuit-level noise are typically an order of magnitude lower than in such idealised models, so the margin must be recomputed before it means anything. The idealised figure is a fair first test of a decoder, just not a statement about hardware."
-    },
-    {
-      "concept": "Why decoding must be real time",
-      "q": "For a memory experiment, the syndromes can be recorded and decoded after the run. Why can this offline approach not be used for a full fault-tolerant computation?",
-      "options": [
-        "Recorded syndromes degrade in classical storage, so they must be decoded within one cycle",
-        "Logical non-Clifford gates need the decoder's result before the next conditional operation",
-        "Offline decoders are limited to distance 3, and computations need larger distances",
-        "A memory experiment has no errors to correct, so it does not need a real decoder"
+        "The second stage needs several extra rounds of syndrome measurement before it can begin",
+        "The second stage is Gaussian elimination, cubic in block size and awkward in hardware",
+        "The second stage lowers the effective distance of the code to that of a surface code",
+        "The second stage only works when every qubit is coupled to its nearest neighbours"
       ],
       "answer": 1,
-      "why": "For a memory, corrections can be tracked in software and applied to the final result. A computation with T gates applies operations that depend on the outcome of logical measurements, and those outcomes are only known once the decoder has interpreted the syndromes up to that point. The machine must wait for the decoder, so its speed limits the logical clock. Classical records do not degrade."
+      "why": "Ordered-statistics decoding repairs a failed belief-propagation run by solving the syndrome equation with Gaussian elimination, using the beliefs to order the columns. That costs time cubic in the block size and is a sequential, irregular computation, unlike the local message passing that maps well onto parallel hardware. It uses the same syndrome data, does not reduce distance, and has nothing to do with chip connectivity."
     },
     {
-      "concept": "What qLDPC codes trade",
-      "q": "Quantum LDPC codes can encode many logical qubits in a block with far fewer physical qubits per logical qubit than the surface code. What is the main price?",
+      "concept": "Backlog and throughput",
+      "q": "A decoder processes syndrome rounds at 90% of the rate at which the hardware produces them. The computation contains thousands of non-Clifford gates, and each one must wait until the decoder has caught up with every round produced so far. What happens to the running time?",
       "options": [
-        "Their checks link distant qubits, which a planar nearest-neighbour chip cannot couple directly",
-        "Their distance is always 2, so they can detect an error but never correct one",
-        "Their stabilizers involve every qubit in the block, so measuring each check occupies the whole device",
-        "Their logical qubits cannot be entangled with each other, so they serve only as memory"
+        "The waiting time grows exponentially with the number of non-Clifford gates",
+        "The decoder runs a fixed 10% behind, which adds a constant delay to each gate",
+        "The running time is unaffected, because the Pauli frame defers all decoding to the end",
+        "The running time grows by 10% overall, in proportion to the shortfall in rate"
       ],
       "answer": 0,
-      "why": "The surface code needs only local checks on a plane, at the cost of a poor encoding rate. Codes with a better rate and good distance require checks between distant qubits, so they need long-range couplers, shuttling or several wiring layers, and their decoding and logical gates are less mature. Low density means each check touches only a few qubits, and their distances can be large."
+      "why": "Each non-Clifford gate needs a decoding result before its correction can be chosen, so the hardware must wait for the decoder to catch up. While it waits, more syndrome rounds are produced, and a decoder slower than the arrival rate faces a longer queue at the next gate. The delay multiplies at each such gate. Pauli-frame tracking defers Pauli corrections, not the Clifford correction a T gate needs."
     },
     {
-      "concept": "Evaluating a machine-learning decoder",
-      "q": "A neural-network decoder achieves a lower logical error rate than matching on experimental data at distances 3 and 5. What is the key open question before treating it as the solution for a large machine?",
+      "concept": "Parallel window decoding",
+      "q": "In parallel window decoding, the syndrome history is cut into overlapping windows that are decoded on separate processors. Why is only the core of each window committed, and the rest discarded?",
       "options": [
-        "Whether a neural network is allowed to use measured syndromes as its input",
-        "Whether matching could be made to lose at distance 3 by adding more noise",
-        "Whether the network was trained on a different day of the week from the one it was tested on",
-        "Whether its accuracy, training cost and inference time hold up at much larger distances"
+        "Because the processors share memory, and committing whole windows would cause write conflicts",
+        "Because the outer part of a window contains syndrome rounds that have not been measured yet",
+        "Because the code distance is lower near the edge of a window than it is in the middle",
+        "Because near a window's edge the decoder lacks the syndromes that lie beyond it"
       ],
       "answer": 3,
-      "why": "Learned decoders can exploit correlations and device-specific noise that matching ignores, which explains the gain at small sizes. A useful machine needs large distances decoded within the cycle time, and the amount of training data and the size and latency of the network may grow badly with distance. Scaling and real-time inference are the unresolved issues; the small-distance result is real but partial."
+      "why": "An error chain can cross a window boundary, and the decoder inside one window sees only part of its evidence, so corrections near the edge may be wrong. Those regions are decoded again by the neighbouring window, where they lie in the interior. The overlap is the price of independence between processors, and that independence is what lets throughput scale with the number of processors."
+    },
+    {
+      "concept": "The hardware price of qLDPC codes",
+      "q": "A proposal counts 288 physical qubits for a qLDPC block against several thousand for surface-code patches of equal capacity. Which hardware condition must hold before that saving is real?",
+      "options": [
+        "Physical error rates must fall in proportion to the block size, since larger blocks have lower thresholds",
+        "Readout must speed up as blocks grow, since the weight of each check rises with block size",
+        "Long-range couplers must reach the fidelity of local gates, since each qubit couples to distant ones",
+        "Qubit lifetimes must grow with the number of logical qubits, since they share one block"
+      ],
+      "answer": 2,
+      "why": "The code needs every qubit coupled to six others, some far away, which planar nearest-neighbour wiring cannot supply. If the long couplers are noisier than local gates, the effective error rate rises and the block's advantage is spent on compensating for it. The checks have constant weight by definition, and nothing requires error rates or lifetimes to scale with block size."
+    },
+    {
+      "concept": "Established against open",
+      "q": "An experiment shows a surface-code memory whose logical error per cycle falls at each step in distance, with a decoder that keeps up with the syndrome stream at distance 5. Which of these does the experiment leave open?",
+      "options": [
+        "Whether the physical error rates of the device are below the threshold of the code",
+        "Whether decoding keeps pace at larger distances and during logical gates",
+        "Whether adding physical qubits to a logical qubit can lower its error rate",
+        "Whether syndromes can be decoded while the experiment runs and not only afterwards"
+      ],
+      "answer": 1,
+      "why": "Error falling with distance is what being below threshold means, and it shows that more qubits buy a better logical qubit. A decoder that keeps up at distance 5 shows real-time decoding is possible there. None of this covers larger distances, where the decoding problem grows, or logical operations, where decoding results gate the next step. A memory experiment stores a qubit; it does not compute."
     }
   ],
   "open": [
     {
-      "concept": "Reproducing a threshold plot",
-      "q": "Describe how you would produce a threshold plot for the surface code under circuit-level noise, and what makes the resulting threshold value trustworthy.",
-      "reference": "Build the full syndrome-extraction circuit of a memory experiment for several distances with a number of rounds comparable to the distance. Apply circuit-level noise: an error after every gate, on every measurement, reset and idle period, parameterised by one physical error rate. For each distance and a range of error rates, sample many shots with a stabilizer simulator, decode each shot and compare the decoder's prediction with the actual logical outcome to estimate the logical error rate. Plot logical against physical error rate with one curve per distance; the threshold is where the curves cross. It is trustworthy when each point rests on enough logical failures to have small error bars, when several distances cross at a consistent point, and when the noise model and decoder are stated.",
+      "concept": "The bet on qLDPC codes",
+      "q": "State the case for moving from the surface code to qLDPC codes, the price the hardware pays, and the conditions under which the bet pays off. Make clear which parts are established and which are a forecast.",
+      "reference": "Established: the surface code works below threshold on hardware and is decoded in real time at small distance. Its weakness is rate: one logical qubit costs about `2 d^2` physical qubits, so the rate falls as distance grows. A qLDPC code keeps checks of constant weight but encodes many logical qubits in one block, so the same protection costs about a tenth of the qubits. The price is connectivity: each qubit couples to six others and some couplers are long, which a planar nearest-neighbour chip cannot provide. The forecast is that this saving survives contact with a full machine. That needs long-range couplers as good as local gates, a message-passing decoder that holds its accuracy in real time, and gate overhead smaller than the saving.",
       "rubric": [
-        "Simulates the full syndrome circuit over several distances and multiple rounds",
-        "Noise is applied to gates, measurements, resets and idling, not only to data qubits",
-        "Logical error rate estimated by decoding sampled shots, and threshold read from the crossing of the curves",
-        "Trust requires enough failures per point, or error bars, and a stated noise model and decoder"
+        "Says the surface code's rate falls with distance (about `2 d^2` physical qubits per logical qubit) while a qLDPC block holds many logical qubits with constant-weight checks",
+        "Names the price: higher connectivity and long-range couplers that planar nearest-neighbour wiring lacks",
+        "Gives the conditions: coupler fidelity matching local gates, an accurate real-time decoder, and gate overhead smaller than the saving",
+        "Separates what is demonstrated (surface-code memory and real-time decoding at small distance) from what is forecast"
       ]
     },
     {
-      "concept": "Matching against union-find",
-      "q": "Compare minimum-weight perfect matching and union-find decoding for the surface code: what each does in outline, how they differ in speed and accuracy, and how you would choose between them.",
-      "reference": "Matching finds the pairing of defects with the smallest total weight, which under independent errors is the most probable explanation of the syndrome; it is accurate, but its running time grows faster than linearly with the number of defects and varies from shot to shot. Union-find grows clusters around defects until each cluster contains an even number or touches a boundary, then corrects within clusters. It runs in almost linear time with simple, local data structures, and its threshold is somewhat lower than matching's. The choice depends on the constraint. For offline analysis or when accuracy is the goal, use matching. When the decoder must keep up with the hardware, union-find's speed and suitability for hardware can outweigh the loss, repaid with a little more distance.",
+      "concept": "The decoding problem for qLDPC codes",
+      "q": "Explain why decoding a qLDPC code is harder than decoding the surface code. Cover why matching works for one and not the other, why belief propagation alone fails, and what ordered-statistics decoding adds and costs.",
+      "reference": "In the surface code each error flips at most two checks, so errors are edges in a graph of checks and decoding is a fast minimum-weight matching of the flipped checks. In a qLDPC code an error can flip three checks, so it is not an edge and matching no longer applies. Belief propagation suits sparse checks and runs as local message passing, but quantum codes are degenerate: distinct errors with the same syndrome and the same effect on the code split the belief, and the iteration converges on neither. Ordered-statistics decoding repairs this by using the beliefs to rank the qubits and then solving the syndrome equation by Gaussian elimination. That restores accuracy but is cubic in block size and awkward in hardware.",
       "rubric": [
-        "Matching pairs defects at minimum total weight, the most likely error under independent noise",
-        "Union-find grows and merges clusters around defects and corrects inside them",
-        "Union-find is faster, near linear time, and somewhat less accurate",
-        "Choice follows the constraint: accuracy offline, speed when decoding in real time"
+        "Says matching works because each surface-code error flips at most two checks, so errors are edges of a graph",
+        "Says a qLDPC error can flip three checks, so the problem is no longer a matching",
+        "Says belief propagation fails because degenerate errors split the beliefs and it does not converge",
+        "Says ordered-statistics decoding uses Gaussian elimination, cubic in block size and hard to run in real time"
       ]
     },
     {
-      "concept": "Decoder latency",
-      "q": "Explain why decoder latency is a research problem in its own right. Cover why decoding must happen during the computation, what happens when a decoder is slower than the syndrome rate, and why this is a hardware design problem.",
-      "reference": "In a fault-tolerant computation, logical operations that follow a T gate depend on logical measurement results, which are only known after the syndromes up to that moment are decoded. The decoder therefore sits inside the control loop and its response time limits the logical clock. Syndromes arrive every cycle, about a microsecond on superconducting hardware. If the decoder processes them more slowly on average than they arrive, the unprocessed data grows without bound, each wait produces more syndromes to decode, and the computation stalls. So the decoder needs both low latency and guaranteed throughput, with predictable worst-case timing. General-purpose software on a processor rarely gives that, which pushes decoders into FPGAs or dedicated chips, parallelised and pipelined, where algorithm and gateware must be designed together.",
+      "concept": "Latency, throughput and the backlog",
+      "q": "A decoder's average latency is far longer than one syndrome cycle, yet it is said to keep up. Explain how that is consistent, what goes wrong when a decoder truly does not keep up, why the damage compounds, and how parallel window decoding addresses it.",
+      "reference": "Latency is the delay between measuring a round and having its result; throughput is how many rounds are decoded per unit time. A decoder keeps up when its throughput is at least the rate at which syndromes arrive: the latency is then a fixed delay, even if it spans many cycles. If throughput is lower, unprocessed rounds pile up as a backlog. Every non-Clifford gate must wait for a decoding result to choose its correction, and during the wait the hardware produces more syndromes, so the queue is longer at the next gate: the delay grows exponentially over the computation. Parallel window decoding cuts the syndrome history into overlapping windows decoded on many processors and commits only the core of each, so throughput scales with the number of processors.",
       "rubric": [
-        "Conditional logical operations need decoded results, so decoding is inside the loop",
-        "Syndromes arrive every cycle, on the order of a microsecond on fast hardware",
-        "A decoder slower than the arrival rate accumulates a growing backlog",
-        "Meeting the timing requires dedicated hardware such as FPGAs, with parallel or pipelined design"
+        "Distinguishes latency (delay per result) from throughput (rounds decoded per unit time) and says keeping up is a throughput condition",
+        "Says a decoder slower than the syndrome rate builds a backlog",
+        "Says non-Clifford gates wait for decoding results, so the delay compounds exponentially",
+        "Describes parallel window decoding: overlapping windows on many processors, committing only the core of each"
       ]
     },
     {
-      "concept": "qLDPC codes and learned decoders",
-      "q": "qLDPC codes and machine-learning decoders are two active research directions. For each, explain what it promises and what remains difficult.",
-      "reference": "Quantum LDPC codes promise much lower qubit overhead: one block encodes many logical qubits with good distance, where the surface code spends a whole patch on one logical qubit. The difficulties are that their checks connect distant qubits, which planar nearest-neighbour hardware cannot do directly; that matching does not apply to them, so other decoders are needed and real-time decoding is harder; and that performing logical gates between qubits inside a block is less developed than lattice surgery. Machine-learning decoders promise higher accuracy, because a trained network can learn correlated errors and the actual noise of a device instead of assuming a simple model. The difficulties are scaling to large distances, where training data and network size grow, and running inference within the cycle time on real-time hardware.",
+      "concept": "From memory to computation",
+      "q": "A slide compares a qLDPC block with surface-code patches by qubit count alone and concludes that the qLDPC machine will be about ten times smaller. Explain what the comparison leaves out, and name the open research directions that bear on whether the conclusion survives.",
+      "reference": "The count compares memories: qubits needed to store a number of logical qubits at a given distance. A computer must also act on them. In a surface code each logical qubit is its own patch and can be addressed alone; in a qLDPC block many logical qubits share the same physical qubits, so operating on one of them needs extra ancilla structure, which eats into the saving. Decoding must also keep pace during those operations, without matching. Open directions: logical gates on qLDPC blocks with low overhead; correlated decoding across logical operations, which may cut the syndrome rounds a transversal gate needs; and neural decoders, more accurate than matching but not yet trained and run at scale. The conclusion is a forecast, not a result.",
       "rubric": [
-        "qLDPC promise: many logical qubits per block, so far fewer physical qubits per logical qubit",
-        "qLDPC difficulty: long-range connectivity, or decoding and logical gates that are less mature",
-        "Learned decoder promise: better accuracy by learning correlated or device-specific noise",
-        "Learned decoder difficulty: scaling to large distance and meeting real-time latency"
+        "Says the qubit count is for storage only and leaves out logical operations",
+        "Says addressing one logical qubit inside a shared block costs extra ancilla structure, which reduces the saving",
+        "Names at least two open directions among gates on qLDPC blocks, correlated decoding and neural decoders, with what each would change",
+        "Says the tenfold figure holds only if gate and decoding overheads stay below the saving, which is not yet shown"
       ]
     }
   ]

@@ -1,0 +1,161 @@
+{
+  "course": "SHADOWS",
+  "label": "Classical shadows & learning from quantum data",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A snapshot is unbiased but not a physical state",
+      "q": "One qubit is measured with random Pauli bases, for which the snapshot is `3 U†|b><b|U - I`. In one round the basis is Z (so `U = I`) and the outcome is `b = 0`. What are the eigenvalues of this snapshot, and what do they show?",
+      "options": [
+        "1 and 0: the snapshot is the post-measurement state `|0><0|`, a valid density matrix",
+        "3 and 0: the snapshot is positive, but has to be divided by its trace before it is used",
+        "2 and -1: the snapshot is not a valid state, though its average over rounds is `rho`",
+        "1/2 and 1/2: one round carries no information, so the snapshot is maximally mixed"
+      ],
+      "answer": 2,
+      "why": "`3|0><0| - I` is diagonal with entries `3 - 1 = 2` and `0 - 1 = -1`. A negative eigenvalue means it is not a density matrix. That is expected: the inverse of the measurement map is linear but not a physical process, and only the average over bases and outcomes equals `rho`. The post-measurement state `|0><0|` is biased, and no renormalising is involved."
+    },
+    {
+      "concept": "Sample cost does not depend on the qubit count",
+      "q": "With random single-qubit Pauli measurements, a team predicts 500 two-qubit Pauli observables to error 0.05 on a 20-qubit state. They then move to a 200-qubit state, again with 500 two-qubit Pauli observables and error 0.05. How does the number of snapshots needed change?",
+      "options": [
+        "It stays about the same, because the bound does not depend on the system size",
+        "It grows about tenfold, because every snapshot must now be shared among ten times as many qubits",
+        "It grows by a factor of order `2^180`, because the state has that many more amplitudes",
+        "It grows about a hundredfold, because the variance scales as the square of the qubit count"
+      ],
+      "answer": 0,
+      "why": "The bound is of order `log(M)` times the largest squared shadow norm over `epsilon^2`. The number of observables, their locality (norm `3^2 = 9` each) and the error are unchanged, and the qubit count does not appear. Each snapshot is a full measurement of all qubits, so nothing is shared out. The exponential count is the cost of full tomography, which this is not."
+    },
+    {
+      "concept": "Shadow norm with Pauli measurements",
+      "q": "With random single-qubit Pauli measurements, a Pauli string acting on `k` qubits has squared shadow norm `3^k`. The target observables change from Pauli strings on 2 qubits to Pauli strings on 4 qubits, with the same number of observables and the same error. By what factor does the snapshot bound grow?",
+      "options": [
+        "2",
+        "4",
+        "9",
+        "81"
+      ],
+      "answer": 2,
+      "why": "The bound is proportional to the largest squared shadow norm, which goes from `3^2 = 9` to `3^4 = 81`, a factor of 9. The value 81 is the new norm, not the ratio. The cost is exponential in the weight of the string, which is why Pauli-basis shadows are cheap only for local observables: a random basis matches a given string on all `k` qubits with probability `3^-k`."
+    },
+    {
+      "concept": "Median of means",
+      "q": "An estimate is formed by splitting the snapshots into groups, averaging within each group, and taking the median of the group averages. The group size is kept fixed and the number of groups is doubled. What does this buy?",
+      "options": [
+        "It halves the additive error of the estimate, as doubling the data in a plain average would not",
+        "It sharply lowers the probability of an estimate far outside the error set by the group size",
+        "It removes the bias of the individual snapshots, which a plain average would keep",
+        "It lets the same snapshots serve twice as many observables with no change in the failure probability"
+      ],
+      "answer": 1,
+      "why": "The group size fixes the accuracy of each group average. The median is wrong only if at least half the groups are wrong at once, and that probability falls exponentially in the number of groups, so doubling them roughly squares it. This is what tames heavy-tailed single-snapshot estimates and gives the `log(M)` dependence. Snapshots are already unbiased, and the error does not halve."
+    },
+    {
+      "concept": "Choosing the ensemble: fidelity",
+      "q": "The only goal is the fidelity of a 50-qubit state with a known pure target state, so the observable is the projector `O = |psi><psi|`. Deep circuits are assumed to be available. Which measurement ensemble suits the task, and why?",
+      "options": [
+        "Random Pauli bases, because their snapshots are tensor products and so cost the least for any observable",
+        "Either one, because the snapshot count depends on the error and the number of observables only",
+        "Neither, because fidelity with a 50-qubit target is a global property and needs full tomography",
+        "Random Cliffords, because the cost is bounded by `3 tr(O^2)`, which equals 3 here"
+      ],
+      "answer": 3,
+      "why": "For a pure-state projector `tr(O^2) = 1`, and taking the traceless part only lowers it, so Clifford shadows need a number of snapshots independent of the qubit count. The projector acts on all 50 qubits, so with Pauli bases its cost is exponential. The ensemble matters through the shadow norm, and fidelity is one global property that is cheap without tomography."
+    },
+    {
+      "concept": "Choosing the ensemble: local observables",
+      "q": "A team collects random n-qubit Clifford shadows of a 30-qubit state, and later wants the expectation value of the single-qubit observable `Z` on qubit 1. What should they expect?",
+      "options": [
+        "A cheap estimate, because a single-qubit observable has the smallest possible shadow norm in every ensemble",
+        "A costly estimate, because `tr(O^2)` for this observable on 30 qubits is `2^30`",
+        "A biased estimate, because Clifford snapshots are only unbiased for projectors onto pure states",
+        "No estimate at all, because Clifford measurements destroy all single-qubit information"
+      ],
+      "answer": 1,
+      "why": "As an operator on all 30 qubits, `Z` on qubit 1 is a Pauli string that squares to the identity, so `tr(O^2) = 2^30` and the Clifford bound is of that order. With random Pauli bases the same observable would cost 3. The estimate is still unbiased and exists in principle; it simply needs an impractical number of snapshots. Locality is cheap only in the Pauli ensemble."
+    },
+    {
+      "concept": "Measure first, choose observables later",
+      "q": "A data set of random Pauli-basis shadows was recorded last month and the device has since been recalibrated. Today a new two-qubit observable becomes interesting, one nobody had in mind when measuring. What is the position for estimating it on the state that was measured last month?",
+      "options": [
+        "It can be estimated from the stored record, at a cost set by its shadow norm",
+        "It cannot be estimated, because the bases must be chosen to suit the observable",
+        "It can be estimated only if it commutes with every observable estimated so far",
+        "It can be estimated exactly, because the stored record amounts to full tomography"
+      ],
+      "answer": 0,
+      "why": "Random bases are chosen without reference to any observable, and the stored pairs of unitary and outcome are classical data that can be reprocessed for any observable afterwards. A two-qubit observable has a small Pauli shadow norm, so the existing record serves. Fixing bases in advance is derandomization, an optimisation and not a requirement. Commutation is irrelevant, and a shadow is far short of tomography."
+    },
+    {
+      "concept": "Learning from shadows: what is guaranteed",
+      "q": "A classical kernel model is trained on classical shadows of ground states of a Hamiltonian family, labelled by the Hamiltonian's parameters. Which statement matches what is proven about its predictions?",
+      "options": [
+        "Any property is predicted accurately at any parameter value, including across phase boundaries",
+        "Local properties are predicted accurately in the worst case over every single parameter value",
+        "Predictions are accurate only when the kernel itself is evaluated on a quantum computer",
+        "Local properties are predicted well within one gapped phase, on average over the parameters"
+      ],
+      "answer": 3,
+      "why": "The guarantee is for local properties, at new parameters inside a single gapped phase, with error averaged over the parameter distribution used in training. It is not a worst-case statement, and it does not cross a phase transition, where ground-state properties stop varying smoothly. The model and its kernel are entirely classical: the quantum device only supplies the training shadows."
+    },
+    {
+      "concept": "The proven learning separation",
+      "q": "An article says: because Bell measurements on stored pairs of copies learn the magnitudes of all Pauli expectation values with order `n` copies, while single-copy measurements need exponentially many, quantum machine learning is proven exponentially faster on large classical data sets. What is wrong with the claim?",
+      "options": [
+        "The separation rests on an unproven complexity conjecture, so nothing has been proven yet",
+        "The separation counts experiments on quantum states, not time or classical data",
+        "The separation disappears once the single-copy measurements are allowed to be adaptive",
+        "The separation holds only for states of a few qubits, where neither approach is costly"
+      ],
+      "answer": 1,
+      "why": "The result is unconditional and holds even against adaptive single-copy strategies, so those two objections fail. What it bounds is the number of copies of an unknown quantum state, that is, the number of experiments. It says nothing about running time, and nothing about data sets that are classical to begin with, where there is no quantum state to store and measure jointly."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The protocol and the unbiased snapshot",
+      "q": "Describe one round of the classical shadow protocol and how a snapshot is built from it. Explain why the snapshot can have negative eigenvalues and why that does not spoil the predictions.",
+      "reference": "Each round applies a random unitary `U` drawn from a fixed ensemble to a fresh copy of the state, measures in the computational basis and stores `U` and the outcome `b`. Averaged over `U` and `b`, the state `U†|b><b|U` equals a known linear map `M` applied to `rho`. `M` depends only on the ensemble, so it can be inverted on paper, and the snapshot `M^-1(U†|b><b|U)` has expectation exactly `rho`. The inverse map is linear but not a physical process, so a single snapshot has negative eigenvalues and is not a state. That is harmless because a prediction `tr(O snapshot)` is linear in the snapshot: its average over rounds is `tr(O rho)`. Only the variance of the estimate has to be controlled.",
+      "rubric": [
+        "Describes a round: random unitary from a fixed ensemble, computational-basis measurement, store `U` and `b`",
+        "Says the average of `U†|b><b|U` is a known linear map of `rho`, and the snapshot applies its inverse",
+        "Says the inverse is not a physical map, so a snapshot is not a valid state",
+        "Says predictions are linear in the snapshot, so they are unbiased on average"
+      ]
+    },
+    {
+      "concept": "The sample-complexity guarantee",
+      "q": "State how many snapshots are needed to predict `M` observables to additive error `epsilon`, and say what each factor means. Explain how median of means produces the dependence on `M`, and why the result is not full tomography.",
+      "reference": "The number of snapshots is of order `log(M)` times the largest squared shadow norm among the observables, divided by `epsilon^2`. The qubit count does not appear, and the observables may be chosen after the measurements. The `1/epsilon^2` is ordinary sampling error and the shadow norm bounds the variance of a single-snapshot estimate for that observable in the chosen ensemble. Single estimates are heavy-tailed, so the snapshots are split into groups, averaged within groups, and the median taken: the failure probability falls exponentially in the number of groups, so making all `M` predictions hold at once costs only `log(M)` groups. It is not tomography because the guarantee covers only observables with small shadow norm; for other observables the norm, and the cost, is exponential.",
+      "rubric": [
+        "Gives the scaling: `log(M)` times the largest squared shadow norm, over `epsilon^2`, with no dependence on qubit count",
+        "Says the shadow norm bounds the variance of the estimate and depends on both observable and ensemble",
+        "Explains that the median of group means fails with probability exponentially small in the number of groups, giving `log(M)`",
+        "Says only observables with small shadow norm are cheap, so the state as a whole is not reconstructed"
+      ]
+    },
+    {
+      "concept": "Pauli against Clifford measurements",
+      "q": "Two tasks: (a) the energy of a 100-qubit Hamiltonian that is a sum of Pauli strings on at most 2 qubits each; (b) the fidelity of a prepared state with a known pure target state. For each, choose between random single-qubit Pauli bases and random n-qubit Cliffords, and justify the choice by the shadow norm and by what the hardware must do.",
+      "reference": "For (a), use random Pauli bases. A Pauli string on `k` qubits costs `3^k`, so each two-qubit term costs 9 whatever the system size, and the measurement needs only one layer of single-qubit rotations. Clifford shadows would be the wrong tool: their bound is `3 tr(O^2)`, which for a Pauli string is of order `2^n`. For (b), use random Cliffords. The observable is the projector onto the target, with `tr(O^2) = 1`, so the cost is bounded by a constant, while with Pauli bases a projector acting on every qubit is exponentially expensive. The price is on the hardware: a random n-qubit Clifford needs a circuit whose depth grows with `n`, so its noise limits the size. Neither ensemble makes every observable cheap.",
+      "rubric": [
+        "Chooses Pauli bases for (a) because a `k`-qubit Pauli string costs `3^k`, small for local terms",
+        "Chooses Cliffords for (b) because the bound `3 tr(O^2)` is constant for a pure-state projector",
+        "Says each ensemble is exponentially costly on the other task (Clifford for Pauli strings, Pauli for a global projector)",
+        "Notes the hardware cost: single-qubit rotations for Pauli, depth growing with `n` for Clifford"
+      ]
+    },
+    {
+      "concept": "Scope of the proven separation",
+      "q": "State the proven separation between learning with and without joint measurements on stored copies of a quantum state. Then explain precisely what kind of advantage it is, and name two things it does not show.",
+      "reference": "The task is to estimate the magnitudes of all Pauli expectation values of an unknown n-qubit state. With two copies held at once and measured jointly in the Bell basis, order `n` copies suffice. If copies are measured one at a time, exponentially many are needed, even when each measurement may be chosen adaptively from earlier outcomes. The result is unconditional: it is proven without any complexity assumption. But it is an advantage in the number of experiments, that is, in copies of the state consumed. It does not show a saving in computing time, and it concerns data that is quantum from the start, so it says nothing about speeding up learning on classical data sets. It also requires the ability to store copies and measure them jointly.",
+      "rubric": [
+        "States the task (magnitudes of all Pauli expectation values) and the gap: order `n` copies with Bell measurements on pairs, exponentially many with single-copy measurements",
+        "Says the bound holds even for adaptive single-copy strategies and without complexity assumptions",
+        "Says the advantage counts experiments or copies, not computing time",
+        "Says it applies to quantum data, not to classical data sets"
+      ]
+    }
+  ]
+}

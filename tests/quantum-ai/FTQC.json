@@ -4,156 +4,157 @@
   "minutes": 60,
   "mcq": [
     {
-      "concept": "Error correction against fault tolerance",
-      "q": "A code corrects any single-qubit error on its data. Its syndrome-measurement circuit, however, is built so that one fault on an ancilla partway through spreads through the remaining gates to two data qubits. What is the right assessment?",
+      "concept": "Error propagation through a CNOT",
+      "q": "A Z error sits on the target qubit of a CNOT just before the gate is applied. No other fault occurs. Which errors are present after the gate?",
       "options": [
-        "The scheme is sound, because the code will correct the two data errors in the next round of correction",
-        "The scheme is sound, because ancilla faults are discarded when the ancilla is measured",
-        "The scheme is not fault tolerant: one fault produces an error beyond what the code corrects",
-        "The scheme is not a valid code, since a valid code never needs ancilla qubits at all"
-      ],
-      "answer": 2,
-      "why": "Fault tolerance requires that the correction machinery does not multiply errors faster than the code removes them. Here a single fault, the event the code was meant to survive, becomes a two-qubit error it cannot correct. Measuring the ancilla does not undo what it already spread to the data. The code itself is valid; the circuit around it is what fails."
-    },
-    {
-      "concept": "What the threshold theorem promises",
-      "q": "Which statement is a correct reading of the threshold theorem?",
-      "options": [
-        "Below a threshold error rate, physical qubits stop making errors once they are encoded",
-        "Below a threshold error rate, logical error can be made arbitrarily small at an overhead that grows only slowly",
-        "At any physical error rate, enough extra qubits will always bring the logical error down",
-        "Below a threshold error rate, overhead grows exponentially with the length of the computation"
+        "A Z error on the target only, because errors travel from control to target and never the other way",
+        "A Z error on both the control and the target, because Z errors are copied from target to control",
+        "A Z error on the control only, because the gate moves the error from one qubit to the other",
+        "An X error on the control and a Z error on the target, because the gate changes the error type"
       ],
       "answer": 1,
-      "why": "The theorem says that if physical errors are below a fixed threshold, the logical error rate can be suppressed as far as needed, and the cost in extra qubits and gates grows only polylogarithmically with the size of the computation. Physical errors continue; they are detected and corrected. Above threshold, more qubits make things worse, so the claim for any error rate is false."
+      "why": "A CNOT copies an X error from control to target and a Z error from target to control, and in each case the original error stays where it was. So the Z on the target remains and a second Z appears on the control. The direction of the gate is the direction of X propagation only, which is the half people remember and the reason the other half causes damage."
     },
     {
-      "concept": "Polylogarithmic overhead in practice",
-      "q": "Assume the logical error rate per operation is proportional to `0.1^((d+1)/2)` for code distance `d`. A computation is made 1,000 times longer and the total failure probability must stay the same. By how much must `d` grow?",
+      "concept": "Fault tolerance is stronger than error correction",
+      "q": "A distance-3 code corrects one error per block. One of its checks is measured with a single ancilla that acts as the control of four CNOTs onto four data qubits in turn. An X fault hits the ancilla after the second CNOT. Why is this circuit not fault tolerant as it stands?",
       "options": [
-        "By 6",
-        "By 3",
-        "By a factor of 1,000",
-        "By a factor of 3"
+        "One fault has become X errors on two data qubits, which is more than the code corrects",
+        "The ancilla outcome is now wrong, and a wrong syndrome bit can never be recovered from",
+        "X errors travel from target to control, so the fault reaches the first two data qubits",
+        "The fault is harmless, but a circuit with four CNOTs is too deep for a distance-3 code"
       ],
       "answer": 0,
-      "why": "A thousand times more operations needs a per-operation error a thousand times smaller, three more factors of ten. Each unit of the exponent `(d+1)/2` gives one factor of ten, so the exponent rises by 3 and `d` rises by 6. Adding 3 forgets the division by two. The increase is additive, which is the meaning of logarithmic overhead."
+      "why": "The X on the control is copied onto the targets of the two remaining CNOTs, so a single fault leaves a weight-two data error in a block that corrects only one. Fault tolerance demands that the correction circuit itself never does this. A wrong syndrome bit alone is handled by repeating the measurement, X travels from control to target, and depth is not the criterion."
     },
     {
-      "concept": "Assumptions behind the threshold",
-      "q": "A device has gate error rates well below the surface-code threshold. Occasionally a burst event disturbs dozens of neighbouring qubits at once. Why does the threshold theorem not simply cover this case?",
+      "concept": "Transversal gates and Eastin-Knill",
+      "q": "A code has transversal implementations of several logical gates. What does the Eastin-Knill theorem say about completing a universal gate set for it?",
       "options": [
-        "The theorem applies only to trapped-ion hardware and not to solid-state devices of any kind",
-        "The theorem assumes that each burst event is followed by a full recalibration",
-        "The theorem holds only for codes of distance below ten, and bursts need more",
-        "The theorem assumes errors that are local and weakly correlated, which a burst is not"
+        "It can be completed transversally, provided the code distance is made large enough for the extra gates",
+        "It cannot be completed at all, so fault-tolerant computation must settle for a non-universal gate set",
+        "It can be completed transversally only by giving up the property that errors stay confined within a block",
+        "It cannot be completed with transversal gates alone, so at least one gate needs a different method"
       ],
       "answer": 3,
-      "why": "Threshold results are proven for noise models in which faults are roughly independent or only weakly correlated, so that many simultaneous errors are exponentially unlikely. An event that corrupts a whole region at once breaks that assumption and can exceed the code distance in one step, whatever the average gate error. Such events need separate mitigation. The theorem is not tied to a hardware type or a distance."
+      "why": "The theorem says no error-detecting code has a universal set of transversal gates, whatever its distance. It does not forbid universality: the missing gate is supplied by another route, such as consuming a magic state. Transversal gates act qubit by qubit between blocks, which is exactly why they cannot spread an error within a block, so that property is not what is traded away."
     },
     {
-      "concept": "Lattice surgery",
-      "q": "In a surface-code architecture on a 2D chip with nearest-neighbour coupling, what is lattice surgery?",
+      "concept": "Repeated syndrome measurement",
+      "q": "In one round of syndrome measurement on a distance-5 code, a single check reports a flip. The controller applies a correction at once on the basis of that round alone. What is the flaw?",
       "options": [
-        "Physically moving qubits across the chip so that two distant patches come to overlap",
-        "Merging and splitting neighbouring code patches to measure joint logical operators",
-        "Removing faulty physical qubits from a patch and re-stitching the code around the hole",
-        "Applying a physical CNOT between every pair of matching qubits in two stacked patches"
+        "A single flipped check always means two data errors, so the correction has the wrong weight",
+        "Corrections must wait until the end of the computation, when every data qubit is measured",
+        "The flip may be a measurement error, and one round cannot tell that from a data error",
+        "Checks measured in the same round do not commute, so their outcomes cannot be combined"
+      ],
+      "answer": 2,
+      "why": "Measurement is itself faulty. A data error keeps showing in later rounds, while a measurement error shows once and vanishes, so the two are only separated by comparing rounds, about `d` of them at distance `d`. Acting on one round can insert a real error to fix one that never happened. The checks of a code commute by construction."
+    },
+    {
+      "concept": "Conditions of the threshold theorem",
+      "q": "A device has every physical error rate below the threshold of its code. Occasionally an event corrupts a large patch of neighbouring qubits all at once. Does the threshold theorem still promise that longer computations succeed if the code is enlarged?",
+      "options": [
+        "No, because the theorem assumes noise that is local and not strongly correlated",
+        "Yes, because the theorem only requires the average error rate to be below threshold",
+        "Yes, because a large enough distance always exceeds the size of any corrupted patch",
+        "No, because the theorem applies to stored qubits only and never covers computation"
+      ],
+      "answer": 0,
+      "why": "The theorem is conditional: below threshold, with local and weakly correlated noise, arbitrarily long computation succeeds with polylogarithmic overhead. A burst that hits many qubits together is one event with the weight of many faults, which the independent-fault counting does not cover. An average rate hides this. The theorem does cover gates, preparation and measurement, not only memory."
+    },
+    {
+      "concept": "Lattice surgery: what a merge measures",
+      "q": "Two surface-code patches are merged in a way that measures the joint logical operator `ZZ`, and the outcome is +1. What has been learned about the two logical qubits?",
+      "options": [
+        "Each logical qubit has been measured in the Z basis and both gave the outcome +1",
+        "Both logical qubits have been reset, because merging replaces the two patches with one",
+        "Nothing yet, because the outcome only becomes available when the patches are split",
+        "Only their joint parity; the individual logical Z values remain undetermined"
+      ],
+      "answer": 3,
+      "why": "The outcome is the product of the new stabilizers measured along the seam, and that product equals the joint operator `ZZ`, not either logical Z alone. A superposition of `|00>` and `|11>` survives it intact. This is what makes the merge a building block for Clifford gates: it extracts one joint Pauli and no more. Splitting separates the patches; it is not when the outcome appears."
+    },
+    {
+      "concept": "Why a merge lasts about d rounds",
+      "q": "To save time, a compiler shortens every lattice-surgery merge at distance 9 to a single round of stabilizer measurement. The patches themselves stay at distance 9. What is the consequence?",
+      "options": [
+        "None for reliability, because the distance of the patches still protects the logical outcome",
+        "One measurement error on the seam can flip the logical outcome, so protection in time is lost",
+        "The merge measures individual logical operators in place of the joint one, so the gate changes",
+        "The seam stabilizers stop commuting with the patch stabilizers, so the code is destroyed"
       ],
       "answer": 1,
-      "why": "Lattice surgery temporarily merges two adjacent patches by measuring stabilizers along their shared boundary, which measures a joint logical operator, then splits them again. Sequences of such measurements implement Clifford gates such as CNOT using only local operations on a plane. Nothing is physically moved. Pairwise CNOTs between stacked patches describe a transversal gate, which needs connectivity a planar chip lacks."
+      "why": "The joint outcome is read from seam stabilizers measured for the first time, and with one round there is nothing to compare them with: a single measurement fault flips the logical result. Repeating for about `d` rounds makes a wrong outcome need about `d/2` faults, matching the protection the patches have in space. The operator measured and the commutation relations are unchanged."
     },
     {
-      "concept": "Why the T gate is expensive",
-      "q": "An engineer suggests implementing a logical T gate on a surface-code patch by applying a physical T gate to every data qubit. Why does this not work?",
+      "concept": "Pauli frame",
+      "q": "The decoder concludes that a logical qubit has suffered an X error halfway through a circuit of Clifford gates. What does a fault-tolerant control system do with that conclusion?",
       "options": [
-        "Physical T gates have much higher error rates than any other single-qubit gate",
-        "The T gate is a Clifford gate, so it must be done by lattice surgery like the others",
-        "That operation is not a logical T for this code: it does not preserve the code space",
-        "It works, but uses more physical gates than magic-state distillation would need"
+        "It pauses the circuit and applies a physical X to every data qubit along the logical operator",
+        "It discards the block and prepares the logical state again, since a logical error is not correctable",
+        "It records the correction in software and uses it to reinterpret later measurement outcomes",
+        "It raises the code distance of that patch, so that the error is absorbed in later rounds"
       ],
       "answer": 2,
-      "why": "A gate applied qubit by qubit acts as a logical gate only if the code has that transversal symmetry, and the surface code does not have it for T. Applying physical T everywhere maps encoded states out of the code space. No code offers a universal set of transversal gates, which is why T is supplied by magic states. T is precisely the non-Clifford gate."
+      "why": "Pauli corrections are tracked as a Pauli frame, not applied. A Pauli pushed through a Clifford gate is still a Pauli, so the record can be updated gate by gate and only ever changes how measurement results are read. Applying physical gates would add noise and time for nothing. The decoder's conclusion is a correction to apply, not an uncorrectable failure."
     },
     {
-      "concept": "Why magic states must be distilled",
-      "q": "A magic state can be prepared on a physical qubit and injected into a code patch. Why is that not enough for an algorithm with a billion T gates?",
+      "concept": "Magic-state distillation",
+      "q": "The 15-to-1 protocol takes 15 magic states of error `p` and returns one of error about `35 p^3`. Raw injected states have error `10^-3` and the target is below `10^-10`. Levels are concatenated, each feeding the next, and discarded batches are ignored. How many raw states are consumed per output state?",
       "options": [
-        "Injected states carry an error near the physical rate, far too high for a billion uses",
-        "Injected states can be used only once, while distilled states can be reused many times",
-        "Injected states are Clifford states, so they cannot implement a non-Clifford gate",
-        "Injected states decay unless the factory refreshes them every code cycle"
-      ],
-      "answer": 0,
-      "why": "The state is created before it enjoys the code's protection, so its error is of the order of the physical error rate, perhaps one in a thousand. A billion T gates need each to fail far less often than one in a billion. Distillation consumes many noisy states to produce a few good ones. Every magic state, distilled or not, is consumed by one gate."
-    },
-    {
-      "concept": "The two-qubit gate error as the dominant input",
-      "q": "Take a code with a threshold near 1% for two-qubit gate error. Device A has 500 qubits with a 0.2% two-qubit error. Device B has 5,000 qubits with a 1.5% two-qubit error. Which can use error correction to lower its logical error rate?",
-      "options": [
-        "Device B, because it has ten times as many qubits to spend on reaching a much larger code distance",
-        "Both, because any device improves once its data is spread over more than one qubit",
-        "Neither, because error correction needs a two-qubit error of exactly zero to start",
-        "Device A, because it is below threshold; on B a larger code makes the logical error worse"
-      ],
-      "answer": 3,
-      "why": "The first question is which side of the threshold the hardware is on, and the two-qubit gate error is the dominant input to that. Below threshold, adding distance suppresses logical error exponentially; above it, more qubits add more faults than the code removes. Qubit count decides how far a below-threshold device can go, so B's size is of no use until its gates improve."
-    },
-    {
-      "concept": "Cycle time and feasibility",
-      "q": "Two platforms have equal error rates and qubit counts. One completes a code cycle in 1 microsecond, the other in 1 millisecond. A computation needs `1e10` code cycles. Roughly how long does it take on each?",
-      "options": [
-        "About 3 seconds and about 50 minutes",
-        "About 3 hours on both, since error rates are equal",
-        "About 3 hours and about 4 months",
-        "About 3 hours and about 12 days"
+        "15",
+        "30",
+        "225",
+        "3,375"
       ],
       "answer": 2,
-      "why": "`1e10` cycles of `1e-6` seconds is `1e4` seconds, about 2.8 hours. At `1e-3` seconds per cycle it is `1e7` seconds, about 116 days. Equal error rates give equal qubit overhead, not equal runtime: cycle time multiplies directly into wall-clock time, which is why feasibility is set jointly by error rate, overhead, connectivity and speed."
+      "why": "One level gives `35 * (10^-3)^3 = 3.5 * 10^-8`, which misses the target. Feeding 15 of those into a second level gives `35 * (3.5 * 10^-8)^3`, about `1.5 * 10^-21`, well below it. Two levels cost `15 * 15 = 225` raw states, since every input of the second level is itself an output of the first. Thirty would be adding the levels; a third level is unnecessary."
     }
   ],
   "open": [
     {
       "concept": "Error correction against fault tolerance",
-      "q": "Explain the difference between quantum error correction and fault tolerance. Give an example of how a scheme can have the first without the second.",
-      "reference": "Error correction is a property of a code: information is stored in many physical qubits so that a limited number of errors can be detected and undone. It is usually analysed as if the correction itself were perfect. Fault tolerance is the stronger requirement on the whole procedure: syndrome extraction, decoding, logical gates, state preparation and measurement are all built from faulty components, and they must be designed so that a fault anywhere does not spread into more errors than the code can handle. An example of the gap: a syndrome circuit in which a single ancilla fault propagates through later two-qubit gates onto several data qubits, creating an uncorrectable error from one fault. Another is a logical gate that couples many qubits within one code block.",
+      "q": "Explain the difference between error correction and fault tolerance. Use the way a CNOT propagates errors to show what can go wrong, say why transversal gates avoid it, and state the limit on what transversal gates can achieve.",
+      "reference": "Error correction protects stored information against errors on the data. Fault tolerance is stronger: preparation, gates, measurement and the correction circuits are themselves faulty, and none of them may turn one fault into more errors than the code corrects. The danger is propagation. A CNOT copies an X error from control to target and a Z error from target to control, so a circuit that couples one qubit to several qubits of a block can spread a single fault into a multi-qubit error. A transversal gate acts qubit by qubit between blocks, so one fault leaves at most one error in each block. The limit is the Eastin-Knill theorem: no error-detecting code has a universal transversal gate set, so at least one gate needs another route.",
       "rubric": [
-        "Error correction: encoding that lets a bounded number of errors be detected and corrected",
-        "Fault tolerance: the correction circuits and logical gates, built from faulty parts, must not spread errors faster than they are removed",
-        "Gives a concrete example of a fault that multiplies, such as an ancilla fault spreading to several data qubits"
+        "Says fault tolerance requires that the operations themselves never turn one fault into more errors than the code corrects",
+        "States the CNOT rule: X copies control to target, Z copies target to control",
+        "Says a transversal gate leaves at most one error per block from one fault, because it never couples qubits within a block",
+        "States Eastin-Knill: no code has a universal transversal set, so one gate needs another method"
+      ]
+    },
+    {
+      "concept": "Lattice surgery",
+      "q": "Describe how lattice surgery measures a joint logical Pauli of two surface-code patches: what is done physically, how the outcome is read, how long the operation must last and why, and what happens to the Pauli corrections that the outcome implies.",
+      "reference": "The two patches are merged by switching on stabilizer measurements across the gap between them, which turns them into one larger patch. The joint logical Pauli, for example `ZZ`, is not measured directly: it equals the product of the newly measured seam stabilizers, so their outcomes multiplied together give it. Only the joint parity is learned, not either logical value. Because a single measurement error on the seam would flip that product, the merge is held for about `d` rounds so the result is as well protected in time as the patches are in space. Splitting stops the seam measurements and separates the patches again. Corrections that depend on the outcome are Pauli operators, so they are tracked in software as a Pauli frame, not applied.",
+      "rubric": [
+        "Describes the merge as measuring new stabilizers along the seam, joining the patches, and the split as separating them",
+        "Says the joint logical outcome is the product of the seam stabilizer outcomes and reveals only the joint operator",
+        "Says the merge lasts about `d` rounds because one measurement error would otherwise flip the outcome",
+        "Says the resulting Pauli corrections are tracked in a Pauli frame instead of being applied"
+      ]
+    },
+    {
+      "concept": "The T gate from magic states",
+      "q": "Explain why the T gate is not done the way Clifford gates are, how a magic state is used to perform it, and why magic states must be purified. Contrast the two purification routes.",
+      "reference": "Clifford gates are available through transversal gates or lattice surgery, but by the Eastin-Knill theorem a universal set cannot all be done that way, and T is the gate that needs another route. It uses gate teleportation: a magic state is prepared separately, a joint measurement is made between it and the data qubit, and a Clifford correction that depends on the outcome is applied. The state is consumed. Magic states cannot be prepared by the protected operations, so they are injected noisily, and their error would pass straight to the logical T. Distillation spends many noisy states to produce fewer better ones: 15-to-1 takes error `p` to about `35 p^3`. Cultivation instead grows one state inside a code under checks and keeps it only if all checks pass.",
+      "rubric": [
+        "Says T needs a non-transversal route because no code has a universal transversal gate set",
+        "Describes gate teleportation: joint measurement of magic state and data, then an outcome-dependent Clifford correction, consuming the state",
+        "Says injected magic states are noisy and that noise would become the error of the logical gate",
+        "Contrasts distillation (many noisy states to one better, cubic suppression) with cultivation (grow one state under postselected checks)"
       ]
     },
     {
       "concept": "The threshold theorem",
-      "q": "State the threshold theorem in your own words, explain why it is the foundation of the field, and name one assumption it relies on that hardware might violate.",
-      "reference": "If the error rate of every physical operation is below a certain threshold value, then a quantum computation of any length can be carried out with a logical error rate as small as desired, and the overhead in qubits and gates grows only polylogarithmically with the size of the computation. It is the foundation because it turns the problem from impossible to an engineering one: without it, errors would accumulate and limit circuits to a depth set by the physical error rate; with it, improving hardware past a fixed bar makes arbitrarily long computation possible at a cost that grows slowly. It assumes that errors are local and not strongly correlated in space or time. Correlated bursts or leakage can violate it.",
+      "q": "A vendor announces that all its physical error rates are below the threshold of its code. State what the threshold theorem promises in that case and under which conditions, and explain why noisy measurement and noisy state preparation do not by themselves break the promise.",
+      "reference": "The theorem states that if the physical error rate is below a threshold, and the noise is local and not strongly correlated, an arbitrarily long computation can succeed, with an overhead that grows only polylogarithmically in the size of the computation. Below threshold, enlarging the code lowers the logical error; above it, a larger code makes things worse. The promise is conditional: correlated events that hit many qubits at once fall outside it. Faulty measurement and preparation are already part of the model and are handled by fault-tolerant design: syndromes are repeated for about `d` rounds at distance `d`, so a measurement error is told apart from a data error, and logical states are prepared by verified procedures that catch a bad preparation before it enters the computation.",
       "rubric": [
-        "Below a threshold physical error rate, logical error can be made arbitrarily small",
-        "Overhead grows slowly, polylogarithmically, with computation size",
-        "Says why this matters: arbitrarily long computation becomes possible instead of being depth-limited",
-        "Names an assumption, such as weakly correlated local errors, that hardware may break"
-      ]
-    },
-    {
-      "concept": "Cheap Cliffords and expensive T gates",
-      "q": "In a surface-code computer, explain how Clifford gates and T gates are implemented, why their costs differ so much, and what that means for the layout of the machine.",
-      "reference": "Clifford gates are performed by lattice surgery: neighbouring code patches are merged and split by measuring stabilizers along their boundary, which measures joint logical operators and, through sequences of such measurements, realises gates such as CNOT with only local operations. The T gate cannot be done this way. It is applied by consuming a magic state, a special ancilla state, with Clifford operations and a measurement. Magic states prepared directly are as noisy as the physical hardware, so they are distilled: many noisy states are processed in a factory to yield fewer states of high fidelity. An algorithm needs millions or billions of them, so factories, plus the routing space that connects them to the data, often occupy most of the machine.",
-      "rubric": [
-        "Clifford gates by lattice surgery: merging and splitting patches with local measurements",
-        "T gate by consuming a magic state, since it is not available cheaply in the code",
-        "Magic states must be distilled from many noisy ones because raw ones are too noisy",
-        "Factories and routing take a large or dominant share of the footprint"
-      ]
-    },
-    {
-      "concept": "From hardware parameters to feasibility",
-      "q": "You are given a hardware platform's specifications. Explain which physical parameters decide whether fault tolerance is possible on it, which decide whether it is affordable, and how they interact.",
-      "reference": "Whether it is possible is decided first by the two-qubit gate error rate, together with measurement and reset error, compared with the threshold of the chosen code: syndrome extraction is made of exactly these operations, so they dominate. Below threshold, logical error falls exponentially with distance; above it, error correction does not help. Whether it is affordable is decided by the overhead that follows: the further below threshold, the smaller the distance needed, and the physical qubit count goes as distance squared per logical qubit, plus factories. Connectivity decides which codes and layouts are available. Cycle time multiplies into total runtime. These interact: a platform with excellent errors and a slow cycle, or a fast one barely below threshold, can both be impractical.",
-      "rubric": [
-        "Two-qubit gate error, with measurement and reset error, against threshold decides possibility",
-        "Margin below threshold sets distance and so the physical-qubit overhead, which decides affordability",
-        "Connectivity constrains the choice of code or layout",
-        "Cycle time sets runtime, and feasibility is a joint judgement over these"
+        "States the promise: below threshold, arbitrarily long computation succeeds with overhead polylogarithmic in its size",
+        "States the condition that noise is local and not strongly correlated",
+        "Says measurement faults are handled by repeating syndrome measurement about `d` rounds",
+        "Says logical states are prepared by verified procedures"
       ]
     }
   ]
