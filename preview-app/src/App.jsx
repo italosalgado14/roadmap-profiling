@@ -51,7 +51,7 @@ const PAGES = PATHS.map(path => ({
   }),
 }))
 
-// Routes with a real hierarchy: two catalog entries, eight career paths with
+// Routes with a real hierarchy: two catalog entries, nine career paths with
 // two views each, and one personal page. As a flat row of buttons that
 // wrapped onto three lines and flattened the structure away. A sidebar shows
 // the grouping, keeps the current page visible while scrolling, collapses when

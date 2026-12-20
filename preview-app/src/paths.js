@@ -1,10 +1,10 @@
-// The eight career paths, one entry each.
+// The nine career paths, one entry each.
 //
 // Everything a path needs to appear on the site is here: its routes, its page
 // copy, and how to fetch its graph and its document. The loaders are dynamic
 // imports on purpose. The curriculum data and the long-form roadmaps are over
 // a megabyte of text between them, and a reader opening the wide map should
-// not download seven roadmaps they may never read. Each one arrives when its
+// not download eight roadmaps they may never read. Each one arrives when its
 // page is opened.
 //
 // `id` must equal the `id` the graph module exports: it keys saved progress
@@ -100,5 +100,16 @@ export const PATHS = [
     loadRoadmap: () => import('../../fintech_roadmap.md?raw'),
     note: 'Software that moves, records and polices money: ledgers, payment rails, reconciliation, regulation, market systems, credit and fraud models, and tokenized assets. The ledger sits in the spine, ahead of every specialization.',
     roadmapSubtitle: `The complete reference for the fintech engineering career: ${ROADMAP_SUBTITLE}`,
+  },
+  {
+    id: 'ai-research',
+    name: 'AI Research & ML Science',
+    short: 'AI Research',
+    graph: '/research-malla',
+    roadmap: '/research-roadmap',
+    loadGraph: () => import('../../ai_research_malla.js'),
+    loadRoadmap: () => import('../../ai_research_roadmap.md?raw'),
+    note: 'Producing new knowledge about models instead of products on top of them: the mathematics, training from scratch, the experimental method, and one research specialization that ends in a paper-style study. The most gated path here, and built for one GPU.',
+    roadmapSubtitle: `The complete reference for the AI research career: ${ROADMAP_SUBTITLE}`,
   },
 ]

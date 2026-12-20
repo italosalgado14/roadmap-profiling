@@ -24,9 +24,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 MD = ["final_roadmap_reference.md","applied_ai_roadmap.md","control_robotics_roadmap.md",
       "ai_security_roadmap.md","quantum_ai_roadmap.md","fintech_roadmap.md",
-      "data_platform_roadmap.md","fpga_hardware_roadmap.md"]
+      "data_platform_roadmap.md","fpga_hardware_roadmap.md","ai_research_roadmap.md"]
 JS = ["edge_ai_malla_v3.js","applied_ai_malla.js","fpga_hardware_malla.js","control_robotics_malla.js",
-      "ai_security_malla.js","quantum_ai_malla.js","fintech_malla.js","data_platform_malla.js"]
+      "ai_security_malla.js","quantum_ai_malla.js","fintech_malla.js","data_platform_malla.js","ai_research_malla.js"]
 
 # A resource that is a pointer to a body of material rather than a finite,
 # self-describing unit. Reading one of these without being told which concepts

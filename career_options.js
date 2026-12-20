@@ -202,7 +202,7 @@ export const OPTIONS = [
   {
     id: "research",
     name: "Research / applied science",
-    job: "Publish, or work close to the people who do. Novel methods rather than production systems.",
+    job: "Publish, or work close to the people who do. Novel methods and new knowledge about models rather than production systems: training science, interpretability and alignment, reinforcement learning, generative modeling.",
     hiring: {
       cl: "Universities and a handful of applied centres; industrial research is rare.",
       de: "Strong public research institutes alongside corporate labs.",
@@ -210,7 +210,8 @@ export const OPTIONS = [
     },
     entry: "Usually gated by a PhD. Applied-scientist roles at product companies are the exception and still expect a publication record.",
     fit: "Good fit if the open question matters more to you than the shipped artifact.",
-    depth: "card",
+    depth: "roadmap",
+    route: "#/research-roadmap",
   },
   {
     id: "architect",

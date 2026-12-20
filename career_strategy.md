@@ -1,11 +1,11 @@
 # Career Strategy: Software Engineering in the Age of AI
 ### A 15-year plan for a trilingual engineer in Chile
 
-This is the strategy layer that sits above the eight learning roadmaps on this site. The roadmaps answer *how to learn* a specialization; this document answers *which one to commit to, when, and why*, and how to operate as a professional so the plan survives contact with an uncertain future.
+This is the strategy layer that sits above the nine learning roadmaps on this site. The roadmaps answer *how to learn* a specialization; this document answers *which one to commit to, when, and why*, and how to operate as a professional so the plan survives contact with an uncertain future.
 
 It is deliberately honest about uncertainty. Where a claim rests on published data it is marked as such; where it is extrapolation or speculation, it says so. Probability estimates are rough and meant to force ranking, not to be taken literally.
 
-**How this maps to the eight roadmaps:**
+**How this maps to the nine roadmaps:**
 - [**Edge AI / Physical AI**](#/roadmap): production ML + deployment in the physical world (mining, energy, robotics).
 - [**Applied AI / LLM engineering**](#/applied-roadmap): products built on foundation models; retrieval, agents, evaluation and serving.
 - [**Data Engineering & Platforms**](#/data-roadmap): the pipelines, models, quality and platforms every analytics and AI system depends on.
@@ -14,6 +14,7 @@ It is deliberately honest about uncertainty. Where a claim rests on published da
 - [**AI Security & Trustworthy Systems**](#/security-roadmap): securing software and AI systems; durable across every scenario.
 - [**Quantum AI**](#/quantum-roadmap): a long-horizon (5-10+ year) frontier bet.
 - [**FinTech Engineering**](#/fintech-roadmap): the software that moves, records and polices money; a regulated anchor in finance, built on the same software foundation as Applied AI.
+- [**AI Research & ML Science**](#/research-roadmap): producing new knowledge about models; the most gated and highest-variance option, usually behind a PhD or a public research record.
 
 ---
 
@@ -89,6 +90,7 @@ Section 3 of the original brief (the concrete, sequenced study plan across mathe
 - [**Control Systems & Robotics**](#/control-roadmap) covers control theory, estimation/Kalman, MPC, embedded/real-time, and industrial automation: the physical-world, model-based, safety-critical track.
 - [**AI Security & Trustworthy Systems**](#/security-roadmap) covers DevSecOps, AppSec, cloud security, AI/LLM security and AI-generated-code auditing, cryptography, and governance.
 - [**Quantum AI**](#/quantum-roadmap) covers the long-horizon quantum-ML and quantum-hardware/control path.
+- [**AI Research & ML Science**](#/research-roadmap) covers the mathematics, training models from scratch, the experimental method, and four research specializations (training science, interpretability and alignment, reinforcement learning, generative modeling), each ending in a paper-style study.
 - [**FinTech Engineering**](#/fintech-roadmap) covers double-entry ledgers, payment rails, reconciliation, financial regulation, market systems, credit and fraud models, and digital-asset custody: the path for engineers whose code moves money.
 
 Every roadmap is laid out like a university programme: eight phases of about three months each, so a full specialization takes about two years; up to four specializations per roadmap; two to five courses per phase for whichever specialization you follow. Every course is rated critical, desirable or frontier, names its best-match resource, and carries a "build it, don't just study it" project. Use the decision framework below to choose *which* roadmap is your spine and which is your hedge; then follow that roadmap's own critical path.

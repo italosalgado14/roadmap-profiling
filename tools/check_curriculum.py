@@ -29,6 +29,7 @@ FILES = [
     "quantum_ai_malla.js",
     "fintech_malla.js",
     "data_platform_malla.js",
+    "ai_research_malla.js",
 ]
 
 # Each graph and the long-form document that describes the same courses. The
@@ -43,6 +44,7 @@ ROADMAPS = {
     "quantum_ai_malla.js": "quantum_ai_roadmap.md",
     "fintech_malla.js": "fintech_roadmap.md",
     "data_platform_malla.js": "data_platform_roadmap.md",
+    "ai_research_malla.js": "ai_research_roadmap.md",
 }
 
 VALID_PRIORITIES = {"critical", "desirable", "frontier"}

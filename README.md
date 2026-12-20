@@ -4,7 +4,7 @@ A small static site that publishes a set of engineering learning roadmaps on
 GitHub Pages.
 
 It is built in two layers. The **catalog** is neutral and meant to be useful to
-anyone: a wide map of career options, eight curricula, and the long-form
+anyone: a wide map of career options, nine curricula, and the long-form
 roadmap behind each of them. The **personal layer** is one overlay file on top of it,
 holding one person's verdicts, priority overrides and calendar. Keeping them
 apart is what lets the same curriculum carry a different opinion for every
@@ -12,7 +12,7 @@ reader, and it is why a node is rated by the discipline rather than by whoever
 wrote the site.
 
 The site opens on the wide map. Behind it sit a **Career Strategy** overview and
-**eight career paths**, each with both an interactive curriculum graph and a
+**nine career paths**, each with both an interactive curriculum graph and a
 long-form roadmap:
 
 - **Career Strategy**: the meta layer. A 5/10/15-year outlook, durable career principles, and a decision framework (primary specialization, hedge, 90-day actions, annual signals) that ties the roadmaps together.
@@ -24,6 +24,7 @@ long-form roadmap:
 - **AI Security & Trustworthy Systems**: the security career (AppSec, DevSecOps, cloud security, AI/LLM security and AI-code auditing, cryptography, governance). The scenario-robust hedge that pairs with every other path.
 - **Quantum AI**: the quantum machine-learning and quantum-systems career (QM and qubits, gates and SDKs, algorithms, error correction, QML, hardware and control). A long-horizon (5-10+ year) bet.
 - **FinTech Engineering**: software that moves, records and polices money (double-entry ledgers, payment rails, reconciliation, financial regulation, market systems, credit and fraud models, custody and tokenized assets). The software foundation is shared with Applied AI and the cryptography with AI Security; everything from the ledger onwards is its own.
+- **AI Research & ML Science**: producing new knowledge about models (the mathematics, training from scratch, the experimental method, then training science, interpretability and alignment, reinforcement learning or generative modeling). The most gated path, built for one GPU, ending in a paper-style study. It shares only its five starting courses with the other graphs.
 
 **Live site:** <https://italosalgado14.github.io/roadmap-profiling/>
 
@@ -48,6 +49,8 @@ long-form roadmap:
 | Quantum AI, full roadmap | `#/quantum-roadmap` | [`quantum_ai_roadmap.md`](./quantum_ai_roadmap.md) |
 | FinTech Engineering, curriculum graph | `#/fintech-malla` | [`fintech_malla.js`](./fintech_malla.js) |
 | FinTech Engineering, full roadmap | `#/fintech-roadmap` | [`fintech_roadmap.md`](./fintech_roadmap.md) |
+| AI Research, curriculum graph | `#/research-malla` | [`ai_research_malla.js`](./ai_research_malla.js) |
+| AI Research, full roadmap | `#/research-roadmap` | [`ai_research_roadmap.md`](./ai_research_roadmap.md) |
 
 The files at the repo root are the **single source of truth**: one `*_malla.js`
 data module and one `*.md` roadmap per career, `career_options.js` for the wide
@@ -60,16 +63,16 @@ them as a web app, and it owns all the rendering.
 Content and presentation are kept apart on purpose:
 
 - **`*_malla.js` at the root** export data only: `PHASES`, `TRACKS` and `COURSES`. No JSX, no imports, no drawing logic. Adding a topic means adding one object to `COURSES`.
-- **`preview-app/src/components/CurriculumGraph.jsx`** is the single renderer for all eight graphs. It owns the layout, the SVG dependency edges, the track filter, the legend, the detail panel, and the constants that are the same for every path (priority levels, node kinds).
+- **`preview-app/src/components/CurriculumGraph.jsx`** is the single renderer for all nine graphs. It owns the layout, the SVG dependency edges, the track filter, the legend, the detail panel, and the constants that are the same for every path (priority levels, node kinds).
 - **`preview-app/src/components/MallaPageShell.jsx`** titles each graph page with its path name and derives the counts shown under it (`8 phases of about three months each, 44 topics, 4 specializations`) from the data itself, so a page can never describe a graph that no longer exists.
 - **`preview-app/src/components/RoadmapView.jsx`** splits a roadmap `.md` into Overview / Phase / Reference tabs by reading its heading structure. The open tab is part of the URL (`#/roadmap/phase-3`), so a phase can be linked.
-- **`preview-app/src/paths.js`** is the one registry of the eight paths: routes, page copy, and a loader for each graph and each document. Adding a path means adding one entry there, not new page files.
+- **`preview-app/src/paths.js`** is the one registry of the nine paths: routes, page copy, and a loader for each graph and each document. Adding a path means adding one entry there, not new page files.
 - **`preview-app/src/lib/overlay.js`** handles overlay persistence (localStorage, per graph, every access guarded) and JSON export/import.
 
 **Each page is loaded on demand.** Only the wide map ships in the first
 download (about 60 kB gzipped). A graph page fetches its own data module and a
 roadmap page its own markdown plus the markdown renderer, through the loaders
-in `paths.js`. Shipped as one bundle, the eight roadmaps made every first visit
+in `paths.js`. Shipped as one bundle, the nine roadmaps made every first visit
 download about 540 kB gzipped.
 
 **A graph and its document are linked by course name.** A node's detail panel
@@ -379,6 +382,8 @@ occurs here, which is bad data rather than bad types.
 ├── quantum_ai_roadmap.md           ← source of truth (Quantum AI roadmap)
 ├── fintech_malla.js                ← curriculum data (FinTech Engineering graph)
 ├── fintech_roadmap.md              ← source of truth (FinTech Engineering roadmap)
+├── ai_research_malla.js            ← curriculum data (AI Research graph)
+├── ai_research_roadmap.md          ← source of truth (AI Research roadmap)
 ├── tools/check_curriculum.py       ← structural checks, run in CI before the build
 ├── .claude/skills/                 ← roadmap standards (career-roadmaps) and UI standards (roadmap-ui)
 ├── .github/workflows/deploy.yml    ← validate, build & deploy to GitHub Pages
@@ -390,7 +395,7 @@ occurs here, which is bad data rather than bad types.
     └── src/
         ├── main.jsx
         ├── App.jsx                 ← HashRouter + nav + layout, lazy routes
-        ├── paths.js                ← the eight paths: routes, copy, loaders
+        ├── paths.js                ← the nine paths: routes, copy, loaders
         ├── index.css               ← theme, nav, markdown styles
         ├── lib/
         │   ├── overlay.js          ← localStorage + JSON export/import
