@@ -1,0 +1,161 @@
+{
+  "course": "KAFKAOPS",
+  "label": "Streaming platform operations",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Ordering holds within a partition",
+      "q": "A topic with twelve partitions carries account events. A consumer must see each account's `Deposited` and `Withdrawn` events in the order they were produced. Which design achieves this?",
+      "options": [
+        "Produce with no key, so that events are spread evenly and every partition stays in time order",
+        "Produce with the event type as the key, so that all deposits are ordered and all withdrawals are ordered",
+        "Produce with a random key and have the consumer sort the events by their timestamp before applying them",
+        "Produce with the account id as the key, so that all events of one account go to the same partition"
+      ],
+      "answer": 3,
+      "why": "Order is guaranteed only inside a partition, and the key decides the partition. Keying by account id keeps each account's events in one ordered sequence. Without a key they scatter across partitions that are consumed independently. Keying by type orders the wrong grouping, and sorting by timestamp cannot be complete while events are still arriving."
+    },
+    {
+      "concept": "Quotas",
+      "q": "A backfill job from one team starts producing at many times its normal rate to a shared cluster. Other teams' producers see latency rise and their requests time out. Which mechanism exists to contain this?",
+      "options": [
+        "A quota per client, which throttles the backfill so that it cannot consume the brokers' capacity",
+        "A longer retention period, which gives the other teams' consumers more time to catch up afterwards",
+        "A higher replication factor, which spreads the backfill's writes over a larger number of brokers",
+        "A compacted topic for the backfill, which reduces the volume of data the job is able to write"
+      ],
+      "answer": 0,
+      "why": "On a shared cluster one badly behaved client can take the network and disk capacity everyone depends on. A quota caps what each client may produce or fetch and slows the offender, leaving the rest unaffected. Retention and compaction concern stored data, not request load, and more replicas multiply the write work."
+    },
+    {
+      "concept": "Partitions cap consumer parallelism",
+      "q": "A topic has 6 partitions. To process faster, a team scales its consumer group from 6 instances to 10. What is the effect?",
+      "options": [
+        "Throughput rises by about two thirds, since each partition is now shared between more consumers",
+        "The broker splits the 6 partitions into 10 automatically so that each consumer has one of its own",
+        "Throughput does not rise: each partition is read by one consumer of the group, so 4 instances sit idle",
+        "Ordering is lost, since several consumers of the group now read the same partition in parallel"
+      ],
+      "answer": 2,
+      "why": "Within a consumer group a partition is assigned to exactly one consumer, which is what preserves ordering. The partition count is therefore the ceiling on parallelism, and instances beyond it receive nothing. Partitions are never split automatically. Going faster means more partitions, decided ahead of time, or quicker processing per event."
+    },
+    {
+      "concept": "Raising the partition count",
+      "q": "A keyed topic is increased from 6 to 12 partitions, with the producer choosing a partition from a hash of the key and the partition count. Why is this change painful?",
+      "options": [
+        "Existing messages are redistributed over the 12 partitions, which takes the topic offline for hours",
+        "Keys now map to different partitions, so new events of a key no longer follow its old ones in one ordered sequence",
+        "Every consumer group loses its committed offsets and has to start again from the beginning",
+        "The retention period is reset, so the whole history of the topic is deleted when the change is applied"
+      ],
+      "answer": 1,
+      "why": "The partition for a key depends on the partition count, so changing the count remaps most keys. Old events of a key remain where they were and new ones land elsewhere, breaking per-key ordering across the change and upsetting anything that relies on a key staying in one partition. Existing data is not moved, and offsets and retention are kept."
+    },
+    {
+      "concept": "Retention against compaction",
+      "q": "A new service needs the current profile of every customer when it starts, and then every later change. Profiles are published to a topic keyed by customer id. Which topic configuration serves this, and why?",
+      "options": [
+        "Time-based retention of seven days, because the service can replay a week of changes to build each profile",
+        "Time-based retention of one hour, because only the most recent messages are relevant to a new service",
+        "Compaction with a single partition, because compaction only works when all keys are in one partition",
+        "Compaction, because it keeps at least the latest value for every key however old that value is"
+      ],
+      "answer": 3,
+      "why": "Retention keeps a window of history for replay, so a customer whose profile last changed before the window is absent. Compaction discards superseded values and keeps the latest per key indefinitely, making the topic a durable snapshot of current state that a new reader can load in full. Compaction works per partition and needs no single-partition topic."
+    },
+    {
+      "concept": "Consumer lag",
+      "q": "Broker dashboards show healthy CPU, disk and network, and no errors. Meanwhile a consumer group's lag on a topic has grown steadily for three hours. What does the lag tell you that the broker metrics do not?",
+      "options": [
+        "That the brokers are losing messages, since lag counts the records that were never stored",
+        "That consumption is slower than production, so the data downstream is falling further behind",
+        "That the topic has too few replicas, since lag measures how far followers are behind the leader",
+        "That producers are being throttled, since lag measures the delay between send and acknowledgement"
+      ],
+      "answer": 1,
+      "why": "Consumer lag is the distance between the newest offset in a partition and the offset the group has processed. Steady growth means the consumers are not keeping up, however healthy the brokers look, and downstream data is increasingly stale. Nothing else reports this directly. Follower lag and produce latency are different measurements."
+    },
+    {
+      "concept": "Rebalancing",
+      "q": "A consumer group uses a protocol in which every member stops consuming while partitions are reassigned. One member regularly takes longer to process a batch than the allowed interval, is removed from the group, then rejoins. What does the group experience?",
+      "options": [
+        "Only the slow member is affected; the others keep consuming their own partitions throughout",
+        "The slow member's partitions are skipped until it returns, and the others keep running as before",
+        "Every member pauses at each removal and each rejoin, so the whole group stalls again and again",
+        "The group permanently removes the slow member after its first timeout and runs normally afterwards"
+      ],
+      "answer": 2,
+      "why": "A change in membership triggers a rebalance, and under this protocol all consumers stop while partitions are redistributed. A member that repeatedly times out and rejoins causes two rebalances per cycle, so the group spends its time stalled and lag grows: a self-inflicted outage. The cure is to fix the slow processing or its timeout settings."
+    },
+    {
+      "concept": "Acknowledgements and durability",
+      "q": "A producer is configured so that a write is acknowledged as soon as the partition leader has it, before any follower has copied it. The leader's broker fails a moment after acknowledging. What can happen to that write?",
+      "options": [
+        "It is lost: a follower that never received it becomes leader, although the producer was told it succeeded",
+        "It is safe: an acknowledged write is always recoverable from the failed broker's disk by the new leader",
+        "It is safe: the producer detects the leader change and automatically sends every recent write again",
+        "It is duplicated: both the old leader and the new leader will deliver the write to the consumers"
+      ],
+      "answer": 0,
+      "why": "Acknowledging before replication is the fast setting and the lossy one. The record existed only on the failed leader, the new leader never had it, and the producer does not retry because it received a success. Waiting for the in-sync replicas costs latency and closes this gap. That is the explicit trade between durability and latency."
+    },
+    {
+      "concept": "Capacity planning",
+      "q": "A topic receives 10 MB per second on average, retains data for 3 days and has a replication factor of 3. Using 1 GB = 1,000 MB and ignoring compression and overhead, about how much disk does it need across the cluster?",
+      "options": [
+        "About 0.9 TB",
+        "About 2.6 TB",
+        "About 7.8 TB",
+        "About 23 TB"
+      ],
+      "answer": 2,
+      "why": "10 MB/s times 86,400 seconds is 864 GB per day. Three days of retention is 2,592 GB, and three replicas of it is 7,776 GB, about 7.8 TB. Capacity follows throughput, retention and replication, not message count. 2.6 TB forgets replication and 0.9 TB is roughly one day of one copy."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Partitions as the unit of parallelism and ordering",
+      "q": "You are creating a topic for order events that several consumer services will read. Explain how you would choose the key and the partition count, what each choice determines, and why the partition count is hard to change later.",
+      "reference": "A partition is the unit of both ordering and parallelism. Ordering is guaranteed only within a partition, and the key decides the partition, so the key should be the entity whose events must stay in sequence: the order id, or the customer id if order across a customer's orders matters. Within a consumer group each partition is read by one consumer, so the partition count is the ceiling on how many consumers can work in parallel. It should be chosen for expected peak throughput with headroom, since more partitions also carry overhead. Raising it later changes the key-to-partition mapping, so events of an existing key move to another partition and per-key ordering breaks across the change.",
+      "rubric": [
+        "Says ordering holds only within a partition, so the key must be the entity whose events need ordering",
+        "Says partition count caps consumer parallelism because one consumer per group reads each partition",
+        "Says the count should be sized for future throughput with headroom, since it is hard to raise",
+        "Says raising it remaps keys to partitions and breaks per-key ordering"
+      ]
+    },
+    {
+      "concept": "Retention against compaction",
+      "q": "Explain the difference in purpose between retention and compaction. For each of these topics say which you would use and why: a stream of page view events used to rebuild analytics, and a topic holding the current price of every product.",
+      "reference": "Retention keeps every record for a window of time or size and then deletes the oldest. Its purpose is replay: a consumer can go back within the window and reprocess what happened. Compaction keeps at least the latest record for each key and removes superseded ones, regardless of age. Its purpose is to make the topic a durable snapshot of current state that a new consumer can load completely. Page views are independent facts with no notion of a latest value, and rebuilding analytics needs all of them over a period, so retention fits, sized to the replay window. Product prices are state per key where only the latest matters, so compaction fits, keyed by product id.",
+      "rubric": [
+        "Says retention keeps a window of all records and exists for replay",
+        "Says compaction keeps the latest value per key so the topic is a snapshot of current state",
+        "Chooses retention for page views because every event matters and there is no latest value per key",
+        "Chooses compaction for prices because only the current value per product is needed"
+      ]
+    },
+    {
+      "concept": "Lag and rebalancing",
+      "q": "An alert fires: consumer lag for a group is climbing and never recovers. Logs show the group rebalancing every few minutes. Explain what lag measures and why it is the key health signal, how a rebalancing loop arises and why it is so disruptive, and what you would do.",
+      "reference": "Lag is how far the group's processed position is behind the newest record in each partition. It is the one signal that says whether consumption keeps up with production; brokers can be perfectly healthy while consumers fall behind. A rebalance reassigns partitions when group membership changes, and consumers stop while it happens. If one consumer processes so slowly that it misses its deadline, it is removed, which triggers a rebalance; it then rejoins, triggering another. The group spends much of its time paused and work in progress is repeated, so lag climbs and the slowness gets worse. The fix is to find the slow consumer and make each batch finish in time: smaller batches, faster processing or a longer allowed interval.",
+      "rubric": [
+        "Says lag is the gap between produced and consumed positions and shows whether consumers keep up",
+        "Says a rebalance pauses consumers while partitions are reassigned",
+        "Says a slow consumer that times out and rejoins triggers repeated rebalances, a self-inflicted outage",
+        "Proposes fixing the slow processing, the batch size or the timeout, not just adding consumers"
+      ]
+    },
+    {
+      "concept": "Durability against latency, and capacity",
+      "q": "A payments team and a clickstream team share a cluster. Explain the acknowledgement trade each team should make and why, what can be lost under the fast setting, and what quantities drive the disk capacity the cluster needs.",
+      "reference": "Replication copies each partition to several brokers, and the acknowledgement setting decides when a write counts as done. Acknowledging once the leader has it is fast, but if that broker fails before followers copy the record, a write the producer believes succeeded is gone. Waiting for the in-sync replicas adds latency and survives a broker failure. Payments cannot lose records, so they should wait for replicas and require a minimum number in sync. Clickstream can tolerate rare loss and may prefer lower latency. Disk capacity is driven by throughput in bytes per second, multiplied by the retention period and the replication factor, with headroom; the number of messages is not the measure.",
+      "rubric": [
+        "Says acknowledging before replicas have the write is faster but loses acknowledged data if the leader fails",
+        "Says waiting for in-sync replicas costs latency and buys durability",
+        "Assigns the durable setting to payments and allows the faster one for clickstream, with the reason",
+        "Says capacity follows throughput, retention and replication, not message count"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "DEPMGMT",
+  "label": "Dependency & vulnerability management",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Transitive dependencies",
+      "q": "An application's manifest names 20 packages. A composition analysis tool reports a vulnerability in a package that appears nowhere in the manifest. What is the most likely explanation?",
+      "options": [
+        "A false positive, because a package the team never declared cannot be part of the application it ships",
+        "The package is installed on the scanning machine itself and not in the application",
+        "The tool has matched a different package with a similar name, which is a known weakness of scanners",
+        "It is a transitive dependency, pulled in by a declared package, and it ships with the application"
+      ],
+      "answer": 3,
+      "why": "Declared packages have their own dependencies, and those have theirs. The resolved graph is usually many times larger than the manifest, and all of it runs in your process. Composition analysis exists to resolve that full graph, because the code you never chose directly is still code you ship and are exposed through."
+    },
+    {
+      "concept": "What composition analysis can and cannot find",
+      "q": "A composition analysis scan of an application comes back with no findings. What does that result establish?",
+      "options": [
+        "That the application has no exploitable vulnerabilities in its third-party code or in its own code",
+        "That no resolved dependency version matches a published advisory in the databases consulted",
+        "That every dependency has been reviewed for security flaws by the tool's own analysis",
+        "That the dependencies are all at their latest released versions"
+      ],
+      "answer": 1,
+      "why": "The tool resolves the dependency graph and matches package versions against advisory databases. A clean result means no known, published vulnerability applies to those versions. It says nothing about flaws nobody has reported yet, about the application's own code, or about whether the packages are current, since an old version with no advisory matches nothing."
+    },
+    {
+      "concept": "CVSS measures severity",
+      "q": "A vulnerability has a CVSS base score of 9.8. What does that number tell you?",
+      "options": [
+        "How severe the flaw is, judged from how easily it can be attacked and the impact if it is",
+        "That there is roughly a 98 percent chance it will be exploited in the wild during the coming year",
+        "That attackers are known to be exploiting it now in at least one real organisation",
+        "That the vulnerable code is reachable from the internet in a typical deployment of the component"
+      ],
+      "answer": 0,
+      "why": "The CVSS base score describes severity: the technical ease of attack, such as network reach and privileges needed, combined with the impact on confidentiality, integrity and availability. It is not a probability and it knows nothing of your deployment. Likelihood of exploitation is the question EPSS estimates, and current exploitation is what the KEV catalogue records. Treating severity as all three is the common error."
+    },
+    {
+      "concept": "EPSS estimates likelihood",
+      "q": "EPSS assigns a vulnerability a score of 0.02. How should that be read?",
+      "options": [
+        "The flaw is of low severity, so exploiting it would cause only a little damage",
+        "The flaw affects about 2 percent of the installations of the component",
+        "An estimated chance of about 2 percent that exploitation is observed in the near term, saying nothing of impact",
+        "The flaw has been exploited in about 2 percent of the organisations that run the component"
+      ],
+      "answer": 2,
+      "why": "EPSS is a model's estimate of the probability that a vulnerability will see exploitation activity in the coming weeks. It answers how likely, not how bad, so a low EPSS can sit beside a critical severity and the reverse. It is a forecast and not a record of observed victims, and it carries no information about how widely the component is deployed."
+    },
+    {
+      "concept": "KEV records exploitation now",
+      "q": "Two vulnerabilities are open. A has CVSS 9.8, a very low EPSS score, is not in the KEV catalogue and sits in an internal batch tool. B has CVSS 7.5, is listed in the KEV catalogue and sits in an internet-facing service. Which should be patched first?",
+      "options": [
+        "A, because it has the higher severity score and severity is what the patching deadline should follow",
+        "A, because a low EPSS score means its exploitation has simply not been noticed yet",
+        "Both together, because the three measures cannot be compared with one another",
+        "B, because it is being exploited in the wild and the component is exposed to attackers"
+      ],
+      "answer": 3,
+      "why": "The KEV catalogue answers the most urgent question: is this being exploited now. B is, and it is reachable by anyone on the internet. A would be worse if exploited, but nothing suggests it will be soon and it is not exposed. Ranking by severity alone would put the theoretical risk ahead of the active one."
+    },
+    {
+      "concept": "Only a small fraction is ever exploited",
+      "q": "A policy says: fix every critical and high finding within seven days. The scanner reports 1,400 such findings and the team can fix about 100 a week. What is the main weakness of the policy?",
+      "options": [
+        "Seven days is too generous, and critical findings ought to be fixed on the same day they are reported",
+        "It treats all of them alike, although only a small fraction will ever be exploited, so effort lands mostly on the rest",
+        "It ignores low findings, which taken together are more dangerous than the high ones",
+        "It relies on a scanner, and the findings a scanner reports are mostly false positives"
+      ],
+      "answer": 1,
+      "why": "Severity alone produces a list far beyond capacity and gives no order within it. Since only a small share of published vulnerabilities are ever exploited, working through the list arbitrarily spends most of the effort on flaws nobody attacks, while an exploited medium-severity flaw in an exposed service waits outside the policy. Likelihood, current exploitation and local context supply the ordering."
+    },
+    {
+      "concept": "Reachability and exposure",
+      "q": "A high-severity flaw is published in the image-decoding function of a library. Your service uses that library only for its string utilities, and analysis shows the decoding function is never called. What is the sound handling?",
+      "options": [
+        "Treat it as an emergency, because a high-severity advisory applies whatever the application does with the library",
+        "Close the finding permanently, because unreachable code can never become reachable later on",
+        "Lower its priority, record the reasoning, and upgrade in the routine update cycle",
+        "Remove the scanner rule for this library, since its advisories do not concern the service"
+      ],
+      "answer": 2,
+      "why": "If the vulnerable function cannot be reached, an attacker has no path to it, so it ranks below reachable and exposed flaws. The judgement must be recorded, because it is what you will defend later, and it can change when someone starts using the decoder. The routine upgrade removes the flaw anyway. Suppressing the library's advisories would hide the next one too."
+    },
+    {
+      "concept": "Automated updates keep the baseline moving",
+      "q": "A team merges automated dependency update pull requests every week. Another team updates only when a vulnerability forces it. An urgent advisory arrives for a library both use. Why is the first team better placed?",
+      "options": [
+        "Its fix is a small step from a recent version, while the other team may face a jump across years of changes",
+        "It is not affected, because a team that updates every week is always running a version that has no vulnerabilities",
+        "Its scanner reports fewer findings overall, so the new advisory is noticed sooner",
+        "Its automated tool will apply the urgent patch straight to production without any review"
+      ],
+      "answer": 0,
+      "why": "The urgent patch usually exists only for recent versions. A team that is current applies a small, low-risk change. A team several major versions behind must do a migration, with breaking changes, under time pressure, and that is when patches are delayed or break production. Staying current does not prevent new vulnerabilities; it makes responding to them cheap."
+    },
+    {
+      "concept": "An ordering you can defend",
+      "q": "An auditor asks why a finding with a critical CVSS score has been open for 60 days. Which answer shows a sound vulnerability management process?",
+      "options": [
+        "The scanner is known to exaggerate, so the team does not act on its critical findings until they are confirmed elsewhere",
+        "The team fixes findings strictly in order of CVSS score and has not yet reached this one",
+        "At triage it was recorded as unreachable, unexposed, low in EPSS and absent from KEV, which puts it in the 90-day tier",
+        "A senior engineer judged it unimportant in a meeting, and the team agreed with that view"
+      ],
+      "answer": 2,
+      "why": "The output of the process is an ordering with deadlines by tier, built on stated criteria: severity, likelihood, current exploitation, reachability and exposure. A written decision made at triage against those criteria can be shown and checked. Distrusting the tool, working by score alone and an unrecorded opinion are each either no ordering or one that cannot be defended."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Three questions a single score blurs",
+      "q": "Explain the three separate questions that CVSS, EPSS and the KEV catalogue answer about a vulnerability, and why ranking by a single severity score is a poor way to decide what to fix first.",
+      "reference": "CVSS answers how bad exploitation would be: it scores severity from the flaw's technical characteristics and its impact. EPSS answers how likely exploitation is: it is an estimated probability that exploitation will be observed in the near term. The KEV catalogue answers whether it is being exploited now: it lists vulnerabilities with evidence of exploitation in the wild. A single severity score blurs these. Known vulnerabilities arrive in numbers no team can fix in full, a large share score high or critical, and only a small fraction are ever exploited, so severity alone gives a list that is too long and unordered where it matters. A medium-severity flaw under active attack deserves attention before a critical one nobody is exploiting.",
+      "rubric": [
+        "Says CVSS measures severity, meaning how bad exploitation would be, and not its probability",
+        "Says EPSS estimates the likelihood of exploitation",
+        "Says KEV records vulnerabilities that are known to be exploited already",
+        "Says severity alone fails because only a small fraction of vulnerabilities are ever exploited, so it cannot order a list too long to fix"
+      ]
+    },
+    {
+      "concept": "Prioritising with local context",
+      "q": "Three findings are open. X: CVSS 9.1, EPSS 0.01, not in KEV, in a function your code never calls. Y: CVSS 6.5, EPSS 0.6, in KEV, in the request parser of a public endpoint. Z: CVSS 8.0, EPSS 0.3, not in KEV, in an internal service reachable only by employees. Order them and justify the order.",
+      "reference": "Y comes first. It is in the KEV catalogue, so it is being exploited now, its estimated likelihood is high, and it sits in code that parses requests on a public endpoint, so it is both reachable and exposed. Its medium severity does not outweigh that. Z comes second: severity is high and the likelihood is substantial, but it is not known to be exploited and an attacker must first be inside. X comes last despite the highest severity: exploitation is unlikely, it is not in KEV, and the vulnerable function is not reachable in this application. X still gets a deadline in a slower tier and its reachability judgement is recorded, since code changes can make it reachable.",
+      "rubric": [
+        "Orders them Y, then Z, then X",
+        "Justifies Y first because it is exploited now and sits in an exposed, reachable component, despite its lower severity",
+        "Justifies X last because the vulnerable code is not reachable and exploitation is unlikely, despite its highest severity",
+        "Says the lowest-ranked finding still gets a deadline or a recorded justification, not dismissal"
+      ]
+    },
+    {
+      "concept": "Reachability and exposure",
+      "q": "Explain what reachability and exposure mean when triaging a dependency vulnerability, how each changes the priority, and what makes a reachability judgement safe to rely on.",
+      "reference": "Reachability asks whether the vulnerable code can be executed in your application at all: is the flawed function called, directly or through other code, with input an attacker can influence? Exposure asks where the component sits: on a public endpoint, behind authentication, or on an internal network. A flaw that is unreachable offers no path to an attacker, and one that is reachable only from inside requires a prior compromise, so both lower the priority; a reachable flaw in a public endpoint raises it. A reachability judgement is safe to rely on only when it rests on evidence, such as call analysis, is written down with the finding, and is revisited when the code changes, because a later change can start calling the function.",
+      "rubric": [
+        "Says reachability is whether the vulnerable code can actually be executed in this application",
+        "Says exposure is whether the component can be reached by attackers, such as on a public endpoint against an internal one",
+        "Says unreachable or unexposed flaws drop in priority and reachable, exposed ones rise, because the attacker needs a path",
+        "Says the judgement must be based on evidence, recorded and revisited, because code changes can make the flaw reachable"
+      ]
+    },
+    {
+      "concept": "Automated updates and deadlines by tier",
+      "q": "A team says it will update dependencies only when a scanner reports something serious. Explain why keeping dependencies current through automated update pull requests is a security measure in its own right, and describe what the output of a vulnerability management process should look like.",
+      "reference": "Fixes are released for recent versions. A team that has fallen years behind cannot simply take the patch: it must cross major versions with breaking changes, under pressure, which delays the fix or breaks production. Automated update pull requests, merged regularly behind tests, keep the baseline moving so an urgent patch is a small step, and they clear many vulnerabilities before anyone has to triage them. The output of the process is an ordering that can be defended to an auditor: findings sorted into tiers by severity, likelihood, known exploitation, reachability and exposure, each tier with a deadline, for example days for exploited flaws in exposed components and months for unreachable ones, with the reasoning recorded for each placement and exception.",
+      "rubric": [
+        "Says a team far behind cannot apply an urgent fix quickly, because the patch requires a large and risky upgrade",
+        "Says regular automated updates keep the baseline current so urgent patches are small",
+        "Says the output is a prioritised ordering in tiers, each with a deadline",
+        "Says the placement uses stated criteria and is recorded, so it can be defended to an auditor"
+      ]
+    }
+  ]
+}

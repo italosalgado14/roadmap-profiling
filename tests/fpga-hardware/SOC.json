@@ -1,0 +1,161 @@
+{
+  "course": "SOC",
+  "label": "SoC FPGA & processor integration",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What belongs in fabric",
+      "q": "A device combines a processor and FPGA fabric. Which of these four tasks in an instrument is the clearest candidate for the fabric?",
+      "options": [
+        "Parsing the configuration file that an operator edits to set channel names and ranges",
+        "Serving the status web page that shows the latest measurements to a remote browser",
+        "Applying a fixed filter to every sample of a continuous 200 MS/s converter stream",
+        "Running the hourly self-calibration routine, whose algorithm is revised every month"
+      ],
+      "answer": 2,
+      "why": "Fabric wins on fixed, parallel, high-rate dataflow: the filter does the same arithmetic on every sample at a rate no processor loop can sustain. The other three are irregular, run rarely, are configured by people or change often, which is where software is cheaper to write and to change and loses nothing in performance."
+    },
+    {
+      "concept": "The instinct to put everything in hardware",
+      "q": "A team proposes implementing the parser for a text configuration format in the fabric \"for speed\". The parser runs once at start-up, and the format gains new fields a few times a year. What is the sound assessment?",
+      "options": [
+        "A poor choice: the work is irregular, rare and changing, so hardware adds rebuild cost and no benefit",
+        "A good choice: start-up code is the most timing-critical part of a system and gains most from hardware",
+        "A good choice: text parsing is a fixed dataflow, which is the kind of work that fabric is best suited to",
+        "A poor choice: fabric cannot store characters, so text can only be handled by a processor in practice"
+      ],
+      "answer": 0,
+      "why": "Parsing is branching, irregular work that runs once, so its speed is irrelevant, and every new field would mean a rebuild, timing closure and a new bitstream. That is the profile of a software task. Start-up is rarely where deadlines live, parsing is not a fixed dataflow, and fabric can certainly hold characters; the objection is cost, not possibility."
+    },
+    {
+      "concept": "Determinism to the cycle",
+      "q": "A power stage must be shut off within 100 ns of a comparator edge, every time. The device's processor runs an operating system, and its response to an interrupt is typically 20 microseconds and varies. The event occurs a few times per hour. Where does the shut-off belong, and why?",
+      "options": [
+        "In software, because an event a few times per hour is far too infrequent to justify logic",
+        "In software, because the typical interrupt response can be shortened by raising its priority",
+        "In fabric, because only parallel hardware can process a signal that arrives as a single edge",
+        "In fabric, because the requirement is a guaranteed bound on response, not a data rate"
+      ],
+      "answer": 3,
+      "why": "Fabric is chosen here for determinism: logic responds in a fixed number of clock cycles on every occurrence. The rate of events is irrelevant, so rarity is no argument for software. Raising priority improves the typical case but still cannot guarantee 100 ns under an operating system. Software can handle a single edge; it cannot handle it within a bound."
+    },
+    {
+      "concept": "The partition is a maintenance decision",
+      "q": "A detection threshold that field engineers adjust about once a week is written as a constant in the hardware description. What is the better arrangement, and why?",
+      "options": [
+        "Keep the constant in the fabric but build a separate bitstream for each value that might be needed",
+        "Make it a register that software writes, so a change needs no rebuild or new timing closure",
+        "Move the whole detector into software, since anything that has an adjustable value belongs there",
+        "Keep it as a constant, since values fixed at build time let the tools produce the fastest logic"
+      ],
+      "answer": 1,
+      "why": "A change to fabric costs a rebuild, timing closure and a new bitstream to distribute; a change in software is a new value written at run time. The detector can stay in fabric for its rate while the thing people adjust moves to the software side. Moving the whole detector gives up the performance, and a set of pre-built bitstreams multiplies the maintenance."
+    },
+    {
+      "concept": "Crossing the interconnect has a cost",
+      "q": "A software loop processes 16-sample blocks. In software each block takes 10 microseconds. A fabric block computes the same result in 1 microsecond, but each call from the processor, including writing the inputs and reading the outputs across the interconnect, costs 20 microseconds of overhead. How does the partitioned design compare?",
+      "options": [
+        "It is about ten times faster, because the computation itself is ten times faster in fabric",
+        "It is about the same speed, because the interconnect overhead and the speed-up cancel out",
+        "It is about half as fast, because each block now costs 21 microseconds instead of 10",
+        "It is about twenty times faster, because the overhead is paid once and not per block"
+      ],
+      "answer": 2,
+      "why": "Each block costs 20 + 1 = 21 microseconds through the fabric against 10 in software, so the partitioned design is roughly half as fast. The processor and fabric meet through an interconnect with its own latency, and a design that crosses it for every small piece of work can be slower than either side alone. Batching large blocks or keeping the whole path on one side fixes it."
+    },
+    {
+      "concept": "The shared memory model",
+      "q": "Fabric logic produces 100 MB/s of data that software on the same device must store. Which arrangement suits the device's memory and interconnect model?",
+      "options": [
+        "The fabric writes into buffers in shared memory itself and interrupts the processor as each fills",
+        "The processor reads one word at a time from a data register in the fabric in a polling loop",
+        "The fabric sends the data out of a serial port, which the processor receives on another port",
+        "The processor copies each word from fabric pins that are wired to its general-purpose inputs"
+      ],
+      "answer": 0,
+      "why": "Processor and fabric share memory through the interconnect, and the fabric can master that interconnect and write large bursts. The processor then handles one event per buffer, not one per word. Polling a register costs a full bus transaction and processor time for each word and cannot reach this rate, and the serial and pin-level options are slower still."
+    },
+    {
+      "concept": "Boot and configuration order",
+      "q": "On an SoC FPGA where the processor boots first and its boot software then loads the bitstream into the fabric, which statement follows?",
+      "options": [
+        "The fabric design can never be changed after manufacture, because it is loaded before any software runs",
+        "The processor cannot use any of its own peripherals until the fabric has been fully configured first",
+        "The first boot stage can be stored inside the bitstream, because the fabric starts before the processor",
+        "The fabric design can be updated in the field as a file, but no fabric logic exists during early boot"
+      ],
+      "answer": 3,
+      "why": "Whatever loads the other can replace it. With the processor first, the bitstream is a file the boot software reads, so it can be updated like any file, while the earliest boot stage is the part that is hard to change. Equally, anything needed during early boot cannot be in the fabric, because the fabric is still blank then."
+    },
+    {
+      "concept": "Boot and configuration order",
+      "q": "A design uses a plain FPGA with a soft-core processor built from the fabric. Compared with a device in which a hard processor boots first, what changes in the start-up order?",
+      "options": [
+        "Nothing changes, because a soft core starts from its reset vector in the same way as a hard processor",
+        "The fabric must be configured first, since the processor does not exist until the bitstream is loaded",
+        "The software must load first, since a soft core is defined by the program that it has been given to run",
+        "The two start together, because a soft core's program and the bitstream are always the same file"
+      ],
+      "answer": 1,
+      "why": "A soft core is logic. Until the configuration is loaded there is no processor, so the device's own configuration mechanism, not software, must bring the fabric up, and the processor's software cannot be what loads the first bitstream. That changes which part can update which in the field. The core's logic and its program are separate things, even when packed together."
+    },
+    {
+      "concept": "The soft core",
+      "q": "What does choosing a soft-core processor offer that a hard processor on the same device does not, and at what cost?",
+      "options": [
+        "Higher clock speed than a hard processor, at the cost of a larger and more expensive device package",
+        "Lower power than a hard processor, at the cost of losing the ability to run compiled C programs",
+        "A hardware to software boundary that can be reshaped, at the cost of speed and fabric resources",
+        "Immunity to timing closure problems, at the cost of longer builds for the software that runs on it"
+      ],
+      "answer": 2,
+      "why": "A soft core is part of the design, so its size, features and number, and where the line between logic and software falls, can be changed without changing the part. The price is that a processor built from general fabric is slower than dedicated silicon and uses resources the design could have had. It still runs compiled code, and it takes part in timing closure like any logic."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Criteria for the partition",
+      "q": "State the criteria for deciding what belongs in the fabric and what belongs in software on an SoC FPGA. Apply them to a radar receiver with four functions: channelising the sampled stream, tracking targets across frames, a configuration interface for the operator, and generating a trigger pulse with nanosecond timing.",
+      "reference": "Fabric wins in three cases: a fixed, parallel, high-rate dataflow; timing that must be deterministic to the cycle; and cases where the latency of a software round trip is itself the problem. Software wins everywhere else: irregular work, anything that changes often, anything a person configures, and anything where development cost dominates. Channelising is a fixed dataflow on every sample at a high rate, so it belongs in fabric. The trigger pulse needs cycle-exact timing, so it also belongs in fabric. Target tracking is irregular, data-dependent and runs at frame rate, and its algorithm will be revised, so it is software. The configuration interface is operated by a person and has no timing demand, so it is software.",
+      "rubric": [
+        "Names fixed high-rate dataflow, cycle-level determinism or round-trip latency as the cases where fabric wins",
+        "Says software wins for irregular, frequently changing or human-configured work because development and change are cheaper",
+        "Assigns channelising and the trigger to fabric, each for its own reason",
+        "Assigns tracking and configuration to software, each for its own reason"
+      ]
+    },
+    {
+      "concept": "The partition as a maintenance decision",
+      "q": "Explain why deciding between fabric and software is also a decision about maintenance, and how that should shape where the adjustable parts of a design are placed.",
+      "reference": "A change to software is a recompile and a new program, done in minutes and easy to test and distribute. A change to fabric is a new synthesis and place and route, which can take hours, must close timing again and may fail to, and produces a new bitstream that has to be verified and delivered. Timing closure makes the outcome uncertain: an unrelated edit can break a path that used to pass. So anything expected to change, such as thresholds, modes, protocols still evolving and policy decisions, should sit on the software side, with the fabric exposing registers and a fixed dataflow. The fabric should contain only what must be there for rate or determinism, and should be designed to stay unchanged.",
+      "rubric": [
+        "Says a software change is a recompile while a fabric change is a rebuild, a timing closure and a new bitstream",
+        "Says timing closure makes a fabric change slow and uncertain because an edit can break paths that previously passed",
+        "Says parameters and logic expected to change should be in software or in registers that software writes",
+        "Says the fabric should hold only what rate or determinism requires, kept stable"
+      ]
+    },
+    {
+      "concept": "Memory, interconnect and the cost of crossing",
+      "q": "A team moves a function from software into the fabric and the system becomes slower, although the function itself now computes far faster. Explain how this happens and how the design should be restructured.",
+      "reference": "The processor and the fabric exchange data through an interconnect and shared memory, and that path has its own latency and limited bandwidth. Every call into the fabric costs bus transactions to write inputs, start the operation and read results, plus any driver and interrupt overhead. If the function is small and called often, this fixed crossing cost exceeds the computation saved, so the partitioned design is slower than software alone. The remedy is to cross the boundary rarely and in bulk: hand the fabric large blocks through shared memory, let it master the interconnect and move data itself, and keep consecutive stages of a pipeline on the same side so data does not bounce back and forth.",
+      "rubric": [
+        "Says processor and fabric communicate through an interconnect and shared memory with their own latency and bandwidth",
+        "Says each crossing has a fixed overhead that can exceed the computation time saved when work is passed in small pieces",
+        "Says the fix is to batch work into large blocks so the overhead is paid rarely",
+        "Says consecutive stages should stay on one side, or the fabric should move data itself, because that avoids repeated crossings"
+      ]
+    },
+    {
+      "concept": "Boot order, field updates and the soft core",
+      "q": "Explain why the order in which the processor and the fabric come up matters for what can be updated in the field. Then explain what a soft core changes about the partition and what it costs.",
+      "reference": "One part comes up first and loads the other. If the processor boots first and loads the bitstream, the bitstream is just a file that software can replace, so the fabric design is easy to update in the field, but no fabric logic is available during early boot and the first boot stage is the hard part to change. If the fabric configures first, as with a soft core in a plain FPGA, the processor exists only after configuration, and updating the bitstream needs a mechanism outside that processor's own software, or great care. A soft core makes the partition adjustable: the processor is part of the design, so it can be resized, extended or duplicated. It costs speed and fabric resources compared with a hard processor.",
+      "rubric": [
+        "Says one part starts first and loads the other, and the part that is loaded is the one that is easy to replace",
+        "Says with the processor first the bitstream is an updatable file but fabric is absent during early boot",
+        "Says with a soft core the fabric must configure first because the processor is made of fabric",
+        "Says a soft core makes the hardware to software boundary adjustable, at a cost in speed and resources"
+      ]
+    }
+  ]
+}

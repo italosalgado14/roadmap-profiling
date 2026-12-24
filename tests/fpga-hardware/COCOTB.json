@@ -1,0 +1,161 @@
+{
+  "course": "COCOTB",
+  "label": "Python-based verification",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Rewriting the reference is wasteful and unsound",
+      "q": "The algorithm team has a trusted NumPy model of a filter. A verification engineer proposes rewriting that model in SystemVerilog so the testbench can check the RTL. What is the main objection?",
+      "options": [
+        "SystemVerilog cannot express arithmetic on real numbers, so the rewritten model could not be made at all",
+        "A model in the simulator's own language runs too slowly to be used in a regression suite",
+        "The rewrite would be rejected by synthesis, because testbench code has to be synthesizable",
+        "The rewrite is a new unverified artefact, and it costs effort to replace a model already trusted"
+      ],
+      "answer": 3,
+      "why": "The trusted thing is the existing Python model. A translation is new code that can carry its own errors, often made by people close to the RTL, so its agreement with the design is weaker evidence, and writing it duplicates work. SystemVerilog does have real types, native models are fast, and testbench code is never synthesized."
+    },
+    {
+      "concept": "The mechanism: coroutines driving a simulated design",
+      "q": "In a Python-based testbench of the cocotb kind, what executes the hardware design, and what does the Python code do?",
+      "options": [
+        "Python translates the HDL into Python objects and evaluates them itself; no HDL simulator takes part in the run",
+        "An HDL simulator runs the design; Python coroutines drive and sample its signals, pausing until events such as clock edges",
+        "An HDL simulator runs to completion first; Python then reads the dumped waveform file and checks it offline",
+        "Python is compiled into hardware and placed beside the design, so that both run inside the simulator"
+      ],
+      "answer": 1,
+      "why": "The design is still simulated by an ordinary HDL simulator. The testbench is Python coroutines that the simulator calls back into: each one sets or reads signals, then awaits an event and is suspended while simulated time advances. Nothing is translated to Python, and the checking is interactive, not a post-processing pass over a dump."
+    },
+    {
+      "concept": "Awaiting clock edges",
+      "q": "A coroutine in such a testbench writes a new value to a registered design's input and, on the very next line, reads the design's output without awaiting anything. What does it read?",
+      "options": [
+        "The output from before the design reacted, because no simulation time has passed",
+        "The new output, because the simulator runs the design in a parallel thread at once",
+        "An unknown value, because reading a signal after a write is always a race",
+        "The new output, because a write blocks until the design has settled completely"
+      ],
+      "answer": 0,
+      "why": "Python and the simulator take turns. While a coroutine is running, simulated time stands still; the design only advances when the coroutine awaits something such as a clock edge. Reading immediately therefore returns the old output. There is no parallel execution, and a write does not wait for the design to respond."
+    },
+    {
+      "concept": "Agreement between different sources means something",
+      "q": "Two candidate references exist for checking a fixed-point demodulator: (a) a Python function written by copying the RTL's arithmetic statement by statement, and (b) the algorithm team's SciPy model written from the system specification. Which gives more evidence when it agrees with the RTL, and why?",
+      "options": [
+        "(a), because it matches the RTL bit for bit and so needs no tolerance in the comparison at all",
+        "(a), because it was written more recently and reflects the current state of the design",
+        "(b), because it comes from a different source, so a shared mistake is far less likely",
+        "(b), because floating-point arithmetic is always more accurate than fixed-point"
+      ],
+      "answer": 2,
+      "why": "A comparison is evidence only when the two sides can fail independently. A copy of the RTL's arithmetic repeats its errors, so bit-exact agreement proves little about correctness. The specification-derived model was produced separately, so agreement is meaningful. Floating point being more precise is not the reason; independence is."
+    },
+    {
+      "concept": "The cost of crossing the simulator boundary",
+      "q": "A team wants to verify ten minutes of real-time operation of a full system at a 100 MHz clock using Python coroutines that act on every clock cycle. Why is this a poor fit?",
+      "options": [
+        "Python integers overflow after a few billion clock cycles, so the cycle counter would wrap during the run",
+        "Each cycle crosses between simulator and interpreter, and that overhead makes long runs very slow",
+        "Coroutines cannot await more than a fixed number of clock edges within one single test",
+        "The simulator stops modelling the design accurately once Python code is attached to it"
+      ],
+      "answer": 1,
+      "why": "Control passes from the simulator to the Python interpreter and back on every awaited event, and that crossing costs far more than simulating the cycle. Tens of billions of cycles are out of reach, so the approach suits block-level checks against an algorithm. Python integers do not overflow, there is no await limit, and accuracy is unaffected."
+    },
+    {
+      "concept": "Fixed-point comparison is a bounded error",
+      "q": "A hardware FIR filter keeps 16-bit outputs. The Python reference computes in double precision. An exact equality check between the two fails on almost every sample. What is the right conclusion?",
+      "options": [
+        "The RTL has a bug, since a correct implementation would reproduce the reference exactly",
+        "The reference is unusable and has to be rewritten using 16-bit integer arithmetic throughout",
+        "The comparison should be dropped and replaced by visual inspection of the two waveforms",
+        "This is expected; compare within an error bound that follows from the chosen word lengths"
+      ],
+      "answer": 3,
+      "why": "Quantizing to finite word lengths makes the hardware differ from an ideal model by a small, bounded amount on most samples. The meaningful check is that the difference stays inside a tolerance derived from the word lengths. Exact mismatch is therefore not a bug, the trusted reference should stay as it is, and inspection by eye is not a check."
+    },
+    {
+      "concept": "The tolerance is derived from the word lengths",
+      "q": "A block computes its result at full precision and then truncates it toward minus infinity to 12 fractional bits. The reference is the same result in double precision. No other quantization occurs. What is the largest magnitude the difference between them can have?",
+      "options": [
+        "Just under one least significant bit, `2^-12`",
+        "At most half a least significant bit, `2^-13`",
+        "Up to twelve least significant bits, `12 * 2^-12`",
+        "Just under one part in twelve of the value"
+      ],
+      "answer": 0,
+      "why": "Truncation toward minus infinity discards the bits below the last kept one, which are worth anything from zero up to just under one least significant bit, here `2^-12`. Half a bit is the bound for rounding to nearest, not truncation. The error does not scale with the number of fractional bits or with the size of the value."
+    },
+    {
+      "concept": "Choosing the tolerance is a design decision",
+      "q": "A fixed-point test fails with a tolerance of two least significant bits. The engineer widens the tolerance to 5% of full scale, the test passes, and the change is merged. What is wrong with this?",
+      "options": [
+        "Nothing, provided the wider tolerance is written down in the test so that reviewers can read it",
+        "Tolerances must be given in least significant bits, and a percentage is the wrong unit",
+        "The tolerance no longer follows from the word lengths, so it can hide a real arithmetic bug",
+        "A wider tolerance slows the comparison, since many more samples must be examined"
+      ],
+      "answer": 2,
+      "why": "A tolerance is a claim about how much error the chosen word lengths can produce. If the design exceeds a bound derived that way, something else is contributing: an overflow, a wrong rounding mode, a misaligned binary point. Widening the bound until the test passes removes the check. Documenting an indefensible number, or changing its unit, does not make it defensible."
+    },
+    {
+      "concept": "Hardware tests as pytest tests",
+      "q": "What is the practical advantage of packaging hardware tests so that they run as ordinary pytest tests?",
+      "options": [
+        "The simulations run faster, because pytest schedules the clock events more efficiently",
+        "They run in the same continuous integration pipeline and reporting as the software tests",
+        "No HDL simulator is needed any more, because pytest executes the design by itself",
+        "Passing tests then also certify that the design meets its timing constraints"
+      ],
+      "answer": 1,
+      "why": "Once a hardware test looks like any other pytest test, the existing runner, selection, reporting and continuous integration setup apply to it, so the hardware is checked on every commit beside the software. pytest only launches and collects results: a simulator still runs the design at the same speed, and functional simulation never says anything about timing."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The mechanism of a Python testbench",
+      "q": "Explain how a Python-based testbench of the cocotb kind works: what runs the design, what the Python code is, and how the two stay in step. Say what happens to simulated time while Python code is executing.",
+      "reference": "An ordinary HDL simulator runs the design. The testbench is a set of Python coroutines connected to the simulator through its programming interface. A coroutine writes values to the design's inputs or reads its signals, then awaits an event, typically a clock edge or a time delay. At that point it is suspended, control returns to the simulator, simulated time advances, and when the event occurs the coroutine resumes. The two therefore take turns: while Python code is executing, simulated time does not move, so a value written is only seen by the design after the next await. Because the testbench is ordinary Python, it can call NumPy, SciPy or any existing model directly.",
+      "rubric": [
+        "Says an HDL simulator runs the design and Python coroutines drive and sample its signals",
+        "Says a coroutine is suspended at an await and resumes when the event, such as a clock edge, occurs",
+        "Says simulated time stands still while Python runs, so the design reacts only after an await",
+        "Says the testbench can use existing Python libraries or models because it is ordinary Python"
+      ]
+    },
+    {
+      "concept": "Independence of reference and implementation",
+      "q": "The golden model for an accelerator block already exists in Python. Explain why rewriting it in a hardware verification language to check the RTL is both wasteful and unsound, and what checking against the original buys.",
+      "reference": "It is wasteful because the model exists, is maintained by the people who own the algorithm, and is already trusted; a rewrite duplicates that work and must be kept in step with it for ever. It is unsound because the rewrite is new, unverified code. It is usually written by someone close to the RTL and from the same reading of the specification, so it tends to share the RTL's misunderstandings, and it may introduce errors of its own that are then tuned until the two agree. Checking the hardware against the original model means the reference and the implementation come from genuinely different sources, so an agreement between them is real evidence and a disagreement points at a real defect.",
+      "rubric": [
+        "Says rewriting is wasteful because a trusted model already exists and a copy must be maintained in parallel",
+        "Says the rewrite is unverified code that can share the RTL's mistakes or add its own",
+        "Says agreement is meaningful only when reference and implementation come from different sources",
+        "Says using the original model keeps that independence"
+      ]
+    },
+    {
+      "concept": "Fixed-point comparison against a floating-point model",
+      "q": "A fixed-point filter is checked against a double-precision Python model. Explain why the check is not an equality test, how the tolerance should be obtained, and what a failure against a properly derived tolerance tells you.",
+      "reference": "The hardware quantizes: coefficients are rounded to a finite word length, and intermediate and output values are truncated or rounded. Each of these introduces a small error, so the output differs from the ideal model on most samples and equality would always fail. The check is that the absolute difference stays below a bound. That bound is derived from the design's word lengths: the error each quantization point can inject, for example up to one least significant bit for a truncation, carried through the gain of the arithmetic that follows and summed. Because the bound is an argument, it can be defended in review. A result outside it means an error source that was not budgeted, such as overflow, a misplaced binary point or a wrong rounding mode.",
+      "rubric": [
+        "Says quantization of coefficients or results makes the hardware differ slightly from the ideal model, so equality fails",
+        "Says the check is a bounded error between hardware and model",
+        "Says the bound is derived from the word lengths and quantization points, not tuned until the test passes",
+        "Says exceeding a derived bound indicates a real fault such as overflow or wrong rounding or scaling"
+      ]
+    },
+    {
+      "concept": "Where the approach fits and what it costs",
+      "q": "Give an honest account of the cost of Python-based verification and the kind of test it suits, and explain the packaging advantage it brings to a project that already has software tests.",
+      "reference": "The cost is speed. Every awaited clock edge passes control from the simulator to the Python interpreter and back, and that crossing is much slower than simulating the cycle itself. Runs of millions of cycles with per-cycle Python activity become slow, and long system-level simulations are impractical. The approach therefore suits block-level verification: a DSP or accelerator block driven with a modest number of vectors and compared against the algorithm's model. The packaging advantage is that the tests are ordinary pytest tests. They are discovered, selected, parametrised and reported by the same tooling as the software tests, and they run in the same continuous integration pipeline, so hardware is checked on every commit.",
+      "rubric": [
+        "Says crossing between simulator and interpreter on every cycle makes it slow",
+        "Says it suits block-level checking against an algorithm and not long system-level runs",
+        "Says tests become ordinary pytest tests using the same tooling as software tests",
+        "Says they therefore run in the normal continuous integration pipeline on every change"
+      ]
+    }
+  ]
+}

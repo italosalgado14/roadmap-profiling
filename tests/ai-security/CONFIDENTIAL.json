@@ -1,0 +1,161 @@
+{
+  "course": "CONFIDENTIAL",
+  "label": "Confidential computing & TEEs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The gap: data in use",
+      "q": "A company encrypts its database on disk and uses TLS for every connection. On an ordinary cloud virtual machine, with no trusted execution environment, where is the data still exposed to the cloud operator?",
+      "options": [
+        "Nowhere, since data that is encrypted both on disk and on the network is never present in readable form on the provider's machines",
+        "On the network between availability zones, since TLS protects only the connection from the client to the first server",
+        "In memory while it is being processed, since it must be decrypted there and the hypervisor can read that memory",
+        "On the disk during backups, since encryption at rest is suspended whenever a snapshot of the volume is being taken"
+      ],
+      "answer": 2,
+      "why": "To compute on data a program must hold it decrypted in memory, and on an ordinary machine the operating system, the hypervisor and whoever controls them can read that memory. Encryption at rest and in transit do not cover this third state. Confidential computing exists to close that gap; the other options describe failures those two protections do not have."
+    },
+    {
+      "concept": "What a trusted execution environment does",
+      "q": "Which statement describes what a trusted execution environment provides?",
+      "options": [
+        "The processor isolates and encrypts a region of memory or a whole virtual machine, so that code outside cannot read or alter it",
+        "The operating system marks certain processes as trusted and prevents other user accounts from attaching a debugger to them",
+        "The cloud provider signs a contract promising that its staff will not inspect the memory of customer workloads",
+        "The application encrypts each record with a key held by the customer before the record is written to storage"
+      ],
+      "answer": 0,
+      "why": "The isolation is enforced by the processor, which is what lets it hold against the operating system and hypervisor: they sit outside the protected region and see only encrypted memory. An operating-system control is defeated by whoever controls that system, a contract is a promise and not a mechanism, and encrypting records before storage is protection at rest."
+    },
+    {
+      "concept": "Why isolation alone is not enough",
+      "q": "A hospital wants to send patient records to an analysis service that says it runs inside a trusted execution environment. Why is the existence of the isolation not enough for the hospital?",
+      "options": [
+        "Because isolated memory cannot receive data from outside, so the records could never be delivered to the service at all",
+        "Because isolation protects code and not data, so the records would be readable even when the code is hidden",
+        "Because isolation lasts only until the first reboot, after which the service runs as an ordinary workload",
+        "Because the hospital cannot tell from a distance what code is actually running in that environment"
+      ],
+      "answer": 3,
+      "why": "Isolation is a local property; a remote party sees only a network endpoint. Without evidence, the service could be running different code, or running outside any protected environment. Attestation supplies the evidence, a hardware-signed statement of what was loaded. Protected environments do exchange data with the outside and protect data as well as code."
+    },
+    {
+      "concept": "The attestation sequence",
+      "q": "In remote attestation, what does the hardware sign, and what must the verifier do before secrets are released?",
+      "options": [
+        "It signs the data that will be processed; the verifier checks that the data has not been altered at any point since it was sent",
+        "It signs a measurement of the loaded code; the verifier checks the signature and the measurement against expected values",
+        "It signs the identity of the cloud customer; the verifier checks that the customer's account is in good standing",
+        "It signs a promise that no side channel exists; the verifier checks that the promise has not yet expired"
+      ],
+      "answer": 1,
+      "why": "The measurement is a digest of what was loaded into the protected environment, signed with a key rooted in the hardware. The verifier needs both checks: the signature shows the report comes from genuine hardware, and the comparison shows the code is the code expected. Only then is a key or secret released to that environment. The other options sign things attestation does not cover."
+    },
+    {
+      "concept": "The value rests on the check",
+      "q": "A key server releases a decryption key to any environment that presents an attestation report with a valid hardware signature. It does not compare the measurement in the report with anything. What is the consequence?",
+      "options": [
+        "None, since a valid hardware signature already proves that the code inside is the code the data owner intended",
+        "Only a loss of performance, since skipping the comparison means the report must be verified again on each later request",
+        "Any code at all, including an attacker's, receives the key as long as it runs inside a genuine protected environment",
+        "Keys are released only to the hardware vendor, since the vendor is the one party able to produce such a signature"
+      ],
+      "answer": 2,
+      "why": "The signature says genuine hardware produced the report. The measurement says what is running. An attacker can start their own program in a genuine environment and obtain a validly signed report; only the comparison with expected values distinguishes it from the intended code. The whole arrangement rests on that check, and without it the isolation protects the attacker's program."
+    },
+    {
+      "concept": "The hardware vendor remains trusted",
+      "q": "A team says that with confidential computing it 'no longer has to trust anyone' with its data. Which party remains trusted in every such deployment?",
+      "options": [
+        "The maker of the processor, whose design and signing keys are what the isolation and the attestation depend on",
+        "The cloud provider's hypervisor, which has to read the protected memory in order to schedule the workload's processes",
+        "The network operators between client and server, who can read whatever is sent into the environment",
+        "The host operating system's administrator, who keeps full access to the memory for maintenance purposes"
+      ],
+      "answer": 0,
+      "why": "The technique moves trust; it does not abolish it. The hypervisor, host operating system and their administrators are removed from the trusted computing base, and the network was already handled by encryption in transit. The processor's maker stays in: if its hardware is flawed or its attestation keys are misused, every guarantee built on them fails."
+    },
+    {
+      "concept": "The code inside can still be buggy or malicious",
+      "q": "A web application with an injection flaw is moved, unchanged, into a correctly attested confidential virtual machine. An attacker exploits the flaw through the application's public interface. What does the protected environment do about it?",
+      "options": [
+        "It blocks the attack, since requests from outside the environment are not allowed to reach the code inside",
+        "It detects the attack, since exploitation changes the measurement and the attestation then fails",
+        "It limits the attack to encrypted data, since everything the application returns leaves the environment encrypted",
+        "Nothing, since it protects the code from what is outside it and not from flaws in the code itself"
+      ],
+      "answer": 3,
+      "why": "The environment keeps the host from reading or altering what runs inside. It makes no claim about whether that code is correct or well-intentioned. An application that hands data to an attacker through its own interface does so from inside as readily as from outside. The measurement is taken at load, so exploitation at run time does not change it."
+    },
+    {
+      "concept": "Side channels",
+      "q": "Researchers have repeatedly extracted secrets from protected environments without breaking the memory encryption. What do those attacks typically use?",
+      "options": [
+        "A copy of the hardware vendor's signing key, which lets them decrypt the contents of the protected memory directly",
+        "Observable effects of the computation, such as timing or memory access patterns, that depend on the secret data",
+        "A weakness in TLS, which lets them read the data before it enters the protected environment",
+        "The attestation report, which contains the secret data in a form any verifier can read"
+      ],
+      "answer": 1,
+      "why": "A side channel leaks through behaviour, not content. The host cannot read the memory, but it shares the processor and can observe how long operations take, which memory pages are touched or how caches behave, and those depend on the data. That is why encrypting memory does not end the matter and why side channels belong in an honest list of limits."
+    },
+    {
+      "concept": "Availability is not protected",
+      "q": "A cloud operator is hostile to a workload running in a confidential virtual machine on its hardware. Which of the following can the operator still do?",
+      "options": [
+        "Read the workload's memory by taking a snapshot of the virtual machine from the hypervisor",
+        "Alter the workload's code while it runs, without any change being detectable from inside",
+        "Stop the workload, starve it of resources or refuse to run it at all",
+        "Obtain the workload's secrets by presenting its own attestation report to the key server"
+      ],
+      "answer": 2,
+      "why": "Confidential computing addresses confidentiality and integrity of what runs inside. The host still decides whether the workload gets processor time, memory, storage and network, so it can deny service at will. A snapshot yields encrypted memory, undetected alteration is what integrity protection prevents, and a different workload's report carries a different measurement."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The gap and how a trusted execution environment closes it",
+      "q": "Explain the gap in data protection that confidential computing addresses and how a trusted execution environment closes it. Be specific about who could read the data before and who cannot afterwards.",
+      "reference": "Encryption protects data at rest on disk and in transit on the network. To be processed, though, data must be decrypted in memory, and there the operating system, the hypervisor and the cloud operator who controls them can in principle read it. That is the gap: data in use. A trusted execution environment closes it at the level of the processor. The processor isolates a region of memory or a whole virtual machine and encrypts it, so that code outside, including a privileged operating system or hypervisor, cannot read or alter what runs inside. The operator still runs the machine but sees only encrypted memory. The protection covers confidentiality and integrity of the computation.",
+      "rubric": [
+        "Says encryption at rest and in transit leave data exposed while it is processed, because it must be decrypted in memory",
+        "Names the operating system, hypervisor or cloud operator as the parties who could read it there",
+        "Says the processor isolates and encrypts a memory region or whole virtual machine",
+        "Says code outside can neither read nor alter what runs inside"
+      ]
+    },
+    {
+      "concept": "Attestation",
+      "q": "Describe remote attestation step by step and explain why the value of confidential computing is said to rest on it. What goes wrong if a relying party skips or weakens the check?",
+      "reference": "Isolation alone does not tell a remote party what is running in the protected environment. In attestation, the hardware measures the code loaded into the environment, producing a digest, and signs that measurement with a key rooted in the processor. The report goes to a verifier, which checks the signature, establishing that genuine hardware produced it, and compares the measurement with the values expected for the approved code. Only if both pass are secrets, such as a decryption key, released to the environment. Everything rests on this check because it is the only link between 'some isolated environment' and 'the code I agreed to'. If the measurement is not compared, an attacker's program running in a genuine environment receives the secrets.",
+      "rubric": [
+        "Says the hardware signs a measurement of the loaded code",
+        "Says the verifier checks the signature and compares the measurement against expected values",
+        "Says secrets are released only after the check passes",
+        "Says that without the comparison any code in a genuine environment would be trusted, so the isolation proves nothing"
+      ]
+    },
+    {
+      "concept": "Being exact about the trusted computing base",
+      "q": "A provider advertises a confidential AI service with the words 'not even we can see your data'. State precisely who is removed from the trusted computing base in such a service and who is not, and what you would need to verify before accepting the claim.",
+      "reference": "Removed, if the service is built correctly: the host operating system, the hypervisor, and the cloud operator's administrators, who can no longer read or alter the workload's memory. Not removed: the hardware vendor, whose processor and signing keys underpin everything; the code running inside the environment, which sees the data in the clear and may be buggy or written to leak it; and whoever wrote and built that code, which here is the provider itself. So the claim depends on what the attested code does. To accept it, I would need the measurement to correspond to code I can inspect or that an auditor has reviewed, and my client to verify the attestation before sending data.",
+      "rubric": [
+        "Says the host operating system, hypervisor and cloud operator are removed from the trusted computing base",
+        "Says the hardware vendor remains trusted, because the isolation and attestation keys are its own",
+        "Says the code inside remains trusted, because it sees the data and can be buggy or malicious",
+        "Says the claim must be checked through attestation of known code before data is sent"
+      ]
+    },
+    {
+      "concept": "The limits",
+      "q": "A team moves its processing of medical records into a protected environment and removes the related items from its threat model. Describe the threats that remain, and for each say why the environment does not address it.",
+      "reference": "Four remain. Flaws in the code inside: the environment protects code from the outside, not from its own bugs, so an injection flaw or a leaky interface exposes records as before. Side channels: timing, cache behaviour and memory access patterns depend on the data and are observable by the host, and such attacks have repeatedly leaked data from enclaves without breaking the encryption. Availability: the host controls scheduling, memory and network, so it can stop or starve the workload. The hardware vendor: a design flaw or misuse of attestation keys defeats the guarantees, and the customer cannot remove that trust. A weak attestation check is a fifth: if measurements are not verified, the protection is nominal.",
+      "rubric": [
+        "Says the code inside can still be buggy or malicious, because the protection is against the outside only",
+        "Says side channels can leak data, because the host observes timing or access patterns that depend on it",
+        "Says availability is not protected, because the host controls the resources the workload needs",
+        "Says the hardware vendor remains trusted, or that the protection depends on attestation being checked"
+      ]
+    }
+  ]
+}

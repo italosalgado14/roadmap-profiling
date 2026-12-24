@@ -1,0 +1,161 @@
+{
+  "course": "EVENTS",
+  "label": "Event-driven systems & event sourcing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Storing events instead of state",
+      "q": "An account table stores only the current balance, which is 70. A customer disputes it. What can an event-sourced design answer that this table cannot?",
+      "options": [
+        "What the balance is right now, because a table of current state can be out of date",
+        "How the balance came to be 70, because every deposit and withdrawal is kept as an event",
+        "Who is allowed to read the balance, because events carry the access rules for the account",
+        "What the balance will be tomorrow, because past events can be extrapolated into the future"
+      ],
+      "answer": 1,
+      "why": "A state store overwrites each value and loses how it was reached. Event sourcing inverts this: the sequence of events is what is stored, and the balance is computed from it, so the full history exists by construction. The current balance is the one thing the state table does know. Access control and forecasting are unrelated."
+    },
+    {
+      "concept": "Events as the analytical feed",
+      "q": "A company runs a nightly job that exports its operational database to the warehouse. It then moves the operational system to an event log that all services publish to. What happens to the need for the export?",
+      "options": [
+        "It grows, because events must be converted back into tables before any analysis is possible",
+        "It is unchanged, because operational events and analytical data are different kinds of data",
+        "It moves to the hour, because an event log can only be read in batches of bounded size",
+        "It disappears, because the analytical table becomes one more projection fed by the same events"
+      ],
+      "answer": 3,
+      "why": "The events that drive the operational system are already a complete, ordered record of what happened in the business. An analytical consumer subscribes to them and builds its own tables continuously, like any other projection. The nightly export existed only because current state had to be copied out; with a shared log there is nothing left to copy."
+    },
+    {
+      "concept": "The log cannot be casually changed",
+      "q": "A bug caused 300 `PaymentReceived` events to be written with the wrong amount last week. Several projections and downstream consumers have already processed them. In an event-sourced system, what is the sound correction?",
+      "options": [
+        "Append correcting events that state the adjustment, and keep the originals",
+        "Edit the 300 events in place to hold the right amount, then restart the consumers",
+        "Delete the 300 events from the log and ask the customers to repeat their payments",
+        "Fix the amounts directly in each projection's table and leave the log as it is"
+      ],
+      "answer": 0,
+      "why": "The log is the source of truth and its events are immutable facts that consumers have already acted on. Editing or deleting them makes the log disagree with everything derived from it. A correction is itself a fact and is appended. Patching projections alone is lost at the next replay, when the wrong events are applied again."
+    },
+    {
+      "concept": "Event design",
+      "q": "Which of these is a well-designed event for a shipping process?",
+      "options": [
+        "`ShipOrder`, sent to the warehouse service to request that it ships a given order",
+        "`OrderTableRowChanged`, carrying the before and after image of the database row",
+        "`OrderShipped`, carrying the order id, the carrier and the tracking number",
+        "`OrderEvent`, carrying a status code that consumers look up in the order service"
+      ],
+      "answer": 2,
+      "why": "An event records a business fact that has happened, is named in the past tense and carries what a consumer needs to act without calling back. `ShipOrder` is a command, a request that may be refused. A row change exposes storage and hides the business meaning. A generic event with a code forces every consumer to query the source."
+    },
+    {
+      "concept": "A badly scoped event cannot be fixed later",
+      "q": "For three years a system has emitted `CustomerUpdated` with the full customer record and no indication of what changed or why. An analyst now needs to count how many customers moved house, as distinct from address corrections. What is the situation?",
+      "options": [
+        "The count can be derived by replaying the log with a new projection, since every state is in it",
+        "The count can be obtained by adding a reason field to the schema and reprocessing the old events",
+        "The count is available in the current customer table, which holds each customer's latest address",
+        "The count cannot be recovered for the past: the events never recorded that distinction"
+      ],
+      "answer": 3,
+      "why": "Replay can only reveal what the events captured. These recorded that the record changed, not which business fact occurred, so a move and a typo fix look identical. Adding a field affects new events only; old ones cannot gain information they never had. This is why event scope is the consequential design decision."
+    },
+    {
+      "concept": "Schema versioning",
+      "q": "Version 2 of an event adds a required `currency` field. A projection is rebuilt by replaying five years of history with code that handles only version 2. What happens, and what does sound versioning require?",
+      "options": [
+        "The replay succeeds, because the log upgrades stored events to the newest version automatically",
+        "The replay fails or miscomputes on old events; readers must handle every version that exists in the log",
+        "The replay succeeds, because old events without the field are skipped and do not affect the result",
+        "The replay fails; the old events must be rewritten in the log with a currency before replaying"
+      ],
+      "answer": 1,
+      "why": "Old events stay in the log exactly as they were written, so a reader meets every version ever produced. Each schema change must leave existing events readable, usually by supplying a default or converting old versions on read. Skipping old events silently drops history, and rewriting the log breaks its immutability."
+    },
+    {
+      "concept": "Eventual consistency of projections",
+      "q": "In a system that separates commands from queries, a user changes their display name, the command succeeds, and the page reloads at once showing the old name. A second later it shows the new one. What explains this?",
+      "options": [
+        "The command was lost and then retried by the client, which is why it only took effect later",
+        "The event was written twice, and the second copy overwrote a stale value from the first",
+        "The read projection is updated asynchronously from the events, so it briefly lags the write",
+        "The browser cached the old page, which has nothing to do with the architecture of the system"
+      ],
+      "answer": 2,
+      "why": "Commands append events; queries read a projection built from those events by a separate process. Between the append and the projection's update the read side is behind, so a user may not see their own change immediately. This is eventual consistency and is expected, not a fault. Designs handle it explicitly, for example by showing the submitted value."
+    },
+    {
+      "concept": "Ordering",
+      "q": "A cart projection receives `ItemRemoved` for an item before the `ItemAdded` that preceded it in reality. The handler ignores the removal, since the item is not in the cart, and then adds the item. What does this show?",
+      "options": [
+        "A projection is only correct if events for the same entity are applied in the order they occurred",
+        "A projection tolerates any order, as long as every event is eventually delivered to it once",
+        "A projection needs a lock on the cart, so that two events can never be handled in the same second",
+        "A projection should discard removal events, since they are the ones that cause inconsistencies"
+      ],
+      "answer": 0,
+      "why": "State is a fold over events, and most folds are order-dependent: add then remove leaves an empty cart, remove then add leaves the item in it. Delivering everything is not enough. Systems therefore keep events of one entity in one ordered sequence, typically by keying them to the same partition."
+    },
+    {
+      "concept": "Idempotent handlers",
+      "q": "A handler processes `PaymentReceived` by running `balance = balance + amount`. After a crash the consumer restarts from a slightly earlier position and receives some events a second time. What is the result, and what property was missing?",
+      "options": [
+        "Nothing changes, since the log refuses to deliver an event that was already read once by that consumer",
+        "The balance is too low, since repeated events cancel the first application; the handler lacked ordering",
+        "The consumer stops with an error, since duplicates are invalid input; the handler lacked validation",
+        "The balance is too high, since payments are counted twice; the handler was not idempotent"
+      ],
+      "answer": 3,
+      "why": "Replays and redeliveries are normal, so applying an event twice must leave the same state as applying it once. An increment does not have that property. An idempotent handler records which event ids or positions it has applied, or writes absolute values keyed by the event. A log redelivers from whatever position the consumer resumes at."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What event sourcing buys and costs",
+      "q": "Explain the inversion at the heart of event sourcing, name three things it buys, and state what it costs.",
+      "reference": "A conventional system stores current state and overwrites it, losing how it was reached. Event sourcing stores the sequence of events and derives state from them. That buys a complete audit trail by construction, since every change is a stored fact. It buys the ability to rebuild a projection from scratch, by replaying history, when the way it is computed changes or a bug is found. And it allows several differently shaped views of the same history, such as an operational lookup and an analytical table, each fed by the same events. The cost is that the event log becomes permanent: events are immutable, so their design and schema can never be casually changed, and every reader must cope with all of history.",
+      "rubric": [
+        "Says events are stored and state is derived, instead of storing state and losing the history",
+        "Says it gives an audit trail because every change is kept as a fact",
+        "Says projections can be rebuilt by replay, and that several views can be built from one history",
+        "Says the cost is that the log is immutable, so event design and schemas are hard to change"
+      ]
+    },
+    {
+      "concept": "Event design and versioning",
+      "q": "You are asked to review the events proposed for an order process: `UpdateOrder`, `OrderChanged` (carrying only the order id) and `OrderDataV2`. Say what is wrong with them, what a good event looks like, and why both event design and schema versioning matter more here than in an ordinary database design.",
+      "reference": "`UpdateOrder` is a command, a request, not a fact. `OrderChanged` with only an id says nothing about what happened and forces consumers to call back for the details. `OrderDataV2` names a data structure, not a business occurrence. A good event records a fact that happened in the business, named in the past tense, such as `OrderPlaced` or `OrderCancelled`, and carries what a consumer needs to act on it. Design matters more than in a database because old events are immutable: a badly scoped event cannot be fixed afterwards, and information it never captured is lost for good. Versioning matters for the same reason, since every schema change must leave years of existing events readable.",
+      "rubric": [
+        "Says an event is a business fact that happened, named in the past tense, not a command or a data dump",
+        "Says an event should carry what consumers need, so an id-only event is poorly scoped",
+        "Says event design is consequential because past events are immutable and cannot be rescoped",
+        "Says every schema change must keep old events readable, because they stay in the log"
+      ]
+    },
+    {
+      "concept": "Separating writes from reads",
+      "q": "Explain the separation of commands from queries in an event-driven system, why read projections are eventually consistent, and how that shows up for a user. Give one way a design can deal with it.",
+      "reference": "Commands are requests to change state; when accepted they produce events appended to the log. Queries never read the log directly: they read projections, views built from the events in the shape each query needs. The write model and the read models are therefore different structures, updated at different moments. A projection is updated by a process that consumes events after they are written, so for a short time it is behind. A user who saves a change and immediately reads may see the old value. Designs handle this by showing the user the value they just submitted, by having the read wait until the projection has reached the position of the write, or by reading that one item from the write side.",
+      "rubric": [
+        "Says commands change state by producing events and queries read projections built for their shape",
+        "Says projections are updated asynchronously from the log, so they lag the write",
+        "Says a user may not immediately see their own change",
+        "Gives a mitigation, such as showing the submitted value or waiting until the projection has caught up"
+      ]
+    },
+    {
+      "concept": "Ordering and replay",
+      "q": "You must rebuild a projection by replaying three years of events, and the same handler will keep running on live traffic afterwards. Explain the two conditions that make this safe, and what goes wrong when each is violated.",
+      "reference": "The first condition is ordering. A projection is a fold over events, so it is only correct if the events of each entity are applied in the order they occurred; applying a cancellation before the placement it refers to yields a wrong or impossible state. Events for one entity must therefore travel in a single ordered sequence, and replay must preserve it. The second is idempotence. During replay and after any crash or restart the handler will receive some events more than once, so applying an event twice must give the same result as applying it once. A handler that increments a total double counts. Tracking applied event ids or positions, or writing keyed absolute values, prevents it.",
+      "rubric": [
+        "Says events for the same entity must be applied in order because state depends on the order",
+        "Gives a consequence of misordering, such as a wrong or impossible state",
+        "Says handlers must be idempotent because replay and restarts redeliver events",
+        "Says a non-idempotent handler double counts, or names a technique such as tracking applied event ids"
+      ]
+    }
+  ]
+}

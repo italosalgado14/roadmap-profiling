@@ -1,0 +1,161 @@
+{
+  "course": "VIDEO",
+  "label": "Video, audio & 3D generation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Token count of a video",
+      "q": "A clip has 64 frames at 512 x 512 pixels. The autoencoder compresses by 4 in time and by 8 in each spatial direction, and the transformer uses patches of 2 x 2 latents. Using the approximation `T H W / (f_t f_s^2 p^2)`, about how many tokens does the transformer process?",
+      "options": [
+        "About 1,000",
+        "About 16,000",
+        "About 65,000",
+        "About 262,000"
+      ],
+      "answer": 1,
+      "why": "Each frame becomes 64 x 64 latents and then 32 x 32 patches, so 1,024 tokens per latent frame. The 64 frames become 16 latent frames, giving 16 x 1,024 = 16,384. About 1,000 is one latent frame only; 65,000 forgets the temporal compression; 262,000 forgets the patchification as well."
+    },
+    {
+      "concept": "Attention cost is quadratic in tokens",
+      "q": "A video model uses joint self-attention over all spatio-temporal tokens. The clip length is doubled with everything else fixed. Roughly how does the cost of the attention layers change?",
+      "options": [
+        "It is multiplied by about 4, since attention cost grows with the square of the token count",
+        "It is multiplied by about 2, since each added frame brings a fixed number of new tokens",
+        "It is multiplied by about 8, since video has three axes and each is attended separately",
+        "It barely changes, since the temporal compression of the autoencoder absorbs the extra frames"
+      ],
+      "answer": 0,
+      "why": "Doubling the frames doubles the tokens, and every token attends to every other, so the pairwise cost quadruples. Linear growth would hold only if attention were restricted within frames. This quadratic growth along the time axis is why current systems compress time as well as space before the transformer sees anything."
+    },
+    {
+      "concept": "Causal 3D autoencoder",
+      "q": "A causal 3D autoencoder with temporal compression `f_t = 4` encodes the first frame alone and then groups of four frames. How many latent frames does a clip of 81 frames produce?",
+      "options": [
+        "20",
+        "81",
+        "24",
+        "21"
+      ],
+      "answer": 3,
+      "why": "The first frame gives one latent frame and the remaining 80 give `80 / 4 = 20`, so `1 + (81 - 1) / 4 = 21`. Treating the first frame separately is what lets a single image be encoded as a one-frame video, so that images and video share one latent space and can be trained together."
+    },
+    {
+      "concept": "Factorised against joint attention",
+      "q": "An older video model alternates spatial attention layers, within each frame, with temporal attention layers, across frames at each location. What was the main practical attraction of this factorised design?",
+      "options": [
+        "It gives better motion than joint attention, since time is handled by dedicated layers",
+        "It removes the need for an autoencoder, since attention within a frame is cheap enough",
+        "It is cheaper, and its spatial layers can be taken from a pretrained image model",
+        "It guarantees temporal consistency, since each location attends to its own history"
+      ],
+      "answer": 2,
+      "why": "Factorising replaces one attention over all tokens with two much smaller ones, and the spatial layers match those of an image model, which can be inflated into a video model by adding temporal layers. It guarantees nothing about consistency, and the open models of 2025 moved to joint attention over all spatio-temporal tokens because it models motion better."
+    },
+    {
+      "concept": "Error accumulation in long videos",
+      "q": "A model generates a two-minute video as a chain of five-second chunks, each conditioned on the end of the previous one. Quality degrades steadily along the chain. What is the cause?",
+      "options": [
+        "The autoencoder's temporal compression ratio increases with the length of the video",
+        "The model is conditioned on its own imperfect samples, so the errors compound",
+        "The text prompt is forgotten, since it is only supplied to the very first chunk",
+        "The noise schedule runs out of steps, since they are shared across all the chunks"
+      ],
+      "answer": 1,
+      "why": "In training the conditioning frames were real video; in generation they are the model's own output, slightly off the data distribution. Each chunk starts from a worse context than the last and adds its own error, so drift accumulates. The compression ratio is fixed, and each chunk gets its own full sampling run and can receive the prompt again."
+    },
+    {
+      "concept": "What FVD measures",
+      "q": "Model A produces sharp frames with jerky, implausible motion. Model B produces slightly softer frames with natural motion. A scores a better FVD. Which reading is soundest?",
+      "options": [
+        "A has the better motion, since FVD is computed with a video classifier's features",
+        "The FVD computation must contain a bug, since the motion of B is clearly better",
+        "B was evaluated on too few clips, which always inflates a Frechet distance",
+        "FVD responds more to per-frame quality than to motion, so it can miss this"
+      ],
+      "answer": 3,
+      "why": "FVD is a Frechet distance between Gaussians fitted to the features of a video classifier, and those features turn out to be more sensitive to how individual frames look than to how they move. A model can therefore win on FVD with worse temporal behaviour. The metric needs to be paired with a check aimed at motion, or with human comparison."
+    },
+    {
+      "concept": "Two routes to audio generation",
+      "q": "Why do audio generators work on a compressed representation, either a continuous latent sequence for diffusion or codec tokens for a language model, and not on the waveform directly?",
+      "options": [
+        "A waveform has tens of thousands of samples per second, too costly a sequence to model directly",
+        "A waveform is not differentiable, so gradients cannot be passed through it during training",
+        "Raw waveforms contain no phase information, which a learned codec is needed to restore",
+        "Language models can only predict text tokens, so audio must first be transcribed to text"
+      ],
+      "answer": 0,
+      "why": "A few seconds of audio is already hundreds of thousands of samples, and structure such as melody or a sentence spans that whole length. Models of raw waveforms exist but are very expensive. A codec or autoencoder reduces audio to tens or hundreds of steps per second, which a sequence model handles well. Waveforms are differentiable and carry phase; codec tokens are discrete audio codes, not a transcript."
+    },
+    {
+      "concept": "Volume rendering in a NeRF",
+      "q": "A ray has two samples. Rendering uses `C = sum_i T_i (1 - exp(-sigma_i delta_i)) c_i` with `T_i = exp(-sum_{j<i} sigma_j delta_j)`. At the first sample `sigma_1 delta_1 = ln 2` and the colour is red. At the second, `sigma_2 delta_2` is very large and the colour is blue. What colour does the pixel get?",
+      "options": [
+        "Pure blue, because the second sample is fully opaque and determines the pixel",
+        "Pure red, because the first sample along the ray always hides whatever lies behind it",
+        "An equal mix of red and blue, because each sample ends up with weight 0.5",
+        "Mostly red with a little blue, because the transmittance at the second sample is near zero"
+      ],
+      "answer": 2,
+      "why": "The first sample has `T_1 = 1` and opacity `1 - exp(-ln 2) = 0.5`, so weight 0.5. The second has `T_2 = exp(-ln 2) = 0.5` and opacity near 1, so weight 0.5 as well. Transmittance is the fraction of light that survives everything in front: a half-transparent red layer lets half of the opaque blue surface through."
+    },
+    {
+      "concept": "Gaussian splatting against NeRF",
+      "q": "Why does Gaussian splatting render in real time when a standard NeRF does not?",
+      "options": [
+        "It stores the scene as a fixed set of photographs and blends the nearest ones per view",
+        "It uses a smaller MLP, which is queried only once per pixel instead of many times per ray",
+        "It drops view-dependent colour, which is the most expensive part of a radiance field",
+        "It uses explicit Gaussians that are rasterised, with no network query per ray sample"
+      ],
+      "answer": 3,
+      "why": "A NeRF evaluates an MLP at many points along every ray, so each image costs millions of network queries. Splatting represents the scene as explicit Gaussians with position, shape, opacity and colour, projects them to the screen and blends them in depth order, which graphics hardware does very fast. There is no MLP in the standard method, and view-dependent colour is kept."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why time is compressed",
+      "q": "Explain why current video generators compress the time axis as well as space, and how a causal 3D autoencoder does it in a way that lets images and video share one latent space.",
+      "reference": "The number of tokens is about `T H W / (f_t f_s^2 p^2)`, and self-attention costs the square of that count. Without temporal compression a few seconds of video gives hundreds of thousands of tokens, so every frame added raises cost quadratically. Compressing time by `f_t` divides the token count by `f_t` and the attention cost by `f_t^2`. A causal 3D autoencoder encodes the first frame alone and then each group of `f_t` frames using only current and earlier frames, so `T` frames become `1 + (T-1)/f_t` latent frames. Since the first frame is encoded with no reference to the future, a single image is a valid one-frame video, and the same latent space serves both.",
+      "rubric": [
+        "Says the token count scales with frames times resolution, divided by the compression and patch factors",
+        "Says attention cost is quadratic in the token count, which is why the time axis sets the cost",
+        "Says the causal autoencoder encodes the first frame alone and then groups of frames, giving `1 + (T-1)/f_t` latent frames",
+        "Says this lets an image be treated as a one-frame video, so images and video share a latent space"
+      ]
+    },
+    {
+      "concept": "Temporal consistency and drift",
+      "q": "Describe the characteristic temporal failures of generated video, and explain why a long video generated in chunks gets worse the longer it runs.",
+      "reference": "The failures are specific to time and are not visible in any single frame. Flicker is frame-to-frame change in texture or lighting with no cause. Identity drift is a person or object slowly changing appearance over the clip. Object permanence fails when something passes behind an occluder and does not come back, or comes back different. Long videos are generated in chunks, each conditioned on the end of the previous one. During training the conditioning was real video, but in generation it is the model's own sample, already slightly off the data distribution. Each chunk inherits those errors and adds its own, so they accumulate, and nothing pulls the video back toward the distribution.",
+      "rubric": [
+        "Names flicker as unexplained frame-to-frame change",
+        "Names identity drift or loss of occluded objects as failures of consistency over time",
+        "Says long videos are produced in chunks conditioned on earlier output",
+        "Says errors accumulate because the model is fed its own samples, not the real frames it was trained on"
+      ]
+    },
+    {
+      "concept": "Evaluating video with FVD",
+      "q": "A paper claims better motion quality on the basis of a lower FVD alone. Explain what FVD computes, why the claim is weak, and what you would add to the evaluation.",
+      "reference": "FVD passes real and generated clips through a pretrained video classifier, fits a Gaussian to each set of features and reports the Frechet distance between the two Gaussians. It is a distance between distributions in that network's feature space, so it sees only what those features encode. In practice they respond more to the appearance of individual frames than to motion, so a model with sharper frames and worse dynamics can score better. A motion claim therefore needs evidence aimed at motion: a human comparison of clips shown side by side in random order, a check that the score worsens when frames are shuffled or frozen, or a measure of temporal consistency such as identity preservation across frames.",
+      "rubric": [
+        "Says FVD is a Frechet distance between Gaussians fitted to video-classifier features of real and generated clips",
+        "Says it is more sensitive to per-frame quality than to motion, so it cannot support a motion claim alone",
+        "Proposes at least one motion-specific check, such as human comparison or a shuffled-frame control",
+        "Says the metric inherits the limits of its feature space, because it sees only what the classifier encodes"
+      ]
+    },
+    {
+      "concept": "Two routes to 3D generation",
+      "q": "Compare the two main ways of generating a 3D object from a text prompt: score distillation from a 2D diffusion model, and generating multiple views and reconstructing. Explain the typical failures of the first.",
+      "reference": "Score distillation optimises one 3D scene, a NeRF or a set of Gaussians, so that its renderings from random viewpoints look likely to a 2D diffusion model given the prompt: each render is noised, the model's denoising direction is used as a gradient, and it is passed back to the scene parameters. It needs no 3D data but is a slow per-scene optimisation. It needs strong guidance, which gives oversaturated, over-smooth results. And since the 2D model judges every view independently and prefers canonical views, the object can acquire a face on several sides. The second route generates a set of mutually consistent views, with a multi-view or video model, and then fits a 3D representation to them, which is faster and avoids the repeated faces if the views agree.",
+      "rubric": [
+        "Says score distillation optimises a single 3D scene using a 2D diffusion model's guidance on its renderings",
+        "Names oversaturation as a failure and links it to the strong guidance the method needs",
+        "Names repeated faces and says they arise because the 2D prior judges each view independently",
+        "Says the alternative generates consistent views first and then reconstructs a 3D representation from them"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "STATEFUL",
+  "label": "Stateful stream processing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Event time against processing time",
+      "q": "A phone is offline for two hours and then uploads the events it recorded in that time. A job counts events per hour using processing time. What does the hourly count show?",
+      "options": [
+        "The events in the hours when they happened, since each event carries its own timestamp",
+        "No trace of those events, since anything older than the current hour is discarded when it finally arrives",
+        "The two hours of events piled into the hour of the upload, and too few in the hours they belong to",
+        "The events spread evenly over the two offline hours, since the engine interpolates the gap"
+      ],
+      "answer": 2,
+      "why": "Processing time is when the system learned of an event, so two hours of activity are counted in the hour the phone reconnected. The result depends on network conditions, and a rerun would give different numbers. The timestamp inside the event is ignored unless the job aggregates by event time; nothing is dropped or interpolated."
+    },
+    {
+      "concept": "Sliding windows overlap",
+      "q": "A job uses sliding windows that are 10 minutes long, with a new window starting every 5 minutes, aligned to the hour. Into how many windows does an event with event time 10:07 fall?",
+      "options": [
+        "Two",
+        "One",
+        "Three",
+        "Five"
+      ],
+      "answer": 0,
+      "why": "The windows containing 10:07 are the one from 10:00 to 10:10 and the one from 10:05 to 10:15. In general an event falls into length divided by slide windows, here two. One would be right for tumbling windows, which do not overlap. The window from 09:55 ends at 10:05, before the event, so it is not a third."
+    },
+    {
+      "concept": "Session windows",
+      "q": "A job groups each user's clicks into session windows with a 30-minute gap. What decides where one of these windows ends?",
+      "options": [
+        "A fixed boundary on the clock every 30 minutes, the same for all users of the system",
+        "The arrival of the 30th event for that user, counted from the first event of the window",
+        "The next checkpoint after the window has been open for 30 minutes of processing time",
+        "That user's own activity: the window closes once 30 minutes pass with no further event"
+      ],
+      "answer": 3,
+      "why": "A session window has no fixed length. It grows while events for the key keep arriving and closes after a gap in activity, so its boundaries differ per key and depend on the data. A fixed clock boundary describes tumbling windows, and neither event counts nor checkpoints define a session."
+    },
+    {
+      "concept": "What a watermark claims",
+      "q": "A stream processor reads a source whose events can arrive out of order, and derives its watermark from the highest event time seen minus a fixed allowed delay. The watermark reaches 12:00. What does that mean?",
+      "options": [
+        "Every event that arrived before 12:00 on the wall clock has now been fully processed by the job",
+        "The system estimates that no more events with event time before 12:00 are still to come",
+        "It is guaranteed that no event with event time before 12:00 can ever arrive again",
+        "The newest event seen so far on that input carries an event time of exactly 12:00"
+      ],
+      "answer": 1,
+      "why": "A watermark is a claim about completeness in event time: the system expects nothing older. It lets windows that end by 12:00 be treated as complete. Derived from observed event times and an allowed delay, it is an estimate, so an event delayed longer than that can still arrive, which is why late data needs a policy. It says nothing about wall-clock progress."
+    },
+    {
+      "concept": "The watermark is a trade between completeness and delay",
+      "q": "A team makes its watermark more patient: it now trails the newest event time by 10 minutes where it used to trail by 1 minute. What changes?",
+      "options": [
+        "Fewer events count as late, but every window result is emitted later and state is held longer",
+        "Fewer events count as late and results are also emitted sooner, since each window fills up faster",
+        "More events count as late, since the watermark now runs further ahead of the data",
+        "Nothing visible changes, since the watermark only matters during recovery from a crash"
+      ],
+      "answer": 0,
+      "why": "A watermark that waits longer lets more out-of-order events arrive before a window is declared complete, so results are more complete. The price is that every window closes about nine minutes later and its state stays in memory that much longer. There is no setting that gives both completeness and low delay; the lag is the dial between them."
+    },
+    {
+      "concept": "Late data is a business decision",
+      "q": "An event arrives after the watermark has passed the end of its window and the window's result has already been emitted. Which statement about handling it is right?",
+      "options": [
+        "It must be dropped in every case, because a window that has emitted a result cannot receive more data",
+        "It should be counted in the window that is currently open, which keeps the overall totals correct",
+        "It is either dropped or used to emit a corrected result, and which is right depends on what consumers need",
+        "It is held back until the next checkpoint, when the watermark is moved backwards to admit it"
+      ],
+      "answer": 2,
+      "why": "There are two honest options: discard the event, or keep the window's state for a while and emit a correction that downstream must be able to accept. A billing total may need the correction; a live dashboard may not. Counting it in the current window puts it in the wrong period, and watermarks never move backwards."
+    },
+    {
+      "concept": "Checkpoints snapshot state together with input positions",
+      "q": "After a crash, a job restores its per-key counts from the last checkpoint but resumes reading its input from the newest position, which is later than the one the checkpoint was taken at. What is wrong with the counts from then on?",
+      "options": [
+        "The events between the two positions are counted twice, once before the crash and once after",
+        "The events between the two positions are missing, since the restored state never included them",
+        "Nothing is wrong, since the restored counts are consistent with one another across all keys",
+        "All counts restart from zero, since restored state cannot be combined with a different input position"
+      ],
+      "answer": 1,
+      "why": "The restored state reflects input only up to the checkpoint's position. Skipping ahead means the events in between were counted in state that was lost and are never read again. Resuming from an earlier position than the state reflects would double-count instead. This is why a checkpoint records state and input positions as one consistent unit."
+    },
+    {
+      "concept": "Exactly-once is about state, and about outputs only with the right sink",
+      "q": "A job with correct checkpointing emits each window result by appending a line to a plain file, a sink that is neither transactional nor idempotent. It crashes and recovers from the last checkpoint. What is the outcome?",
+      "options": [
+        "State and file are both exact, since exactly-once checkpointing covers every effect of the job",
+        "State is wrong and the file is exact, since output already written is never produced again",
+        "State and file both contain duplicates, since replay after a crash always double-counts",
+        "State is exact, but results emitted between the checkpoint and the crash are appended a second time"
+      ],
+      "answer": 3,
+      "why": "Recovery rewinds state and input together, so each event affects state exactly once. The file is outside that mechanism: lines written after the checkpoint are still there, and the replay writes them again. Exactly-once output needs a sink that commits with the checkpoint, or one where writing the same result twice has no effect, such as an upsert by key."
+    },
+    {
+      "concept": "Joins need both sides buffered",
+      "q": "A job joins a stream of orders with a stream of payments on `order_id`, with no time bound on how far apart the two events may be. What follows for the job's state?",
+      "options": [
+        "It stays small, since each event is matched against the other side and then discarded straight away",
+        "It holds only the smaller stream, since the larger one can always be probed against it",
+        "It grows without limit, since any event on either side might still be matched by a later one",
+        "It is not needed at all, since a join on equal keys can be computed one event at a time"
+      ],
+      "answer": 2,
+      "why": "Either side may arrive first, so each event must be kept until its partner comes, and with no time bound the engine can never decide that a partner will not come. State grows for ever. Bounding the join in time, such as payments within one hour of the order, lets the watermark expire old entries, at the cost of missing later matches."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Event time against processing time",
+      "q": "Explain the difference between event time and processing time, when the two diverge, and what goes wrong with an hourly aggregate computed by processing time.",
+      "reference": "Event time is when something happened, recorded in the event itself. Processing time is when the system received or handled it. They diverge whenever delivery is delayed: a device is offline, a network is slow, a consumer falls behind or a backlog is replayed. An aggregate by processing time assigns each event to the hour it arrived, so delayed events inflate the wrong hour and the hour they belong to is undercounted. The result depends on operating conditions and not on what happened, and reprocessing the same data later gives different numbers. Aggregating by event time gives a result that is a property of the data, at the price of having to handle out-of-order and late events.",
+      "rubric": [
+        "Defines event time as when it happened and processing time as when the system learned of it",
+        "Says they diverge when delivery is delayed, for example an offline device, a slow network or a backlog",
+        "Says processing-time aggregates put delayed events in the wrong period, so some periods are inflated and others undercounted",
+        "Says the result is not reproducible because it depends on arrival conditions and changes on a rerun"
+      ]
+    },
+    {
+      "concept": "Watermarks and late data",
+      "q": "Events arrive out of order. Explain what problem a watermark solves, why it is an estimate, and what choices exist for an event that arrives after the watermark has passed its window.",
+      "reference": "With out-of-order arrival, the system cannot know by looking at the clock whether a window has received all its events, yet it must emit a result at some point. A watermark is its estimate of completeness: a claim that no events with event time older than a given value are still expected, which allows windows ending before it to be closed. It is an estimate because delays are unbounded. A longer lag means more complete results, later, with more state held. An event behind the watermark is late. It can be dropped, or the window's state can be kept for a while and a corrected result emitted, which downstream must be able to absorb. Which one is right depends on the use of the result.",
+      "rubric": [
+        "Says a watermark is needed because out-of-order arrival leaves no direct way to know a window is complete",
+        "Says the watermark claims no events older than a given event time are still expected, which lets windows close",
+        "Says it is an estimate because delays cannot be bounded with certainty, and a longer lag trades delay and state for completeness",
+        "Says late events are either dropped or used to correct an emitted result, a choice that depends on the business use"
+      ]
+    },
+    {
+      "concept": "Checkpoints and exactly-once",
+      "q": "A job keeps a running count per key and must survive a crash. Explain how checkpoints make recovery neither lose nor double-count events, and state precisely what exactly-once does and does not promise.",
+      "reference": "A checkpoint is a consistent snapshot of all operator state together with the input positions that state reflects. After a crash the job restores the state and rewinds every input to the recorded position, then replays. Events after the checkpoint are processed again, but against state that did not yet include them, so each event affects the counts once. Restoring state without rewinding would lose events; rewinding without restoring would double-count. Exactly-once therefore means exactly-once effect on state, not that each event is processed a single time. Outputs written between the checkpoint and the crash are produced again on replay, so the result seen downstream is exactly-once only if the sink is transactional, committing with the checkpoint, or idempotent.",
+      "rubric": [
+        "Says a checkpoint captures state and input positions together as one consistent snapshot",
+        "Says recovery restores state and rewinds input to the matching position, so replayed events are applied to state that lacks them",
+        "Says exactly-once means each event affects state once, although events may be processed more than once",
+        "Says outputs are exactly-once only with a transactional or idempotent sink, because replay re-emits results"
+      ]
+    },
+    {
+      "concept": "State size as a design constraint",
+      "q": "A job joins a stream of ad impressions with a stream of clicks on `impression_id`. Explain why the join needs state, what determines how large that state gets, how you would bound it, and what the bound costs.",
+      "reference": "The two events of a pair arrive at different times and in either order, so the engine must buffer each side until its partner arrives. State size is therefore roughly the arrival rate times how long events are kept, on both sides, and with no limit it grows for ever, since an unmatched impression might still be clicked. The bound is a time constraint on the join: for example only clicks within one hour of the impression. Once the watermark passes that horizon, buffered entries can be dropped. The cost is correctness at the edge: a click arriving after the bound finds no impression and goes unmatched, so the bound is chosen from how late real matches occur and how much state is affordable.",
+      "rubric": [
+        "Says both sides must be buffered because either event of a pair can arrive first",
+        "Says state size is driven by event rate and retention time, and is unbounded without a time limit",
+        "Says the join is bounded by a time window or interval so the watermark can expire old entries",
+        "Says the bound costs matches that occur later than the limit, so it is chosen from observed delays"
+      ]
+    }
+  ]
+}

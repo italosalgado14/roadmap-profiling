@@ -1,0 +1,161 @@
+{
+  "course": "MODEL_SUPPLY",
+  "label": "Model & data supply-chain security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A pickle is a program that runs on load",
+      "q": "An engineer downloads a model checkpoint in Python's pickle format from an unknown author and loads it only to inspect the layer shapes, without running inference. What is the risk?",
+      "options": [
+        "None until inference is run, because loading a checkpoint only copies numbers from disk into memory",
+        "Code chosen by the author runs during the load, with the engineer's privileges on that machine",
+        "Only wrong layer shapes, which the framework detects and rejects when it reads the file",
+        "Only a crash, because a malformed pickle cannot do anything other than fail to parse"
+      ],
+      "answer": 1,
+      "why": "A pickle is a sequence of instructions for a small virtual machine that rebuilds objects, and those instructions can call arbitrary functions. Loading it is executing it, so a crafted file runs the author's code before any tensor is looked at. Inference is irrelevant, and the load can succeed and return a normal-looking model while the payload has already run."
+    },
+    {
+      "concept": "Format is a first-order control",
+      "q": "A team must consume third-party checkpoints. One proposal is to keep the pickle format and scan each file for known dangerous instructions. Another is to accept only a format that stores tensors and nothing else. Why is the second the stronger control?",
+      "options": [
+        "Because tensor-only files are smaller, so there is less content in which a payload could hide",
+        "Because scanning slows the pipeline down, while a format check costs nothing",
+        "Because a tensor-only format encrypts the weights, and so protects them against tampering",
+        "Because it removes the ability to run code on load, while a scanner only blocks the patterns it knows"
+      ],
+      "answer": 3,
+      "why": "A scanner is a denylist over a format that is, by design, able to execute code, and denylists are evaded by constructions nobody listed. A format that can only describe tensors has nothing to evade: there is no instruction that runs. Removing the capability beats detecting its abuse. The benefit is not size, speed or encryption, and tensor-only formats do not encrypt."
+    },
+    {
+      "concept": "What a safe format does not solve",
+      "q": "A model from an unknown publisher is distributed in a tensor-only format such as safetensors. Which risk remains?",
+      "options": [
+        "The weights themselves may carry a backdoor, about which the file format says nothing",
+        "Code execution on load, because any model file can embed instructions that the loader will run on open",
+        "No significant risk, because a tensor-only format guarantees that the model is safe to use",
+        "Only the risk that the file is large, which can exhaust memory when it is loaded"
+      ],
+      "answer": 0,
+      "why": "The format closes one risk: nothing executes when the file is opened. It makes no statement about how the numbers inside were produced. A model trained to misbehave on a trigger is stored as ordinary tensors and loads cleanly. Safe loading and trustworthy behaviour are separate questions, and the second is a matter of provenance."
+    },
+    {
+      "concept": "A backdoored model passes every test",
+      "q": "A downloaded classifier scores 94 percent on your held-out test set and passes your robustness benchmarks. What do these results tell you about whether it contains a backdoor?",
+      "options": [
+        "That it does not, because a backdoor would lower accuracy on clean held-out data",
+        "That it does not, provided that the test set was never seen at any point during the model's training or its tuning",
+        "Essentially nothing, because a backdoor is silent until its trigger appears, and your tests do not contain it",
+        "That it probably does, because 94 percent is suspiciously high for a public model"
+      ],
+      "answer": 2,
+      "why": "A backdoored model is built to behave normally on ordinary inputs and to misbehave only when a specific trigger is present. Clean-data accuracy is therefore preserved by design, and a test set without the trigger exercises only the normal behaviour. Evaluation measures what you thought to ask, and the attacker chose a trigger you would not think of."
+    },
+    {
+      "concept": "Provenance, not inspection",
+      "q": "Why is the main defence against backdoored weights knowing who trained the model and from what, and not examining the model file itself?",
+      "options": [
+        "Because the weights are encrypted by the training framework and cannot be read by any third party without the key",
+        "Because weights are numbers with no readable logic, and inspecting them cannot reliably rule out a trigger",
+        "Because examining the weights would breach the licence of most publicly released models",
+        "Because a backdoor is stored in the model's metadata, which inspection tools do not parse"
+      ],
+      "answer": 1,
+      "why": "Source code can be read and a malicious branch can be found. A trained model's behaviour is spread across millions or billions of parameters, and a backdoor is one more learned association among them, with no marker in the file. Detection methods exist, but none can show a trigger is absent. Since inspection cannot give assurance, trust has to come from the chain of custody: the trainer, the data and the base model."
+    },
+    {
+      "concept": "Training data can be edited or acquired by an attacker",
+      "q": "A web-scale training set is distributed as a list of URLs, and each user downloads the content. An attacker buys several expired domains that appear in the list. What have they gained, and which control defeats it?",
+      "options": [
+        "Nothing, because content collected earlier is fixed once the list of URLs has been published",
+        "Read access to everyone's downloads; the defence is to download the content over TLS",
+        "Control of the list itself; the defence is to keep the list of URLs private",
+        "Control of what later downloaders receive from those URLs; the defence is a content hash recorded at curation"
+      ],
+      "answer": 3,
+      "why": "The list fixes locations, not content. Whoever controls a domain today decides what it serves, so buying lapsed domains lets an attacker insert chosen samples into every later download. A hash of each item, recorded when the set was assembled and checked at download, rejects anything that changed. TLS only authenticates the current owner of the domain, who is now the attacker."
+    },
+    {
+      "concept": "A small poisoned fraction is enough",
+      "q": "A team estimates that an attacker could control at most 0.01 percent of a very large scraped training set and concludes that this is too little to matter. What is the sound assessment?",
+      "options": [
+        "Wrong, because a targeted behaviour tied to a rare trigger can be taught with a very small share of the data",
+        "Right, because the influence of poisoned data is proportional to its share, and that share is negligible here",
+        "Right, because training averages over the data, so rare samples are forgotten",
+        "Wrong, because any poisoned sample at all makes the model fail on every input"
+      ],
+      "answer": 0,
+      "why": "Poisoning that aims at a specific behaviour does not have to shift the average. The model only needs to learn an association between a trigger that is rare in clean data and the attacker's output, and with nothing contradicting it, a small number of consistent examples suffices. The effect is targeted and stays hidden; it does not degrade the model everywhere."
+    },
+    {
+      "concept": "Hashes pinned at download",
+      "q": "A build pipeline downloads a model from a public hub by repository name at its latest revision. The publisher's account is compromised and the weights are replaced. Which practice would have stopped the pipeline from silently using the new file?",
+      "options": [
+        "Downloading over TLS, which guarantees that the file is the one its publisher originally intended",
+        "Checking that the file is in a tensor-only format before it is loaded",
+        "Pinning the exact revision or file hash that was reviewed, and verifying it at download",
+        "Running the benchmark suite on the downloaded model before deployment"
+      ],
+      "answer": 2,
+      "why": "A name with a moving latest revision means whoever controls the repository decides what you get. Pinning a hash fixes the bytes to the ones that were examined, so a substituted file fails verification. TLS protects the transfer from the hub, which is serving the attacker's file. The format check and the benchmarks pass for a backdoored model in a safe format."
+    },
+    {
+      "concept": "A bill of materials for models",
+      "q": "A widely used base model is found to be backdoored. An organisation has 40 fine-tuned models in production. What lets it answer quickly which of them are affected?",
+      "options": [
+        "Re-running each model's evaluation suite, since models derived from the compromised base will score measurably lower",
+        "A bill of materials for each model that records the base model and datasets it was built from",
+        "The pickle scanner's reports, which list the origin of every checkpoint that was scanned",
+        "The model cards' descriptions of intended use and of known limitations"
+      ],
+      "answer": 1,
+      "why": "The question is one of lineage: which artifacts descend from the compromised one. A bill of materials that records base models and datasets, with versions or hashes, turns it into a lookup, as a software bill of materials does for a vulnerable library. Evaluation cannot reveal a backdoor, a scanner reports on file content, and intended-use text is not lineage."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Loading a pickled model is executing code",
+      "q": "Explain why opening an untrusted model checkpoint in pickle format amounts to executing untrusted code. Then compare three responses: scanning the file, loading it in a sandbox, and requiring a tensor-only format.",
+      "reference": "A pickle is not a passive data file. It is a small program for a stack machine that reconstructs objects, and its instructions can import modules and call arbitrary functions. Loading the file runs that program, so a crafted checkpoint executes the author's code with the loader's privileges, at load time and before any inference. Scanning looks for known dangerous instructions; it is a denylist and can be evaded, so it reduces risk without removing it. A sandbox contains the damage but is costly to get right and the object still has to be trusted when it leaves. A tensor-only format such as safetensors stores only tensors and metadata, so there is nothing to execute: it removes the capability, which makes format the first-order control.",
+      "rubric": [
+        "Says a pickle is a program whose instructions can call arbitrary functions, so loading it executes it",
+        "Says the code runs at load time with the loader's privileges, regardless of whether inference is run",
+        "Says scanning is a denylist that can be evaded, or that a sandbox only contains the damage",
+        "Says a tensor-only format removes the ability to execute code, which is why it is the strongest of the three"
+      ]
+    },
+    {
+      "concept": "Backdoors and provenance",
+      "q": "Describe what a backdoored model is and why neither testing nor examining the weights reveals it. Explain what the defence of provenance means in practice.",
+      "reference": "A backdoored model has been trained to behave normally on ordinary inputs and to produce an attacker-chosen behaviour when a specific trigger appears in the input. Testing does not reveal it because clean-data accuracy is preserved by design and the evaluation set does not contain the trigger, which the attacker chose. Examining the file does not reveal it because the behaviour is one more learned association spread over the parameters, with nothing readable that marks it. The defence is therefore provenance: knowing who trained the model, from which base model and which data, and being able to verify that the file you hold is the one they produced, through pinned hashes and signatures tied to the publisher's identity. Trust attaches to the chain of custody, not to the artifact.",
+      "rubric": [
+        "Says a backdoored model behaves normally except when a trigger is present",
+        "Says testing fails because clean accuracy is preserved and the test data lacks the trigger",
+        "Says inspecting weights fails because nothing in the parameters readably reveals the trigger",
+        "Says provenance means knowing who trained it from what and verifying the artifact, for example by hash or signature"
+      ]
+    },
+    {
+      "concept": "Poisoning of web-scale training data",
+      "q": "Explain how an attacker can get poisoned samples into a web-scale training set without access to the organisation that trains the model, why a small poisoned fraction can be enough, and what defences apply.",
+      "reference": "Web-scale sets are assembled by scraping sources that anyone can influence. An attacker can edit pages that will be collected, such as open wikis or forums, or acquire sources already in a dataset, for example by buying expired domains listed in a set distributed as URLs, and then serve their own content to every later download. A small fraction is enough because targeted poisoning does not need to move the average: the model only has to learn an association between a rare trigger and a chosen output, and nothing in the clean data contradicts it. Defences are content hashes recorded at curation and verified at download, preferring sources with known provenance, recording the datasets used in a bill of materials, and filtering or reviewing what is scraped.",
+      "rubric": [
+        "Says the attacker edits sources that are scraped or acquires sources already listed, such as expired domains",
+        "Says a small fraction suffices because a targeted association with a rare trigger needs few consistent examples",
+        "Names content hashes recorded at curation and checked at download as a defence, because they detect changed content",
+        "Names a further defence with its reason, such as known-provenance sources or recording datasets in a bill of materials"
+      ]
+    },
+    {
+      "concept": "A hub model is a third-party dependency",
+      "q": "A team wants to pull a pretrained model from a public hub straight into a production service. Write the controls you would require before and after adoption, treating the model as you would any third-party dependency, and say what each control addresses.",
+      "reference": "Treat the model as a third-party dependency with a supply chain. Accept only a tensor-only format, so that loading cannot execute code. Establish provenance: who published it, whether that identity is the real organisation, and what base model and data it was trained from. Pin the exact revision by hash and verify it at every download, so a replaced file is rejected, and prefer a signature tied to the publisher's identity, which shows who produced the bytes and not only that they are unchanged. Keep an internal copy so that production does not depend on the hub. Record the model, its base and its datasets in a bill of materials, so that a later disclosure can be traced to the affected services.",
+      "rubric": [
+        "Requires a tensor-only format because pickle-based files execute code on load",
+        "Requires provenance or publisher identity to be established, because the weights cannot be cleared by inspection",
+        "Requires a pinned hash or signature verified at download, because the hosted file can be replaced",
+        "Requires recording the model and its base or datasets in a bill of materials, so later compromises can be traced"
+      ]
+    }
+  ]
+}

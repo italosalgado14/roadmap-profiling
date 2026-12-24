@@ -1,0 +1,161 @@
+{
+  "course": "LINUX",
+  "label": "Linux & CLI",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A process carries a user identity into every file it opens",
+      "q": "A web application runs as the user `www-data`. A request from a logged-in administrator of the application makes it try to open a file owned by `root` with mode `rw-------`. What decides whether the open succeeds?",
+      "options": [
+        "The role of the logged-in application user, since the kernel maps an administrator's session onto the root account",
+        "The identity of the process, `www-data`, checked against the file's owner and permission bits",
+        "The owner of the application's executable on disk, because a process inherits the rights of whoever installed it",
+        "The parent process that started the web server, because rights are looked up along the process tree"
+      ],
+      "answer": 1,
+      "why": "The kernel knows nothing about application accounts. It sees a process with a user and group identity and compares that with the file's owner, group and mode, so `www-data` is refused here. The owner of the executable matters only when the setuid bit is set, and the parent's rights are not consulted at open time."
+    },
+    {
+      "concept": "Ownership and the permission bits",
+      "q": "`report.txt` is owned by `alice`, group `staff`, with mode `---rw-r--`. Alice is a member of `staff`. Without changing the mode, she tries to read the file. What happens?",
+      "options": [
+        "It succeeds, because she is a member of `staff` and the group bits grant both read and write",
+        "It succeeds, because the kernel grants the most permissive of all the classes that match her",
+        "It succeeds, because the owner of a file is always able to read it whatever the bits say",
+        "It fails, because she matches the owner class and only the owner bits are consulted"
+      ],
+      "answer": 3,
+      "why": "The kernel picks exactly one class: owner if the user owns the file, otherwise group if a group matches, otherwise other. Alice is the owner, the owner bits are empty, so the read is refused even though group and other could read. She could change the mode as owner, but the classes are never combined."
+    },
+    {
+      "concept": "Ownership and the permission bits",
+      "q": "`/opt/app/config.yml` is owned by `root` with mode `rw-r--r--`. Its directory `/opt/app` is owned by `deploy` with mode `rwxr-xr-x` and no sticky bit. What can the user `deploy` do to the config file?",
+      "options": [
+        "Delete it and create a replacement, because that needs write permission on the directory only",
+        "Read it and nothing more, because removing or replacing a file needs write permission on that file",
+        "Nothing at all, because a file owned by `root` is protected wherever it happens to be stored",
+        "Edit it in place, because owning a directory gives write access to every file stored inside it"
+      ],
+      "answer": 0,
+      "why": "Removing or creating a name is a change to the directory, so write and execute permission on the directory are what count. `deploy` cannot open the file for writing, but can unlink it and create a new file with the same name. This is why a root-owned file in a user-writable directory is not protected."
+    },
+    {
+      "concept": "A flawed setuid-root binary is a local privilege escalation",
+      "q": "A backup utility is owned by `root` and has the setuid bit set. It launches `tar` by bare name, looked up through the `PATH` it inherited from the caller. Why can an ordinary user turn this into a root shell?",
+      "options": [
+        "The setuid bit lets any user who runs the utility rewrite its code, and the rewritten code then runs as root",
+        "The utility drops to the invoking user's identity before starting `tar`, which skips the file permission checks",
+        "The user controls the environment, so a `PATH` that lists their own `tar` first makes root run their program",
+        "The setuid bit marks every program in the same directory as trusted, including any `tar` that the user copies there"
+      ],
+      "answer": 2,
+      "why": "A setuid-root program runs with root's effective identity but inside an environment supplied by the unprivileged caller. If it trusts that environment, here `PATH`, the caller chooses which program root executes. The bit does not make the file writable, it affects only that one file, and the flaw is precisely that privilege is not dropped."
+    },
+    {
+      "concept": "The process tree under /proc shows what is really running",
+      "q": "A process list shows an entry named `[kworker/1:2]`, the usual look of a kernel thread. Under `/proc/<pid>` you find that it runs as `www-data` and that its `exe` link points to a deleted file in `/tmp`. What is the sound reading?",
+      "options": [
+        "It is a genuine kernel thread, since a bracketed name is assigned by the kernel and cannot be set by a program",
+        "The `/proc` entries are stale leftovers from an earlier process and say nothing about what is running now",
+        "A user program is disguising itself: a process picks its own name, but not its owner or `exe` link",
+        "It is harmless, because a program whose file was deleted from disk can no longer execute any of its code"
+      ],
+      "answer": 2,
+      "why": "The displayed name comes from data the process may overwrite, so it proves nothing. The owning user and the `exe` link are maintained by the kernel, and a real kernel thread has no executable and does not run as `www-data`. A deleted binary keeps running from memory, and `/proc` is generated live, never stale."
+    },
+    {
+      "concept": "What a machine is listening on",
+      "q": "`ss` shows a database listening on `127.0.0.1:5432` on one host and on `0.0.0.0:5432` on another. Neither host has any firewall rules. What is the difference in exposure?",
+      "options": [
+        "The first accepts connections only from the same machine; the second accepts them on every interface",
+        "The first is reachable from the local subnet only; the second from the internet but not from the subnet",
+        "There is none, because exposure is decided by the port number and both are bound to the same port",
+        "The first is listening and the second is not, because `0.0.0.0` means that no address has been bound yet"
+      ],
+      "answer": 0,
+      "why": "The bind address says which local addresses accept connections. Loopback is reachable only from processes on the same host, while `0.0.0.0` means all interfaces, so anything that can route to the machine can connect. With no firewall the bind address is the only limit, which is why reading it is the first step of any exposure review."
+    },
+    {
+      "concept": "systemd units are where persistence lives",
+      "q": "You kill a malicious process and delete its binary from `/tmp`. After the next reboot it is running again as root. Which explanation fits best, and where do you look?",
+      "options": [
+        "The kernel saved the process table at shutdown and restored it, so inspect the saved table under `/proc`",
+        "The binary stayed in memory across the reboot, so inspect the memory use of the remaining processes",
+        "Root's shell history was replayed during boot, so inspect the history file in root's home directory",
+        "Something that starts at boot recreates it, so inspect the enabled systemd units and timers"
+      ],
+      "answer": 3,
+      "why": "Processes and memory do not survive a reboot, and `/proc` is rebuilt from the running kernel each time. Anything that comes back was started by the boot sequence, and on a systemd machine that means a unit or timer, which is exactly where an attacker with root installs persistence. Shell history is never executed automatically."
+    },
+    {
+      "concept": "systemd units are where hardening lives",
+      "q": "A system-level systemd unit for a small log-shipping daemon sets no user and no sandboxing options. Why is this a hardening finding?",
+      "options": [
+        "Without a user setting systemd refuses to start the service at boot, so the daemon silently never runs at all",
+        "The daemon runs as root with the whole system in reach, so one bug in it is a full compromise",
+        "The daemon runs as whichever user logged in last, so its rights change unpredictably from one boot to the next",
+        "systemd assigns it a random unprivileged account, which breaks the ownership of every file that it writes"
+      ],
+      "answer": 1,
+      "why": "A system service with no user setting runs as root, and with no sandboxing it sees the whole filesystem and network. A daemon that only ships logs needs almost none of that, so the unit is where you give it a dedicated user and a narrow view. systemd neither refuses to start it nor invents an account unless told to."
+    },
+    {
+      "concept": "An investigation is only as good as the logs that were kept",
+      "q": "An attacker obtained root on a server whose logs and audit records are stored only on that server. The logs show nothing unusual for the night in question. What can you conclude?",
+      "options": [
+        "Very little: root could have edited or removed the records, so only copies shipped elsewhere can be trusted",
+        "That nothing happened that night, because audit records are written by the kernel and so cannot be altered",
+        "That the attacker never used a shell, because every shell command is always recorded in the system logs",
+        "That the intrusion began on a later night, because log entries carry timestamps that root is unable to change"
+      ],
+      "answer": 0,
+      "why": "Root can rewrite or delete any local file, including logs and audit trails, and can stop the audit daemon. Silence in logs the attacker controlled is not evidence of absence. Records forwarded to another machine before the compromise are the ones that keep their value. Shell commands are logged only if auditing was configured for them."
+    }
+  ],
+  "open": [
+    {
+      "concept": "A flawed setuid-root binary is a local privilege escalation",
+      "q": "Explain what the setuid bit on a root-owned executable does, and why a flaw in such a program is a privilege escalation where the same flaw in an ordinary program is not. Name two kinds of input the caller controls.",
+      "reference": "With the setuid bit, the program runs with the effective identity of the file's owner, here root, whoever launched it. It exists so ordinary users can perform one narrow privileged task. The danger is that the unprivileged caller still supplies everything around the program: arguments, environment variables such as `PATH`, the working directory, files it is asked to read or write. If the program trusts any of these, the caller steers root's actions, for example into running a program or overwriting a file of the caller's choosing. The same bug in a normal program only does what the caller could already do.",
+      "rubric": [
+        "Says the process runs with the file owner's identity, root, and not the caller's, because of the bit",
+        "Says the caller controls the inputs, naming at least two such as arguments, environment, `PATH`, working directory or files",
+        "Says the flaw becomes an escalation because root's rights are applied to caller-chosen actions",
+        "Says the same flaw without setuid gains nothing because the program has only the caller's rights"
+      ]
+    },
+    {
+      "concept": "The process tree under /proc shows what is really running",
+      "q": "You are told a server has a suspicious process. Describe what you would read about it under `/proc` and in the process tree, what each item tells you, and why the process name alone cannot be trusted.",
+      "reference": "The name and command line are supplied by the process and can be overwritten, so they are claims, not facts. The kernel-maintained items are what count: the user and group it runs as, which say whose rights it holds; the `exe` link, which shows the real binary and whether it was deleted; the working directory; the open files and sockets, which show what it reads and who it talks to; and its environment. The parent in the process tree tells how it was started: a shell spawned by a web server process is a different story from a unit started by systemd at boot.",
+      "rubric": [
+        "Says the name or command line can be set by the process itself, so it proves nothing",
+        "Says the owning user shows whose rights the process holds because the kernel records it",
+        "Says the `exe` link, open files or sockets show the real binary and what it touches",
+        "Says the parent in the tree shows how it was started, with an example of why that matters"
+      ]
+    },
+    {
+      "concept": "systemd units define what starts at boot and with which privileges",
+      "q": "Explain why systemd units are both where an attacker installs persistence and where a defender applies hardening. Give one concrete example of each.",
+      "reference": "A unit states what runs, when and as whom, and systemd acts on it at every boot. For an attacker with root that is persistence: an added or modified service or timer restarts the implant after a reboot or after it is killed, and it blends in among many legitimate units. For a defender the same file sets the privileges of each service: a dedicated unprivileged user in place of root, and restrictions on which parts of the filesystem, which capabilities and which network access the service has. Reviewing the enabled units and their settings therefore answers both what will start and how much damage a compromised service could do.",
+      "rubric": [
+        "Says a unit defines what starts at boot and under which identity",
+        "Gives a persistence example, such as a new or altered service or timer that relaunches a program as root",
+        "Gives a hardening example, such as a dedicated non-root user or restricted filesystem or network access",
+        "Says reviewing enabled units is needed because both uses live in the same place"
+      ]
+    },
+    {
+      "concept": "What a machine is listening on and who it is talking to",
+      "q": "A server is suspected of sending data to an outside party. Explain what a listing of sockets, a packet capture and the firewall rules each tell you, and one thing each of them cannot tell you.",
+      "reference": "A socket listing shows which ports are listening, on which addresses, and which connections are open right now, tied to the owning process. It shows nothing about connections that already ended. A packet capture shows the traffic itself over time: peers, ports, volume and timing, and content when it is not encrypted. It does not say which process sent a packet, and encrypted payloads stay opaque. The firewall rules say what is permitted to enter or leave, so they bound what is possible, but they do not show what actually happened. Together they answer what is exposed, what is flowing, and what policy allowed it.",
+      "rubric": [
+        "Says the socket listing shows listening ports and current connections with their process, but not past connections",
+        "Says the capture shows actual traffic over time, but not the sending process or encrypted content",
+        "Says firewall rules show what is allowed, not what occurred",
+        "Says the three are combined because each covers what another lacks"
+      ]
+    }
+  ]
+}

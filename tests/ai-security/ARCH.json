@@ -1,0 +1,161 @@
+{
+  "course": "ARCH",
+  "label": "Security architecture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Least privilege",
+      "q": "A report-generating service needs to read one storage bucket. To save time it was given an administrator role over the whole cloud account. An attacker later exploits a bug in the service. What did the design decision change?",
+      "options": [
+        "Whether the bug could be exploited, since a service holding fewer permissions cannot contain a flaw of that kind",
+        "How quickly the bug is found, since broad roles produce more audit log entries for the monitoring team to review",
+        "What the attacker gains from it: control of the account, where a narrow role would have yielded one bucket",
+        "Nothing, since an attacker inside a service can always raise their permissions to those of an administrator"
+      ],
+      "answer": 2,
+      "why": "Least privilege does not prevent compromise; it limits what compromise yields. The bug exists either way, but the attacker inherits whatever the service was allowed to do. With a read role on one bucket the loss is that bucket. Privilege escalation is not automatic, which is exactly why the permissions granted at design time matter."
+    },
+    {
+      "concept": "Complete mediation",
+      "q": "An application checks permissions in its public gateway. Its internal services trust any request that reaches them, and one internal service is also reachable through a forgotten debugging route that skips the gateway. Which principle is broken?",
+      "options": [
+        "Complete mediation, because there is a path to the resource on which the access check is never made",
+        "Least privilege, because the gateway holds more permissions than it needs for forwarding requests",
+        "Fail-safe defaults, because the gateway allows requests when its policy engine cannot be reached",
+        "A small trusted computing base, because the gateway is too large a component to review properly"
+      ],
+      "answer": 0,
+      "why": "Complete mediation requires every access to be checked, with no path around the check. Here the check exists but can be bypassed through a second route, so its presence on the main path proves nothing. The scenario says nothing about the gateway's own permissions, its behaviour when policy is unavailable, or its size."
+    },
+    {
+      "concept": "Fail-safe defaults",
+      "q": "A gateway asks an authorisation service whether each request is allowed. To protect availability, it was written to let requests through whenever the authorisation service does not answer in time. What is the consequence?",
+      "options": [
+        "None for security, since the requests were authenticated earlier and authorisation is only a secondary check on them",
+        "A small loss of audit detail, since requests that pass during a timeout are not recorded in the decision log",
+        "Better security overall, since a service that stays available under load is harder for an attacker to disrupt",
+        "Anyone who can slow or block the authorisation service turns every access check off for the whole system"
+      ],
+      "answer": 3,
+      "why": "Fail-safe defaults mean that when the decision cannot be made, the answer is deny. A system that allows on failure hands the attacker a switch: cause the failure and the control disappears. Authentication says who someone is, not what they may do. Availability matters, but it is bought here by making the check optional exactly when it is under attack."
+    },
+    {
+      "concept": "Independence in defence in depth",
+      "q": "A design claims defence in depth because traffic passes through two web application firewalls in series. Both are the same product with the same rule set. How many layers of defence does this provide against an input that the rules do not recognise?",
+      "options": [
+        "Two, because the input must pass each firewall separately and each inspection is a fresh chance to stop it",
+        "One, because controls that fail for the same reason fail together, so the second adds nothing against that input",
+        "None, because placing two filters in series causes each to assume the other has already done the checking",
+        "Three, because the combination of two filters has an effect larger than the two filters taken singly"
+      ],
+      "answer": 1,
+      "why": "Layers count only when they are independent: the attacker must need a different defeat for each. Two copies of one rule set share every blind spot, so whatever passes the first passes the second. A real second layer would fail for different reasons, such as input validation in the application or a database account that cannot do the damage."
+    },
+    {
+      "concept": "A small trusted computing base",
+      "q": "Why does a sound design try to keep the trusted computing base, the part of the system that must be correct for security to hold, as small as possible?",
+      "options": [
+        "A smaller trusted part runs faster, which leaves more capacity for the rest of the system to do its ordinary work",
+        "A smaller trusted part needs fewer staff with clearance, which is the main cost of running a secure system",
+        "A smaller trusted part can be understood and reviewed, so there is a real chance of it being correct",
+        "A smaller trusted part is harder for attackers to find, which keeps it safe through being inconspicuous"
+      ],
+      "answer": 2,
+      "why": "Everything in the trusted base can break security if it is wrong, so its correctness has to be established by people reading and testing it. That is feasible for a small component and not for a large one. Speed and staffing are side effects at best, and being hard to find is obscurity, which is not a property a design should rest on."
+    },
+    {
+      "concept": "Limiting the blast radius",
+      "q": "A company runs development, testing and production in one cloud account, on one network, with shared administrator roles. A developer's credentials are stolen. Which design change most directly limits what that theft can reach?",
+      "options": [
+        "Separate accounts and network segments per environment, so that access to development does not extend to production",
+        "A stronger password policy for developers, so that the credentials are harder to guess in the first place",
+        "A larger monitoring team, so that someone is looking at the logs at the moment the credentials are used",
+        "An annual penetration test of production, so that weaknesses are found before an attacker finds them"
+      ],
+      "answer": 0,
+      "why": "Assuming breach means designing for the day a credential is stolen. Segmentation and separate accounts put a boundary between what was compromised and what matters most, so the damage stops at the edge of one environment. A password policy and a penetration test aim at prevention, and monitoring detects; none of them bounds the reach of a valid credential."
+    },
+    {
+      "concept": "Rebuilding from a trusted state",
+      "q": "After an intrusion, a team removes the malicious files it found on its servers and returns them to service. An architect objects. What capability should the design have provided to make a better answer possible?",
+      "options": [
+        "A longer log retention period, so that the files the intruder touched could be listed with full confidence",
+        "A second antivirus product, so that a different engine could confirm the servers hold nothing malicious",
+        "A faster patching process, so that the flaw used for entry would have been closed before the attack",
+        "The ability to rebuild every server from known-good sources, so that nothing the intruder touched stays"
+      ],
+      "answer": 3,
+      "why": "A cleaned system is only as clean as the search was thorough, and an intruder with control can hide changes the search does not find. Rebuilding from trusted images, code and configuration removes the need to prove a negative. Logs and scanners improve the search without making it complete, and faster patching addresses prevention, not recovery."
+    },
+    {
+      "concept": "Every control traces to a risk",
+      "q": "A design review receives a proposal to encrypt all traffic between two services with mutual authentication, at some cost in latency and operations. Nobody can say which risk it addresses. What is the sound response?",
+      "options": [
+        "Approve it, since a control that adds security is justified whatever it costs and whatever it protects against",
+        "Ask which risk it reduces and by how much, since a cost can only be judged against the risk that justifies it",
+        "Reject it, since any control that adds latency harms availability and availability is also a security property",
+        "Defer it, since controls should be added only after an incident has shown that they are really needed"
+      ],
+      "answer": 1,
+      "why": "Architecture is a set of explicit trade-offs: every control costs money, speed or usability, and each should trace to a risk. Without the risk named, the proposal can be neither justified nor rejected on its merits. It may well be worth doing, for example against an intruder already on the internal network, but that reasoning has to be stated."
+    },
+    {
+      "concept": "The model as an untrusted party",
+      "q": "An assistant built on a language model reads incoming email and can call a tool that issues refunds. Where should the decision about whether a given refund is allowed be enforced?",
+      "options": [
+        "In the system prompt, by instructing the model never to issue a refund that the customer is not entitled to receive",
+        "In the model's fine-tuning, by training it on examples of correct and incorrect refunds until it is reliable",
+        "In code outside the model that checks each requested refund against the user's identity and the business rules",
+        "In a second model that reviews the first model's refund requests and approves the ones that look reasonable"
+      ],
+      "answer": 2,
+      "why": "The model reads text an attacker can write, so its output must be treated as untrusted input to the rest of the system. The authorisation check belongs in a component that cannot be talked out of it and that every tool call passes through. Prompts, training and a reviewing model all leave the decision with a party that injected text can influence."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Defence in depth and independence",
+      "q": "Explain what defence in depth requires for its layers to count as separate. Give one example of two controls that look like two layers but count as one, and one example of two controls that are really independent.",
+      "reference": "Defence in depth layers controls so that an attacker must defeat several, and no single failure is catastrophic. The layers count only when they are independent, meaning they fail for different reasons. Two controls that share a cause of failure are defeated by one event and count as one. Examples of false depth: two firewalls with the same rule set, which share every blind spot, or two checks that both depend on the same credential or the same identity provider. An example of real depth: input validation in the application, plus a database account restricted to the few queries the application needs. A flaw in the validation still meets a control that the same attack does not defeat.",
+      "rubric": [
+        "Says the purpose is that an attacker must defeat several controls, so that no single failure is catastrophic",
+        "Says layers must be independent, because two controls that fail for the same reason count as one",
+        "Gives an example of non-independent controls and identifies the shared cause of failure",
+        "Gives an example of independent controls that fail for different reasons"
+      ]
+    },
+    {
+      "concept": "Assume breach",
+      "q": "A design is said to be secure because 'attackers cannot get in'. Explain why an architecture must go beyond prevention, and describe the capabilities an assume-breach design provides.",
+      "reference": "Prevention fails eventually: a credential is stolen, a dependency has a flaw, a person makes a mistake. A design that has only prevention is catastrophic at that moment, which contradicts the aim that no single failure be catastrophic. Assuming breach adds three things. First, a limited blast radius: segmentation and separate accounts mean that what the attacker reaches from one compromised component is small. Second, detection: the design produces the signals needed to notice an intruder. Third, recovery: the ability to rebuild from a trusted state, from known-good images, code and configuration, because a system an intruder controlled cannot be shown to be clean by inspection.",
+      "rubric": [
+        "Says prevention eventually fails, so a design relying only on it has a single catastrophic failure",
+        "Says blast radius is limited through segmentation or separate accounts, because that bounds what one compromise reaches",
+        "Says the design must be able to detect an intruder",
+        "Says the design must allow rebuilding from a trusted state, because cleaning cannot be proven complete"
+      ]
+    },
+    {
+      "concept": "The model as an untrusted party",
+      "q": "You are reviewing the architecture of an AI agent that reads documents from the web and can call internal tools. Explain what it means to treat the model as an untrusted party, and apply three of the classical principles to the design.",
+      "reference": "The model processes text that outsiders can write, and that text can steer what it does. So its output is treated like input from an untrusted user: it may request actions, but it does not decide whether they are allowed. Least privilege: the agent gets only the tools and data the task needs, with narrow scopes, so that a hijacked agent yields little. Complete mediation: every tool call passes through an authorisation check outside the model, based on the identity of the user being served, with no route around it. Fail-safe defaults: an action that is unrecognised or cannot be checked is denied. Defence in depth and a small trusted base also apply: the enforcing code is small and does not include the model.",
+      "rubric": [
+        "Says the model's output is treated as untrusted, because text from outsiders can steer what it does",
+        "Applies least privilege: only the tools and data needed, because a hijacked agent then yields little",
+        "Applies complete mediation or enforcement outside the model: every tool call is checked by code the model cannot influence",
+        "Applies a third principle correctly, such as denying by default or keeping the model out of the trusted computing base"
+      ]
+    },
+    {
+      "concept": "Trade-offs made explicit",
+      "q": "Explain the statement that architecture is a set of trade-offs made explicit. How should an architect decide whether a proposed control belongs in a design, and what goes wrong when controls are added without that reasoning?",
+      "reference": "Every control has a cost in money, speed or usability, so adding one is a trade and not a free improvement. The architect's job is to state the trade: which risk the control reduces, how much, and what it costs. A control belongs in the design when it traces back to a risk that justifies that cost, and when no cheaper control addresses the same risk. Without this reasoning two things go wrong. Controls accumulate that address no real risk, slowing the system and its users, who then work around them. And real risks stay unaddressed, because effort went where it was easy to add something. The trace from control to risk also lets the design be reviewed and revised later.",
+      "rubric": [
+        "Says every control has a cost in money, speed or usability",
+        "Says a control is justified by tracing it to a specific risk that it reduces",
+        "Names a consequence of unjustified controls, such as cost and friction that lead people to work around them",
+        "Says that without the reasoning real risks can remain unaddressed, or that the trace lets the design be reviewed"
+      ]
+    }
+  ]
+}

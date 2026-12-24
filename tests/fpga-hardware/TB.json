@@ -1,0 +1,161 @@
+{
+  "course": "TB",
+  "label": "Simulation & testbenches",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The self-checking testbench is the only kind that scales",
+      "q": "A team verifies a UART by opening the waveforms after every change and looking for wrong bits. After thirty changes, regressions start slipping through. What is the root reason?",
+      "options": [
+        "Waveform viewers lose precision on long runs, so late bit errors are rounded away from the display",
+        "The check depends on a person repeating the inspection, so in practice it is not repeated in full",
+        "Waveform dumps only record the top-level ports, so faults inside the design can never be made visible",
+        "Simulators skip cycles while dumping waveforms, so the saved trace differs from what actually ran"
+      ],
+      "answer": 1,
+      "why": "A check that needs a human to look does not get repeated completely on the tenth or thirtieth change, so old behaviour silently stops being verified. A self-checking test computes the expected result and fails loudly, so it can run on every commit. Waveform dumps are accurate and can include internal signals; the weakness is the human, not the trace."
+    },
+    {
+      "concept": "The independent model is the point",
+      "q": "A testbench for a saturating adder computes its expected value with the same expression the designer wrote in the RTL, copied across. The RTL saturates at the wrong limit. What does the test report?",
+      "options": [
+        "A failure on the first input that overflows, because the simulator evaluates the two copies of the expression differently",
+        "A failure only when the two operands have opposite signs",
+        "An inconclusive result, since the checker detects that both values share one source",
+        "A pass, because the expected value contains the same mistake"
+      ],
+      "answer": 3,
+      "why": "A checker that reimplements the design's logic agrees with the design's bugs: both sides saturate at the same wrong limit, so the comparison passes. The simulator evaluates identical expressions identically, and nothing in a testbench detects shared origin. Only an expected value derived by a different route, from the specification, can expose the error."
+    },
+    {
+      "concept": "The independent model is the point",
+      "q": "You need an expected-value source for a CRC generator written as a bit-serial shift register. Which choice gives the strongest evidence that the design is correct?",
+      "options": [
+        "A software CRC written from the specification in a different style, such as a byte-wise table",
+        "The outputs of the design's first simulation run, saved to a file and compared on later runs",
+        "A function in the testbench that steps the same shift-register equations as the RTL does",
+        "A second copy of the RTL module instantiated in the testbench and fed the same input stream"
+      ],
+      "answer": 0,
+      "why": "Agreement means something only when the two sides come from different sources. A model built from the specification by another method fails differently from the RTL. Saved outputs of the design only detect later change, not an original error. The same equations, or a second instance of the module, repeat any mistake exactly."
+    },
+    {
+      "concept": "The event-driven simulator's model of time",
+      "q": "A Verilog testbench changes `data_in` with a blocking assignment in a block triggered by the same rising clock edge on which the design samples `data_in`. No delays are used. What does the design capture?",
+      "options": [
+        "Always the old value, because a testbench block is scheduled after every design block in the timestep",
+        "Always the new value, because blocking assignments take effect before any register samples",
+        "Either value, depending on the order in which the simulator runs the two blocks",
+        "An unknown `x`, because the simulator flags two events on one signal in a timestep"
+      ],
+      "answer": 2,
+      "why": "Within one timestep the simulator runs the triggered blocks in an order the language does not fix. If the testbench block runs first the design sees the new value, otherwise the old one. That is a race, and it can change between simulators or after an unrelated edit. No rule puts testbench code last, and no `x` is produced."
+    },
+    {
+      "concept": "Clocking the stimulus correctly",
+      "q": "Which practice removes the race between a testbench driving an input and a design sampling it on the rising clock edge?",
+      "options": [
+        "Adding a `#0` delay before each stimulus assignment so that it moves later within the same timestep",
+        "Driving the input with nonblocking assignments synchronised to the clock, as a register would",
+        "Raising the simulator's time precision so the two events land on distinct time values",
+        "Running each test on two different simulators and accepting the result when they agree"
+      ],
+      "answer": 1,
+      "why": "A nonblocking assignment updates after every block triggered by the edge has read its inputs, so the design sees the old value on this edge and the new one on the next, exactly as if another register fed it. A `#0` only reshuffles order within the timestep and stays fragile. Precision does not separate events scheduled at the same time."
+    },
+    {
+      "concept": "The event-driven simulator's model of time",
+      "q": "Two registers are written in one clocked block as `q1 <= d; q2 <= q1;`. Before a clock edge `d` is 1, `q1` is 0 and `q2` is 0. What are `q1` and `q2` just after that edge?",
+      "options": [
+        "`q1` is 1 and `q2` is 0, because every right-hand side is read before any register updates",
+        "`q1` is 1 and `q2` is 1, because the statements execute in order within the block",
+        "`q1` is 0 and `q2` is 0, because nonblocking updates wait for the following clock edge",
+        "`q1` is 1 and `q2` is unknown, because `q1` changes in the timestep in which it is read"
+      ],
+      "answer": 0,
+      "why": "Nonblocking assignments sample their right-hand sides first and apply all updates afterwards in the same timestep, so `q2` receives the old `q1`. This two-phase behaviour is what makes the code describe a shift register. Sequential execution describes blocking assignments, and the updates are not postponed to the next edge."
+    },
+    {
+      "concept": "Assertions fire at the cause",
+      "q": "A FIFO is written while full, silently dropping a word. The only visible symptom is a corrupted packet at the system output 2,000 cycles later. What does an assertion placed inside the FIFO change?",
+      "options": [
+        "It prevents the write from happening, so the packet is no longer corrupted in simulation",
+        "It makes the end-of-test comparison stricter, so the corrupted packet is reported earlier in the log",
+        "It records the waveform around the output so the corrupted packet can be inspected",
+        "It fails on the cycle of the illegal write, naming the broken assumption at its source"
+      ],
+      "answer": 3,
+      "why": "An assertion lives in the design and fires the moment its condition is violated, so the failure points at the write-while-full instead of at a symptom thousands of cycles downstream. It observes; it does not change behaviour or prevent the write. It is independent of the output comparison and is not a waveform capture."
+    },
+    {
+      "concept": "Waveform debugging is a last resort",
+      "q": "A self-checking test fails with: expected 0x3A, got 0x3B at transaction 412. What is the sound role of the waveform viewer here?",
+      "options": [
+        "Scan the whole run from time zero, since the mismatch may have begun long before the report",
+        "Replace the automatic check with a waveform review for this block until the fault is fixed",
+        "Open the window around transaction 412 after the check has localised where to look",
+        "None, since a self-checking flow should never need to dump or inspect any waveforms"
+      ],
+      "answer": 2,
+      "why": "The check and any assertions do the finding: they give a time and a signal. Waveforms are then a targeted tool for understanding that window. Scanning from time zero is the slow manual method the self-checking test exists to avoid, and dropping the check loses the regression protection. Waveforms remain useful, just not as the method."
+    },
+    {
+      "concept": "Simulation cannot tell you about timing",
+      "q": "An RTL simulation passes every test with the testbench clock set to 200 MHz. What does this establish about running the design at 200 MHz on the device?",
+      "options": [
+        "That it will run at 200 MHz, provided the simulator's time precision was fine enough for a 5 ns period",
+        "Nothing, since RTL simulation treats logic as having no delay; timing needs its own analysis",
+        "That it will run at 200 MHz on the device if no assertion fired at any point during the run",
+        "That it will run at about half that rate, as simulation is optimistic by a fixed factor"
+      ],
+      "answer": 1,
+      "why": "In RTL simulation combinational logic settles instantly, so the clock period is only a number in the testbench and any frequency passes. Whether real gates and wires settle within 5 ns is a question for static timing analysis after implementation. Time precision and assertions concern function, and there is no fixed optimism factor."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The self-checking testbench",
+      "q": "Describe what makes a testbench self-checking and explain why it scales where inspecting waveforms does not. State one thing a passing simulation still does not tell you.",
+      "reference": "A self-checking testbench does three things without a human: it drives stimulus into the design, it computes the expected result by an independent route, and it compares the two and fails loudly on a mismatch. Because the verdict is a pass or fail, the whole suite can run automatically on every commit, so behaviour verified once stays verified. Waveform inspection depends on a person repeating the same careful look after each change, which stops happening after a few changes, so regressions pass unnoticed. A passing simulation says nothing about timing: RTL simulation has no real gate or wire delays, so whether the design meets its clock period is unknown.",
+      "rubric": [
+        "Says it drives stimulus, computes an expected result and compares automatically with a loud failure",
+        "Says it scales because it can run unattended on every change, so earlier checks keep being made",
+        "Says waveform inspection fails because it depends on a human repeating the inspection",
+        "Says simulation does not show timing because RTL simulation has no real delays"
+      ]
+    },
+    {
+      "concept": "The independent model is the point",
+      "q": "A colleague writes the expected-value function of a testbench by translating the RTL line by line into the testbench language. Explain why this is unsound and what an independent model looks like.",
+      "reference": "The comparison in a testbench is only evidence when the two sides can be wrong in different ways. A line-by-line translation of the RTL carries over every misunderstanding of the specification and every logic error, so the model and the design agree on the bug and the test passes. It checks only that the simulator evaluates the same logic twice. An independent model is derived from the specification, not from the RTL, and preferably in a different style: a behavioural or arithmetic description without the design's pipeline, state machine or bit-level structure, or an existing trusted implementation. Then a disagreement points at a real defect in one of them.",
+      "rubric": [
+        "Says a model copied from the RTL reproduces the RTL's bugs, so the test passes on wrong behaviour",
+        "Says agreement is evidence only when the two sides come from different sources",
+        "Says an independent model is derived from the specification because that is the thing the design must match",
+        "Describes a different form, such as behavioural code or a trusted existing implementation"
+      ]
+    },
+    {
+      "concept": "Races between testbench and design",
+      "q": "Explain how an event-driven simulator's model of time allows a race between a testbench and a design at a clock edge, what the symptom looks like, and how stimulus should be driven to avoid it.",
+      "reference": "An event-driven simulator advances to a moment in time and then runs every block triggered at that moment, in an order the language does not define. If the testbench changes an input at the same clock edge on which the design samples it, the design sees the new value when the testbench block runs first and the old value otherwise. The symptom is a result that shifts by one cycle between simulators, between versions, or after an unrelated edit, with no change to the design. The cure is to make the stimulus behave like a register: drive it with nonblocking assignments synchronised to the clock, or change it well away from the sampling edge, so the value is stable when it is sampled.",
+      "rubric": [
+        "Says events scheduled at the same time are run in an order the language leaves undefined",
+        "Says the race arises when the testbench changes an input at the edge on which the design samples it",
+        "Describes the symptom as results that differ by a cycle across simulators or unrelated edits",
+        "Says to drive stimulus synchronously with nonblocking assignments, or away from the sampling edge, so it is stable when sampled"
+      ]
+    },
+    {
+      "concept": "Assertions against end-of-test checking",
+      "q": "A handshake rule is broken deep inside a design and the only failing check is an output comparison thousands of cycles later. Explain what assertions are, how one would have changed this debugging session, and where waveforms fit.",
+      "reference": "An assertion is a statement of something that must always hold, written inside the design or bound to it, and checked by the simulator on every cycle. It fires the moment the assumption is broken. Here an assertion on the handshake would have failed on the cycle of the violation and named the rule, so debugging starts at the cause. Without it, the engineer starts from a wrong output and walks backwards through thousands of cycles of waveforms to find where the data first went wrong. Waveforms are the last resort: once an assertion or check has given a time and a signal, they are opened on that small window to understand the mechanism.",
+      "rubric": [
+        "Says an assertion is a check of an assumption that lives in the design and is evaluated continuously",
+        "Says it fires at the cycle of the violation, so the failure points at the cause and not the symptom",
+        "Says that without it the engineer must trace backwards from the output through many cycles",
+        "Says waveforms are used after a check has localised the fault, not as the way of finding it"
+      ]
+    }
+  ]
+}

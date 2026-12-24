@@ -1,0 +1,161 @@
+{
+  "course": "DISTTRAIN",
+  "label": "Distributed & large-scale training",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Each process must draw different data",
+      "q": "A data-parallel job on 8 GPUs gives every process the same sampler seed and no sharding, so all 8 replicas draw the identical batch at every step. What is the result?",
+      "options": [
+        "The run diverges, since the all-reduce adds eight identical gradients into one that is eight times too large",
+        "Training is eight times faster per step, since each replica confirms the gradient computed by the others",
+        "The replicas drift apart, since identical inputs cause the all-reduce to skip its averaging of gradients",
+        "The averaged gradient equals a single replica's gradient, so the 8 GPUs do the useful work of just one"
+      ],
+      "answer": 3,
+      "why": "The all-reduce averages the replicas' gradients. If every replica computed the gradient of the same examples, the average is that same gradient, and the effective batch is `b`, not `8 * b`. The job runs without error and simply wastes seven GPUs, which is why each process must be given its own shard. Averaging keeps the scale correct and keeps replicas identical."
+    },
+    {
+      "concept": "Communication scales with parameters, not batch",
+      "q": "On the same model, a data-parallel job scales well with a per-GPU batch of 256 and badly with a per-GPU batch of 8. Why?",
+      "options": [
+        "Small batches give noisier gradients, and the all-reduce needs longer to average values that are noisy",
+        "The gradient exchange costs time set by parameter count, so it dominates when each compute step is short",
+        "Small batches need more memory per example, so the GPUs spend most of the step moving tensors around",
+        "The all-reduce grows more costly as the batch shrinks, since more distinct gradients must be exchanged"
+      ],
+      "answer": 1,
+      "why": "Every step ends with an exchange of one gradient per parameter, whatever the batch size. With a large per-GPU batch that fixed cost is small next to the forward and backward pass. With a tiny batch the computation shrinks and the exchange does not, so communication dominates the step and efficiency falls. Noise in the values does not change how long they take to send."
+    },
+    {
+      "concept": "Scaling efficiency",
+      "q": "One GPU processes 1,000 samples per second. The same job on 8 GPUs processes 6,400 samples per second. What is the scaling efficiency, `throughput_N / (N * throughput_1)`?",
+      "options": [
+        "6.4",
+        "1.25",
+        "0.80",
+        "0.64"
+      ],
+      "answer": 2,
+      "why": "Perfect scaling would give `8 * 1,000 = 8,000` samples per second, and `6,400 / 8,000 = 0.80`. The value 6.4 is the speedup, not the efficiency. 1.25 inverts the ratio, and 0.64 is 0.80 squared. An efficiency of 0.80 means a fifth of the hardware spend buys nothing, which shows up directly in cost per token."
+    },
+    {
+      "concept": "Weak against strong scaling",
+      "q": "A team measures scaling by keeping the per-GPU batch at 32 while going from 1 to 16 GPUs, so the global batch grows from 32 to 512. What have they measured, and what does it leave open?",
+      "options": [
+        "Weak scaling; it does not show how fast a job with a fixed global batch runs on more GPUs",
+        "Strong scaling; it does not show how throughput behaves when the global batch is left to grow",
+        "Weak scaling; it does not show whether communication cost depends on the parameter count",
+        "Strong scaling; it does not show whether a job with a fixed per-GPU batch gets any faster"
+      ],
+      "answer": 0,
+      "why": "Holding the per-GPU batch fixed is weak scaling: each GPU keeps the same amount of work, so efficiency usually looks good. Strong scaling holds the global batch fixed and divides it among more GPUs, so each does less computation per exchange and efficiency drops sooner. The two answer different questions, and a good weak-scaling figure says nothing about the fixed-batch case."
+    },
+    {
+      "concept": "Tensor parallelism needs fast links",
+      "q": "Why is tensor parallelism normally confined to the GPUs within one node, while data parallelism spans many nodes?",
+      "options": [
+        "It keeps a full replica on every device, so it needs the large memory found only within a node",
+        "It exchanges data once per step, so it needs the synchronised clocks found only within a node",
+        "It communicates inside every layer, so it needs the fast links that exist only within a node",
+        "It places whole layers on each device, so it needs the short data paths found only within a node"
+      ],
+      "answer": 2,
+      "why": "Tensor parallelism splits each weight matrix across devices, so partial results must be combined within every layer of every forward and backward pass. That many exchanges are affordable only over the fast interconnect inside a node. Data parallelism communicates once per step and tolerates slower links. Full replicas describe data parallelism and whole layers per device describe pipeline parallelism."
+    },
+    {
+      "concept": "Pipeline parallelism idle time",
+      "q": "A pipeline-parallel setup has `p = 4` stages and feeds `m = 12` microbatches per step. Using the idle fraction of about `(p - 1) / m`, what fraction of device time is idle, and which change reduces it?",
+      "options": [
+        "About 0.33; using fewer microbatches per step",
+        "About 0.25; using more microbatches per step",
+        "About 0.25; using more pipeline stages per step",
+        "About 0.33; using more microbatches per step"
+      ],
+      "answer": 1,
+      "why": "The fraction is `(4 - 1) / 12 = 0.25`. Devices idle while the pipeline fills and drains: later stages wait for the first microbatch and earlier ones wait at the end. More microbatches spread that fixed start-up cost over more work. More stages raise the numerator and make it worse. The value 0.33 comes from using `p` instead of `p - 1`."
+    },
+    {
+      "concept": "Critical batch size",
+      "q": "A correctly implemented, correctly sharded run doubles its GPUs and its global batch and applies the linear scaling rule. Tokens per second double, but the loss reached after a fixed number of tokens gets worse. What has happened?",
+      "options": [
+        "The batch passed the critical size, so extra GPUs buy tokens per second but not loss per token",
+        "The all-reduce now averages over more replicas, so each update is half as large as it should be",
+        "The learning rate should have been halved, since a larger batch always requires a smaller rate",
+        "The model has begun to overfit, since a larger batch shows it every example more often per epoch"
+      ],
+      "answer": 0,
+      "why": "A larger batch means fewer updates per token. Raising the learning rate in proportion compensates only up to a critical batch size; beyond it the larger steps are no longer usable and each token contributes less progress. Throughput still rises, so the hardware looks productive while time to a given loss barely improves. Averaging does not shrink updates, and batch size does not change how often examples are seen."
+    },
+    {
+      "concept": "Checkpoint interval",
+      "q": "A cluster has a mean time between failures of 200 minutes, and writing a checkpoint takes 1 minute. Using the interval of about `sqrt(2 * checkpoint_cost * MTBF)`, roughly how often should the job checkpoint?",
+      "options": [
+        "Every 200 minutes",
+        "Every 100 minutes",
+        "Every 14 minutes",
+        "Every 20 minutes"
+      ],
+      "answer": 3,
+      "why": "The interval is `sqrt(2 * 1 * 200) = sqrt(400) = 20` minutes. Checkpointing more often wastes time writing; less often loses more work per failure, and the square root balances the two. Checkpointing once per MTBF loses on average half of each interval. The value 14 forgets the factor of 2, and 100 is half the MTBF, not the formula."
+    },
+    {
+      "concept": "What a checkpoint must hold",
+      "q": "A job restarts from a checkpoint that held only the model weights. Compared with a checkpoint that also held optimizer, scheduler, random state and data position, what is expected?",
+      "options": [
+        "No difference at all, since the weights fully determine the remainder of the training trajectory",
+        "A quicker restart with the same results, since the other state can be recomputed from the weights",
+        "A changed trajectory: optimizer statistics and schedule reset, and data repeats or is skipped",
+        "An immediate crash, since the all-reduce cannot run until every replica holds optimizer state"
+      ],
+      "answer": 2,
+      "why": "Training state is more than weights. An adaptive optimizer's running statistics, the position in the learning-rate schedule, the random generators and the place reached in the data all shape the next update. Losing them typically causes a loss spike, a wrong learning rate and repeated or skipped data, so the resumed run is not the run that failed. None of this can be recomputed from the weights."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Ways to split a model across devices",
+      "q": "Compare plain data parallelism, sharded data parallelism, tensor parallelism and pipeline parallelism. For each, say what is split across devices and what it costs in communication or idle time.",
+      "reference": "In plain data parallelism every process holds a full replica and only the batch is split; gradients are averaged by an all-reduce once per step, so memory per GPU is the whole model. Sharded data parallelism also partitions parameters, gradients and optimizer state across workers and gathers each layer's weights only when needed, which cuts memory per GPU at the price of more communication. Tensor parallelism splits each weight matrix across devices and must communicate inside every layer, so it needs the fast links within one node. Pipeline parallelism places consecutive layers on different devices and feeds microbatches through them; its cost is idle time while the pipeline fills and drains, a fraction of about `(p - 1) / m` for `p` stages and `m` microbatches.",
+      "rubric": [
+        "Says plain data parallelism keeps a full replica per process and averages gradients once per step",
+        "Says sharded data parallelism partitions parameters, gradients and optimizer state, saving memory for more communication",
+        "Says tensor parallelism splits weight matrices and communicates inside every layer, so it needs fast links within a node",
+        "Says pipeline parallelism splits consecutive layers across devices and pays in idle time of about `(p - 1) / m`"
+      ]
+    },
+    {
+      "concept": "Cost per token",
+      "q": "A job on 64 GPUs at 2 dollars per GPU-hour processes 320,000 tokens per second. Compute the cost per million tokens. The team then moves to 128 GPUs and measures 480,000 tokens per second. Compute the new cost and explain the change in terms of scaling efficiency.",
+      "reference": "Cost per token is `(N * price per GPU-hour) / (tokens per second * 3600)`. At 64 GPUs the job costs 128 dollars per hour and processes `320,000 * 3600 = 1.152 billion` tokens per hour, about 0.11 dollars per million tokens. At 128 GPUs it costs 256 dollars per hour for `480,000 * 3600 = 1.728 billion` tokens, about 0.15 dollars per million. Doubling the GPUs raised throughput by only 1.5 times, an efficiency of 0.75 relative to the 64-GPU job, so each token costs `1 / 0.75`, about a third more. Cost per token stays flat only if efficiency stays near 1. The larger job finishes sooner but pays for communication and idle hardware.",
+      "rubric": [
+        "Computes about 0.11 dollars per million tokens at 64 GPUs",
+        "Computes about 0.15 dollars per million tokens at 128 GPUs",
+        "Says efficiency relative to the smaller job is 0.75, because throughput rose 1.5 times on twice the GPUs",
+        "Says cost per token stays flat only when scaling efficiency stays near 1"
+      ]
+    },
+    {
+      "concept": "Batch size and what more GPUs buy",
+      "q": "Adding GPUs to a data-parallel job raises the global batch. Explain what this does to the number of updates per token, what the linear scaling rule is for, and why there is a point beyond which more GPUs stop reducing the time to a given loss.",
+      "reference": "With `N` processes and per-GPU batch `b` the global batch is `N * b`, so more GPUs mean more tokens per update and therefore fewer updates per token. The linear scaling rule raises the learning rate in proportion to the batch, so that each larger-batch step covers about the ground of several small ones and progress per token stays roughly constant. This holds only up to a critical batch size. Beyond it the gradient estimate is already accurate enough that averaging more examples adds little, and the learning rate cannot be raised further without instability. More GPUs then still raise tokens per second, but loss per token gets worse, so time to a target loss stops improving while cost keeps growing.",
+      "rubric": [
+        "Says the global batch is `N * b`, so a larger batch means fewer updates per token",
+        "Says the linear scaling rule raises the learning rate with the batch to keep progress per token roughly constant",
+        "Says the rule holds only up to a critical batch size",
+        "Says beyond it more GPUs buy tokens per second but not loss per token"
+      ]
+    },
+    {
+      "concept": "Failures and checkpointing",
+      "q": "A training job runs on 500 nodes, each with a mean time between failures of 1,000 hours. Writing a checkpoint takes 1 minute. Estimate how often the job fails and how often it should checkpoint, and state what the checkpoint must contain and why.",
+      "reference": "Failures scale with hardware: `MTBF_cluster = MTBF_node / N = 1,000 / 500 = 2` hours, so the job should expect a failure about every 120 minutes. The interval that minimises lost work is about `sqrt(2 * checkpoint_cost * MTBF) = sqrt(2 * 1 * 120)`, roughly 15 minutes: shorter wastes time writing checkpoints, longer loses more work at each failure. The checkpoint must hold everything that determines the next update: model weights, optimizer state, scheduler position, random state and the position in the data. With weights alone the resumed job has reset optimizer statistics, the wrong learning rate and repeated or skipped data, so it does not continue the run that failed.",
+      "rubric": [
+        "Computes a cluster MTBF of about 2 hours, because node MTBF is divided by the number of nodes",
+        "Computes a checkpoint interval of roughly 15 minutes from the square-root formula",
+        "Says the interval balances time spent writing checkpoints against work lost per failure",
+        "Says the checkpoint must hold model, optimizer, scheduler, random state and data position, because weights alone do not resume the same run"
+      ]
+    }
+  ]
+}

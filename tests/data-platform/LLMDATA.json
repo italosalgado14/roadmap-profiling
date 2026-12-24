@@ -1,0 +1,161 @@
+{
+  "course": "LLMDATA",
+  "label": "Data pipelines for LLM applications",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Parsing damage is unrecoverable downstream",
+      "q": "A retrieval application answers questions about prose sections of supplier PDFs well, but gives wrong figures whenever the answer sits in a pricing table. Inspecting the stored chunks shows the table cells as one run of words and numbers with no row or column boundaries. Where must the fix be made?",
+      "options": [
+        "In the embedding stage, by switching to a larger model that can infer which number belonged to which row and column",
+        "In the parsing stage, because once the table structure is lost no later stage has the information to rebuild it",
+        "In the vector index, by raising the number of neighbours returned so the model sees more of the flattened text",
+        "In the prompt, by instructing the model to reconstruct the original table before it answers the question"
+      ],
+      "answer": 1,
+      "why": "Which number belongs to which row and column is information the parser threw away. Embedding, retrieval and generation only receive the jumble, so none of them can restore the association; a model asked to reconstruct it will guess. The only repair is to parse the table in a form that keeps its structure and re-run everything after it."
+    },
+    {
+      "concept": "Chunks need their surrounding context",
+      "q": "A chunk in the index reads, in full: `The limit is 30 days and cannot be extended.` In the source document it sat under the heading `Returns policy: refurbished devices`. What is the most likely retrieval behaviour for this chunk?",
+      "options": [
+        "It is retrieved reliably for questions about refurbished returns, since the embedding model recovers the heading from the wording",
+        "It is retrieved only by exact keyword search, because vector search needs a chunk of at least a paragraph to work at all",
+        "It is never retrieved for any question, because chunks of a single sentence are dropped when the index is built",
+        "It matches many unrelated questions about limits and deadlines, and may be missed for the one about refurbished returns"
+      ],
+      "answer": 3,
+      "why": "The embedding encodes only the text it is given. Without the title and section, the vector says 'a 30 day limit' and nothing about returns or refurbished devices, so it sits near every question about deadlines and not especially near the right one. The model cannot recover a heading it never saw, and short chunks are indexed like any other."
+    },
+    {
+      "concept": "An index is tied to one embedding model",
+      "q": "A team upgrades the embedding model used for incoming queries but keeps the existing index, whose chunk vectors were produced by the previous model. Both models output vectors of the same dimension, so nothing errors. What happens to retrieval?",
+      "options": [
+        "Similarity scores stop meaning anything, because the two models place text in unrelated vector spaces",
+        "Retrieval improves slightly, because the better query vectors compensate for the older chunk vectors",
+        "Retrieval is unchanged, because vectors of equal dimension are comparable whatever model produced them",
+        "Only chunks added after the upgrade are affected, since older vectors are converted when they are read"
+      ],
+      "answer": 0,
+      "why": "Each model learns its own geometry: the same direction means different things in two models, even when dimensions match. Comparing a query vector from one with chunk vectors from another returns neighbours that are effectively arbitrary, with no error raised. Nothing converts old vectors on read; the whole index has to be re-embedded with the model that embeds the queries."
+    },
+    {
+      "concept": "The pipeline must be able to re-embed everything",
+      "q": "Which design decision, made at the start, most directly determines whether a later change of embedding model is a routine job and not a rebuild of the whole project?",
+      "options": [
+        "Choosing a vector database that supports the largest vector dimension available, so any future model's output will fit in it",
+        "Storing the vectors in compressed form, so that a second copy of the index fits in the same storage budget as the first",
+        "Keeping the parsed text and chunks as a stored, versioned layer that a new index can be rebuilt from and switched in",
+        "Embedding every chunk with two different models from the first day, so that one of them is always available as a fallback"
+      ],
+      "answer": 2,
+      "why": "Re-embedding needs the chunk text as input. If the pipeline kept only vectors, changing the model means re-parsing and re-chunking every source, with different results. A stored chunk layer lets a new index be built alongside the old, evaluated, and swapped. Dimension limits and compression do not supply the input, and embedding twice doubles cost without covering a third model."
+    },
+    {
+      "concept": "Vector search trades recall for speed",
+      "q": "An approximate nearest-neighbour index is retuned so that queries return in a third of the time. Only a query-time search setting was changed: the stored vectors, the data and the embedding model are untouched. What has been given up?",
+      "options": [
+        "Precision of the stored vectors, which are now rounded and so shift every chunk slightly in the embedding space",
+        "Freshness, because faster settings mean newly added chunks take longer before they are searchable in the index",
+        "Nothing, because the approximation only skips chunks that could not have been among the true nearest neighbours",
+        "Recall, because the search now examines fewer candidates and can miss some chunks that are truly the closest"
+      ],
+      "answer": 3,
+      "why": "An approximate index is fast because it inspects a fraction of the vectors, and it has no guarantee that the true nearest ones are inside that fraction. Looking at fewer candidates lowers the share of true neighbours returned, which is recall. The skipped chunks are not provably irrelevant; that would make the search exact. Freshness is a separate property."
+    },
+    {
+      "concept": "Hybrid retrieval for exact identifiers and rare terms",
+      "q": "Users of a maintenance assistant often type a part number such as `XK-4471-B`. Vector search returns passages about similar-sounding parts but frequently not the passage that contains that exact number. Which change addresses the cause?",
+      "options": [
+        "Splitting documents into smaller chunks, so each part number gets a vector dominated by the number itself",
+        "Combining vector search with keyword search, since exact tokens are what keyword matching is good at",
+        "Returning far more neighbours from the vector index, so the right passage appears somewhere in the list",
+        "Asking the language model to rewrite the part number as a description before the query is embedded"
+      ],
+      "answer": 1,
+      "why": "Embeddings capture meaning, and an arbitrary identifier has almost none: `XK-4471-B` and `XK-4417-B` land close together. Keyword search matches the literal token, so combining both covers meaning and exact terms. Smaller chunks and more neighbours do not make the embedding distinguish identifiers, and rewriting the number as a description discards the one thing that was precise."
+    },
+    {
+      "concept": "Deletion must reach the index",
+      "q": "A legal team withdraws a policy document from the source repository. Two weeks later the assistant still quotes it. The ingestion job runs nightly and processes every new and changed file. What is the fault?",
+      "options": [
+        "The pipeline only adds and updates, so a document removed at the source keeps its chunks in the index",
+        "The language model memorised the policy during earlier conversations and repeats it from its own weights",
+        "The vector index is approximate, so removed chunks keep surfacing until the index is fully rebuilt",
+        "The nightly schedule is too slow, and a withdrawn document needs about a month to age out of the index"
+      ],
+      "answer": 0,
+      "why": "The index is a derived copy, and a job that reacts only to new and changed files never learns that something disappeared. The chunks stay retrievable indefinitely until the pipeline propagates deletes. A deployed model does not learn from conversations, approximation affects which neighbours are found and not what exists, and nothing ages out by itself."
+    },
+    {
+      "concept": "Permissions enforced at retrieval time",
+      "q": "An internal assistant indexes HR documents along with engineering ones. Which control actually prevents an engineer from receiving salary data in an answer?",
+      "options": [
+        "A system prompt telling the model never to reveal HR content to users outside the HR department",
+        "A check on the final answer that blocks any response containing words such as salary or payroll",
+        "A filter at retrieval that uses access metadata on each chunk, so restricted chunks never reach the model",
+        "A separate embedding model for HR documents, so engineering queries land far from them in vector space"
+      ],
+      "answer": 2,
+      "why": "Once a restricted passage is in the context, the model can be led to paraphrase or leak it; an instruction is not an access control. Filtering on per-chunk access metadata before generation means the model is never shown what the user may not read. Word filters miss paraphrases and numbers, and vector distance is a relevance signal, not a permission."
+    },
+    {
+      "concept": "Retrieval quality needs a labeled question set",
+      "q": "A team halves the chunk size and reports that 'the answers looked better' on the five questions they tried. What is missing before this can be accepted as an improvement?",
+      "options": [
+        "A larger language model, so that differences in the retrieved passages have less effect on the final answer",
+        "A labeled set of questions with their correct passages, scored before and after the change on the same metric",
+        "A week of production traffic on the new index, since real usage is the only valid evidence of quality",
+        "A comparison of average similarity scores, which rise when the retrieved chunks are closer to the query"
+      ],
+      "answer": 1,
+      "why": "Five hand-picked questions show nothing about the questions that got worse. A fixed labeled set lets the same measure, such as whether the correct passage is in the top results, be computed for both configurations. Similarity scores are not comparable across chunkings and say nothing about correctness, and production traffic without labels gives no number to compare."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Chunking",
+      "q": "Describe two distinct ways that chunking can make a correct document unretrievable or misleading, and for each say what the pipeline should do about it.",
+      "reference": "First, a chunk boundary can fall in the middle of an argument, a procedure or a table, so neither piece contains the complete statement; the retrieved half answers the question wrongly or not at all. The pipeline should split on the document's own structure, such as sections and paragraphs, and keep units like tables or numbered steps whole, possibly with some overlap. Second, a chunk can lose the context that gave it meaning: the document title, section heading, product or date. Its embedding then matches the wrong questions. The pipeline should carry that context with each chunk, in the embedded text or as metadata. Both failures are silent, so they must be checked by reading chunks and by a retrieval evaluation.",
+      "rubric": [
+        "Says a boundary in the middle of an argument, list or table leaves no chunk with the complete statement, and proposes splitting on document structure or keeping such units whole",
+        "Says a chunk stripped of its title or section is embedded without its meaning, so it is retrieved for the wrong questions or missed",
+        "Says the fix for lost context is to attach title, heading or similar metadata to each chunk",
+        "Notes these failures raise no error, so they are found by inspecting chunks or measuring retrieval"
+      ]
+    },
+    {
+      "concept": "Changing the embedding model",
+      "q": "Your team wants to move to a better embedding model. Explain why this cannot be done incrementally on the live index, and describe how a pipeline should be built so the change is safe.",
+      "reference": "Vectors from two models are not comparable: each model defines its own space, so a query embedded with the new model cannot be matched against chunks embedded with the old one, and a mixed index returns arbitrary neighbours without any error. The whole corpus must therefore be re-embedded with the same model that will embed queries. A pipeline built for this keeps the parsed chunks as a stored layer, records which model produced each index, builds the new index beside the old one, compares both on the labeled question set, and then switches queries and index together in one step, keeping the old index until the new one is trusted.",
+      "rubric": [
+        "Says vectors from different models live in different spaces, so mixing them gives meaningless similarity with no error",
+        "Says every chunk must be re-embedded and queries must use the same model as the index",
+        "Says stored chunk text and a recorded model version per index are what make a rebuild possible",
+        "Says the new index is built alongside, evaluated, and switched together with the query model"
+      ]
+    },
+    {
+      "concept": "Permissions at retrieval time",
+      "q": "A colleague proposes handling confidential documents by adding to the system prompt: 'Do not reveal confidential material to unauthorised users.' Explain why this is not a control, and describe the design that is.",
+      "reference": "A model cannot be trusted to keep a secret it has been shown. Anything in its context can come out through paraphrase, summary, a cleverly phrased question or plain error, and the model has no reliable knowledge of who the user is. The control is to keep unauthorised text out of the context. Each chunk carries access metadata copied from the source system, such as the groups allowed to read the document, and the retrieval query filters on the identity of the calling user before results are returned. Because permissions change, that metadata must be kept in sync with the source, or a user who lost access will still retrieve the chunk.",
+      "rubric": [
+        "Says a prompt instruction is not enforcement because content in the context can be leaked or extracted",
+        "Says each chunk must carry access metadata taken from the source document",
+        "Says the filter is applied at retrieval using the user's identity, so restricted chunks never reach the model",
+        "Says permission changes at the source must propagate to the index metadata"
+      ]
+    },
+    {
+      "concept": "Freshness and deletion",
+      "q": "Explain why stale or withdrawn content is a more serious problem in a retrieval index than a late row is in an analytics table, and what the ingestion pipeline needs in order to prevent it.",
+      "reference": "In analytics a late row makes an aggregate slightly wrong and the next load corrects it. In a retrieval application the index is quoted directly to a user as an answer, so a superseded price, an old procedure or a withdrawn policy is presented as current fact, often with a citation that makes it more believable. The pipeline must therefore treat the index as a derived copy kept in step with the source: detect changed documents and replace all of their chunks, not just add new ones; detect removed documents and delete their chunks; and track for each chunk which source document and version it came from, so both operations are possible and freshness can be monitored.",
+      "rubric": [
+        "Says retrieved text is quoted to the user as an answer, so outdated content is stated as current fact",
+        "Says an updated document must have its old chunks replaced, not left beside the new ones",
+        "Says a document removed at the source must have its chunks deleted, which an add-only job never does",
+        "Says each chunk must record its source document and version for updates and deletes to be possible"
+      ]
+    }
+  ]
+}

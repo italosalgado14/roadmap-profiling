@@ -1,0 +1,161 @@
+{
+  "course": "DATAMOD",
+  "label": "Data modeling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Normalization stores each fact once",
+      "q": "An operational `orders` table repeats the customer's address on every order row. A customer with 40 orders moves, and an update changes the address on 37 of the rows before it fails. What problem has the design allowed?",
+      "options": [
+        "A slower query, since repeated text makes the table larger than it would be in a normalized design",
+        "A contradiction, since the same fact is now recorded with two different values in the one table",
+        "A broken key, since two rows of one table may not hold the same address under the relational model",
+        "A loss of history, since the old address has been removed from every place where it was stored"
+      ],
+      "answer": 1,
+      "why": "When one fact is stored in many rows, an update must change all of them, and any partial update leaves the data disagreeing with itself. Normalization stores the address once, in a customer table, so there is nothing to get out of step. Size is a side issue, repeated values are legal, and here the old address has not even been fully removed."
+    },
+    {
+      "concept": "Why analytical models relax normalization",
+      "q": "A warehouse team deliberately builds wide, denormalized tables for analysts instead of exposing the source system's fully normalized schema. Faster queries are one reason. Which further reason concerns whether the analysts' answers are correct?",
+      "options": [
+        "Normalized tables are unable to hold historical data, which analytical questions always require",
+        "Denormalized tables can never contain contradictions, since each one is loaded by a single pipeline",
+        "A question needing many joins invites a wrong join, so simpler joins give fewer wrong answers",
+        "Normalization only applies to databases that accept writes from applications, never to read-only data"
+      ],
+      "answer": 2,
+      "why": "Normalization protects writes. Analytical readers do not update; they ask questions, and every extra join is a chance to pick the wrong key or fan out a sum. The model accepts redundancy, kept consistent by the pipeline that builds it, in exchange for queries people get right. Denormalized data can still be wrong if that pipeline is."
+    },
+    {
+      "concept": "Declaring the grain",
+      "q": "Four sentences appear in the design document of a sales fact table. Which one is the declaration of its grain?",
+      "options": [
+        "The table stores revenue, quantity and discount as its numeric measures for reporting",
+        "The table joins to the customer, product, store and date dimensions through four keys",
+        "The table is loaded once a night and is partitioned by the calendar date of the order",
+        "Each row is one line of one order, as recorded by the checkout system at the sale"
+      ],
+      "answer": 3,
+      "why": "Grain is the statement of what exactly one row represents. Everything else follows from it: which measures can be stored without repetition and which dimensions apply. Listing measures, listing dimensions and describing loading are all necessary, but none of them tells a reader what a row is, which is what makes a sum trustworthy."
+    },
+    {
+      "concept": "Mixed grain makes every sum wrong",
+      "q": "A fact table holds one row per order line and, for each order, one extra row holding the order's total. An order has three lines of 30, 50 and 20. What does `SUM(amount)` return for that order?",
+      "options": [
+        "200",
+        "100",
+        "300",
+        "400"
+      ],
+      "answer": 0,
+      "why": "The lines add to 100 and the total row adds another 100, so the sum is 200, twice the true value. Rows at two different grains sit in one table, and any aggregate that does not know to exclude one kind double counts. The remedy is one grain per fact table, with order-level figures kept in their own table."
+    },
+    {
+      "concept": "Facts and dimensions",
+      "q": "In a dimensional model of retail sales, which of these belongs in a dimension table and not in the fact table?",
+      "options": [
+        "The number of units sold on an order line, as recorded when the sale took place",
+        "The category and brand of the product, used to filter and group the sales",
+        "The discount amount applied to an order line, in the currency of the sale",
+        "The net revenue of an order line, after discount and before any sales tax"
+      ],
+      "answer": 1,
+      "why": "Facts are the measurements of a business process: quantities and amounts, one set per row at the declared grain. Dimensions carry the descriptive context those measurements are filtered and grouped by, such as what the product is. Category and brand describe the product, not the event, so they live in the product dimension."
+    },
+    {
+      "concept": "Surrogate keys",
+      "q": "A source system reuses a customer code a year after the original account is closed, assigning it to an unrelated new customer. The warehouse uses that source code as the customer dimension's key. What goes wrong?",
+      "options": [
+        "The orders of two different customers become attached to a single customer in the warehouse",
+        "The load fails each night, since a dimension table cannot be updated once facts refer to it",
+        "Nothing goes wrong, since the new customer's attributes are different and keep the two apart",
+        "The old customer's orders are deleted automatically when the code is assigned a second time"
+      ],
+      "answer": 0,
+      "why": "If the warehouse identifies customers by the source code, it cannot tell the old holder of the code from the new one, and their histories merge. A surrogate key, generated by the warehouse and meaningless outside it, gives each customer its own identity whatever the source does with its codes. Different attributes do not separate rows that share a key."
+    },
+    {
+      "concept": "Overwriting loses the past",
+      "q": "A customer moved from the North region to the South in June. The customer dimension overwrites the region in place. In December, last year's sales-by-region report is run again. What does it show?",
+      "options": [
+        "The same figures as when it was first produced, since the fact rows of last year have not changed",
+        "An error, since the fact rows of last year refer to a region value that is no longer in the dimension",
+        "The customer's sales of last year split evenly between the two regions the customer has lived in",
+        "The customer's sales of last year counted under South, so the totals differ from the original report"
+      ],
+      "answer": 3,
+      "why": "Overwriting keeps only the current value, and every fact row for that customer joins to it, including rows from before the move. History is restated: North loses those sales and South gains them, so the report cannot be reproduced. The facts did not change; the context they are grouped by did. Nothing errors, since the key still matches."
+    },
+    {
+      "concept": "Adding a row keeps history",
+      "q": "The same customer dimension is rebuilt so that a change adds a new row with its own surrogate key and validity dates, instead of overwriting. After the customer moves from North to South, how are the customer's orders represented?",
+      "options": [
+        "All orders point to the new South row, and the North row is kept only as an audit record",
+        "All orders are copied, so that each order now exists once under North and once under South",
+        "Orders before the move keep pointing to the North row; later orders point to the South row",
+        "Orders before the move are moved to an archive table, and only later orders stay in the fact"
+      ],
+      "answer": 2,
+      "why": "Each version of the customer is a separate dimension row. A fact row stores the surrogate key of the version that was current when the event happened, so old orders stay with North and new ones attach to South. A report on last year gives the same answer whenever it is run. No fact row is rewritten, copied or moved."
+    },
+    {
+      "concept": "Layering: staging, intermediate, marts",
+      "q": "A project has staging models, one per source table, that only rename and cast columns; marts are built on top of them. The source system renames a column. In a project that respects the layering, where is the change absorbed?",
+      "options": [
+        "In every mart that uses the column, since each mart should read from the source tables directly",
+        "In the dashboards, since tools that display the data are the proper place to map column names",
+        "In a new mart built beside the old one, since an existing model must never be edited once used",
+        "In the one staging model for that source table, so every model downstream is left untouched"
+      ],
+      "answer": 3,
+      "why": "The staging layer is the single place where the shape of a source is translated into the project's own names and types. Everything else reads staging, so a source change is fixed once. If marts read the source directly, the same change must be found and repaired in every one of them, which is how models become unchangeable."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Normalization and why analytics relaxes it",
+      "q": "Explain what normalization protects against and why an analytical model deliberately gives some of it up. Say what makes that trade acceptable in a warehouse when it would not be in an operational database.",
+      "reference": "Normalization stores each fact in exactly one place, so an update changes one row and the data cannot contradict itself; without it, a repeated value updated in some rows and not others leaves two versions of the truth. That protection matters where many small writes happen, in an operational database. An analytical model is read, not updated by its users, and its risk is different: a reader who must join eleven tables to answer a question will sooner or later join on the wrong key or multiply rows. So the model is denormalized into few wide tables that are easy to query correctly. The redundancy is acceptable because the tables are rebuilt by one pipeline from the normalized source, which remains the place where each fact is stored once.",
+      "rubric": [
+        "Says normalization stores each fact once so updates cannot leave contradictory copies",
+        "Says analytical readers face many joins, and each join is a chance of a wrong result",
+        "Says the analytical model accepts redundancy to make queries simpler and harder to get wrong",
+        "Says the trade is safe because the tables are derived by a pipeline and not updated by hand"
+      ]
+    },
+    {
+      "concept": "Grain",
+      "q": "Why is the declaration of grain called the most consequential sentence in a dimensional design? Give an example of a grain statement, an example of a table with mixed grain and what it does to a query, and how you would repair it.",
+      "reference": "Grain states what one row of a fact table represents, for example one row per order line, or one row per sensor reading per minute. It decides which measures can be stored, since a measure must be true at that level, and which dimensions can attach. If rows of different grain share a table, sums are wrong: an order-level shipping cost repeated on each of three order lines is counted three times, and a table mixing daily rows with monthly summary rows doubles any total. No error is raised; the number is simply inflated. The repair is one grain per fact table: keep line-level measures in a line fact and order-level measures in an order fact, or allocate the order-level amount down to the lines.",
+      "rubric": [
+        "Defines grain as what exactly one row represents, with a concrete example",
+        "Says the grain determines which measures and dimensions can validly be stored in the table",
+        "Gives a mixed-grain example and says aggregates double count without any error",
+        "Repairs it with separate fact tables per grain, or by allocating the measure to the finer grain"
+      ]
+    },
+    {
+      "concept": "Slowly changing dimensions and surrogate keys",
+      "q": "A product is moved from the category Accessories to Electronics. Compare overwriting the category with adding a new dimension row. Explain the consequence of each for a report on last year's sales by category, and the role surrogate keys play.",
+      "reference": "Overwriting replaces the category in the product's single dimension row. All sales, including last year's, now join to Electronics, so last year's report shows different category totals from the ones originally published and cannot be reproduced. It is simple and fits corrections of errors. Adding a row keeps the old row and creates a new one for the same product, with its own surrogate key and validity dates. Sales made before the change carry the old row's key and stay in Accessories; later sales carry the new key. Last year's report is stable. This requires surrogate keys, because the source's product code is the same in both rows and cannot tell the versions apart; surrogate keys also protect against source codes being reused or reformatted.",
+      "rubric": [
+        "Says overwriting restates history: past sales appear under the new category, so old reports change",
+        "Says adding a row keeps both versions, and each fact row points to the version valid at the time",
+        "Says the choice is between a report that can be reproduced and one that cannot",
+        "Says surrogate keys are needed to tell versions apart, or that they decouple the warehouse from source keys"
+      ]
+    },
+    {
+      "concept": "Layering of staging, intermediate and mart models",
+      "q": "Describe what belongs in the staging, intermediate and mart layers of a modeling project, and explain what goes wrong over time in a project where every reporting table reads the raw source tables directly.",
+      "reference": "Staging models map one to one onto source tables and do only light work: renaming, casting types, basic cleaning, so the rest of the project sees consistent names and types. Intermediate models combine and reshape staging models into reusable building blocks, such as joined or deduplicated entities, with a clearly stated grain. Marts are the business-facing facts and dimensions that people query. Each layer reads only the one below. When reporting tables read raw sources directly, the same cleaning and business rules are rewritten in every table and drift apart, so two reports disagree on the same number. A change in a source column must be found and fixed in every table, and nobody can change anything with confidence.",
+      "rubric": [
+        "Says staging is one to one with sources and limited to renaming, typing and light cleaning",
+        "Says intermediate models hold reusable joins and reshaping, and marts are the business-facing tables",
+        "Says that without layers the same logic is duplicated and diverges between reports",
+        "Says a source change then has to be repaired in many places instead of one"
+      ]
+    }
+  ]
+}

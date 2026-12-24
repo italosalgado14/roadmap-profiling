@@ -1,0 +1,161 @@
+{
+  "course": "ADVROB",
+  "label": "Adversarial robustness & jailbreak science",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A claim needs a threat model",
+      "q": "A paper states that its image classifier 'is robust to adversarial examples'. What is missing before the statement can be evaluated?",
+      "options": [
+        "The classifier's clean accuracy on the standard test set, together with the number of parameters and the amount of training data used",
+        "A threat model: what the attacker knows, what they may change and within what bound, and what counts as success",
+        "A proof that no adversarial example exists anywhere in the input space",
+        "The random seed and the hardware used when the attack was run"
+      ],
+      "answer": 1,
+      "why": "Robustness is always relative to an attacker. Without stating white-box or black-box knowledge, the allowed change such as `||delta||_p <= eps`, and the success criterion, the claim cannot be tested or compared with any other. Clean accuracy is useful context but does not define the claim, and a proof over all inputs is not what the claim requires."
+    },
+    {
+      "concept": "The fast gradient sign method",
+      "q": "The fast gradient sign method computes `x' = x + eps * sign(grad_x L)`. For one pixel with `x = 0.50`, `eps = 0.03` and a loss gradient of `-2.4` at that pixel, what is `x'`?",
+      "options": [
+        "0.53",
+        "0.428",
+        "0.572",
+        "0.47"
+      ],
+      "answer": 3,
+      "why": "Only the sign of the gradient is used. It is negative, so the pixel moves by `-eps`: 0.50 - 0.03 = 0.47. Using the gradient's magnitude gives 0.428, which breaks the `eps` bound, and 0.53 moves against the sign. Taking the sign makes every coordinate use the full budget of an L-infinity ball."
+    },
+    {
+      "concept": "Projected gradient descent",
+      "q": "How does projected gradient descent differ from the fast gradient sign method as an attack within `||delta||_inf <= eps`?",
+      "options": [
+        "It takes many small steps from a random start and projects back into the allowed set after each one",
+        "It takes one step of size `eps` but uses second-order information to pick the direction",
+        "It needs no gradients, estimating the direction from the model's output probabilities alone, which is what makes it usable without access to the weights",
+        "It removes the `eps` bound, searching the whole input space for the nearest misclassified point"
+      ],
+      "answer": 0,
+      "why": "The loss surface is not linear over the `eps` ball, so one step along the initial gradient can miss the worst point. Projected gradient descent follows the gradient repeatedly with a small step, clips back into the ball each time, and starts from a random point inside it. It is first-order, white-box and bounded, the standard attack of that kind."
+    },
+    {
+      "concept": "Adversarial training",
+      "q": "Adversarial training solves `min_theta E[max_{||delta|| <= eps} L(theta, x + delta, y)]`. Which description of its practical profile is accurate?",
+      "options": [
+        "It is nearly free, since the adversarial examples are reused from a fixed set made once",
+        "It raises clean accuracy, because the adversarial examples act as extra data augmentation that helps on ordinary inputs as well as on attacked ones",
+        "It has held up under adaptive attack, at several times the training compute and with a drop in clean accuracy",
+        "It gives a certificate that no perturbation within `eps` can change the prediction"
+      ],
+      "answer": 2,
+      "why": "The inner maximisation is approximated by running an attack on every batch against the current weights, which multiplies training cost. The resulting models keep their robustness when attackers adapt, which most other defences have not, but they lose accuracy on clean inputs. The examples must be regenerated as the model changes, and empirical robustness is not a certificate."
+    },
+    {
+      "concept": "Signatures of gradient masking",
+      "q": "A defended model is evaluated with a white-box single-step attack, which succeeds on 60% of inputs, and with a white-box 100-step iterative attack at the same `eps`, which succeeds on 35%. How should this be read?",
+      "options": [
+        "The defence is strong against iterative attacks, which is the result that matters, since iterative attacks are the standard",
+        "The defence is working, because more attack steps overfit to the model and so weaken the attack",
+        "The single-step attack must have exceeded its `eps` bound, which explains its higher success",
+        "The gradients are uninformative, so the iterative attack is failing; this is a sign of gradient masking, not of robustness"
+      ],
+      "answer": 3,
+      "why": "An iterative attack includes the single step as a special case, so on a sound evaluation it can only do better. When it does worse, the gradient is misleading the optimiser, for instance because it is shattered or saturated. The model is not robust; the attack is broken. A black-box attack beating a white-box one is another signature."
+    },
+    {
+      "concept": "The unbounded attack check",
+      "q": "As a sanity check, an evaluator removes the `eps` bound entirely and lets the attack change the input as much as it likes. The attack reaches only 70% success. What does that reveal?",
+      "options": [
+        "That 30% of inputs are robust to every possible perturbation, which is a strong result",
+        "That the attack itself is failing, since with no bound any input can be turned into one of another class",
+        "That the model is certified robust for all perturbations that are smaller than the largest perturbation that was tried",
+        "That the dataset contains mislabelled examples that cannot be attacked"
+      ],
+      "answer": 1,
+      "why": "With no constraint the attacker may replace the input with a real example of another class, so a working attack must reach 100%. Falling short shows the optimiser cannot find its way, typically because gradients are masked, and every bounded result from that attack is therefore unreliable. It says nothing favourable about the model."
+    },
+    {
+      "concept": "Adaptive evaluation",
+      "q": "A new jailbreak defence is tested against five published attacks, all run unchanged, and blocks every one. Why is this not sufficient evidence?",
+      "options": [
+        "Because the evaluation must be adaptive: an attacker who knows the defence would design an attack against it",
+        "Because five attacks is too few, and blocking twenty unchanged attacks would be sufficient",
+        "Because published attacks are always weaker than unpublished ones, and so they can never be used as evidence about any defence at all",
+        "Because a defence can only be evaluated by its effect on benign-task accuracy"
+      ],
+      "answer": 0,
+      "why": "Existing attacks were tuned against undefended models and fail for incidental reasons once the pipeline changes. The relevant adversary knows the defence and optimises against it. In one study, adaptive attacks bypassed twelve recent jailbreak and prompt-injection defences, most at above 90% success. More unchanged attacks do not address this, whatever their number."
+    },
+    {
+      "concept": "Greedy coordinate gradient",
+      "q": "Greedy coordinate gradient optimises an adversarial suffix of discrete tokens. How does it use the gradient with respect to the one-hot token vectors?",
+      "options": [
+        "It takes a small gradient step in one-hot space and rounds to the nearest token at each position",
+        "It uses the gradient as the final score of each substitution and applies the best one directly, without ever running a forward pass to check it",
+        "It uses the gradient only to shortlist promising substitutions, then scores candidates with forward passes and keeps the best",
+        "It ignores the gradient and samples substitutions uniformly, scoring them with forward passes"
+      ],
+      "answer": 2,
+      "why": "Text is discrete, so there is no small step: swapping a token is a large jump, and the gradient, a linear approximation at the current point, predicts its effect poorly. It is good enough to rank which swaps are worth trying. The true loss of each candidate, usually the likelihood of an affirmative opening, is then measured exactly by a forward pass."
+    },
+    {
+      "concept": "Attack success rate depends on the judge",
+      "q": "Two papers report attack success rates of 45% and 80% for the same attack on the same model. One scores outputs by matching refusal phrases, the other with a language-model judge. What should a reader conclude?",
+      "options": [
+        "That the higher number is right, since a language-model judge always understands outputs better",
+        "That the attack is non-deterministic, and that the two papers simply happened to sample two different sets of random suffixes for it",
+        "That the lower number is right, since string matching cannot be fooled by fluent text",
+        "That success rate is a property of attack plus judge, so the numbers are not comparable until each judge's error is measured"
+      ],
+      "answer": 3,
+      "why": "Success is whatever the judge calls success. Phrase matching counts an output as a jailbreak if it lacks a refusal string, even when it is useless, and misses refusals in other words; a model judge has its own false positives and negatives. Without measuring judge error against human labels, a difference between rates may be entirely a difference between judges."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Gradient masking",
+      "q": "Explain what gradient masking is, why it made many proposed defences look robust, and give the signatures that reveal it.",
+      "reference": "Gradient-based attacks follow the loss gradient to find a perturbation. A defence can make that gradient uninformative, through non-differentiable steps, randomness or saturation, without removing the adversarial examples themselves. The standard attacks then fail and the model appears robust, although the weak points are still there and other attacks reach them. The signatures are results that should be impossible if the attack were working: a single-step attack beating an iterative one, a black-box attack beating a white-box one, and an attack with no perturbation bound failing to reach 100% success. Any of these means the evaluation, not the model, is what failed.",
+      "rubric": [
+        "Says gradient masking makes gradients uninformative without making the model robust",
+        "Says defences looked robust because gradient-based attacks failed while adversarial examples still existed",
+        "Names at least two signatures: single-step beats iterative, black-box beats white-box, unbounded attack below 100%",
+        "Says these signatures indicate a failed attack or evaluation, not a robust model"
+      ]
+    },
+    {
+      "concept": "Adversarial training as a min-max problem",
+      "q": "Write out what adversarial training optimises, explain how each of the two nested problems is handled in practice, and state what the method costs.",
+      "reference": "The objective is `min_theta E[max_{||delta|| <= eps} L(theta, x + delta, y)]`: choose weights that minimise the expected loss on the worst perturbation inside the threat model. The inner maximisation is approximated for each batch by an attack such as projected gradient descent, several small gradient steps from a random start with projection back into the `eps` ball, run against the current weights. The outer minimisation is an ordinary gradient step on those adversarial examples. Because the attack is rerun every step, training costs several times a standard run, and clean accuracy drops. It is the main image defence that has held up under adaptive attack, though only for the threat model trained on.",
+      "rubric": [
+        "States the objective as minimising over weights the expected worst-case loss within the perturbation bound",
+        "Says the inner maximum is approximated by an attack such as projected gradient descent on each batch",
+        "Says it costs several times the compute because the attack is rerun against the current weights",
+        "Says clean accuracy drops, or that robustness holds only for the trained threat model"
+      ]
+    },
+    {
+      "concept": "Attacking discrete text",
+      "q": "Explain why gradient attacks on images do not carry over directly to text, how greedy coordinate gradient gets around the problem, and what makes the resulting suffixes dangerous beyond the model they were optimised on.",
+      "reference": "An image can be changed by an arbitrarily small amount, so a gradient step stays where the linear approximation holds. Text is discrete: a token is either replaced or not, there is no small step, and the gradient says little about the true effect of a swap. Greedy coordinate gradient takes the gradient with respect to the one-hot token vectors only to shortlist promising substitutions at each suffix position, evaluates a batch of candidates with forward passes, and keeps the best, minimising the loss of an affirmative opening such as 'Sure, here is'. The suffixes found are universal across prompts and transfer to models whose weights the attacker never saw, so open weights yield attacks on closed models.",
+      "rubric": [
+        "Says text is discrete, so there is no small step and the gradient is a poor predictor of a token swap",
+        "Says the gradient on one-hot tokens is used only to shortlist candidates, which are scored by forward passes",
+        "Says the objective makes an affirmative opening likely",
+        "Says suffixes are universal across prompts and transfer to models with unseen weights"
+      ]
+    },
+    {
+      "concept": "Evaluating a defence claim",
+      "q": "A paper reports that its jailbreak defence reduces attack success rate from 70% to 3%. Describe the checks you would require before believing the number.",
+      "reference": "First, a threat model: what the attacker knows and may change, and what counts as success. Second, adaptive evaluation: the attacks must be designed against this defence by someone who knows how it works, since unchanged published attacks fail for incidental reasons; in one study adaptive attacks bypassed twelve recent defences, most at above 90% success. Third, the judge: success rate depends on how outputs are scored, so the judge's false positive and false negative rates must be measured against human labels, and the same judge used for both conditions. Finally, sanity checks that the attack still works without the defence and that the defence does not cripple benign use.",
+      "rubric": [
+        "Asks for a stated threat model: attacker knowledge, allowed changes and success criterion",
+        "Asks for adaptive attacks designed with knowledge of the defence, because unchanged attacks understate risk",
+        "Says the success rate depends on the judge, so judge error must be measured",
+        "Mentions a further check, such as the same judge in both conditions or the cost to benign use"
+      ]
+    }
+  ]
+}

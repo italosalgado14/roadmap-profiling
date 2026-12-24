@@ -1,0 +1,161 @@
+{
+  "course": "CLOUD",
+  "label": "Cloud ML platforms",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Identity and permissions of a training job",
+      "q": "A training job launched from your notebook fails with an access-denied error when it reads a dataset in a bucket owned by another team. You personally can open that bucket from the console. What is the most likely explanation?",
+      "options": [
+        "The job runs under its own service identity, and that identity was never granted read access to the bucket",
+        "The bucket is in another region, and managed training jobs can only read data stored in their own region",
+        "The dataset is too large for the instance, and the platform reports an out-of-memory condition as access denied",
+        "Your own permissions expired when the job started, since a notebook session is closed while a job is running"
+      ],
+      "answer": 0,
+      "why": "A managed job does not act as the person who launched it. It assumes a service identity, and what that identity may read is decided separately from your own access. This is where the platform's convenience ends: someone has to grant that identity access to data it does not own. Region and memory problems produce different errors."
+    },
+    {
+      "concept": "An endpoint reachable by exactly one service",
+      "q": "A fraud-scoring model is deployed to a managed endpoint. Only the payments service should be able to call it. Which configuration expresses that requirement?",
+      "options": [
+        "Give every engineer in the organisation the invoke permission, and ask the other teams by policy not to call the endpoint",
+        "Keep the endpoint address out of the documentation, so that only the payments team knows where to send requests",
+        "Place a shared API key in the payments service's source code and compare it inside the model's inference handler",
+        "Grant the invoke permission on that endpoint only to the payments service's identity, and to no broader group"
+      ],
+      "answer": 3,
+      "why": "The requirement is a statement about identities, so it is met by a permission scoped to one identity on one resource. A hidden address is not access control, since anyone with the broad permission can still call it. A key in source code leaks with the repository and moves enforcement into model code. Asking teams not to call is not enforcement."
+    },
+    {
+      "concept": "Private networking decides the architecture",
+      "q": "A bank requires that neither training nor inference traffic for a credit model ever crosses the public internet. The team followed the platform's quickstart and everything works. What should they conclude?",
+      "options": [
+        "The requirement is already met, because managed platforms encrypt all traffic in transit by default and that is equivalent",
+        "The requirement is met for inference but not training, since training jobs always download their containers publicly",
+        "The requirement is probably not met, since default setups use public endpoints and private ones must be configured",
+        "The requirement cannot be met on a managed platform at all, so the model has to be moved to on-premises hardware"
+      ],
+      "answer": 2,
+      "why": "Quickstarts optimise for working fast, which usually means publicly reachable service endpoints. Keeping traffic private takes a VPC configuration with private endpoints for the platform, storage and registry, and it has to be designed in. Encryption protects content but the traffic still crosses the public network. Managed platforms do support private setups; they are just not the default."
+    },
+    {
+      "concept": "A provisioned endpoint bills for time",
+      "q": "A provisioned real-time endpoint runs on one instance billed at a fixed hourly rate. Last month it served 3 million requests. This month, after a product change, it will serve 30,000. With no change to the endpoint, how does this month's bill for it compare?",
+      "options": [
+        "About one hundredth of last month's, since billing follows the number of requests served",
+        "About the same as last month's, since the instance is billed for the hours it is running",
+        "About one tenth of last month's, since idle instances are billed at a reduced standby rate",
+        "Close to zero, since the platform stops an instance automatically when traffic falls this far"
+      ],
+      "answer": 1,
+      "why": "A provisioned endpoint is rented capacity: the meter runs for every hour the instance is up, whatever it is doing. A hundred times less traffic changes the cost per request, not the bill. Nothing in the stem configures autoscaling or scale-to-zero, and there is no discounted standby rate for a running instance. This is why an idle endpoint is a recurring charge."
+    },
+    {
+      "concept": "Scale-to-zero has a cold-start cost",
+      "q": "An internal tool calls a model a few times a day. The team configures the endpoint to scale to zero when idle. What is the trade they have made?",
+      "options": [
+        "Lower accuracy for lower cost, because a scaled-down endpoint serves a smaller, compressed copy of the model",
+        "Lower cost for lost durability, because the model artifact is deleted whenever the last instance shuts down",
+        "No trade at all, because an endpoint that scales to zero responds exactly as fast as a provisioned one",
+        "Lower cost for higher latency on the first request after idling, while an instance starts and loads the model"
+      ],
+      "answer": 3,
+      "why": "With no instance running there is nothing to bill, and nothing to answer. The first request after an idle period waits for capacity to be allocated, the container to start and the model to load, which can take from seconds to minutes for large models. The model is the same one, and its artifact stays in storage; only the running copy goes away."
+    },
+    {
+      "concept": "GPU quota is a real scarcity",
+      "q": "An architecture document assumes eight large GPU instances for training in a specific region. The account's quota for that instance type there is zero, and a request for an increase is pending. How should the design treat this?",
+      "options": [
+        "As a formality, since quota increases are approved automatically once a billing account in good standing asks for them",
+        "As a constraint on the design, since capacity of that size in that region may not be granted or may not be available",
+        "As a billing matter only, since quota limits what an account can spend and not what hardware it can start",
+        "As irrelevant to the design, since a managed platform moves jobs to other regions when one has no capacity"
+      ],
+      "answer": 1,
+      "why": "GPU capacity of a given size in a given region is finite and contested. A quota request can be reduced, delayed or refused, and granted quota still does not guarantee capacity at launch time. So region, instance size and schedule are inputs to the architecture. Platforms do not silently relocate jobs, which would also violate data residency."
+    },
+    {
+      "concept": "The lock-in gradient",
+      "q": "A team may have to move from one cloud ML platform to another in two years. Which of their assets will be the cheapest to move?",
+      "options": [
+        "The training container they built themselves and the model weights saved in an open format",
+        "The pipeline definitions written against the platform's managed pipeline service",
+        "The features and their history held in the platform's managed feature store",
+        "The lineage, approvals and stage transitions recorded in the managed model registry"
+      ],
+      "answer": 0,
+      "why": "A container and an open-format artifact run anywhere that runs containers, so they sit at the portable end of the gradient. Managed pipelines, feature stores and registries encode work in a vendor's own interfaces and hold state inside the service; moving them means rewriting definitions and migrating history. Knowing which end each asset sits at is the judgement being tested."
+    },
+    {
+      "concept": "Where the abstractions leak",
+      "q": "A new engineer says a managed ML platform means the team no longer needs to understand infrastructure. Which reply best describes where the team's time will actually go?",
+      "options": [
+        "Into choosing model architectures, because the platform removes every operational concern from the team's work",
+        "Into rewriting training code, because managed platforms accept only their own proprietary training frameworks",
+        "Into permissions, networking, cost and quota, the places where the managed abstraction stops hiding detail",
+        "Into the web console, because none of a managed platform's services can be driven from code or automation"
+      ],
+      "answer": 2,
+      "why": "The bundle of jobs, pipelines, registry and endpoints works until a job must read data it does not own, traffic must stay private, a bill must be explained or capacity is refused. Those are infrastructure questions the abstraction passes straight through. Managed platforms run ordinary frameworks in containers and are fully scriptable, so those replies describe problems that do not exist."
+    },
+    {
+      "concept": "Operational knowledge comes from use",
+      "q": "Two engineers prepare for a platform role. One watches a complete video course on a managed ML platform. The other trains and deploys one small model on it under a restricted account inside a private network. Each is then handed a training job that fails because its role lacks one permission and it has no route to storage. What should be expected?",
+      "options": [
+        "The first diagnoses it sooner, since a course covers every service while one deployment touches only a few",
+        "Both diagnose it equally well, since a course presents the same failures that a real deployment runs into",
+        "Neither can diagnose it, since permission and network errors are visible only to the platform's vendor",
+        "The second diagnoses it sooner, since a course shows the working path and rarely the failures beside it"
+      ],
+      "answer": 3,
+      "why": "What matters on these platforms is behaviour at the leaks: a role missing one permission, a job with no route to storage. A course mostly shows the path where nothing fails, so it gives recognition of service names and little practice at diagnosis. A small real deployment under realistic constraints forces those diagnoses. Breadth of services seen is not operational knowledge, and such errors are visible to the user."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Identity and permission model",
+      "q": "A pipeline on a managed ML platform has a training step that reads data owned by another team and a deployment step that creates an endpoint to be called by one application. Describe the identities involved and the permissions each needs, applying least privilege.",
+      "reference": "The training job does not run as the engineer who started it. It runs under a service identity, and that identity needs read access to the specific dataset in the other team's storage, granted by that team, plus write access to its own output location and nothing else. The engineer needs permission to launch jobs and to pass that identity to them, which is itself a privilege worth restricting. The endpoint runs under its own identity with read access to the model artifact only. The calling application's identity gets permission to invoke that one endpoint, and no wider group gets it. Each grant names one identity, one action and one resource.",
+      "rubric": [
+        "Says the training job runs as a service identity distinct from the person who launched it",
+        "Says that identity needs read access to the other team's specific data, granted explicitly, and no broader access",
+        "Says invoke permission on the endpoint is granted only to the calling application's identity",
+        "Says grants are scoped to specific resources and actions because broad roles defeat least privilege"
+      ]
+    },
+    {
+      "concept": "Endpoint cost and scale-to-zero",
+      "q": "A team has twelve models, each on its own always-on provisioned endpoint. Most receive a handful of requests per hour. Explain the cost problem and the options for fixing it, with the trade each one carries.",
+      "reference": "A provisioned endpoint bills for instance hours, not requests, so twelve mostly idle endpoints cost the same as twelve busy ones and the charge recurs every month. Options: scale to zero or use a serverless form of inference, which removes the idle cost but adds a cold start on the first request after idling while capacity starts and the model loads, unacceptable for a user-facing call and fine for an internal tool. Host several models on one shared endpoint, which cuts instance count but couples their capacity and failures. Move workloads that tolerate delay to batch inference, which pays only while the job runs. The decision per model depends on its latency requirement and traffic pattern.",
+      "rubric": [
+        "Says provisioned endpoints bill for running time regardless of traffic, so idle endpoints are a recurring cost",
+        "Says scale-to-zero or serverless inference removes idle cost but adds cold-start latency",
+        "Names at least one other option, such as shared endpoints or batch inference, with its trade",
+        "Says the choice depends on each model's latency requirement and traffic pattern"
+      ]
+    },
+    {
+      "concept": "Private networking in a regulated setting",
+      "q": "A regulator requires that a model and its training data never touch the public internet. Explain what this implies for a deployment on a managed ML platform and why it must be decided at the start.",
+      "reference": "Default setups reach the platform's control plane, storage, the container registry and package repositories over public endpoints. Meeting the requirement means running jobs and endpoints inside a VPC with no internet route, and adding private endpoints for every service they depend on, including storage, the registry, logging and the platform's own interfaces. Anything fetched from the internet at run time, such as packages or pretrained weights, must be mirrored inside. The inference endpoint gets a private address reachable only from approved networks. This decides the architecture because it changes how images are built, how dependencies are supplied and which managed features are usable at all, so retrofitting it onto a working public setup usually means rebuilding.",
+      "rubric": [
+        "Says defaults use public endpoints, so a working quickstart does not satisfy the requirement",
+        "Says jobs and endpoints must run in a VPC with private endpoints for the services they call",
+        "Says run-time downloads such as packages, images or weights need an internal source",
+        "Says the constraint shapes the architecture, so adding it late forces rework"
+      ]
+    },
+    {
+      "concept": "Lock-in gradient and portability",
+      "q": "You are asked to recommend which parts of an ML system to build on a platform's managed services and which to keep portable. Lay out the gradient from easy to hard to move, and give a rule for deciding.",
+      "reference": "At the portable end are things defined by open standards: a container image the team built, training code using an ordinary framework, and model artifacts saved in an open format. These run on any platform. In the middle are endpoints and training jobs, which are thin wrappers if the container is yours. At the hard end are managed pipelines, feature stores and model registries, because they hold definitions in a vendor interface and accumulate state, history and integrations inside the service. A reasonable rule: keep the model, its code and its packaging portable always, and adopt a sticky managed service only where it saves real operating effort and the cost of leaving has been estimated and accepted knowingly.",
+      "rubric": [
+        "Says self-built containers and open-format model artifacts are easy to move because they follow open standards",
+        "Says managed pipelines, feature stores and registries are hard to move because they hold vendor-specific definitions and state",
+        "Gives a decision rule that weighs the operating effort saved against the cost of leaving",
+        "Says lock-in is a deliberate trade to be chosen per component, not something to avoid entirely or ignore"
+      ]
+    }
+  ]
+}

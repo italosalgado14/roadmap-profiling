@@ -1,0 +1,161 @@
+{
+  "course": "ARCHRES",
+  "label": "Architecture research",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Pre-norm keeps an identity path",
+      "q": "A 48-layer transformer with post-norm trains only with a long, carefully tuned warmup. Switching to pre-norm removes that fragility. Which structural property of pre-norm explains this?",
+      "options": [
+        "Normalising before each sublayer bounds its output, so no gradient in the network can exceed one in magnitude",
+        "Pre-norm removes the residual connections, so gradients pass through far fewer operations in each layer",
+        "The residual stream is never normalised on its main path, so an identity path runs from input to output",
+        "Pre-norm applies normalisation twice per sublayer, which doubles the smoothing applied to the loss surface"
+      ],
+      "answer": 2,
+      "why": "In pre-norm the block is `x + f(norm(x))`: the normalisation sits inside the branch, so the sum path carries activations and gradients through all layers untouched. Post-norm, `norm(x + f(x))`, puts a normalisation on the main path at every layer. Pre-norm does not bound gradients, keeps the residual connections and normalises once per sublayer."
+    },
+    {
+      "concept": "RMSNorm against LayerNorm",
+      "q": "What does RMSNorm compute differently from LayerNorm, and what is gained by the change?",
+      "options": [
+        "It divides by the root mean square without subtracting the mean, which costs less to compute",
+        "It subtracts the mean but skips the division by the standard deviation, which avoids a square root",
+        "It normalises over the batch dimension and not over features, which stabilises small batches",
+        "It normalises the attention weights and not the activations, which removes the need for a softmax"
+      ],
+      "answer": 0,
+      "why": "RMSNorm drops the centring step and only rescales each vector by its root mean square. Practice showed the rescaling was what mattered, so the cheaper operation replaced LayerNorm. It still divides, it still works per token over the feature dimension like LayerNorm, and it has nothing to do with attention weights."
+    },
+    {
+      "concept": "Equal-parameter comparison for gated activations",
+      "q": "A feed-forward block with two weight matrices has model width 1024 and hidden width 4096; ignore biases. It is replaced by a SwiGLU block, which has three weight matrices, each connecting the model width and the hidden width. What hidden width keeps the parameter count equal?",
+      "options": [
+        "About 6144",
+        "About 2731",
+        "About 4096",
+        "About 1365"
+      ],
+      "answer": 1,
+      "why": "Each matrix holds `1024 * h` weights. Two matrices at `h = 4096` must equal three at the new width, so `h = 4096 * 2/3`, about 2731. Keeping 4096 gives the gated block 50 percent more parameters, so any gain could come from size alone. 1365 is one third, and 6144 scales in the wrong direction."
+    },
+    {
+      "concept": "Rotary embeddings encode relative offset",
+      "q": "A model uses rotary position embeddings. One query vector and one key vector, identical before rotation, appear at positions 3 and 7 in one sequence and at positions 103 and 107 in another. What is true of the two attention scores before softmax?",
+      "options": [
+        "They differ, because each position adds its own learned vector to the query and the key before the product",
+        "They differ, because the rotation angle applied at position 107 is far larger than the one at position 7",
+        "They match only when the model was trained on sequences that were at least 107 tokens long",
+        "They match, because both vectors gain the same extra rotation and only the offset of 4 remains"
+      ],
+      "answer": 3,
+      "why": "Rotary embeddings rotate coordinate pairs of the query and key by an angle proportional to position. A dot product is unchanged when both vectors are rotated by the same amount, so only the difference in angles, set by the offset, survives. Adding a learned vector describes absolute embeddings. The angles are larger at 107 but the common part cancels."
+    },
+    {
+      "concept": "Quadratic cost of full attention",
+      "q": "Exact full attention is run on a sequence of 4,000 tokens and then, with the same model, on 16,000 tokens. By what factor does the memory for one head's attention score matrix grow?",
+      "options": [
+        "4 times",
+        "16 times",
+        "64 times",
+        "8 times"
+      ],
+      "answer": 1,
+      "why": "The score matrix has one entry per pair of positions, so its size grows with the square of the length: 4 times the tokens gives 16 times the entries. A factor of 4 would be linear growth, which is what sparse and low-rank approximations aim for. 64 would be cubic, and 8 has no basis here."
+    },
+    {
+      "concept": "Mixture of experts: parameters against computation",
+      "q": "A mixture-of-experts layer routes each token to its top 2 experts. The number of experts is raised from 8 to 64, with the expert size and `k = 2` unchanged. Ignoring the small router, what happens to the feed-forward part?",
+      "options": [
+        "Its parameters grow 8 times while its computation per token stays about the same",
+        "Its parameters and its computation per token both grow by about 8 times together",
+        "Its parameters stay the same and computation per token falls, as experts see fewer tokens",
+        "Its parameters grow 8 times and computation per token falls 8 times, as routing is sparser"
+      ],
+      "answer": 0,
+      "why": "Every expert adds weights, so 64 experts hold 8 times the parameters of 8. Each token still runs through exactly 2 experts, so the work per token is unchanged. That decoupling of capacity from per-token cost is the whole point of the design. Computation would grow only if `k` grew, and it does not fall either."
+    },
+    {
+      "concept": "Router collapse without load balancing",
+      "q": "A mixture-of-experts model is trained with no load-balancing term. After some steps, 3 of its 32 experts receive nearly all tokens. Why does this reinforce itself, and what is lost?",
+      "options": [
+        "The unused experts overfit their few tokens, so the router avoids them and the model memorises the data",
+        "The busy experts exhaust their memory, so the router falls back to them more often and training slows",
+        "The router's softmax saturates numerically, so gradients vanish everywhere and all learning stops",
+        "Favoured experts improve and so attract more tokens; the rest get little gradient and are wasted"
+      ],
+      "answer": 3,
+      "why": "An expert learns only from tokens routed to it. Early winners get better, which makes the router prefer them further, and the starved experts never catch up. The model then pays for 32 experts' parameters while using 3. A load-balancing term pushes the router to spread tokens. The failure is unused capacity, not overfitting or vanishing gradients."
+    },
+    {
+      "concept": "Fixed-size state against exact recall",
+      "q": "A task requires copying exactly one arbitrary token that appeared 50,000 tokens earlier, and which token is wanted is revealed only at the end. Which contrast between a state-space model and exact attention matters here?",
+      "options": [
+        "The state-space model does better, since linear time lets it reread the entire sequence at every step",
+        "Both do equally well, since a fixed-size state and an attention context hold the same information",
+        "The state-space model must have kept the token in a fixed-size state; attention can look it up directly",
+        "Attention fails here, since its quadratic cost forces it to drop tokens beyond a few thousand positions"
+      ],
+      "answer": 2,
+      "why": "A state-space or recurrent model compresses everything seen so far into a state of fixed size, and it must decide what to keep before knowing what will be asked. Attention keeps every earlier token addressable and pays quadratic cost for it. Linear time comes from not rereading. Exact attention drops nothing; it is merely expensive."
+    },
+    {
+      "concept": "A comparison must say what was held equal",
+      "q": "A paper reports that architecture A beats architecture B and does not say what was held equal. A is a mixture-of-experts model with three times the parameters of B at the same FLOPs per token. What is the correct reading?",
+      "options": [
+        "The claim stands, since matching FLOPs per token is the single standard that every sound comparison uses",
+        "The claim is incomplete: the ranking may reverse at equal parameters, so the matched quantity must be stated",
+        "The claim is false, since the model with more parameters always wins and the comparison is unfair to B",
+        "The claim stands as long as both were trained on the same data, since data is what determines the loss"
+      ],
+      "answer": 1,
+      "why": "Parameters, FLOPs, wall-clock time and data are different budgets, and a design that decouples them, as mixture of experts does, can win under one and lose under another. A result means something only relative to the budget that was matched. No single budget is the universal standard, and more parameters do not guarantee a win."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Post-norm against pre-norm",
+      "q": "Explain the difference between post-norm and pre-norm placement in a transformer block, and why the move to pre-norm made deep models easier to train.",
+      "reference": "Post-norm applies the normalisation after the residual sum, `norm(x + f(x))`, so the main path passes through a normalisation at every sublayer. Pre-norm normalises only the input of the sublayer, `x + f(norm(x))`, so the residual stream itself is only ever added to. That leaves an identity path from the embedding to the output: gradients reach early layers without being rescaled at each block, and each sublayer starts as a small correction to the stream. Deep post-norm models train only with fragile, carefully tuned warmup, while pre-norm models of the same depth train reliably.",
+      "rubric": [
+        "Says post-norm normalises after the residual sum and pre-norm normalises the sublayer input, because that is the structural difference",
+        "Says pre-norm keeps an identity path through the residual stream, because nothing on the main path is normalised",
+        "Says gradients and activations pass through depth unchanged on that path, because that is why deep models become trainable",
+        "Says post-norm depends on fragile warmup at depth, because that is the practical symptom pre-norm removed"
+      ]
+    },
+    {
+      "concept": "Method of a fair architecture comparison",
+      "q": "A paper proposes a gated activation for the feed-forward block and reports a gain of 0.2 points in validation accuracy over GELU, from one run of each. The new block has an extra weight matrix and the same hidden width. State what a sound comparison must control and report before the gain can be believed.",
+      "reference": "First, something must be held equal and named. With an extra matrix at the same hidden width the new block has about 50 percent more feed-forward parameters, so the hidden width should be cut to about `2/3` for an equal-parameter comparison, or the comparison made at equal FLOPs or wall-clock time, saying which, because the ranking can change with the choice. Second, the baseline must get the same tuning budget as the new method, or the gain may measure tuning effort. Third, one run each says nothing: several seeds are needed and the difference must exceed the spread across seeds.",
+      "rubric": [
+        "Says the extra matrix adds parameters at equal hidden width, so the width must be cut to about 2/3 or the gain may come from size",
+        "Says the quantity held equal must be stated, because the ranking can change between parameters, FLOPs, time and data",
+        "Says the baseline needs the same tuning budget, because otherwise the gain measures tuning",
+        "Says the difference must exceed the spread across seeds, because one run each cannot separate a gain from noise"
+      ]
+    },
+    {
+      "concept": "Rotary against absolute position embeddings",
+      "q": "Explain how rotary position embeddings make an attention score depend only on the relative offset between two tokens, and how this differs from absolute position embeddings.",
+      "reference": "Absolute embeddings add a vector for each position to the token embedding at the input, so position is mixed into the content and the model must learn for itself how position 3 relates to position 7. Rotary embeddings act inside attention: the coordinates of each query and key are grouped in pairs and each pair is rotated by an angle proportional to the token's position. The score is a dot product, and a dot product of two rotated vectors depends only on the difference of their angles. Shifting both tokens by the same amount adds the same rotation to both and leaves the score unchanged, so only the offset matters.",
+      "rubric": [
+        "Says absolute embeddings add a position vector to the input, because that ties information to the absolute index",
+        "Says rotary embeddings rotate pairs of query and key coordinates by an angle proportional to position",
+        "Says the dot product depends only on the difference of the angles, because a common rotation cancels",
+        "Says shifting both tokens equally leaves the score unchanged, because only the relative offset enters"
+      ]
+    },
+    {
+      "concept": "State-space models against attention",
+      "q": "Compare state-space or recurrent models with exact attention on time, memory and recall. Explain why efficient approximations of attention have mostly not displaced exact attention.",
+      "reference": "Exact attention compares every pair of positions, so time and memory grow as `O(n^2)` in sequence length, and in exchange every earlier token stays directly addressable. A state-space or recurrent model folds the past into a state of fixed size, which gives linear time and constant memory per step, but anything not kept in the state is gone, so exact recall of an arbitrary earlier token is not guaranteed. Sparse, low-rank and kernel approximations lower the order of the cost, yet they have mostly lost to exact attention run with better implementations, because the approximation gives up quality while engineering removed much of the cost. Publicly described frontier language models remain attention-based.",
+      "rubric": [
+        "Says full attention is quadratic in sequence length in time and memory, because it scores every pair of positions",
+        "Says a state-space or recurrent model has linear time and constant memory per step, because it keeps a fixed-size state",
+        "Says the fixed state costs exact recall of arbitrary earlier tokens, because the past is compressed",
+        "Says approximations mostly lost to exact attention with better implementations, because they traded quality for a cost engineering reduced"
+      ]
+    }
+  ]
+}

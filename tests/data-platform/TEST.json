@@ -1,0 +1,161 @@
+{
+  "course": "TEST",
+  "label": "Testing & code quality",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The value of a test lies in the fixture",
+      "q": "A deduplication step is tested with a fixture of five clean rows, each with a different key. The test asserts that five rows come out, and it passes. What has the test shown about the deduplication logic?",
+      "options": [
+        "That it is correct, since any wrong deduplication logic would have changed the number of rows",
+        "That it handles duplicates, since passing rows through unchanged is the hardest case to get right",
+        "Very little, since the fixture holds no duplicate and never exercises that behaviour",
+        "Nothing can be said, since a test of a transformation has to run against the production table"
+      ],
+      "answer": 2,
+      "why": "A test exercises only what its input contains. With no duplicate in the fixture, a function that does nothing at all would pass. The fixture needs at least one duplicated key, ideally with differing versions, and an expected output saying which row survives. Tests on small known inputs are exactly how transformations are checked; production data is not needed."
+    },
+    {
+      "concept": "The time-zone edge case",
+      "q": "A model computes daily revenue by grouping on the calendar date of `event_ts`, which is stored in UTC. The business reports in a zone 3 hours behind UTC and expects local days. Which fixture row would expose the bug?",
+      "options": [
+        "An order placed at 22:30 local time on 31 March, which is 01:30 UTC on 1 April",
+        "An order placed at 12:00 local time on 31 March, which is 15:00 UTC on 31 March",
+        "An order placed at 02:00 local time on 31 March, which is 05:00 UTC on 31 March",
+        "An order placed at 20:30 local time on 31 March, which is 23:30 UTC on 31 March"
+      ],
+      "answer": 0,
+      "why": "The bug appears only for events whose UTC date differs from their local date. At 22:30 local, three hours behind UTC, it is already 01:30 on the next day in UTC, so the model books the order to 1 April and to the wrong month. The other three rows fall on 31 March in both zones and pass either way."
+    },
+    {
+      "concept": "A test is an exact claim",
+      "q": "Four tests are proposed for a transformation that turns an orders table into daily totals. Each runs it on the same small fixture. Which assertion makes the strongest claim?",
+      "options": [
+        "That the transformation finishes without raising an exception",
+        "That the output equals an expected table that was written by hand",
+        "That the output contains at least one row and has no entirely empty columns",
+        "That the output has the expected column names and column types"
+      ],
+      "answer": 1,
+      "why": "A test of a transformation is the claim that exactly this input gives exactly that output. Comparing against a hand-written expected table fails for any wrong value, extra row or missing row. The other three would pass for a transformation that produced well-formed nonsense, so they say almost nothing about the logic."
+    },
+    {
+      "concept": "Unit against integration tests",
+      "q": "A transformation's unit tests pass against an in-memory stand-in for the database, but the job fails in production because the real database rejects one of its statements. Which kind of test would have caught this, and at what cost?",
+      "options": [
+        "More unit tests, at no extra cost, since a stand-in can reproduce every behaviour of a real database",
+        "A property-based test, at no extra cost, since generated inputs include invalid SQL statements",
+        "A coverage report, at the cost of one extra build step, since it lists the statements a database rejects",
+        "An integration test against a real database, which is slower to run than the unit tests"
+      ],
+      "answer": 3,
+      "why": "A mock or stand-in behaves the way its author assumed the database behaves, so it cannot reveal where that assumption is wrong: dialect, types, constraints. Only a test that touches a real database catches those, and it pays for it in set-up and run time. That price is why most tests should be unit tests and a few should be integration tests."
+    },
+    {
+      "concept": "Separating logic from I/O",
+      "q": "A function reads rows from a warehouse, computes customer segments from them, and writes the result back, all in one body. Its author says it can only be tested with a live warehouse. What design change makes the segment logic testable in milliseconds?",
+      "options": [
+        "Add retries around the warehouse calls, so that a slow connection no longer makes the test time out",
+        "Run the existing function against a smaller warehouse, so that each of the queries returns sooner",
+        "Put the computation in a function that takes rows and returns rows, with the I/O kept around it",
+        "Mark the function as slow in the test suite, so that it only ever runs once a night with the others"
+      ],
+      "answer": 2,
+      "why": "Code that mixes logic with I/O can be exercised only through the I/O, which is slow. Splitting it leaves a pure function whose inputs and outputs are plain data, testable with small in-memory tables, and a thin shell that reads and writes. That is a decision about design, not about testing tools. The other options keep the coupling."
+    },
+    {
+      "concept": "SQL is tested like Python",
+      "q": "A unit test for a SQL model supplies a few mocked input rows in place of the model's upstream tables and compares the model's output with expected rows. What does mocking the inputs achieve?",
+      "options": [
+        "It checks the model's logic on chosen cases, independently of whatever the upstream tables hold today",
+        "It checks that the upstream tables in the warehouse currently contain no nulls and no duplicates",
+        "It checks that the model runs fast enough on production volumes to meet its nightly schedule",
+        "It checks that every consumer downstream of the model still receives the columns it depends on"
+      ],
+      "answer": 0,
+      "why": "With mocked inputs the only thing under test is the model's own logic: given these rows, including the awkward ones you chose, it must return those rows. The result does not change when upstream data changes. Checking the state of real upstream tables is data quality testing, a different activity, and neither speed nor consumers are examined."
+    },
+    {
+      "concept": "Property-based testing",
+      "q": "Which of these is a property in the sense of property-based testing, as opposed to an example-based test?",
+      "options": [
+        "Given the three rows written in the fixture, the function returns the two rows written in the expected output",
+        "Given last night's production table, the function returns the same row count that it returned the night before",
+        "Given an empty list, the function returns an empty list and does not raise any exception while doing so",
+        "Given any list of rows, deduplicating the result a second time returns the same result as the first time"
+      ],
+      "answer": 3,
+      "why": "A property is an invariant stated for all inputs, here that deduplication is idempotent, and the library generates many inputs to hunt for a counterexample. The fixture test and the empty-list test are single hand-picked examples. Comparing with last night's count is a check on data, not a statement about the function for every input."
+    },
+    {
+      "concept": "A suite people do not run protects nobody",
+      "q": "A team's test suite takes 50 minutes because every test loads data into the warehouse. Developers have stopped running it before they push. What is the sound remedy?",
+      "options": [
+        "Require by policy that everyone runs the full suite before each push, however long it takes them",
+        "Move most checks to fast tests of logic on small in-memory inputs, and keep a few warehouse tests",
+        "Delete the slow tests outright, since a test that is not being run has no value to the team at all",
+        "Run the suite once a week on a schedule, so that its length no longer interrupts anyone's work"
+      ],
+      "answer": 1,
+      "why": "Speed is a requirement because a suite protects only when it is run. Most logic can be checked without the warehouse in milliseconds, leaving a small number of integration tests for what only a real database reveals. A policy does not make 50 minutes shorter, deleting removes the protection, and weekly runs find a bug days after it merged."
+    },
+    {
+      "concept": "The null in the fixture",
+      "q": "A SQL model computes `net = gross - discount` and a later step sums `net` per day. All fixture rows have a discount. In production, every day has many orders with a discount and many without, and `discount` is NULL for the ones without. What happens to those orders?",
+      "options": [
+        "The query fails with an error on the first NULL, so the problem is noticed on the first production run",
+        "Their `net` equals `gross`, since SQL treats a NULL operand in arithmetic as if it were zero",
+        "Their `net` is NULL and the sum skips them, so daily totals are too low and no error is raised",
+        "Their `net` is NULL and the day's sum becomes NULL, so the dashboard shows the day as blank"
+      ],
+      "answer": 2,
+      "why": "Arithmetic with NULL gives NULL, and `SUM` ignores NULL inputs, so every order without a discount silently drops out of revenue. Nothing fails, which is why this bug survives. A fixture row with a NULL discount, and an expected total that includes that order, would have caught it before release. NULL is never treated as zero unless the code says so."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Designing a fixture",
+      "q": "You must test a transformation that turns a raw `events` table into one row per user per local calendar day with an event count. Describe the fixture rows you would include and the failure each one is there to catch. Explain why a fixture of ordinary rows is not enough.",
+      "reference": "Data code rarely fails on the ordinary row, so a fixture of clean rows shows only that the code runs. Include: a row with a null user id or null timestamp, with the expected output stating whether it is dropped or grouped; an exact duplicate event, to check whether it is counted once or twice; an event just before and one just after local midnight whose UTC dates differ from their local dates, to catch grouping in the wrong zone; an event belonging to an earlier day that arrives in a later batch; and an empty input, which must give an empty output and not an error. A few ordinary rows complete it. For each, the expected table states exactly what must come out.",
+      "rubric": [
+        "Says ordinary rows do not exercise the cases where data code actually fails",
+        "Includes a null and a duplicate, each with the behaviour it checks",
+        "Includes a time-zone or midnight boundary row and says it catches assignment to the wrong day",
+        "Includes a late-arriving record or an empty batch, and says the expected output is stated exactly"
+      ]
+    },
+    {
+      "concept": "Unit and integration tests",
+      "q": "Explain the difference between a unit test and an integration test for a data transformation: what each runs, what each can and cannot catch, and how you would divide a suite between them.",
+      "reference": "A unit test runs the logic alone on small in-memory inputs, with no database or network, and takes milliseconds. It catches wrong logic and mishandled edge cases, and it can be run on every change. It cannot catch anything that depends on the real system, because any stand-in behaves as its author assumed. An integration test runs the code against a real database, so it catches what mocks cannot: SQL the engine rejects, type and dialect differences, constraints, permissions. It costs set-up and seconds or minutes per test. So most tests should be unit tests covering the logic and its edge cases, with a small number of integration tests for the boundaries, keeping the whole suite fast enough that people run it.",
+      "rubric": [
+        "Says a unit test runs logic alone without external systems and is fast",
+        "Says an integration test touches a real database and catches what mocks cannot, such as dialect or type behaviour",
+        "Says integration tests cost speed and set-up, which is the trade-off",
+        "Says the suite should be mostly unit tests with few integration tests, so that it stays fast enough to be run"
+      ]
+    },
+    {
+      "concept": "Separating logic from I/O",
+      "q": "\"Separating logic from I/O is a design decision, not a testing detail.\" Explain this claim using a job that downloads a file, cleans its records and loads them into a table. Describe the restructured design and what it changes for testing.",
+      "reference": "If one function downloads, cleans and loads, the cleaning rules can only be exercised by performing a download and a load, so every test needs a network and a database, is slow, and fails for reasons unrelated to the rules. No testing tool fixes that; the structure of the code does. Restructure it into a pure function that takes records and returns cleaned records, with no knowledge of where they come from or go, and a thin outer layer that downloads, calls it and loads. The cleaning logic, where nearly all the bugs live, is then tested in milliseconds with small fixtures, including the edge cases. The thin layer has little logic and needs only a few integration tests.",
+      "rubric": [
+        "Says code mixing logic and I/O can only be tested through the I/O, which is slow and fragile",
+        "Describes a pure function from input records to output records, separated from reading and writing",
+        "Says the logic is then tested quickly with small fixtures, and the I/O layer needs only a few integration tests",
+        "Says this is determined by how the code is structured, which no test tool can supply afterwards"
+      ]
+    },
+    {
+      "concept": "Property-based testing",
+      "q": "Explain how property-based testing differs from example-based testing, give two invariants that would be worth checking on a data transformation, and state what property-based testing does not replace.",
+      "reference": "An example-based test checks one hand-picked input against one expected output, so it covers only the cases the author thought of. A property-based test states an invariant that must hold for every valid input, and a library generates many inputs, including awkward ones such as empty lists, nulls and repeated values, searching for a counterexample; when it finds one it reports a small failing input. Useful invariants for a transformation: a step that should not add or drop rows preserves the row count; running a deduplication or a load a second time changes nothing; the sum of an amount is preserved by a regrouping. It does not replace examples: an invariant says little about whether specific values are right, and the author must still choose invariants that are true.",
+      "rubric": [
+        "Says example tests check chosen cases while a property states an invariant for all inputs",
+        "Says inputs are generated to search for a counterexample, including cases the author did not think of",
+        "Gives two valid invariants, such as preserved row count, a rerun changing nothing, or preserved totals",
+        "Says it complements examples, since an invariant does not pin down specific correct outputs"
+      ]
+    }
+  ]
+}

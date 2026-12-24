@@ -1,0 +1,161 @@
+{
+  "course": "DATACOST",
+  "label": "Cost & FinOps for data",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Compute billed by data scanned",
+      "q": "A dashboard refreshes every five minutes by querying a large date-partitioned table on a serverless engine billed by bytes scanned. The query has no filter on the partition column. Where is the waste, and what removes it?",
+      "options": [
+        "Each refresh scans the whole table; a partition filter that limits the scan removes it",
+        "The engine sits idle between refreshes; suspending it for the four quiet minutes removes it",
+        "The table is stored in an expensive tier; moving it to cold storage removes the query cost",
+        "The dashboard keeps a connection open; closing it after every refresh removes the charge"
+      ],
+      "answer": 0,
+      "why": "Under per-byte pricing you pay for what a query reads, 288 times a day here, and an unpruned query reads everything. Limiting the scan with a partition filter cuts the cost directly. A serverless engine has no idle capacity to suspend, storage tier does not change bytes scanned, and open connections are not what is billed."
+    },
+    {
+      "concept": "Compute billed by time",
+      "q": "A provisioned warehouse costs 4 dollars per hour while running. It is left on 24 hours a day for a 30 day month, and queries run on it for 3 hours a day. How much of the monthly bill pays for idle time?",
+      "options": [
+        "360 dollars",
+        "2,160 dollars",
+        "2,880 dollars",
+        "2,520 dollars"
+      ],
+      "answer": 3,
+      "why": "Idle time is 24 minus 3, so 21 hours a day. Over 30 days that is 630 hours, and at 4 dollars per hour it costs 2,520 dollars. The full bill is 2,880 dollars and the useful part is 360. Under time billing idle capacity is the waste, which is why automatic suspension matters."
+    },
+    {
+      "concept": "Pricing models differ in kind",
+      "q": "An engineer rewrites the queries on a fixed-size cluster that runs around the clock and is billed per hour. The queries now read ten times less data and finish sooner. The cluster's size and schedule are unchanged. What happens to the compute bill?",
+      "options": [
+        "It falls about tenfold, because the cost of a query follows the amount of data that it reads",
+        "It stays the same, because the bill follows cluster hours and those have not changed",
+        "It falls by about half, because faster queries use less of each billed hour of the cluster",
+        "It rises slightly, because pruned queries need more planning time on the cluster's driver node"
+      ],
+      "answer": 1,
+      "why": "Time-billed compute charges for the hours the cluster is up, whatever it does in them. Efficient queries only save money if they let the cluster be smaller or switched off sooner. The tenfold saving would be real on an engine billed by data scanned. Knowing which model applies decides which optimisation is worth doing."
+    },
+    {
+      "concept": "Storage by volume and tier",
+      "q": "A team moves three years of rarely read raw files from the standard storage tier to an archive tier. What trade have they made?",
+      "options": [
+        "A lower price for compute on those files, in exchange for a higher price per gigabyte stored",
+        "A lower price per gigabyte stored, in exchange for losing the durability guarantees of the standard tier",
+        "A lower price per gigabyte stored, in exchange for slower and separately charged retrieval",
+        "A lower egress price for those files, in exchange for a limit on how large each file may be"
+      ],
+      "answer": 2,
+      "why": "Storage is billed by volume and tier. Colder tiers charge less to keep data and more, in money and waiting time, to read it back, so they suit data that is kept but seldom used. Durability is not what is given up, and tiering does not change compute or egress prices."
+    },
+    {
+      "concept": "Egress",
+      "q": "A company keeps its data lake in one cloud region and runs its query engine in a different cloud provider, because each was the cheapest for its part. The bill is far higher than the sum of the two estimates. What was missed?",
+      "options": [
+        "Storage is billed twice, because the query engine keeps a full copy of every file that it reads",
+        "The query engine bills for time spent waiting on the network, at a higher rate than computing",
+        "Each provider adds a fixed monthly fee for every account that connects to another provider",
+        "Every read moves data out of the lake's cloud, and data leaving a region or cloud is billed per gigabyte"
+      ],
+      "answer": 3,
+      "why": "Egress is charged whenever data leaves a region or a cloud. An architecture that stores in one place and computes in another pays it on every query, which is why the cheapest storage plus the cheapest compute is not the cheapest system. The other charges described are not how cloud pricing generally works."
+    },
+    {
+      "concept": "Streaming bills around the clock",
+      "q": "A team proposes a dedicated streaming cluster for a feed that receives about two hundred events a day, replacing a daily batch load. From a cost point of view, what should they understand first?",
+      "options": [
+        "The cluster is billed per event, so two hundred events a day will cost almost nothing",
+        "The cluster is billed only while events are flowing, so the quiet hours cost nothing",
+        "The cluster is billed every hour whether or not events arrive, so each event is very costly",
+        "The cluster is billed by data scanned, so the cost depends on how the consumers filter the events"
+      ],
+      "answer": 2,
+      "why": "A streaming cluster is provisioned capacity that must be up to receive whatever arrives, so it costs the same at two hundred events a day as at two hundred million. Spread over so few events the unit cost is enormous. A daily batch job pays for minutes of compute. The price of freshness should be weighed against its value."
+    },
+    {
+      "concept": "Attribution",
+      "q": "The platform's monthly bill doubles. Resources carry no tags and queries carry no metadata about who ran them. What is the immediate obstacle to reducing it?",
+      "options": [
+        "The provider will not discuss a bill that has no tags, so no discount can be negotiated for it",
+        "The spend cannot be tied to a team, pipeline or dashboard, so nobody knows what to change",
+        "The bill cannot be paid from more than one budget, so finance must absorb the whole of the increase",
+        "The total cannot be verified, since an untagged resource may be billed at a different rate"
+      ],
+      "answer": 1,
+      "why": "A cost that cannot be attributed cannot be reduced: the total says something is wrong and nothing about where. Tags on resources and metadata on queries map each unit of spend to an owner who can act. Tags do not affect rates or the accuracy of the bill, and discounts are a finance matter."
+    },
+    {
+      "concept": "Unit economics",
+      "q": "A platform's monthly cost rose from 10,000 to 14,000 dollars over a year, while the customers it serves grew from 1,000 to 2,000. What does the cost per customer show?",
+      "options": [
+        "It fell from 10 to 7 dollars, so the platform became more efficient as it grew",
+        "It rose from 10 to 14 dollars, so the platform became less efficient as it grew",
+        "It stayed at 10 dollars, so cost grew exactly in line with the customer base",
+        "It fell from 10 to 5 dollars, so the cost of each customer was cut in half"
+      ],
+      "answer": 0,
+      "why": "10,000 divided by 1,000 is 10 dollars per customer; 14,000 divided by 2,000 is 7. The total rose 40 percent, which looks alarming alone, while the unit cost fell 30 percent. Expressing cost per unit of value is what tells growth apart from waste and gives a team a number it can improve."
+    },
+    {
+      "concept": "Budgets and alerts",
+      "q": "A scheduled job is misconfigured on the 3rd of the month and starts scanning a huge table every minute. What do a budget and a spend alert change about this incident?",
+      "options": [
+        "They stop the job from being deployed, because a budget is checked before any pipeline may run",
+        "They refund the overspend, because providers waive charges that pass an alert threshold",
+        "They identify the faulty job by name, because an alert carries the lineage of the spend",
+        "They make the overspend visible within hours, not when the invoice arrives at the end of the month"
+      ],
+      "answer": 3,
+      "why": "An alert shortens the time between a cost fault starting and someone knowing, from weeks to hours, which bounds the damage. It does not prevent deployment or refund anything, and finding the responsible job still depends on attribution through tags and query metadata."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Pricing models",
+      "q": "Compare the two main ways compute is billed on data platforms, by time and by data scanned. For each, say what the characteristic waste is and what practice removes it, and explain why an optimisation that saves money under one model may save nothing under the other.",
+      "reference": "A cluster or provisioned warehouse is billed for the time it is running, whatever it does. The waste is idle capacity: a cluster nobody turned off or one sized for a peak that lasts an hour. The remedies are automatic suspension, right sizing and scheduling. A serverless engine is billed by the data each query scans. The waste is the unpruned query, such as a full table scan repeated every few minutes, and the remedies are partition filters, selecting only needed columns and materializing repeated results. Reducing bytes scanned saves nothing on an always-on cluster unless it can then shrink or stop, and suspending has no meaning on an engine with no idle state.",
+      "rubric": [
+        "Says time-billed compute wastes money on idle capacity and is fixed by suspending or right sizing",
+        "Says scan-billed compute wastes money on unpruned queries and is fixed by pruning or reading less",
+        "Says scanning less does not cut a time-billed bill unless the cluster shrinks or stops",
+        "Says the pricing model must be known first because it decides which optimisation matters"
+      ]
+    },
+    {
+      "concept": "Attribution",
+      "q": "Leadership asks why the data platform costs so much and who is responsible. Nothing is tagged today. Explain what attribution is, what you would put in place to achieve it, and why it comes before any attempt to cut cost.",
+      "reference": "Attribution maps every unit of spend to something that owns it: a team, a pipeline, a dataset or a dashboard. On resources such as clusters, buckets and warehouses it is done with tags, applied by the infrastructure code so they cannot be forgotten. On shared engines it is done with metadata on each query or job, such as labels naming the pipeline and team, joined to the engine's usage records. Shared costs that cannot be tagged are split by an agreed rule. It comes first because a total gives nobody anything to act on: until spend has an owner, no one knows which workload is expensive, whether it is worth its cost or who should change it.",
+      "rubric": [
+        "Says attribution maps spend to a team, pipeline, dataset or dashboard",
+        "Says resources are tagged and queries or jobs carry metadata identifying their owner",
+        "Says it comes first because unattributed cost gives nobody a specific thing to change",
+        "Mentions enforcing tags in code or splitting shared cost by an agreed rule"
+      ]
+    },
+    {
+      "concept": "Unit economics",
+      "q": "Explain what unit economics means for a data platform, give two examples of useful units, and describe how it changes a conversation that starts with the statement that the bill went up 30 percent.",
+      "reference": "Unit economics expresses cost relative to a unit of work or value instead of as a total: cost per pipeline run, per table maintained, per query, per customer served or per thousand events. A total cannot distinguish growth from waste. If the bill rose 30 percent while customers rose 60 percent, cost per customer fell and the platform is scaling well; if volume was flat, something became less efficient and needs finding. Unit costs also make comparison possible, since a pipeline costing ten times more per run than its peers stands out, and they give a team a concrete number to improve and track over time. They depend on attribution being in place.",
+      "rubric": [
+        "Says unit economics expresses cost per unit of work or value and not as a total",
+        "Gives two sound units, such as per run, per table, per query or per customer",
+        "Says a rising total may be growth or waste, and the unit cost tells which",
+        "Says unit costs let teams compare workloads or track improvement, or that they need attribution"
+      ]
+    },
+    {
+      "concept": "Cost as a design input",
+      "q": "You are reviewing a design before it is built: raw data lands in a bucket in one region, a warehouse in another region queries it, a streaming cluster ingests a feed that updates a few times an hour, and a dashboard reruns a full-table query every two minutes on a per-byte engine. Identify the cost problems and say why the design stage is the right moment to raise them.",
+      "reference": "Three decisions carry avoidable cost. Storage and compute in different regions means every query moves data between them and pays egress per gigabyte; they should be placed together. A streaming cluster bills around the clock regardless of traffic, so for a feed that changes a few times an hour a scheduled batch load is far cheaper unless low latency is truly needed. A full-table query every two minutes on a per-byte engine pays for the whole table 720 times a day; it needs partition pruning, an incremental or materialized result, or a slower refresh. Raising this at design time is cheapest because changing a region, an ingestion mode or a table layout after data and consumers exist means a migration.",
+      "rubric": [
+        "Says cross-region reads incur egress and storage and compute should be in the same place",
+        "Says the streaming cluster costs the same at any traffic, so batch suits a low-volume feed",
+        "Says the repeated full scan is billed each time and needs pruning, materialization or a slower refresh",
+        "Says design time is cheapest because later changes require migrating data and consumers"
+      ]
+    }
+  ]
+}

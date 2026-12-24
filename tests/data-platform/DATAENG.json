@@ -1,0 +1,161 @@
+{
+  "course": "DATAENG",
+  "label": "Data engine & synthetic data",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Improvement comes mostly from data",
+      "q": "A defect-detection model has been stuck at the same accuracy for three months while the team tried four different architectures on the same training set. According to the premise behind the data engine, where should effort go next?",
+      "options": [
+        "Into a fifth and larger architecture, because accuracy is chiefly limited by the model's capacity",
+        "Into longer training runs, because a plateau means the optimiser has not yet reached convergence",
+        "Into the training data, by finding the cases the model fails on and labeling more of them",
+        "Into a lower decision threshold, because that raises accuracy without any change to the model"
+      ],
+      "answer": 2,
+      "why": "Four architectures reaching the same ceiling on one dataset suggests the data is the limit: missing cases, imbalance or inconsistent labels. The data engine's premise is that most improvement now comes from better data. A bigger model learns the same gaps, longer training does not add missing examples, and moving a threshold trades one error type for another."
+    },
+    {
+      "concept": "Finding the cases the model handles badly",
+      "q": "A model in production has no ground-truth labels for most of its predictions. Which set of signals is appropriate for finding the inputs it probably handles badly?",
+      "options": [
+        "Low confidence, disagreement between two models on the same input, and corrections made by users",
+        "High confidence, agreement between two models on the same input, and inputs users accepted",
+        "The newest inputs by timestamp, the largest inputs by file size, and those processed most slowly",
+        "A uniform random sample of all inputs, since any targeted signal would bias the training set"
+      ],
+      "answer": 0,
+      "why": "Without labels, hard cases are found by proxies for error: the model is unsure, a second model disagrees, or a person overrode the output. Confident, agreed, accepted predictions are mostly ones the model already handles. Recency and size are unrelated to difficulty. Random sampling is right for building an evaluation set, but it spends the labeling budget on easy cases."
+    },
+    {
+      "concept": "Active learning",
+      "q": "There is budget to label 2,000 of 500,000 unlabeled production images. What does active learning say about choosing them?",
+      "options": [
+        "Choose the 2,000 the model is most confident about, since those labels are the most likely to be correct",
+        "Choose 2,000 uniformly at random, since any other selection teaches the model a distorted distribution",
+        "Choose the 2,000 most recent, since older images no longer represent what the model sees in production",
+        "Choose the 2,000 expected to teach the model most, such as those it is uncertain about"
+      ],
+      "answer": 3,
+      "why": "Active learning is the name for selecting which examples to label so that each label buys the most improvement. Examples the model already classifies confidently add little. Because labeling is the expensive step, the choice matters more than the volume. Random selection is the baseline it aims to beat for training, though evaluation data should still be drawn representatively."
+    },
+    {
+      "concept": "Label quality is measured, not assumed",
+      "q": "A labeling vendor delivers 50,000 labels, each item labeled by a single annotator, and reports '99 percent quality'. What is missing for that claim to be checkable?",
+      "options": [
+        "A larger batch, since quality figures only become meaningful beyond a hundred thousand labels",
+        "Several annotators on at least a share of items, with their agreement measured and a review step",
+        "A faster turnaround, since labels produced slowly are more likely to contain annotator errors",
+        "A model trained on the labels, since high training accuracy would confirm the labels are right"
+      ],
+      "answer": 1,
+      "why": "With one annotator per item there is nothing to compare a label against, so quality is asserted, not measured. Overlapping annotators give an agreement rate, which exposes ambiguous guidelines and unreliable annotators, and a review step resolves disagreements. A model can fit wrong labels and score well against them, so training accuracy confirms nothing about label correctness."
+    },
+    {
+      "concept": "Inconsistent labels put a ceiling on the model",
+      "q": "Two annotators independently label the same 1,000 items and agree on 82 percent of them. The team wants a model that reaches 97 percent accuracy measured against these labels. What is the realistic assessment?",
+      "options": [
+        "It is reachable with a large enough model, since capacity lets a model learn each annotator's individual style",
+        "It is reachable by training longer, since label noise averages out given enough passes over the data",
+        "It is not a meaningful target until labeling is consistent, since the labels disagree far more than that",
+        "It is reachable by removing the 18 percent of items the annotators disagreed on from the evaluation only"
+      ],
+      "answer": 2,
+      "why": "If trained people disagree on 18 percent of items, the label for those items is partly arbitrary, and no model can agree with an arbitrary label 97 percent of the time on new data. The limit is in the task definition and guidelines. More capacity memorises noise, more epochs do not add information, and dropping hard items from evaluation only hides the problem."
+    },
+    {
+      "concept": "Dataset versioning and traceability",
+      "q": "A retrained model is worse on night-time images than its predecessor. Training code and hyperparameters were unchanged. The team kept only 'the latest' training set, overwritten at each labeling round. What can they no longer do?",
+      "options": [
+        "Deploy the previous model again, since model weights are stored inside the training set",
+        "Evaluate the new model, since evaluation needs the training set the model was built from",
+        "Label any further data, since a new labeling round must start from the first version",
+        "Compare the two training sets to see which labeling round changed the night-time examples"
+      ],
+      "answer": 3,
+      "why": "With code fixed, the regression came from the data, and explaining it means diffing the dataset behind the old model against the one behind the new. Overwriting destroyed the old version, so the cause can only be guessed. Each model must be traceable to an exact dataset version and each version to the round that produced it. Weights and evaluation sets are stored separately."
+    },
+    {
+      "concept": "A generator reproduces the bias of its source",
+      "q": "A loan dataset contains few approved applicants from one region because of past practice. The team trains a generator on it and produces a million synthetic applicants to 'remove the bias'. What should they expect?",
+      "options": [
+        "The same under-representation again, since the generator learned the source's distribution",
+        "A balanced dataset, since a generator samples each group in equal proportion unless told otherwise",
+        "A less biased dataset, since a million records dilute the pattern present in the smaller original",
+        "A dataset with no relation to the original, since synthetic records are produced from random noise"
+      ],
+      "answer": 0,
+      "why": "A generator models the data it was trained on, including its skews; producing more samples from the same learned distribution reproduces the pattern at larger scale. Volume does not dilute a proportion. Fixing imbalance takes a deliberate intervention, such as conditioning generation on the under-represented group, and even then the generator knows little about cases it rarely saw."
+    },
+    {
+      "concept": "Synthetic data can still leak individuals",
+      "q": "A hospital trains a generative model on patient records and plans to publish the synthetic output, reasoning that 'no synthetic record belongs to a real person'. What is the flaw?",
+      "options": [
+        "Synthetic records are always exact copies of real ones, so publishing them equals publishing the source",
+        "A generator can memorise and closely reproduce rare individuals unless privacy is built in",
+        "Synthetic records are never statistically similar to real ones, so the published data would be useless",
+        "Publication is forbidden for any data derived from patients, whatever technique is used to produce it"
+      ],
+      "answer": 1,
+      "why": "Generators can memorise training examples, and unusual patients are the most exposed: a synthetic record close to a rare real one can identify that person. Being synthetic is not a privacy guarantee. Protection has to be designed in, for example by training with differential privacy, and tested. The output is neither always a copy nor always unlike the source."
+    },
+    {
+      "concept": "Evaluation data must stay real",
+      "q": "To save labeling cost, a team builds its test set entirely from synthetic examples produced by the same generator that augmented the training set. The model scores 96 percent on it. How should this number be read?",
+      "options": [
+        "As a reliable estimate, since the synthetic test examples were never seen during training",
+        "As a pessimistic estimate, since synthetic examples are harder than what the model meets in production",
+        "As a reliable estimate, provided the synthetic test set is at least as large as the training set",
+        "As a measure of how well the model fits the generator, not of how it will perform on real inputs"
+      ],
+      "answer": 3,
+      "why": "The purpose of evaluation is to predict behaviour on real inputs. A synthetic test set shares the generator's simplifications and blind spots with the synthetic training data, so the model is graded on the same artefacts it learned, and the score is typically optimistic. Unseen is not the same as representative, and size does not change what distribution is being measured."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The data engine loop",
+      "q": "Describe the four steps of the data engine loop and the premise it rests on. For each step, say what it produces.",
+      "reference": "The premise is that most improvement now comes from better data, not a better architecture, so the system that improves a model is a loop between production and the training set. Step one: find the cases the model handles badly, using low confidence, disagreement between models or user corrections; this produces a pool of candidate hard cases. Step two: decide which are worth labeling, since labeling is the expensive step; active learning selects the examples expected to teach most, producing a labeling batch. Step three: label them with measured quality, producing reviewed labels. Step four: fold them into a new versioned training set and retrain, producing a new model traceable to that dataset. Then the loop repeats.",
+      "rubric": [
+        "States the premise that improvement comes mainly from better data and not from architecture",
+        "Says hard cases are found with signals such as low confidence, model disagreement or user corrections",
+        "Says a selection step chooses what to label because labeling is expensive, naming or describing active learning",
+        "Says labels are produced with measured quality and merged into a new versioned training set before retraining"
+      ]
+    },
+    {
+      "concept": "Measuring label quality",
+      "q": "Explain why label quality must be measured and not assumed, how it is measured in practice, and what low annotator agreement tells you about the model you can expect.",
+      "reference": "A model learns whatever the labels say, so wrong or inconsistent labels are taught as truth and nothing in training reveals it. Quality is measured by having several annotators label the same item, on all items or a sample, and tracking their agreement, plus a review step in which disagreements are resolved by an expert or by consensus. Low agreement usually means the guidelines are ambiguous or the classes overlap, more often than that annotators are careless. It also sets a ceiling: if people agree on only part of the items, the label for the rest is partly arbitrary and no model can exceed that consistency on new data. The fix is to sharpen the definitions, not to train harder.",
+      "rubric": [
+        "Says inconsistent labels are learned as truth and training gives no warning",
+        "Says quality is measured with multiple annotators per item and tracked agreement",
+        "Says a review or adjudication step resolves disagreements",
+        "Says low agreement caps achievable model quality, or points to ambiguous guidelines that must be fixed"
+      ]
+    },
+    {
+      "concept": "Versioning and lineage",
+      "q": "A model in production starts making a new kind of mistake after a retrain. Explain what versioning and lineage must exist for the team to explain the regression, and why lineage from a single prediction to training examples is both hard and valuable.",
+      "reference": "The team needs to know exactly which dataset version trained the new model and which trained the old one, and for each dataset version which labeling round changed it and how. With that, they can diff the two versions, find the added or relabeled examples related to the mistake, and trace them to a batch, a guideline change or an annotator. Without it the regression can only be guessed at, which is folklore, not engineering. Lineage from one prediction back to the training examples that influenced it is hard because influence is spread across many examples and the bookkeeping spans models, datasets and labeling systems at scale. It is valuable because it turns a bad prediction into a concrete data fix.",
+      "rubric": [
+        "Says each model must be traceable to the exact dataset version that trained it",
+        "Says each dataset version must be traceable to the labeling round that changed it",
+        "Says this allows comparing versions to locate the data change behind the regression",
+        "Says prediction-level lineage is hard at scale but valuable because it points a bad prediction to specific training data"
+      ]
+    },
+    {
+      "concept": "Uses and limits of synthetic data",
+      "q": "State when synthetic data is useful in a data engine, its two limits, and why the evaluation set must remain real.",
+      "reference": "Synthetic data fills gaps where real data is scarce, such as rare events; unbalanced, where one class has few examples; or sensitive, where real records cannot be shared. It has two limits. First, a generator reproduces the biases of the data it learned from, so it cannot invent coverage or fairness the source lacks, and generating more does not dilute a skew. Second, synthetic records can still leak the individuals in the source, because a generator can memorise and nearly reproduce rare records, unless privacy is built in, for example with differential privacy. Evaluation data must stay real because its job is to predict performance on real inputs; a synthetic test set measures agreement with the generator and shares its blind spots.",
+      "rubric": [
+        "Says synthetic data helps where real data is scarce, unbalanced or sensitive",
+        "Says a generator reproduces the biases of its source data",
+        "Says synthetic records can leak source individuals unless privacy is built in",
+        "Says evaluation must use real data because a synthetic test measures fit to the generator, not real performance"
+      ]
+    }
+  ]
+}

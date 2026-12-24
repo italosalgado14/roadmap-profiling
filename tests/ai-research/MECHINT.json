@@ -1,0 +1,161 @@
+{
+  "course": "MECHINT",
+  "label": "Mechanistic interpretability foundations",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The residual stream and direct logit attribution",
+      "q": "Setting aside the final layer norm, why can direct logit attribution give each attention head and MLP its own share of an output logit?",
+      "options": [
+        "Because each component's output passes through all later layers, and those layers are close to linear maps",
+        "Because attention weights sum to one, so a logit divides among heads in proportion to their attention",
+        "Because every component adds its output to the residual stream, so logits are linear in a sum of outputs",
+        "Because the gradient of a logit with respect to each component's output is the same across the network"
+      ],
+      "answer": 2,
+      "why": "The final residual state is the embedding plus the outputs of every head and MLP, and the unembedding is a linear map, so the logit splits into one term per component. This is the direct effect only: what a component contributes through later components is not counted. Later layers are not linear, and attention weights play no part in the split."
+    },
+    {
+      "concept": "QK and OV circuits",
+      "q": "For one attention head with fixed inputs, you alter only its OV circuit and leave its QK circuit untouched. What changes?",
+      "options": [
+        "What is written to the destination positions, while the attention pattern stays the same",
+        "Which source positions are attended to, while the information moved from them stays the same",
+        "Both the pattern and what is written, since the two circuits are factors of one weight matrix",
+        "Nothing in this head's output, since the OV circuit acts only through composition with later heads"
+      ],
+      "answer": 0,
+      "why": "A head factors into two independent parts. QK is a bilinear form between destination and source that sets the attention pattern. OV determines what an attended source token contributes to the destination once the pattern is fixed. They use separate weight matrices, so changing one leaves the other's function unchanged for the same inputs."
+    },
+    {
+      "concept": "The induction head",
+      "q": "A sequence contains `A B` early on and later reaches a second `A`. At that second `A`, where does an induction head attend, and what does it do?",
+      "options": [
+        "To the earlier `A` itself, copying `A` forward as the prediction for the next token",
+        "To the token just before the current one, marking this position with that token's identity",
+        "To the first position in the sequence, where a summary of the whole context is stored",
+        "To the `B` that came after the earlier `A`, copying `B` forward as the prediction"
+      ],
+      "answer": 3,
+      "why": "The head completes `[A][B] ... [A] -> [B]`: it looks for the position whose preceding token equals the current token, which is the `B` after the earlier `A`, and its OV circuit copies that token to the output. Attending to the earlier `A` would predict `A`. Marking positions with the previous token is the job of the earlier head."
+    },
+    {
+      "concept": "Composition between heads",
+      "q": "Why can a one-layer attention-only transformer not implement the induction mechanism?",
+      "options": [
+        "A single layer holds too few heads to store both tokens, and the mechanism needs at least four heads",
+        "The key at each position must carry the preceding token's identity, which an earlier head must write",
+        "A one-layer model has no positional information, so it cannot tell an earlier copy from a later one",
+        "The unembedding of a one-layer model is unable to copy a token, since copying requires an MLP layer"
+      ],
+      "answer": 1,
+      "why": "The induction head must match the current token against the token before each candidate position. That information is not present at the candidate position until a previous-token head in an earlier layer writes it there, and the later head then reads it through its keys. This is composition, and it needs two layers whatever the number of heads."
+    },
+    {
+      "concept": "Superposition and polysemantic neurons",
+      "q": "A layer with 512 dimensions appears to represent several thousand distinct features, and most of its neurons respond to several unrelated concepts. Which account explains both observations?",
+      "options": [
+        "The model is undertrained, and with more training each neuron would settle on exactly one concept",
+        "The features live in the attention patterns, and the neurons only relay them without encoding anything",
+        "Sparse features are stored as more directions than dimensions, at the cost of some interference",
+        "The extra features are duplicates of each other, so the true number of features is at most 512"
+      ],
+      "answer": 2,
+      "why": "If features are rarely active together, a layer can assign them directions that overlap slightly and tolerate the small interference. With more directions than dimensions, no basis can give each feature its own neuron, so each neuron picks up several features. Polysemantic neurons are a consequence of this arrangement, not a sign of unfinished training."
+    },
+    {
+      "concept": "No privileged basis in the residual stream",
+      "q": "A researcher inspects coordinate 137 of the residual stream over many inputs and tries to name what it represents. Why is that unlikely to succeed, when the same approach is at least sensible for a neuron after an MLP's nonlinearity?",
+      "options": [
+        "Nothing singles out the residual coordinates: rotate the basis and adjust the weights, and the model is the same",
+        "The residual stream is cleared by every layer, so one coordinate holds unrelated content at each layer",
+        "Residual coordinates are all exactly zero after the layer norm, so there is no information in them to read",
+        "The residual stream is too wide to inspect by coordinate, while narrower streams have meaningful ones"
+      ],
+      "answer": 0,
+      "why": "Every operation that reads or writes the residual stream is linear, so any rotation of its basis can be absorbed into the surrounding weights without changing behaviour. No coordinate is special. An elementwise nonlinearity acts on each neuron separately, which does pick out a basis. The stream is added to by each layer, never cleared."
+    },
+    {
+      "concept": "A probe shows decodability, not use",
+      "q": "A linear probe trained on layer 8 activations predicts the syntactic depth of each token with 94% accuracy. What does this establish?",
+      "options": [
+        "That the model uses syntactic depth to compute its output, since the probe reads it out of the model",
+        "That layer 8 is where syntactic depth is computed, since a probe detects where a feature is created",
+        "That syntactic depth is held in a single neuron of layer 8, since a linear probe reads one coordinate",
+        "That syntactic depth is linearly decodable there; whether the model uses it needs an intervention"
+      ],
+      "answer": 3,
+      "why": "A probe is a separate model trained to find a pattern, and it can find information the network never reads, or information that is merely correlated with what the network does use. Decodable is a statement about the activations; used is a causal statement about the computation and needs patching or ablation. A probe reads a direction, not one coordinate."
+    },
+    {
+      "concept": "Activation patching: sufficiency and necessity",
+      "q": "A clean prompt yields the correct answer and a corrupted prompt does not. You run the model on the corrupted prompt, replace the output of head 9.6 with its value from the clean run, and the logit difference is largely restored. What does this result show?",
+      "options": [
+        "That head 9.6 is necessary: without its clean output, no other route can produce the answer",
+        "That the clean output of head 9.6 is sufficient to restore the behaviour in the corrupted run",
+        "That head 9.6 acts directly on the logits and has no effect through any later component",
+        "That head 9.6 is the only component involved, since patching it alone restored the metric"
+      ],
+      "answer": 1,
+      "why": "Patching clean into corrupted asks whether one activation is enough to bring the behaviour back, which is a sufficiency test. Necessity is the reverse experiment: patch corrupted into clean and see whether the behaviour breaks. Activation patching also carries every downstream effect of the head, so it cannot separate direct from indirect paths; path patching does that."
+    },
+    {
+      "concept": "Zero ablation against mean or resample ablation",
+      "q": "Why is mean ablation or resample ablation usually preferred to setting a component's output to zero?",
+      "options": [
+        "Zero ablation costs more compute, since it needs a second forward pass for every component under test",
+        "Zero ablation removes too little, since later layers rebuild the zeroed output exactly as it was",
+        "Zero can be a value the component never outputs, so its role is mixed with off-distribution damage",
+        "Zero ablation cannot be used on attention heads, since their outputs are constrained to be nonzero"
+      ],
+      "answer": 2,
+      "why": "Later components were trained on the outputs this component actually produces. If those are never near zero, a zero input is a new situation and the model may fail for reasons unrelated to the information removed. Replacing the output with its mean, or with its value on another input, removes the information while keeping activations in a familiar range."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The induction circuit",
+      "q": "Explain how a two-layer attention-only transformer completes `[A][B] ... [A] -> [B]`. Name the two heads, what each does in terms of its QK and OV circuits, and why two layers are required.",
+      "reference": "In the first layer a previous-token head attends from each position to the one before it, and its OV circuit writes the identity of that preceding token into the residual stream at the current position. So the position holding `B` now also carries the mark: preceded by `A`. In the second layer the induction head uses that mark through its keys, which is K-composition. Its QK circuit matches the current token `A` as query against positions whose key says preceded by `A`, so it attends to `B`. Its OV circuit copies the attended token to the output, raising the logit of `B`. Two layers are needed because the key information must be written before it can be read.",
+      "rubric": [
+        "Says a previous-token head in the first layer writes each position's preceding token into the residual stream",
+        "Says the induction head's QK circuit matches the current token to positions marked as preceded by that token, so it attends to the token after the earlier copy",
+        "Says the induction head's OV circuit copies the attended token to the output logits",
+        "Says two layers are required because the later head reads what the earlier head wrote, which is composition"
+      ]
+    },
+    {
+      "concept": "Activation patching and path patching",
+      "q": "You want causal evidence about which components carry a behaviour. Describe an activation patching experiment, including the two runs, the metric, what each patching direction tests, and what path patching adds.",
+      "reference": "Build a clean prompt on which the model shows the behaviour and a corrupted prompt, minimally different, on which it does not. Choose a metric such as the logit difference between the correct and the incorrect answer. Patching clean into corrupted, run the corrupted prompt but overwrite one activation with its value from the clean run: if the metric recovers, that activation is sufficient to carry the behaviour. Patching corrupted into clean does the reverse: if the metric collapses, the activation is necessary. Activation patching changes everything downstream of the patched site, so it measures the total effect. Path patching applies the change along a single edge between two components, which separates a direct effect from effects routed through intermediate components.",
+      "rubric": [
+        "Describes a clean and a corrupted run with a metric such as logit difference",
+        "Says clean-into-corrupted patching tests sufficiency, because it asks whether one activation restores the behaviour",
+        "Says corrupted-into-clean patching tests necessity, because it asks whether the behaviour breaks without it",
+        "Says path patching restricts the change to one edge, separating direct from indirect effects"
+      ]
+    },
+    {
+      "concept": "Backup heads and the choice of ablation",
+      "q": "A colleague zero-ablates a head, sees the logit difference fall by only 5%, and concludes that the head is unimportant. Give two separate reasons why this experiment does not support the conclusion, and say what you would do instead.",
+      "reference": "First, the model can compensate. Backup heads that normally do little take over part of the role when the main head is removed, so the metric barely moves although the head carries most of the effect in normal operation. A single ablation therefore understates importance; it measures what the model can do without the head, not what the head does. Second, zero ablation is the wrong baseline: zero may be far from anything the head outputs, so the run is off distribution and its result mixes the loss of information with unrelated disruption, in either direction. Better practice is mean or resample ablation, combined with direct logit attribution or patching on the unablated model, and ablating the suspected backups together with the head.",
+      "rubric": [
+        "Says backup heads compensate after an ablation, so a small drop does not show a small role",
+        "Says a single ablation therefore understates the importance of the head in normal operation",
+        "Says zero ablation pushes the model off distribution, because zero may not be a value the head produces",
+        "Proposes mean or resample ablation, or checking the direct effect or ablating the backups jointly"
+      ]
+    },
+    {
+      "concept": "Reading the residual stream: attribution, logit lens and probes",
+      "q": "Direct logit attribution, the logit lens and linear probes all read information out of the residual stream. Explain what each one does and state one limit on what each can show.",
+      "reference": "Direct logit attribution uses the fact that the final residual state is a sum of component outputs: projecting each output through the unembedding gives its share of a logit. Its limit is that it counts only the direct path and misses what a component contributes by feeding later components. The logit lens applies the unembedding to an intermediate residual state to read a running prediction, showing at which layer the answer appears; it assumes intermediate states live in the same basis as the final one, which holds only approximately. A linear probe trains a classifier on activations to decode a property. It shows the information is linearly present, not that the model uses it, which requires an intervention.",
+      "rubric": [
+        "Says direct logit attribution splits a logit over components because the residual stream is a sum and the unembedding is linear",
+        "Says direct logit attribution misses indirect effects through later components",
+        "Says the logit lens applies the unembedding to intermediate residual states to read a running prediction",
+        "Says a probe shows decodability and not use, because use is a causal claim needing an intervention"
+      ]
+    }
+  ]
+}

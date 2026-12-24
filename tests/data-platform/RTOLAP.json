@@ -1,0 +1,161 @@
+{
+  "course": "RTOLAP",
+  "label": "Real-time analytics stores",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The workload these stores are built for",
+      "q": "Which workload is the one a real-time analytics store is designed for?",
+      "options": [
+        "A customer-facing dashboard: thousands of users, aggregates over fresh events, sub-second replies",
+        "An analyst's exploration: unplanned joins across forty tables, where a reply within a minute is fine",
+        "An order system: many small transactions that each read and update a few individual rows by key",
+        "A nightly finance report: one heavy query over five years of history, with a reply by morning"
+      ],
+      "answer": 0,
+      "why": "The defining combination is fresh data, many concurrent users and aggregate answers in well under a second, all at once. A general warehouse handles the exploration and the nightly report well, and a transactional database handles row-level updates. The real-time store earns its place only where all three demands meet, as in an analytics screen shown to every user."
+    },
+    {
+      "concept": "Sparse index over the sort order",
+      "q": "In a columnar store whose table is physically sorted by a key, what does the sparse primary index hold?",
+      "options": [
+        "One entry for every row, pointing to the exact position of that row in each of the column files",
+        "One entry per block of rows in sort order, enough to tell which blocks can hold a key range",
+        "One hash per distinct key value, so that a single row is found without reading any block",
+        "One pre-computed aggregate per block, so that most queries need not read the column data"
+      ],
+      "answer": 1,
+      "why": "Because rows are stored in key order, it is enough to record the key at the start of each block. The index stays small enough to keep in memory even for billions of rows, and a filter on the key is turned into a short list of blocks to read. It does not locate single rows and holds no aggregates."
+    },
+    {
+      "concept": "A filter outside the sort key",
+      "q": "An events table is sorted by `(tenant_id, timestamp)`. A query filters only on `user_id`, a column that is not part of the sort key and has no other index. What does the query read?",
+      "options": [
+        "Only the blocks of one tenant, since every user belongs to exactly one tenant in the data",
+        "Only the newest blocks, since the store reads backwards in time until the user is found",
+        "No blocks at all, since a filter on a column outside the sort key is refused by the store",
+        "Nearly every block, since that user's rows are scattered through the whole sort order"
+      ],
+      "answer": 3,
+      "why": "The sparse index describes blocks by sort key only. It says nothing about which blocks contain a given `user_id`, and those rows lie wherever their tenant and time put them, so the store must scan the column across almost all blocks. The query still runs, far more slowly. The store does not know that a user implies a tenant unless the query says so."
+    },
+    {
+      "concept": "The sort key is hard to change",
+      "q": "Why is the sort key of a large table in such a store hard to change after the table has filled?",
+      "options": [
+        "The key is fixed in the client applications, which would all have to be redeployed together",
+        "The key is encrypted together with the data, so the old order cannot be read back in order to re-sort",
+        "The data lies on disk in that order, so another key means rewriting it or keeping a second copy",
+        "The key is shared with the stream the data comes from, which cannot be reordered afterwards"
+      ],
+      "answer": 2,
+      "why": "The sort key is not a setting beside the data; it is the physical order of every part on disk and the basis of the index. A different key means sorting and writing all the data again, or maintaining an additional copy in another order at the cost of storage and ingestion work. That is why the key is chosen from the expected filters before loading."
+    },
+    {
+      "concept": "Immutable parts and background merges",
+      "q": "A store writes every insert as a new immutable sorted part and merges parts in the background. A client sends one row per insert, several thousand times a second, with no batching anywhere. What goes wrong?",
+      "options": [
+        "Nothing, since writing tiny parts is exactly the pattern that immutable parts are intended for",
+        "Parts pile up faster than merges can combine them, and both queries and ingestion degrade",
+        "Rows are lost, since a part that holds a single row is discarded by the next merge",
+        "The sort order breaks, since rows inserted one at a time cannot be sorted by the key"
+      ],
+      "answer": 1,
+      "why": "Each insert creates a part with its own files, and a query must look into every part. Thousands of single-row parts per second outrun the merges, so reads slow down and the store eventually throttles or rejects inserts. Rows should arrive in batches. Merging never discards rows, and each part is sorted however small it is."
+    },
+    {
+      "concept": "Updates and deletes are expensive",
+      "q": "An application needs to correct the status of individual rows hundreds of times a second. Why is a store built on immutable sorted parts a poor fit?",
+      "options": [
+        "It cannot represent a status column, since columnar storage holds only numeric values",
+        "It locks the whole table for every statement, so only one correction can run per second",
+        "It loses corrected rows during merges, since a merge keeps the oldest version of a row",
+        "It cannot change a row in place, so a correction means rewriting parts or deferring work to merges"
+      ],
+      "answer": 3,
+      "why": "A part is never modified once written, which is what makes ingestion fast and compression good. Changing one row therefore means rewriting the files that contain it, or recording a new version to be reconciled at merge and query time. Either is heavy compared with an in-place update, so frequent row-level changes belong in a transactional database."
+    },
+    {
+      "concept": "Rollup at ingestion",
+      "q": "A table is configured with rollup at ingestion: instead of raw events it stores one row per minute, country and device type, with a count and a sum. What has been given up?",
+      "options": [
+        "The freshness of the data, since rolled-up rows can only be written once a full day has closed",
+        "The ability to sum the stored counts over hours or days, since rolled-up values are final",
+        "Questions by any attribute that was not kept, such as one user, and the individual events",
+        "The use of the sort key, since rolled-up rows are stored without any defined order"
+      ],
+      "answer": 2,
+      "why": "Rollup moves aggregation to ingestion and stores far fewer rows, which makes queries along the kept dimensions fast and cheap. The price is flexibility: an attribute that was aggregated away, such as user or session, cannot be recovered, and single events no longer exist. Counts and sums still add up to coarser periods, and rolled-up rows are written continuously."
+    },
+    {
+      "concept": "Joins are limited, so data is denormalized",
+      "q": "Events carry a `campaign_id`, and dashboards on a real-time store must show campaign names with sub-second latency. Query-time joins are too slow at this concurrency, and the campaign table is too large for the store's in-memory lookup tables. Which design remains, and what does it cost?",
+      "options": [
+        "Add the campaign name to each event before it lands; a later rename is not reflected in old rows",
+        "Join events to a campaign table in every query; ingestion slows down as the campaign table grows",
+        "Store names in the sparse index; the index then no longer fits in the memory of the server",
+        "Keep only the identifier and let users look names up; queries become slower for each tenant"
+      ],
+      "answer": 0,
+      "why": "These stores are optimised for scanning one wide table, and joins at query time are restricted or costly at high concurrency. So the join is done once, upstream, and the attribute is stored with each event. The cost of denormalising is that stored rows keep the value they were written with, so a changed name needs a backfill or a lookup mechanism."
+    },
+    {
+      "concept": "Where the store loses to a warehouse",
+      "q": "Which of these questions belongs on the general warehouse and not on the real-time analytics store?",
+      "options": [
+        "The count of events per minute over the last hour, shown on a live operations screen",
+        "The error rate per service over the last five minutes, viewed by two thousand users at once",
+        "The top ten pages by views today for one tenant, shown inside the product to that tenant",
+        "A one-off question that joins six large tables in a way that nobody had planned for"
+      ],
+      "answer": 3,
+      "why": "The first three are predictable aggregates over fresh data for many viewers, exactly what the sort key, rollups and limited joins are designed for. An unplanned question joining six large tables matches none of those preparations: no sort key fits it, no pre-aggregation covers it, and large joins are the store's weak point. A warehouse is built for that exploratory work."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The sort key as the main design decision",
+      "q": "Explain how a sorted columnar table with a sparse index lets a query read only a small part of the data, and why the choice of sort key is the main design decision and hard to change later.",
+      "reference": "Each column is stored separately and the rows are kept on disk in the order of the sort key. The sparse index records the key value at the start of each block of rows, so it is small enough to hold in memory. For a filter on the leading columns of the key, the store finds in the index the few blocks whose key range can contain matches and reads only those. A filter on a column outside the key gets no such help and scans nearly everything. The key decides which queries are fast, and it must be chosen from the filters the expected queries use. Since it is the physical order of the data, changing it means rewriting the table or keeping a second copy.",
+      "rubric": [
+        "Says rows are stored sorted by the key and the sparse index holds one entry per block, small enough for memory",
+        "Says a filter on the key lets the store read only the blocks that can contain matching rows",
+        "Says a filter outside the key cannot use the index, so the choice of key decides which queries are fast",
+        "Says the key is hard to change because it is the physical order of the data, so changing it means a rewrite"
+      ]
+    },
+    {
+      "concept": "Immutable parts: fast ingestion, expensive updates",
+      "q": "Describe how a real-time analytics store writes data that arrives continuously from a stream, and explain how the same mechanism makes ingestion fast and makes updates and deletes expensive.",
+      "reference": "Incoming rows are collected into batches, and each batch is sorted and written as a new immutable part or segment. Nothing existing is touched, so a write is a sequential append with no locking against readers, which keeps ingestion fast and the data queryable within seconds. In the background the store merges small parts into larger sorted ones, which keeps the number of parts a query must open under control. The cost follows from immutability. A row cannot be changed in place: an update or delete must rewrite the parts that contain the row, or write a marker or a new version that is resolved at merge or query time. Either way a single-row change costs far more than in a transactional database, so data is modelled as appended events.",
+      "rubric": [
+        "Says arriving data is written in batches as new immutable sorted parts or segments, without modifying existing ones",
+        "Says this makes ingestion fast because a write is an append that does not disturb existing data",
+        "Says background merges combine small parts so that queries do not have to read too many of them",
+        "Says updates and deletes are expensive because an immutable part must be rewritten or the change deferred to merges"
+      ]
+    },
+    {
+      "concept": "Moving work from query time to ingestion time",
+      "q": "Real-time stores move work from query time to ingestion time. Explain this using rollup and an incrementally maintained aggregate such as a materialized view or star-tree index, and state what is traded for the lower latency.",
+      "reference": "A query over raw events must scan and aggregate every matching row each time it runs. If the aggregation is known in advance, it can be done once, as the data arrives. Rollup stores pre-aggregated rows in place of raw events, for example one row per minute and country with a count and a sum. A materialized view or star-tree index keeps the raw data and maintains aggregates along chosen dimensions incrementally with each insert, and queries that fit are answered from them. Both make the expected queries fast and cheap under high concurrency. The trade is flexibility and storage: only the chosen dimensions and measures are served quickly, rollup discards detail that cannot be recovered, extra structures occupy space, and each insert costs more.",
+      "rubric": [
+        "Says aggregating at ingestion means a query reads few pre-aggregated rows instead of scanning raw events",
+        "Says rollup stores aggregated rows in place of raw events, so discarded detail cannot be recovered",
+        "Says a materialized view or star-tree index maintains aggregates incrementally along chosen dimensions",
+        "Says the trade is flexibility and storage or ingestion cost in exchange for latency, since only anticipated queries benefit"
+      ]
+    },
+    {
+      "concept": "Real-time store against warehouse",
+      "q": "A company has a warehouse and is adding a real-time analytics store. State where such a store beats a warehouse and where it loses, and explain each from the store's design choices, including its treatment of joins.",
+      "reference": "The store wins on fresh data, high concurrency and predictable queries: aggregates over events seconds old, for many simultaneous users, in under a second. Continuous ingestion into immutable parts gives the freshness, and a sort key chosen for the known filters, a sparse index and pre-aggregation make each query cheap enough to run thousands of times at once. The same choices are its weaknesses. Joins are limited, so data is denormalized before it lands, and an ad hoc question joining several large tables fits poorly. Immutable parts make frequent updates and deletes expensive. A query that does not match the sort key or the pre-aggregations scans widely, so exploratory work is slow. A warehouse, built for flexible joins and arbitrary queries with looser latency, keeps those workloads.",
+      "rubric": [
+        "Says the store wins on fresh data, high concurrency and predictable queries, tied to the sort key, sparse index or pre-aggregation",
+        "Says joins are limited, so data is denormalized before landing and ad hoc multi-table joins fit poorly",
+        "Says frequent updates and deletes are a weakness because parts are immutable",
+        "Says exploratory queries lose because they do not match the sort key or pre-aggregations, so they stay on the warehouse"
+      ]
+    }
+  ]
+}

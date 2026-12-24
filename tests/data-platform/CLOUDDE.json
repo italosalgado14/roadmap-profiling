@@ -1,0 +1,161 @@
+{
+  "course": "CLOUDDE",
+  "label": "Cloud data infrastructure",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Object storage has no real rename",
+      "q": "A job writes 10,000 files under `tmp/` in a classic flat-namespace object store and then moves them to `final/` by renaming the directory, as it used to do on a file system. What actually happens?",
+      "options": [
+        "One metadata update changes the prefix, so the move is instant and atomic exactly as it is on a file system",
+        "A link from the new prefix to the old one is created, so nothing is copied and both names remain valid",
+        "The store moves the directory in the background and hides both prefixes from all readers until it is done",
+        "Every object is copied to a new key and the old one deleted, so the move is slow and visible half done"
+      ],
+      "answer": 3,
+      "why": "An object store is a flat map from keys to objects; a directory is only a shared prefix in the names. There is nothing to rename in one step, so a move is 10,000 copies and 10,000 deletes, during which a reader sees part of the data under each prefix. Pipelines that relied on an atomic rename to publish their output break here."
+    },
+    {
+      "concept": "Object storage has no append",
+      "q": "A process wants to add one line every second to an existing 5 GB object in a classic object store. What does each addition involve?",
+      "options": [
+        "Writing only the new line at the end of the object, exactly as a file system appends to an open file",
+        "Locking the object for a moment, during which readers wait while the new line is added at its end",
+        "Writing a whole new object, since an object is replaced as a unit and cannot be extended in place",
+        "Sending the line to a buffer that the store merges into the object automatically at the end of the day"
+      ],
+      "answer": 2,
+      "why": "An object is written whole and replaced whole. There is no operation that extends it, so adding a line means uploading all 5 GB again, every second. The design that fits object storage is to write many separate immutable objects and compact them later, not to keep one growing file as on a disk."
+    },
+    {
+      "concept": "Price depends on requests as well as volume",
+      "q": "Two pipelines each store 1 TB a month in the same tier. One writes 1,000 large objects. The other writes 500 million tiny objects and lists them every hour. Why is the second bill much higher?",
+      "options": [
+        "Object storage also charges per request, and writing and listing that many objects makes a huge number of them",
+        "Object storage charges by the count of objects held, and the volume in bytes does not enter the bill at all",
+        "Small objects are placed in a dearer tier automatically, since the provider assumes that they are read often",
+        "Small objects cannot be stored durably, so the provider bills for the extra copies it has to keep of each"
+      ],
+      "answer": 0,
+      "why": "The bill has several parts: bytes stored, the tier they sit in, and every request made. Each write is a request and each page of a listing is a request, so half a billion objects listed hourly generate request charges that dwarf the storage charge for the same terabyte. Volume is still billed, tiering is chosen by the user, and durability does not depend on object size."
+    },
+    {
+      "concept": "Storage tiers",
+      "q": "Logs must be kept for seven years for compliance and are almost never read. The team moves them to an archive storage tier. Which trade has it accepted?",
+      "options": [
+        "Lower durability in exchange for a lower price, since an archive tier keeps fewer copies of each object",
+        "A lower storage price in exchange for slower and costlier retrieval if the data ever has to be read",
+        "A lower storage price in exchange for the data being deleted automatically when the tier's term ends",
+        "Faster requests in exchange for a higher price, since an archive tier is kept on the fastest hardware"
+      ],
+      "answer": 1,
+      "why": "Tiers price the same durable storage differently according to how it is accessed. A cold or archive tier charges little per gigabyte stored and more, in money and in waiting time, to get data back. That suits data that must exist but is rarely read, and would be a costly mistake for data queried daily. Durability is not what is given up."
+    },
+    {
+      "concept": "Separation of storage from compute",
+      "q": "A warehouse that separates storage from compute is used for two hours each night. What does the separation let the team do?",
+      "options": [
+        "Delete the data after each run and reload it the next night, since storage is billed only while compute runs",
+        "Keep the compute running all day at no charge, since the provider bills only for the bytes that are stored",
+        "Switch the compute off for the other 22 hours while the data stays, paying for compute only when it runs",
+        "Resize storage and compute only together, since every terabyte stored requires a fixed share of compute"
+      ],
+      "answer": 2,
+      "why": "When the data lives in storage that is independent of the machines that query it, the machines can be stopped without losing anything. Compute, the expensive part, is then billed by the second for the time it actually runs, and storage is billed for what is kept. A system that couples the two must keep its servers running just to hold the data."
+    },
+    {
+      "concept": "Least privilege limits the damage of a bug",
+      "q": "An ingestion job runs as a principal with administrator rights over the whole account, chosen to avoid permission errors. A bug in its clean-up step deletes under the wrong prefix. What did the broad permission change?",
+      "options": [
+        "The reach of the bug: it could delete anything, where a scoped role would be denied outside its target",
+        "The likelihood of the bug: code that runs with narrow permissions contains fewer mistakes of this kind",
+        "Nothing: permissions control what people can do in the console and do not apply to a running job",
+        "The speed of the job: narrow permissions are checked on each request and slow a pipeline noticeably"
+      ],
+      "answer": 0,
+      "why": "Permissions do not prevent bugs; they bound what a bug can touch. A job allowed only to read its sources and write its own target is refused when its faulty clean-up reaches for anything else, so the damage stays inside one location. With administrator rights the same bug can erase other teams' data. Every job runs as a principal and is checked like any other caller."
+    },
+    {
+      "concept": "Least privilege limits the damage of a leaked credential",
+      "q": "A pipeline's credentials are leaked in a public repository. The pipeline's role may read two source buckets and write one target bucket. Until the credentials are revoked, what can an attacker do with them?",
+      "options": [
+        "Anything in the account, since any valid credential lets its holder take on every other role there as well",
+        "Read those two sources and write that one target, and nothing else, which is the point of least privilege",
+        "Nothing at all, since a credential only works from inside the network where it was originally issued",
+        "Only read public data, since a leaked credential is detected and downgraded by the provider at once"
+      ],
+      "answer": 1,
+      "why": "A credential carries exactly the permissions of its principal. Whoever holds it can do what the pipeline could do and no more, so a narrowly scoped role turns a leak into a contained incident instead of a breach of the whole account. Credentials are not tied to a network unless a policy says so, and providers do not neutralise leaks automatically."
+    },
+    {
+      "concept": "The price of data leaving a region",
+      "q": "A team keeps its data in one region and runs its nightly compute in another, reading 20 TB across each night. The bill shows a large line that nobody planned for. What is it?",
+      "options": [
+        "A penalty for unused compute in the first region, since each region bills for the capacity that is left idle",
+        "A storage surcharge, since objects that are read from another region are billed at twice their volume",
+        "An identity charge, since each cross-region request has to buy a temporary credential for the transfer",
+        "Data transfer out of the region, since moving bytes across a region boundary is priced per gigabyte"
+      ],
+      "answer": 3,
+      "why": "Traffic inside a region is typically free or cheap, while bytes that leave a region or the provider are charged per gigabyte. Reading 20 TB across a boundary every night therefore costs real money for something that looks like an ordinary read. Placing compute beside the data removes the charge. Idle capacity, storage volume and identity are not billed this way."
+    },
+    {
+      "concept": "Private endpoints to managed services",
+      "q": "A job runs in a private network that has no route to the internet and must read from the provider's managed object storage. What is the sound way to connect them?",
+      "options": [
+        "Give the job a public address and open outbound internet access, restricted by the name of the bucket",
+        "Add a private endpoint for the service, so the traffic stays on the provider's network with no internet path",
+        "Copy the data onto a disk inside the network each night, since managed services cannot be reached privately",
+        "Make the bucket public and rely on object names being hard to guess, since no network change is then needed"
+      ],
+      "answer": 1,
+      "why": "A managed service is normally reached over public addresses. A private endpoint places an entry to that service inside the private network, so the job reaches storage without any route to the internet, and the bucket can refuse traffic from anywhere else. Opening internet access or making the bucket public both discard the isolation that the private network was built to give."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Object storage is not a file system",
+      "q": "A pipeline written for a local disk writes output to a temporary directory, renames it into place, appends to a daily log file, and discovers its inputs by listing directories. It is moved unchanged onto object storage. Explain what goes wrong with each habit and what object storage offers in exchange.",
+      "reference": "Object storage maps keys to whole objects; directories are only prefixes in names. There is no real rename, so moving a directory becomes a copy and a delete per object: slow, and not atomic, so readers can see output half published. There is no append, so adding to the daily log means rewriting the entire object each time; write separate objects instead. Listing is slow and paginated, and each page is a billed request, so discovering inputs by listing large prefixes costs time and money. In exchange the store is effectively unlimited, cheap and very durable. Its price depends on volume, on the storage tier and on the number of requests.",
+      "rubric": [
+        "Says rename is a copy and delete per object, so it is slow and not atomic",
+        "Says an object cannot be appended to and must be rewritten whole",
+        "Says listing is slow and is charged as requests",
+        "Says object storage is effectively unlimited, cheap and durable, or that price depends on tier and requests as well as volume"
+      ]
+    },
+    {
+      "concept": "Separation of storage and compute, and cost control",
+      "q": "Explain what the separation of storage from compute means, what it makes possible, and how it changes where the money goes. Then explain why a budget alert should exist before the first deployment.",
+      "reference": "The data sits in storage that does not depend on any particular machine, and query engines or clusters attach to it when needed. Compute can therefore be switched off while the data stays, started in a different size for a different job, and several engines can read the same data. Storage becomes a small, steady charge per gigabyte, and compute becomes the main cost, paid by the second for as long as it runs. That makes mistakes expensive in a new way: a cluster left running, an oversized warehouse or a runaway query bills continuously. Pricing turns every design choice into a cost, so a budget alert set up first catches such a mistake in hours instead of at the monthly invoice.",
+      "rubric": [
+        "Says data lives in storage independent of the machines that process it",
+        "Says compute can be switched off or resized while the data stays",
+        "Says compute becomes the cost paid by the second while it runs, with storage billed separately",
+        "Says a budget alert comes first because a forgotten or oversized resource bills continuously until noticed"
+      ]
+    },
+    {
+      "concept": "Identity and least privilege",
+      "q": "A team runs all of its pipelines under one shared service identity that has full access to every bucket and database, because that never produces permission errors. Explain what is wrong with this and describe how identities and permissions should be arranged.",
+      "reference": "Every job runs as some principal, and whatever that principal may do, a bug in the job or an attacker holding its credentials may do as well. With one identity holding full access, a faulty delete in any pipeline can destroy any dataset, a single leaked credential exposes everything, and the audit trail cannot say which pipeline did what. Least privilege reverses this. Each pipeline gets its own identity that can read its sources and write its targets and nothing else. A bug or a leak is then confined to that pipeline's data, and each action is attributable. The occasional permission error is the mechanism working, and it is fixed by granting the specific access needed.",
+      "rubric": [
+        "Says a job's permissions bound what a bug or a leaked credential can do",
+        "Says a shared all-powerful identity lets one failure reach every dataset",
+        "Says each pipeline should have its own identity limited to reading its sources and writing its targets",
+        "Says separate identities also make actions attributable, or that permission errors are fixed by specific grants"
+      ]
+    },
+    {
+      "concept": "The network: private access and transfer cost",
+      "q": "A platform keeps its data in one region and runs a managed warehouse and some batch compute elsewhere, with jobs reaching storage over public addresses. Explain the security concern and the cost concern in this layout, and what you would change.",
+      "reference": "Security: when jobs reach storage and managed services over public addresses, the services must accept traffic from the internet and are protected only by credentials. Running compute in a private network and connecting to managed services through private endpoints keeps the traffic on the provider's network, and lets the storage refuse anything not coming from that network. Cost: data that leaves a region is charged per gigabyte, so compute in another region that reads large volumes every day pays a transfer fee on each read, often a surprising share of the bill. Put the compute in the same region as the data, and move only small results across boundaries.",
+      "rubric": [
+        "Says access over public addresses leaves services reachable from the internet with only credentials as protection",
+        "Says to use a private network with private endpoints so traffic stays on the provider's network",
+        "Says data leaving a region is charged per gigabyte, which makes cross-region reads expensive",
+        "Says to place compute in the same region as the data because that removes the transfer cost"
+      ]
+    }
+  ]
+}

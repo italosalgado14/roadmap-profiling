@@ -1,0 +1,161 @@
+{
+  "course": "GO",
+  "label": "Go / systems programming",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Interfaces are satisfied implicitly",
+      "q": "A Go package defines an interface `Verifier` with a single method. A type in a third-party library, which you cannot modify, happens to have a method with that exact name and signature. Can a value of that type be passed where a `Verifier` is expected?",
+      "options": [
+        "No, because the library's type would first have to declare in its own source that it implements `Verifier`",
+        "No, because a type and the interfaces it satisfies must be defined together in the same package",
+        "Yes, but only after you register the type with the interface at program start through a setup call",
+        "Yes, because having the required method set is all that satisfying an interface means in Go"
+      ],
+      "answer": 3,
+      "why": "Go has no declaration of intent to implement. A type satisfies an interface when it has the methods the interface lists, and the compiler checks this at the point of use. That lets small interfaces be defined by the consumer, over types written elsewhere. There is no registration step and no same-package rule."
+    },
+    {
+      "concept": "Finding implementations by method set",
+      "q": "Reading a large Go codebase, you meet a function that accepts an interface with two methods and you want to know which concrete types can reach it. Why does searching for the interface's name not answer the question?",
+      "options": [
+        "Implementing types need not mention the interface at all, so you look for types with those two methods",
+        "Interface names are erased at compile time, so the source no longer contains them after a build",
+        "Only types in the standard library may satisfy an interface, so project code is never a candidate",
+        "Each interface has exactly one implementation, which the compiler selects without it being named"
+      ],
+      "answer": 0,
+      "why": "Because satisfaction is implicit, a type that implements the interface typically never names it. The reliable route is the method set: find the types that have both methods, usually with tooling that computes implementations. Source files are not altered by compilation, any type can satisfy an interface, and many implementations per interface are normal."
+    },
+    {
+      "concept": "Errors are ordinary return values",
+      "q": "A Go function contains the line `_ = verifySignature(msg, sig)`, where `verifySignature` returns an error when the signature is invalid, and then goes on to process `msg`. What happens when a forged message arrives?",
+      "options": [
+        "The runtime panics at that line, since an error that is not handled always stops the goroutine",
+        "Processing continues with the failure discarded, so the forged message is treated as valid",
+        "The compiler rejects the program, since every returned error has to be tested before the next line",
+        "The call is retried automatically until it returns a nil error, so a forged message blocks forever"
+      ],
+      "answer": 1,
+      "why": "An error in Go is a value like any other. Nothing unwinds the stack or stops execution when it is non-nil; the caller has to test it. Assigning it to the blank identifier is legal and throws the verdict away, so verification has no effect. This is why discarded errors on security checks are a recurring bug class."
+    },
+    {
+      "concept": "Data races",
+      "q": "A Go program starts 100 goroutines. Each performs `counter++` on one shared integer 1,000 times, with no mutex, channel or atomic operation. What is the value of `counter` when all have finished?",
+      "options": [
+        "Exactly 100,000, because the runtime runs goroutines one at a time and never interrupts an increment",
+        "Exactly 1,000, because each goroutine works on a private copy of every variable that it captures",
+        "Unpredictable and usually below 100,000, because unsynchronised increments overwrite one another",
+        "The program does not compile, because a variable shared between goroutines must go through a channel"
+      ],
+      "answer": 2,
+      "why": "An increment is a read, an add and a write. Goroutines run in parallel on several threads and can be preempted, so two of them read the same value and one update is lost. This is a data race and the result is undefined. The compiler does not prevent it, and captured variables are shared, not copied."
+    },
+    {
+      "concept": "The race detector",
+      "q": "A service's test suite passes with Go's race detector enabled and reports no races. What does that establish?",
+      "options": [
+        "That the program is free of data races, because the detector analyses every possible execution of the source",
+        "That the program has no concurrency bugs of any kind, including deadlocks and goroutine leaks",
+        "That no race occurred on the code paths the tests actually executed; untested paths remain unknown",
+        "That the production build is protected, because the detector repairs the races that it finds at run time"
+      ],
+      "answer": 2,
+      "why": "The detector instruments memory accesses at run time and reports conflicting ones it observes. It can only see what ran, so a path the tests never exercise is not checked. It is not a static proof, it targets data races and not deadlocks or leaks, and it reports problems without fixing them."
+    },
+    {
+      "concept": "A request without a deadline is a resource leak",
+      "q": "An HTTP handler in a Go service calls a slow upstream API using a request that carries no context deadline and no client timeout. An attacker opens many requests and arranges for the upstream to stall. What happens to the service?",
+      "options": [
+        "Nothing serious, because Go stops a handler's goroutine automatically when it runs for too long",
+        "Each stalled call holds a goroutine, memory and a connection indefinitely until the service runs out",
+        "Nothing serious, because goroutines are cheap enough that any number can wait without cost",
+        "The upstream calls fail at once, because a request without a deadline is refused by the client"
+      ],
+      "answer": 1,
+      "why": "Without a deadline nothing ever ends the wait, so every stalled call pins its goroutine, buffers and sockets. An attacker multiplies that until memory or file descriptors are exhausted. Goroutines are cheap, not free, and the runtime never kills one for running long. The remedy is a context with a deadline passed down to the outbound call."
+    },
+    {
+      "concept": "Contexts carry cancellation through a call chain",
+      "q": "A handler receives a request context with a two-second deadline. Deep in the call chain, a function queries the database using a fresh background context in place of the one it was given. What is the effect?",
+      "options": [
+        "The query is not bound by the deadline and can keep running after the request has been abandoned",
+        "The deadline still applies, because contexts are tracked per goroutine and not per function call",
+        "The query fails immediately, because a background context counts as one that is already cancelled",
+        "The two-second deadline is extended to cover the query, because a new context resets the timer"
+      ],
+      "answer": 0,
+      "why": "Cancellation travels only through the context value that is passed along. A background context has no deadline and no parent, so substituting it cuts the query off from the request's lifetime: it runs on after the client has gone, holding a database connection. Contexts are explicit arguments, not goroutine state, and the original deadline is unaffected."
+    },
+    {
+      "concept": "Memory safety",
+      "q": "A parser for an untrusted file format is rewritten from C into ordinary Go, with no use of `unsafe` or cgo. Which class of vulnerability does the rewrite remove?",
+      "options": [
+        "Injection into SQL or shell commands, because Go strings are immutable once they are created",
+        "Data races between goroutines, because the garbage collector serialises access to shared memory",
+        "Logic flaws in authorisation, because the type system verifies who may call each function",
+        "Out-of-bounds writes that corrupt neighbouring memory, because every index is bounds-checked"
+      ],
+      "answer": 3,
+      "why": "Go checks slice and array indexes at run time and manages memory with a garbage collector, so buffer overflows and use-after-free, the classic route to code execution in C parsers, are gone. Injection and authorisation flaws are about what the program does with data, and data races remain possible in Go."
+    },
+    {
+      "concept": "Memory safety",
+      "q": "In a parser written in ordinary Go, a length field taken from the file is used as a slice index without validation, and an attacker supplies a value far beyond the slice's length. What is the outcome, and what risk is left?",
+      "options": [
+        "The read returns whatever memory lies beyond the slice, so secrets from elsewhere in the process may leak",
+        "The index wraps around to the start of the slice, so the parser continues with incorrect data",
+        "The runtime panics and, unless recovered, the process exits; the remaining risk is denial of service",
+        "The compiler detects the unvalidated index at build time, so the program can never be deployed"
+      ],
+      "answer": 2,
+      "why": "The bounds check turns what would be memory corruption or disclosure in C into a controlled panic. That is a large improvement, but an attacker who can crash the service at will still has an availability attack, so the input needs validating anyway. Indexes never wrap, and the compiler cannot know a run-time value."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Interfaces are satisfied implicitly",
+      "q": "Explain how a type comes to satisfy an interface in Go, and two consequences of that: one for how programs are composed, and one for how you find your way around a large codebase such as a cloud-native security tool.",
+      "reference": "A type satisfies an interface simply by having all the methods the interface lists; it declares nothing, and the compiler checks the match where the value is used. For composition, this means interfaces can be small and defined by the code that consumes them, and types written elsewhere, even in libraries that have never heard of the interface, fit without modification. Behaviour is built by combining these small contracts. For reading code, it means the implementing type does not name the interface, so searching for the interface name does not list its implementations. You find them by method set, normally with editor or language tooling that computes which types have those methods.",
+      "rubric": [
+        "Says a type satisfies an interface by having its methods, with no declaration required",
+        "Says interfaces can be small and consumer-defined, so existing or third-party types fit unchanged",
+        "Says implementations do not name the interface, so a text search for its name does not find them",
+        "Says implementations are found by method set, typically with tooling"
+      ]
+    },
+    {
+      "concept": "Errors are ordinary return values",
+      "q": "Explain how Go's treatment of errors differs from exceptions, why this makes an unchecked error a visible decision, and how an ignored error turns into a security bug. Give one example.",
+      "reference": "In Go a function that can fail returns an error value next to its result, and the caller must test it. Nothing happens automatically when it is non-nil: execution carries on to the next line, where an exception would have left the function. Because the error is in the signature and the assignment, ignoring it has to be written down, typically with the blank identifier, so a reviewer can see it. The security bug arises when the ignored error was the verdict of a check. If a signature or permission check fails and the error is discarded, the code proceeds with a zero or partial result as if the check had passed, accepting a forged token or an unauthorised request.",
+      "rubric": [
+        "Says errors are returned as values and the caller must test them; execution does not stop by itself",
+        "Says ignoring an error is explicit in the source, so it is visible in review",
+        "Says a discarded error from a security check lets the code proceed as though the check passed",
+        "Gives a concrete example such as an ignored signature, token or permission check"
+      ]
+    },
+    {
+      "concept": "Goroutines, data races and the race detector",
+      "q": "Explain what a data race is, why Go programs are prone to them, and what the race detector does and does not tell you. Name one way to remove a race.",
+      "reference": "A data race is two goroutines accessing the same memory at the same time, at least one of them writing, with no synchronisation. The outcome is undefined: lost updates, corrupted maps, or checks made on values that change underneath them. Go makes starting a goroutine trivial, so concurrent code is everywhere and sharing a variable by accident is easy. The race detector instruments a test or program run and reports conflicting accesses that actually occur. It finds real races with few false alarms, but only on the paths that executed, so a clean run is not a proof. A race is removed by guarding the data with a mutex, using atomic operations, or giving one goroutine ownership and passing values over channels.",
+      "rubric": [
+        "Says a race is concurrent unsynchronised access to shared memory with at least one write",
+        "Says cheap goroutines make concurrency common, so accidental sharing is likely",
+        "Says the detector reports races observed at run time, so only executed paths are covered",
+        "Names a fix: a mutex, atomic operations, or single ownership with channels"
+      ]
+    },
+    {
+      "concept": "Contexts carry cancellation and deadlines",
+      "q": "Explain what a context carries through a call chain in a Go service, and why a request handled without one is described as a resource leak waiting for an attacker. Say what a function in the chain must do for the mechanism to work.",
+      "reference": "A context carries a cancellation signal and an optional deadline from the entry point of a request down through every call made on its behalf. When the client disconnects or the deadline passes, the context is cancelled and operations that honour it, such as outbound calls and database queries, stop and release what they hold. Without it, a call to a slow or stalled dependency waits forever, pinning a goroutine, memory and a connection. An attacker who can trigger many such waits exhausts the service. For this to work every function must accept the context it is given and pass that same one on, not create a fresh background context, and blocking work must watch for cancellation.",
+      "rubric": [
+        "Says a context carries cancellation and deadlines down the calls made for one request",
+        "Says without a deadline a stalled call holds goroutines, memory or connections indefinitely",
+        "Says an attacker can trigger many such stalled calls and exhaust the service",
+        "Says each function must pass the received context on and not replace it with a fresh one"
+      ]
+    }
+  ]
+}

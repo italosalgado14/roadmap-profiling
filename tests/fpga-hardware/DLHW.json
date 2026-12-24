@@ -1,0 +1,161 @@
+{
+  "course": "DLHW",
+  "label": "Deep learning for hardware engineers",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The fully connected layer as a matrix-vector product",
+      "q": "A fully connected layer has 1,024 inputs and 256 outputs. Ignoring biases, how many weights does it store and how many multiply-accumulates does one inference take?",
+      "options": [
+        "1,280 weights and 1,280 multiply-accumulates",
+        "262,144 weights and 1,024 multiply-accumulates",
+        "262,144 weights and 262,144 multiply-accumulates",
+        "1,024 weights and 262,144 multiply-accumulates"
+      ],
+      "answer": 2,
+      "why": "The layer is a matrix-vector product with a 256 by 1,024 matrix. Every output is a sum over all inputs, each with its own weight, so there are 1,024 * 256 = 262,144 weights, and each is used exactly once per inference. Adding the two sizes instead of multiplying them gives 1,280, the usual slip."
+    },
+    {
+      "concept": "Convolution: weights against multiply-accumulates",
+      "q": "A convolution has a 3 by 3 kernel, 16 input channels and 32 output channels. Its input is 32 by 32, with padding 1 and stride 1. Ignoring biases, how many weights and how many multiply-accumulates per inference?",
+      "options": [
+        "4,608 weights and about 4.7 million multiply-accumulates",
+        "288 weights and about 295 thousand multiply-accumulates",
+        "4,608 weights and exactly 4,608 multiply-accumulates",
+        "4,608 weights and about 147 thousand multiply-accumulates"
+      ],
+      "answer": 0,
+      "why": "Weights are K*K*C_in*C_out = 3*3*16*32 = 4,608. Padding 1 and stride 1 keep the output at 32 by 32, so there are 1,024 positions and every weight is used at each: 4,608 * 1,024 is about 4.7 million. Weight sharing is why arithmetic far exceeds stored data. Leaving out C_in gives 288, and multiplying by 32 uses one row only."
+    },
+    {
+      "concept": "Output size of a convolution",
+      "q": "A convolution takes an input 227 wide with an 11 wide kernel, no padding and stride 4. Using `out = (W - K + 2P)/S + 1`, how wide is the output?",
+      "options": [
+        "54 positions wide",
+        "57 positions wide",
+        "56 positions wide",
+        "55 positions wide"
+      ],
+      "answer": 3,
+      "why": "(227 - 11 + 0)/4 + 1 = 216/4 + 1 = 54 + 1 = 55. The plus one counts the first position, and forgetting it gives 54. Dividing the input width by the stride without subtracting the kernel gives about 57. Every downstream cost, buffer sizes and multiply-accumulate counts included, is computed from this shape before any data arrives."
+    },
+    {
+      "concept": "Depthwise separable convolution",
+      "q": "A standard 3 by 3 convolution from 64 channels to 64 channels is replaced by a depthwise 3 by 3 convolution followed by a 1 by 1 pointwise convolution with the same channel counts. Ignoring biases, by about what factor does the weight count fall?",
+      "options": [
+        "About 2 times fewer",
+        "About 8 times fewer",
+        "About 64 times fewer",
+        "About 16 times fewer"
+      ],
+      "answer": 1,
+      "why": "The standard layer has 3*3*64*64 = 36,864 weights. The depthwise step has one 3 by 3 filter per channel, 9*64 = 576, and the pointwise step has 64*64 = 4,096, a total of 4,672. The ratio is about 7.9. Counting only the depthwise step gives 64, which forgets that the pointwise convolution is where the channels are mixed."
+    },
+    {
+      "concept": "Normalization at inference",
+      "q": "An accelerator must run one network that uses batch normalization after its convolutions and another that uses layer normalization. At inference, which of the two needs arithmetic hardware of its own, and why?",
+      "options": [
+        "Batch normalization, because its statistics are recomputed over each batch that arrives at inference",
+        "Both, because any normalization divides by a standard deviation that has to be computed at run time",
+        "Layer normalization, because its mean and variance are computed from each input as it arrives",
+        "Neither, because both reduce to a fixed scale and offset that folds into the preceding layer's weights"
+      ],
+      "answer": 2,
+      "why": "At inference, batch normalization uses constants stored after training, so it is a fixed scale and offset per channel that merges into the preceding weights and bias at no cost. Layer normalization takes its mean and variance from the activations of the current input, so it must be computed every time, including a division or reciprocal square root. It cannot be folded."
+    },
+    {
+      "concept": "Cost of activation functions",
+      "q": "In a fixed-point datapath, how do ReLU, GELU and softmax compare in hardware cost?",
+      "options": [
+        "ReLU is a comparison against zero, while GELU and softmax need tables or approximations",
+        "All three are comparisons against a threshold and cost about the same amount of logic",
+        "ReLU needs a multiplier per element, while GELU and softmax are simple comparisons",
+        "All three need lookup tables, since any nonlinear function needs one in fixed point"
+      ],
+      "answer": 0,
+      "why": "ReLU passes positive values and zeroes negative ones, which in two's complement is a check of the sign bit and a multiplexer. GELU and softmax involve exponentials or related smooth functions, and softmax also a normalising division, so they are built from lookup tables or piecewise approximations. The choice of activation is therefore a real hardware cost, not a detail."
+    },
+    {
+      "concept": "Attention grows with the square of sequence length",
+      "q": "A self-attention layer computes a score for every pair of positions. If the sequence length is doubled from 256 to 512 and nothing else changes, how does the work of computing the scores change?",
+      "options": [
+        "It doubles, because there are twice as many positions and each one is scored once",
+        "It stays constant, because the weights of the projection matrices have not changed",
+        "It grows eightfold, because queries, keys and values each double in length",
+        "It quadruples, because there are 512 * 512 pairs in place of 256 * 256"
+      ],
+      "answer": 3,
+      "why": "Every query is compared with every key, so the score matrix has length squared entries: 65,536 at length 256 and 262,144 at 512, a factor of 4. The score memory grows the same way. The weight count is indeed unchanged, which is exactly why weights alone do not predict the cost of attention."
+    },
+    {
+      "concept": "Attention multiplies activations by activations",
+      "q": "From the hardware side, what distinguishes the query-key products in attention from the products in a convolution?",
+      "options": [
+        "The attention products use floating point by definition, while convolution products are always integers",
+        "Both operands in attention are computed from the input, while one operand in a convolution is a constant weight",
+        "The attention products need no accumulation, while convolution products have to be summed across a window",
+        "Both operands in attention are stored weights, while a convolution multiplies an input by another input"
+      ],
+      "answer": 1,
+      "why": "In a convolution one operand of each product is a weight, read-only and known at build time, which permits fixed storage and constant-specific optimization. Queries and keys are both projections of the current input, so both operands are run-time activations that must be produced, stored and read back. Attention scores are still dot products, so they accumulate like any other."
+    },
+    {
+      "concept": "The golden reference: tolerance or bit for bit",
+      "q": "A network has been converted to integer arithmetic, and the integer model is the reference, with its rounding and saturation rules specified. The hardware simulation differs from the reference by one least significant bit on 0.1 percent of outputs. An engineer calls this \"within tolerance\". Is that right?",
+      "options": [
+        "Yes, because a reference is always compared within a tolerance, whatever arithmetic it uses",
+        "Yes, because a difference of one bit on so few outputs cannot change a classification result",
+        "No, because specified rounding and saturation leave one right result, so any mismatch is a bug",
+        "No, because the tolerance for an integer model is two bits and should be measured on all outputs"
+      ],
+      "answer": 2,
+      "why": "A tolerance is justified for a floating-point reference, where a different summation order legitimately changes the last bits. An integer model whose rounding, saturation and order of operations are specified has one right answer, so the hardware must match bit for bit, and a rare one-bit difference is a real defect such as a rounding or truncation error. Accepting it hides bugs that later cost accuracy."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Costing a convolution from shapes",
+      "q": "A convolution has a 3 by 3 kernel, 8 input channels, 16 output channels, a 64 by 64 input, padding 1 and stride 2. Compute its weight count, output size and multiply-accumulates, ignoring biases, and explain why the arithmetic is so much larger than the stored data and why none of this needs any input data.",
+      "reference": "Weights are K*K*C_in*C_out = 3*3*8*16 = 1,152. Output width is (64 - 3 + 2)/2 = 31.5, rounded down to 31, plus 1, which is 32, so the output is 32 by 32, or 1,024 positions. Multiply-accumulates are weights times positions: 1,152 * 1,024 = 1,179,648. The arithmetic is about a thousand times the stored data because a convolution shares its weights across positions: the same small kernel is applied at every output location, unlike a fully connected layer where each weight is used once. All of it follows from shapes, and shapes are fixed by the graph before data arrives, so cost is known at design time.",
+      "rubric": [
+        "Computes 1,152 weights from K*K*C_in*C_out",
+        "Computes a 32 by 32 output from the output size formula, rounding down",
+        "Computes about 1.18 million multiply-accumulates as weights times output positions",
+        "Says arithmetic exceeds stored data because weights are shared across positions, and cost follows from shapes fixed before data arrives"
+      ]
+    },
+    {
+      "concept": "Weights and activations as two kinds of memory",
+      "q": "From the hardware side, contrast a network's weights with its activations as memory. Explain what determines the peak activation memory, and why moving both often matters more than the arithmetic.",
+      "reference": "Weights are read-only and known at build time: they can be stored in read-only memory, compressed, laid out in the order they will be read, or even built into the logic. Activations are produced at run time and are read-write: each layer writes its output tensor and later layers read it. Peak activation memory is not the sum of all tensors but the largest set alive at the same moment. A tensor can be freed once every consumer has read it, so a residual connection, which keeps an earlier tensor alive across several layers, raises the peak. Moving data matters because every multiply-accumulate needs a weight and an activation delivered to it, and memory bandwidth and energy for those transfers usually exceed the cost of the multiplier.",
+      "rubric": [
+        "Says weights are read-only and known at build time, so their storage and layout can be fixed in advance",
+        "Says activations are read-write and produced at run time",
+        "Says peak activation memory is set by the tensors alive together, not the total, with an example such as a residual connection",
+        "Says data movement usually costs more than arithmetic because each operation needs operands delivered from memory"
+      ]
+    },
+    {
+      "concept": "Inference against training, and what folds away",
+      "q": "Explain how inference differs from training in the ways that matter to a hardware designer. Then explain why batch normalization costs nothing at inference while layer normalization does.",
+      "reference": "Inference runs the graph forward only. There are no gradients, so no intermediate tensors need to be kept for a backward pass, and the weights are constants. It typically runs at batch size one, and the target is the latency of a single input, not throughput over a large batch. Batch normalization at inference uses a mean and variance fixed after training, so it is a constant scale and offset per channel. A constant scale and offset after a convolution can be multiplied into that convolution's weights and added to its bias, so the layer disappears. Layer normalization computes its mean and variance from the current input's activations, so there is nothing constant to fold, and it needs its own arithmetic.",
+      "rubric": [
+        "Says inference is a forward pass with no gradients and with constant weights",
+        "Says inference usually runs at batch one with latency as the target",
+        "Says batch normalization at inference is a fixed scale and offset per channel, so it folds into the preceding weights and bias",
+        "Says layer normalization is computed from the data of each input, so it cannot be folded"
+      ]
+    },
+    {
+      "concept": "Verifying hardware against a golden reference",
+      "q": "Describe how an accelerator's output should be verified against a reference model. Explain when the comparison is made within a tolerance and when bit for bit, and what the final measure of success is.",
+      "reference": "The golden reference is the exported graph run in floating point by a trusted runtime, fed the same inputs as the hardware. While the hardware or its model computes in floating point, results are compared within a small tolerance, because floating-point addition is not associative and a different summation order, which a parallel or pipelined datapath always has, changes the last bits legitimately. Once the model has been converted to integers with specified rounding and saturation, the integer model becomes the reference and the comparison is bit for bit, since integer results do not depend on order and any difference is a bug. The final measure is accuracy on a fixed test set, which the hardware must not lower beyond what was accepted for the integer model.",
+      "rubric": [
+        "Says the reference is the exported graph run in floating point on the same inputs",
+        "Says floating-point results are compared within a tolerance because summation order changes the last bits",
+        "Says an integer model is compared bit for bit because integer results are exact, so a mismatch is a bug",
+        "Says accuracy on a fixed test set is the number the hardware must preserve"
+      ]
+    }
+  ]
+}

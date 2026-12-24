@@ -1,0 +1,161 @@
+{
+  "course": "SECCODE",
+  "label": "Secure coding & code review",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Validate against what is allowed, not what is known to be bad",
+      "q": "A file upload feature refuses files whose names end in `.php` or `.exe`. An attacker uploads `shell.phtml`, which the web server also executes. What is the lesson for the design?",
+      "options": [
+        "Add `.phtml` to the refused list, since the list was correct in principle and only missing one entry",
+        "Refuse all uploads from users who have attempted a blocked extension at any time in the past",
+        "Check the extension in the browser as well, so that a bad file is stopped before it is sent",
+        "Accept only a stated set of permitted types, since a list of bad ones is never known complete"
+      ],
+      "answer": 3,
+      "why": "A deny-list is complete only if its author knew every dangerous value, on every server configuration, now and later. An allow-list states the few things the feature needs and refuses everything else, so the unknown fails safe. Adding one more entry repeats the bet, and checks in the browser are bypassed by sending the request directly."
+    },
+    {
+      "concept": "Validation does not replace separating data from code",
+      "q": "A surname field must accept `O'Brien`. The team asks whether strict allow-list validation of the field can stand in for other defences against SQL injection. What is the right answer?",
+      "options": [
+        "Yes, provided the validation pattern is strict enough, since input that passes it is by definition safe",
+        "No, because valid names contain SQL syntax characters, so bound parameters must do that job",
+        "Yes, provided the apostrophe is removed from every name before the value is stored or used anywhere",
+        "No, because validation of any kind is pointless and should be dropped once queries are parameterised"
+      ],
+      "answer": 1,
+      "why": "Validation narrows input to what the business allows, and what it allows here includes an apostrophe. Safety at the SQL boundary therefore has to come from keeping the value out of the query's structure, which bound parameters do. Stripping the apostrophe corrupts real names. Validation still has value: it rejects nonsense early and limits other attacks."
+    },
+    {
+      "concept": "Encoding chosen for the output context",
+      "q": "A template HTML-entity-encodes a user-supplied value and places it inside the `href` attribute of a link. An attacker submits `javascript:alert(1)`. What happens when a victim clicks the link?",
+      "options": [
+        "Nothing, because HTML entity encoding neutralises a value wherever in the page it is placed",
+        "The browser shows the text of the value on the page instead of treating it as a link target",
+        "The script runs, because HTML encoding alters nothing in the value and the context is a URL",
+        "The browser blocks the click, because a link target supplied by a user is always refused"
+      ],
+      "answer": 2,
+      "why": "HTML encoding protects the HTML text and attribute-value contexts by neutralising characters such as angle brackets and quotes. This payload contains none of them. Inside `href` the value is interpreted as a URL, and a `javascript:` scheme executes. Each context needs its own treatment: here, allowing only expected URL schemes. Browsers do not refuse user-supplied targets."
+    },
+    {
+      "concept": "Keep data and code separate at every interpreter boundary",
+      "q": "What is it about a bound parameter that closes SQL injection as a class, where escaping quotes by hand closes only instances?",
+      "options": [
+        "The query's structure is fixed before the value is supplied, so the value is never parsed as SQL",
+        "The driver escapes many more characters than a programmer would remember to escape by hand",
+        "The value is encrypted on its way to the database, so the engine cannot interpret its content",
+        "The database runs the statement under a restricted account whenever parameters are present"
+      ],
+      "answer": 0,
+      "why": "With a bound parameter the statement is parsed with a placeholder and the value arrives separately as data, so there is no moment at which input and SQL text are mixed. Escaping keeps them mixed and relies on the escaping being perfect for every character set and context. No encryption or change of privilege is involved."
+    },
+    {
+      "concept": "Make invalid states unrepresentable",
+      "q": "A function `transfer(amount)` takes a plain number, and each caller is supposed to check that the amount is positive. A new endpoint forgets, and a negative transfer moves money backwards. Which redesign removes the class of bug?",
+      "options": [
+        "Add a comment on `transfer` reminding future callers that the amount has to be checked first",
+        "Add the missing check to the new endpoint and extend the test suite to cover that endpoint",
+        "Log every negative amount that reaches `transfer`, so that incidents can be traced afterwards",
+        "Accept only a type whose sole constructor rejects any amount that is not positive"
+      ],
+      "answer": 3,
+      "why": "If the parameter's type cannot hold a non-positive amount, every path to `transfer` has passed the check by construction, and a forgetful caller does not compile or cannot obtain a value. Fixing one endpoint or adding a comment leaves the next caller free to forget. Logging records the damage without preventing it."
+    },
+    {
+      "concept": "Fail closed",
+      "q": "An access check calls a policy service. To avoid blocking users during outages, the code catches any error from that call and sets `allowed = true`. What is wrong with this?",
+      "options": [
+        "Nothing, because availability matters more than access control whenever the two are in conflict",
+        "An attacker who can make the call fail, or who waits for an outage, is granted access",
+        "Catching errors is slow, so the access check becomes a performance bottleneck under normal load",
+        "The policy service will be overloaded, because a caught error causes the call to be repeated"
+      ],
+      "answer": 1,
+      "why": "The error path is part of the access decision, and here it says yes. Anyone able to provoke an error, by overloading the service or sending input it cannot handle, turns the control off. Failing closed means an error denies. If availability during outages matters, that needs a deliberate design, not a default grant."
+    },
+    {
+      "concept": "Tools find patterns, a reviewer asks what the change permits",
+      "q": "A static analysis tool running its standard rule set passes a change that adds the route `GET /reports/{id}`. The handler loads the report by identifier and returns it, with no check of who owns it. Why did the tool stay silent?",
+      "options": [
+        "Its rules match dangerous code that is present, and it was never told who may read which report",
+        "Static tools analyse only configuration files and never the handlers that are written in code",
+        "The handler is in fact safe, because a tool that reports nothing has proved the absence of flaws",
+        "Static tools cannot read routes that contain a path parameter such as `{id}` in their pattern"
+      ],
+      "answer": 0,
+      "why": "The standard rules look for known shapes: tainted data reaching a query, a dangerous function call. Nothing in this handler has such a shape; the flaw is what is not there, and only the application's rules say an ownership check belongs. A custom rule could demand an authorisation call, but someone must first ask the reviewer's question: what does this change now let a caller do?"
+    },
+    {
+      "concept": "Where authorisation is enforced",
+      "q": "Permission checks live in the web controllers of an application. A change adds a batch import route that calls the same service layer directly, and all tests pass. What should a reviewer conclude?",
+      "options": [
+        "The change is safe, because the service layer inherits the permission checks of the controllers",
+        "The change is safe, because a batch route is used only by internal staff and not by attackers",
+        "The service is now reachable with no check, so enforcement belongs where all paths pass",
+        "The tests must be wrong, because passing tests show that every permission check was exercised"
+      ],
+      "answer": 2,
+      "why": "A check placed in one caller protects only that caller. The new route reaches the same operations without passing through a controller, so nothing asks whether the caller may perform them. Enforcement belongs at a layer every path must cross. Passing tests show only what the tests cover, and who is expected to use a route is not a control."
+    },
+    {
+      "concept": "A requirement standard gives findings a reference",
+      "q": "Two reviewers disagree about whether the absence of rate limiting on a login endpoint counts as a real finding. What does citing a requirement standard such as ASVS add to the discussion?",
+      "options": [
+        "A scanner that determines automatically whether each of the listed requirements has been met",
+        "A certificate stating that the application is secure once every listed item has been ticked",
+        "A set of language style rules that settle how the login handler ought to be formatted",
+        "A stated, verifiable requirement to cite, so the finding rests on more than opinion"
+      ],
+      "answer": 3,
+      "why": "Without a reference a finding is one person's judgement against another's, and it is reopened every time. A requirement standard states what an application at a given assurance level must do, in terms that can be verified, so the question becomes whether the requirement is met. It is a document, not a tool, and it certifies nothing by itself."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Validate against what is allowed, not what is known to be bad",
+      "q": "Compare allow-list and deny-list validation. Explain why one closes a class and the other only instances, with an example, and say why even good validation does not remove the need to separate data from code.",
+      "reference": "A deny-list names inputs known to be bad and accepts the rest. It is a bet that the author thought of every dangerous value, encoding and future variant, and attackers only need the one that was missed: a blocked extension has siblings, a blocked keyword has other spellings. An allow-list states what the feature needs, such as a pattern for an identifier or a fixed set of file types, and refuses everything else, so unknown input fails safe. Validation is still not enough alone, because legitimate values can contain characters that are syntax to some interpreter, as a surname with an apostrophe is to SQL. Safety at that boundary must come from parameters or encoding.",
+      "rubric": [
+        "Says a deny-list accepts whatever was not anticipated, because it depends on the author thinking of everything",
+        "Says an allow-list defines what is permitted and refuses the rest, so unknown input is rejected",
+        "Gives a concrete bypass of a deny-list or a concrete allow-list rule",
+        "Says validation alone is insufficient because legitimate input can contain interpreter syntax"
+      ]
+    },
+    {
+      "concept": "Keep data and code separate at every interpreter boundary",
+      "q": "Name three interpreter boundaries a typical web application crosses with user data, and for each state the pattern that keeps data and code separate. Explain what the three patterns have in common.",
+      "reference": "At the database boundary the pattern is bound parameters: the statement is fixed with placeholders and values are supplied separately, so input is never parsed as SQL. At the browser boundary it is output encoding chosen for the context where the value lands: HTML text, an attribute, a URL or a script string each need different treatment, and the wrong one leaves the hole open. At the operating-system boundary it is starting a process with an argument list and no shell, so each value is one argument and no metacharacter is interpreted. What they share is that the structure of the command is decided by the program alone, and user data can only ever fill a value slot.",
+      "rubric": [
+        "Says SQL uses bound parameters because the value is supplied separately from the statement",
+        "Says HTML output is encoded for the specific context it is placed in, because contexts differ",
+        "Says processes are started with an argument list and no shell, because no metacharacters are then interpreted",
+        "Says the common idea is that the program fixes the structure and input can only be a value"
+      ]
+    },
+    {
+      "concept": "Make invalid states unrepresentable, and fail closed",
+      "q": "Explain the two patterns 'make invalid states unrepresentable' and 'fail closed'. Give a short example of each and say what kind of mistake each one prevents.",
+      "reference": "Making invalid states unrepresentable means giving a value a type that cannot hold nonsense: a positive-amount type or an account-identifier type that can only be created through a validating constructor. Any function receiving it knows the check has happened, so the mistake prevented is a caller forgetting to validate, which plain numbers and strings allow. Failing closed means that when something goes wrong in a security decision, an exception, a timeout or an unexpected value, the outcome is denial. For example, if the policy lookup throws, the request is refused. The mistake prevented is an error path that grants access by default, which an attacker can trigger deliberately by causing the error.",
+      "rubric": [
+        "Says a dedicated type with a validating constructor cannot hold an invalid value",
+        "Says this prevents a forgotten check because every holder of the type has passed validation",
+        "Says failing closed means an error in a security decision results in denial",
+        "Says this prevents attackers gaining access by provoking the error path"
+      ]
+    },
+    {
+      "concept": "Review is the harder skill",
+      "q": "A change has passed the automated security tools. Describe what a human reviewer should still ask of it, giving three questions, and explain why tools do not answer them. Say what a requirement standard contributes to review.",
+      "reference": "Tools recognise patterns of dangerous code. They do not know what the application is meant to allow, so they cannot see a missing check or a rule that was quietly loosened. A reviewer asks, first, what this change now permits that was not possible before: a new route, a wider query, a removed condition. Second, where authorisation is enforced for the new path, and whether every way of reaching the operation passes that point. Third, what happens on the unhappy path: when a call fails, input is malformed or a step is repeated, does the code deny or does it carry on? A requirement standard such as ASVS gives each finding a stated requirement to cite, so it survives argument.",
+      "rubric": [
+        "Says tools match patterns and cannot judge intent, so absent or weakened checks go unseen",
+        "Says the reviewer asks what the change newly permits",
+        "Says the reviewer asks where authorisation is enforced and what happens on the failure path",
+        "Says a requirement standard gives findings an agreed reference, so they are not matters of opinion"
+      ]
+    }
+  ]
+}

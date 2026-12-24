@@ -1,0 +1,161 @@
+{
+  "course": "PERIPH",
+  "label": "Peripherals & low-speed buses",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "SPI and I2C have opposite trade-offs",
+      "q": "A board must read four slow temperature sensors, and only two FPGA pins are left. Which bus fits best, and why?",
+      "options": [
+        "SPI, because all four sensors can share one chip-select line and one common data line",
+        "UART, because one transmit and receive pair can be wired in parallel to any number of devices",
+        "I2C, because two shared wires serve every device, each selected by its address",
+        "PWM, because each sensor's reading can be carried as a duty cycle on one common wire"
+      ],
+      "answer": 2,
+      "why": "I2C needs only clock and data for the whole bus, with each device answering to its own address, which suits several slow devices and few pins. SPI needs a clock, data lines and a separate chip-select per device, far more than two pins. A UART link is point to point, and PWM is an output technique, not a multi-device bus."
+    },
+    {
+      "concept": "SPI and I2C have opposite trade-offs",
+      "q": "A single converter must deliver data to the FPGA at 20 megabits per second. Why is SPI the natural choice over I2C here?",
+      "options": [
+        "SPI lines are actively driven both ways and carry no addressing overhead, so high rates are easy",
+        "SPI corrects transmission errors automatically, which becomes essential at a bit rate of this size",
+        "SPI needs no clock line at all, so there is no clock skew to limit the data rate",
+        "SPI lets many masters share the bus, which is what allows the higher bit rate"
+      ],
+      "answer": 0,
+      "why": "SPI outputs drive the line high and low, so edges are fast, and the protocol is a bare shift of bits under a chip select. I2C lines rise only through a pull-up resistor charging the bus capacitance, which limits its speed, and each transfer carries address and acknowledge bits. SPI has a clock, no error correction and no multi-master arbitration."
+    },
+    {
+      "concept": "I2C is open-drain and needs sized pull-ups",
+      "q": "An I2C bus on a long cable works at 100 kHz and fails at 400 kHz. An oscilloscope shows sharp falling edges and slow, rounded rising edges. What is the cause and the usual remedy?",
+      "options": [
+        "The devices drive high too weakly; replace them with parts that have stronger high-side output drivers",
+        "The clock stretching of a slave is too long; disable stretching in the master's configuration",
+        "The addresses of two devices collide; change the address pins on one of the two devices",
+        "The pull-ups are too weak for the bus capacitance; lower their resistance or reduce capacitance"
+      ],
+      "answer": 3,
+      "why": "I2C devices only pull the lines low. The rise is the pull-up resistor charging the capacitance of the wiring and pins, so its speed is set by resistance times capacitance. A long cable adds capacitance, and the edge becomes too slow for 400 kHz. A smaller resistor, within what devices can sink, or less capacitance fixes it. No I2C device drives high."
+    },
+    {
+      "concept": "A device can stretch the clock",
+      "q": "An I2C master built in an FPGA drives the clock line on a fixed schedule and never reads it back. A slave on the bus stretches the clock when it needs more time. What goes wrong?",
+      "options": [
+        "The slave is damaged, because two outputs are driving the clock line against each other",
+        "The master carries on while the slave holds the clock low, so bits are lost or misaligned",
+        "Nothing, because a slave is not permitted to hold the clock line under any conditions",
+        "The bus speed doubles, because both of the devices are now generating clock edges"
+      ],
+      "answer": 1,
+      "why": "Because the bus is open-drain, a slave may hold the clock low to pause the transfer, and the line stays low even when the master releases it. A master that assumes the clock rose on schedule shifts data the slave has not clocked. A correct master releases the clock, then waits until it reads high. Open-drain lines cannot fight destructively."
+    },
+    {
+      "concept": "An interrupted transfer can leave a slave holding the bus",
+      "q": "An FPGA is reconfigured halfway through reading from an I2C sensor. Afterwards the data line is stuck low and the master cannot issue a start condition. What is happening and what recovers it?",
+      "options": [
+        "The pull-up resistor has failed; it has to be replaced before the bus can be used again",
+        "The sensor has locked its own address; it has to be given a new address by the master",
+        "The sensor is mid-byte, driving a 0 and waiting for clocks; pulsing the clock line frees it",
+        "The sensor is stretching the clock line; the master has to wait until the clock rises by itself"
+      ],
+      "answer": 2,
+      "why": "The sensor never saw the end of the transfer, so it is still presenting a data bit and waiting for the next clock. If that bit is 0 it holds the data line low and no start can be signalled. Clocking the line, up to nine pulses, steps the sensor through its byte until it releases the data line, after which a stop resets the bus."
+    },
+    {
+      "concept": "SPI's clock polarity and phase",
+      "q": "An SPI master is configured with the wrong clock phase for the device it talks to. What is the typical symptom?",
+      "options": [
+        "Values that look plausible but are wrong, often the right bits shifted by one position",
+        "No activity whatever on either of the data lines, since the device ignores the whole transfer",
+        "A bus fault that the device reports back to the master on its interrupt line",
+        "Correct data at half the bit rate, since only every other edge is then used"
+      ],
+      "answer": 0,
+      "why": "Polarity and phase decide which clock edge data is sampled on. With the wrong setting the master samples on the edge where the device is changing its output, so each bit is read half a cycle early or late and the word comes out shifted or with marginal bits. The exchange still happens, which is why it is harder to spot than silence."
+    },
+    {
+      "concept": "UART depends on both ends agreeing a baud rate within a tolerance",
+      "q": "A UART receiver's clock makes its bit period about 8% different from the sender's. Frames have a start bit, eight data bits and a stop bit, and the receiver times every sample from the start edge. Why is the received data plausible garbage and not total nonsense?",
+      "options": [
+        "The receiver discards alternate frames, so half the bytes arrive intact and the rest are lost",
+        "The error is the same for every bit, so each one is simply inverted and can be restored",
+        "The parity bit corrects the first few of the errors in each frame, leaving only the later ones",
+        "The timing error grows through the frame, so early bits are right and later ones slip"
+      ],
+      "answer": 3,
+      "why": "The receiver resynchronises on each start edge, then counts bit periods. An 8% mismatch is a small offset at the first data bit but about three quarters of a bit by the stop bit, so late samples land in the neighbouring bit. Early bits are correct and later ones wrong, which looks like nearly sensible data. Parity only detects errors, and nothing is inverted."
+    },
+    {
+      "concept": "PWM resolution against frequency",
+      "q": "A PWM output is generated by a free-running 10-bit counter clocked at 100 MHz, with the output high while the count is below a threshold. What is the PWM frequency?",
+      "options": [
+        "About 9.8 kHz",
+        "About 97.7 kHz",
+        "About 195 kHz",
+        "About 10 MHz"
+      ],
+      "answer": 1,
+      "why": "A 10-bit counter takes 1,024 clock cycles to complete one period, so the frequency is 100,000,000 / 1,024, about 97.7 kHz. 10 MHz comes from dividing by the number of bits and not the number of counts, and 9.8 kHz from an extra factor of ten. The counter width fixes both the number of duty steps and the period."
+    },
+    {
+      "concept": "PWM resolution against frequency",
+      "q": "A PWM generator's counter is widened from 10 bits to 12 bits to get finer duty-cycle steps. The counter clock is unchanged. What happens to the PWM frequency?",
+      "options": [
+        "It is unchanged, because the frequency depends only on the clock that drives the counter",
+        "It rises to four times its earlier value, because the steps are now four times finer",
+        "It falls to a quarter, because one period now takes four times as many clock cycles",
+        "It falls by one fifth, in proportion to the two extra bits added to the ten"
+      ],
+      "answer": 2,
+      "why": "The period is the number of counts times the clock period. Going from 1,024 to 4,096 counts makes each period four times longer, so the frequency drops to a quarter. At a fixed counter clock, every extra bit of resolution halves the PWM frequency. That is the trade the counter width imposes, and the clock alone does not set the frequency."
+    }
+  ],
+  "open": [
+    {
+      "concept": "SPI against I2C",
+      "q": "SPI and I2C both connect a controller to peripheral chips. Compare them: wiring, speed, how a device is selected, and what each costs. Give one situation that favours each.",
+      "reference": "SPI uses a clock, a data line in each direction and one chip-select line per device. Its outputs actively drive both levels and the protocol is a plain shift of bits, so it is fast and simple, reaching tens of megabits per second. The cost is pins: every added device needs its own select. I2C uses two wires, clock and data, shared by all devices, each chosen by an address sent at the start of a transfer. The lines are open-drain with pull-ups, which limits speed, and the protocol has addressing, acknowledges and failure modes such as a stuck bus. SPI suits one fast device such as a converter or flash memory; I2C suits many slow devices, such as sensors and configuration chips, when pins are scarce.",
+      "rubric": [
+        "Says SPI needs a chip-select per device while I2C shares two wires among devices selected by address",
+        "Says SPI is faster and simpler because its lines are actively driven and the protocol is minimal",
+        "Says I2C pays in speed and protocol complexity, including real failure modes",
+        "Gives a fitting case for each, such as a fast converter for SPI and many slow sensors for I2C"
+      ]
+    },
+    {
+      "concept": "I2C's specific hazards",
+      "q": "Describe three hazards specific to I2C that a designer implementing a master must handle: one electrical, one in the timing of a normal transfer, and one after an interrupted transfer. Say what the master must do about each.",
+      "reference": "Electrically, I2C is open-drain: devices only pull the lines low, and pull-up resistors return them high. The rising edge is the resistor charging the bus capacitance, so the resistors must be sized to that capacitance and the bus speed: too weak and edges are too slow, too strong and devices cannot pull low. In timing, a slave may stretch the clock by holding it low when it needs time, so the master must read the clock line back after releasing it and wait until it is actually high. After an interrupted transfer, for instance a master reset mid-read, a slave can be left driving the data line low waiting for clocks. The master needs a recovery sequence: pulse the clock until the data line is released, then issue a stop.",
+      "rubric": [
+        "Says the bus is open-drain, so pull-ups must be sized to the bus capacitance and speed",
+        "Says a slave can stretch the clock, so the master must check the clock line is high before proceeding",
+        "Says an interrupted transfer can leave a slave holding the data line low",
+        "Says recovery is to clock the bus until the slave releases the data line, then send a stop"
+      ]
+    },
+    {
+      "concept": "UART is asynchronous",
+      "q": "Explain how a UART link works without a shared clock, why the two ends must agree on the baud rate within a tolerance, and why a slightly wrong clock produces plausible garbage and not silence.",
+      "reference": "A UART sends no clock. A frame begins with a start bit, followed by the data bits and a stop bit, each lasting one bit period fixed by the agreed baud rate. The receiver detects the start edge and then uses its own clock to sample each following bit near its middle. Any difference between the two clocks is a timing error that accumulates from the start edge, so by the last bits of the frame the sampling point has drifted. If the drift approaches half a bit, the late samples fall in a neighbouring bit. The mismatch must therefore stay within a few per cent. Because early bits are still read correctly and only later ones slip, the output is believable but wrong characters.",
+      "rubric": [
+        "Says there is no clock line; the receiver times its samples from the start bit using its own clock",
+        "Says both ends must use the same baud rate because the sampling point depends on it",
+        "Says the timing error accumulates across the frame, so the mismatch must stay within a small tolerance",
+        "Says early bits are read correctly while later bits slip, which gives plausible but wrong data"
+      ]
+    },
+    {
+      "concept": "Observation with a logic analyser",
+      "q": "A newly connected SPI sensor returns values that are in a believable range but do not match reality. Explain the most likely configuration cause, why it gives this symptom, and how a logic analyser changes the way you debug it.",
+      "reference": "The likely cause is the clock polarity and phase setting, SPI's one real ambiguity. These settings decide the idle level of the clock and which edge data is sampled on. If the master samples on the edge where the device changes its output, each bit is captured half a cycle off, and the received word is typically the correct bits shifted by one position. The bus still clocks and data still moves, so the numbers look reasonable, which is harder to notice than no response at all. A logic analyser replaces guessing: it captures clock, chip select and both data lines and decodes them, so you can see on which edge the device changes its data and compare that directly with the datasheet and with what the master samples.",
+      "rubric": [
+        "Names a wrong clock polarity or phase setting as the likely cause",
+        "Says the master then samples on the wrong edge, so data arrives shifted by a bit instead of missing",
+        "Says the symptom is plausible values, which makes it harder to spot than no response",
+        "Says a logic analyser shows the actual edges and data on the wires, replacing guesswork with observation"
+      ]
+    }
+  ]
+}

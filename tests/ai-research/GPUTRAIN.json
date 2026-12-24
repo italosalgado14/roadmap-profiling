@@ -1,0 +1,161 @@
+{
+  "course": "GPUTRAIN",
+  "label": "Efficient training on GPUs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "CUDA calls are asynchronous",
+      "q": "In PyTorch on a GPU, you wrap the forward pass and the backward pass in separate wall-clock timers without calling `torch.cuda.synchronize()`. The forward pass reads 0.3 ms and the backward pass 40 ms. How should the forward figure be read?",
+      "options": [
+        "As correct, since a forward pass performs far less arithmetic than the backward pass that follows",
+        "As off by a constant, so that comparisons between the two parts of the step still remain valid",
+        "As proof the GPU sits idle in the forward pass, which makes the input pipeline the bottleneck",
+        "As the time to queue the work, since CUDA calls return before the computation has finished"
+      ],
+      "answer": 3,
+      "why": "GPU operations are launched asynchronously: the Python call returns once the work is queued. The timer stops long before the forward pass completes, and the remaining time is charged to whichever later call first waits for the GPU. The error is not a constant offset; it moves cost from one part to another, so comparisons are wrong."
+    },
+    {
+      "concept": "GPU utilisation and the input pipeline",
+      "q": "During training, GPU utilisation averages 35% while the CPU cores that load and preprocess data are at 100%. Which change is most likely to speed up training?",
+      "options": [
+        "Enabling mixed precision, so that each forward and backward pass takes less time on the GPU",
+        "Speeding up the input pipeline, since the GPU spends most of its time waiting for batches",
+        "Compiling the model, so that Python overhead is removed from the forward and backward pass",
+        "Using an optimizer with less state, so that the parameter update takes less time on the GPU"
+      ],
+      "answer": 1,
+      "why": "A GPU at 35% is idle most of the time, and saturated data-loading cores say why: batches arrive more slowly than the model consumes them. Making the model's part faster only lengthens the waiting. The fix is in the data path: more workers, cheaper preprocessing, or data prepared ahead of time."
+    },
+    {
+      "concept": "Memory for weights, gradients and optimizer state",
+      "q": "A model has 500 million parameters stored as 32-bit floats and is trained with Adam. Leaving activations aside, about how much memory do the weights, gradients and optimizer state take together?",
+      "options": [
+        "About 8 GB",
+        "About 2 GB",
+        "About 4 GB",
+        "About 6 GB"
+      ],
+      "answer": 0,
+      "why": "Each parameter needs its weight, its gradient and Adam's two moment estimates: four values. `4 * 5e8` values at 4 bytes each is `8e9` bytes, about 8 GB. Two gigabytes counts the weights alone, 4 GB adds gradients only, and 6 GB counts a single extra optimizer value instead of two."
+    },
+    {
+      "concept": "Activations dominate training memory",
+      "q": "A transformer training run is out of memory. Why does halving the batch size usually free more memory than replacing Adam with plain SGD?",
+      "options": [
+        "Because optimizer state is kept in host memory, so changing the optimizer frees nothing on the GPU",
+        "Because weights and gradients scale with the batch size, so halving the batch halves them as well",
+        "Because stored activations scale with the batch and usually dominate; Adam adds two values per parameter",
+        "Because a smaller batch lets the framework switch to 16-bit floats, which halves every tensor"
+      ],
+      "answer": 2,
+      "why": "Activations kept for the backward pass grow with batch times sequence times layers times width, and for typical models they are the largest part of training memory. Halving the batch halves them. Dropping Adam's moments saves only two values per parameter, and weights and gradients do not depend on the batch size at all."
+    },
+    {
+      "concept": "Mixed precision: float16 against bfloat16",
+      "q": "In mixed-precision training, why does `float16` need a gradient scaler while `bfloat16` does not?",
+      "options": [
+        "`float16` has fewer mantissa bits than `bfloat16`, so its gradients are too coarse unless they are rescaled",
+        "`float16` has a narrow exponent range, so small gradients underflow to zero; `bfloat16` has the range of `float32`",
+        "`float16` cannot be used in a backward pass, so the scaler converts the gradients to `bfloat16` first",
+        "`float16` overflows at high learning rates, so the scaler lowers the learning rate to compensate for it"
+      ],
+      "answer": 1,
+      "why": "The two formats spend their 16 bits differently. `float16` has few exponent bits, so values much below about `1e-5` lose precision and then become zero; the scaler multiplies the loss so gradients stay representable and divides afterwards. `bfloat16` keeps the full `float32` exponent and gives up mantissa bits instead, so it does not underflow in this way."
+    },
+    {
+      "concept": "Gradient accumulation",
+      "q": "A batch of 8 fits in memory and you want the update of a batch of 32, so you accumulate gradients over 4 batches of 8 before each optimizer step. The model has no batch normalisation. What do you get?",
+      "options": [
+        "The update of a batch of 32, four times the memory use, and the same time per example",
+        "The update of a batch of 32, the memory of a batch of 8, and four times the throughput",
+        "The update of a batch of 8 applied four times, which only lowers the effective learning rate",
+        "The update of a batch of 32, the memory of a batch of 8, and no gain in throughput"
+      ],
+      "answer": 3,
+      "why": "Gradients of a sum are the sum of gradients, so four accumulated batches of 8 give the gradient of 32 examples while only 8 are ever held in memory. Every example still needs its own forward and backward pass, so examples per second do not rise. With batch normalisation the statistics would come from 8 examples, breaking the equivalence."
+    },
+    {
+      "concept": "Activation checkpointing",
+      "q": "A training run enables activation checkpointing on its transformer blocks. What is being traded for what?",
+      "options": [
+        "Less memory for stored activations, paid for with roughly one extra forward pass of compute",
+        "Less compute in the backward pass, paid for with roughly twice the memory for activations",
+        "Less memory for weights and gradients, paid for with reduced numerical precision in both",
+        "Less disk space for saved training state, paid for with slower resumption after a failure"
+      ],
+      "answer": 0,
+      "why": "Normally every layer's activations are kept until the backward pass uses them. Checkpointing keeps only a few and recomputes the rest segment by segment when the backward pass reaches them, so memory falls and compute rises by about one forward pass. It does not touch weights, precision or the checkpoint files written to disk."
+    },
+    {
+      "concept": "Compilation",
+      "q": "A model is compiled to remove Python overhead and fuse operations. Training then feeds it batches whose sequence length differs from batch to batch, and the run is slower than before compilation. What is the likely cause?",
+      "options": [
+        "Compiled code always runs slower than eager code during the first epoch and then catches up",
+        "Compilation turns off mixed precision, so every operation falls back to 32-bit floats",
+        "A new input shape triggers recompilation, so the warm-up cost is paid again and again",
+        "Compilation moves the data pipeline onto the GPU, where it competes with the model for memory"
+      ],
+      "answer": 2,
+      "why": "Compiled code is specialised to the shapes it saw, and its warm-up is paid once only if they stay fixed. When each batch has a new shape the compiler runs again, and compile time can exceed the time saved. The usual remedies are padding to a few fixed lengths or bucketing batches by length."
+    },
+    {
+      "concept": "Throughput and cost",
+      "q": "A run must process a fixed number of tokens on a machine billed by the hour. An optimization raises throughput from 40,000 to 50,000 tokens per second. How does the cost of the run change?",
+      "options": [
+        "It falls by 25%, since the throughput rose by 25%",
+        "It falls by 20%, since hours are tokens over throughput",
+        "It falls by 50%, since cost falls with throughput squared",
+        "It is unchanged, since the price per hour did not change"
+      ],
+      "answer": 1,
+      "why": "Cost is hours times price per hour, and hours are total tokens divided by throughput. Throughput multiplied by 1.25 divides the hours by 1.25, which is a factor of 0.8, so the cost falls by 20%. A 25% rise in speed is not a 25% saving, because the saving is measured against the original time."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Measuring before optimizing",
+      "q": "A training step is slower than expected. Describe how you would find out where the time goes before changing anything, including the pitfall specific to timing GPU code and how low GPU utilisation should be interpreted.",
+      "reference": "Treat speed as a measurement problem. A step has a data part, a forward and backward part and an optimizer part, and only a profile shows which is slow; guesses are usually wrong. On a GPU, calls are asynchronous: a Python call returns when the work is queued, so a plain timer records queuing time and shifts the real cost onto a later call. Timings are valid only if the GPU is synchronised before each reading, or if a profiler that accounts for this is used. GPU utilisation is the first thing to look at: if it sits well below 100 percent, the GPU is waiting for data, the input pipeline is the bottleneck, and no change to the model will help.",
+      "rubric": [
+        "Says the step is split into data, forward and backward, and optimizer parts and profiled, because only measurement locates the slow part",
+        "Says CUDA calls are asynchronous, so an unsynchronised timer measures queuing and not completion",
+        "Says to synchronise before reading the timer or use a profiler that does so",
+        "Says GPU utilisation well below 100 percent points to the input pipeline, so model changes will not help"
+      ]
+    },
+    {
+      "concept": "Where training memory goes",
+      "q": "A training run fails with an out-of-memory error. List what occupies GPU memory during training, say which part usually dominates and why, and compare three remedies: a smaller batch with gradient accumulation, activation checkpointing, and a lighter optimizer.",
+      "reference": "Training memory holds the weights, their gradients, the optimizer state and the activations saved for the backward pass. With Adam the first three come to about `4 * N` values for `N` parameters. The activations grow with batch times sequence length times layers times width and usually dominate. A smaller batch cuts activations in proportion, and accumulating gradients over `k` small batches restores the larger effective batch at no memory cost, though with no gain in speed and not exactly if batch normalisation is present. Activation checkpointing drops stored activations and recomputes them in the backward pass, costing roughly one extra forward pass. A lighter optimizer saves at most two values per parameter, which helps little when activations are the problem.",
+      "rubric": [
+        "Lists weights, gradients, optimizer state and stored activations",
+        "Says activations usually dominate because they scale with batch, sequence, layers and width",
+        "Says a smaller batch with accumulation cuts activation memory and keeps the effective batch, with no speed gain",
+        "Says checkpointing trades about one extra forward pass for memory, or that a lighter optimizer saves little"
+      ]
+    },
+    {
+      "concept": "Mixed precision",
+      "q": "Explain what mixed-precision training does and why it helps, and why `float16` needs a gradient scaler while `bfloat16` does not.",
+      "reference": "Mixed precision runs the forward pass, and the activations it stores, in 16-bit floats while the weights are still updated in 32-bit. Sixteen-bit tensors take half the memory and the hardware processes them faster, so both throughput and the largest batch that fits improve. The two 16-bit formats differ in how the bits are divided. `float16` has a small exponent range, so gradients of small magnitude underflow to zero and the affected parameters stop learning. A gradient scaler multiplies the loss by a large factor before the backward pass so the gradients stay in range, then divides before the optimizer step. `bfloat16` keeps the exponent range of `float32` with fewer mantissa bits, so it does not underflow and needs no scaler.",
+      "rubric": [
+        "Says the forward pass runs in 16-bit floats, which saves memory and time",
+        "Says `float16` has a narrow exponent range, so small gradients underflow to zero",
+        "Says the scaler multiplies the loss so gradients stay representable and undoes the factor before the update",
+        "Says `bfloat16` keeps the exponent range of `float32`, so no scaler is needed"
+      ]
+    },
+    {
+      "concept": "Budgeting a run",
+      "q": "You must budget a training run on rented GPUs that can be preempted. Explain which figure you measure, how it turns into a cost, and what the run needs so that the budget means anything.",
+      "reference": "The figure to measure and report is throughput, in tokens or samples per second, taken on the real workload after warm-up and with correct, synchronised timing. The run has a fixed amount of data to process, so hours are total tokens divided by throughput, and cost is hours times the price per hour. Any optimization is judged by what it does to throughput, since that is the only way it reaches the cost. A rented machine can be taken away at any moment, so the run must save checkpoints regularly, with model, optimizer state and position in the data, and must resume from them. A run that cannot resume loses all progress at each preemption, and its cost cannot be bounded.",
+      "rubric": [
+        "Says throughput in tokens or samples per second is the figure to measure and report",
+        "Says hours equal total tokens over throughput and cost equals hours times price per hour",
+        "Says the run must checkpoint and resume, because rented machines can be preempted",
+        "Says a run that cannot resume is not budgeted, because a preemption loses its progress"
+      ]
+    }
+  ]
+}

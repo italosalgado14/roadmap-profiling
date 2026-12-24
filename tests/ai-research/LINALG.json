@@ -1,0 +1,161 @@
+{
+  "course": "LINALG",
+  "label": "Linear algebra for ML",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Rank of a product and attention",
+      "q": "In one attention head the score between two token vectors `x` and `y` of dimension 768 is `x^T M y` with `M = W_Q^T W_K`, where `W_Q` and `W_K` both have shape `64 x 768`. What can be said about the rank of the `768 x 768` matrix `M`?",
+      "options": [
+        "It is 768 for generic weights, since `M` is a square matrix of exactly that size",
+        "It is at most 128, since the ranks of the two factors add in a product",
+        "It is at most 64, since a product cannot exceed the rank of either factor",
+        "It is exactly 1, since each score it produces is a single scalar number"
+      ],
+      "answer": 2,
+      "why": "`rank(AB) <= min(rank(A), rank(B))`, and each factor has at most 64 independent rows, so `M` has rank at most 64. Read as maps, both vectors pass through a 64-dimensional space before being compared. Being square says nothing about rank, ranks do not add under multiplication, and a scalar output describes the bilinear form's value, not the rank of its matrix."
+    },
+    {
+      "concept": "Low-rank update parameter count",
+      "q": "A weight matrix `W` of shape `4096 x 4096` is adapted as `W + B A`, with `B` of shape `4096 x 8` and `A` of shape `8 x 4096`. How many trainable parameters does the update have?",
+      "options": [
+        "65,536",
+        "32,768",
+        "524,288",
+        "16,777,216"
+      ],
+      "answer": 0,
+      "why": "The update stores `B` and `A`, so it costs `r (d + k) = 8 * (4096 + 4096) = 65,536` parameters, against `d k = 16,777,216` for a full update. 32,768 counts only one of the two factors, and 524,288 squares the rank. The saving is the reason to accept an update whose rank cannot exceed 8."
+    },
+    {
+      "concept": "Least squares as orthogonal projection",
+      "q": "`X` has full column rank and `w` is the least-squares solution for target `y`. Let `r = y - X w` be the residual. Which statement must hold?",
+      "options": [
+        "`r` is the zero vector, since least squares always reproduces the target",
+        "`r` is orthogonal to `y`, since the fit removes everything along `y`",
+        "`r` lies in the column space of `X`, like the fitted values `X w` do",
+        "`X^T r` is the zero vector, since `r` is orthogonal to every column of `X`"
+      ],
+      "answer": 3,
+      "why": "The fitted vector `X w` is the orthogonal projection of `y` onto the column space of `X`, so what is left over is perpendicular to that space: `X^T r = 0`, which is the normal equations. The residual vanishes only when `y` already lies in the column space, and it is orthogonal to the fitted values, not to `y` itself."
+    },
+    {
+      "concept": "Projection matrices",
+      "q": "`P = A (A^T A)^{-1} A^T` projects orthogonally onto the column space of a tall matrix `A` with independent columns. What does the identity `P^2 = P` say?",
+      "options": [
+        "That `P` is invertible, and that it happens to be its own inverse",
+        "That projecting a vector already in the column space leaves it unchanged",
+        "That `P` preserves the length of every vector to which it is applied",
+        "That `P` equals the identity matrix whenever `A` has independent columns"
+      ],
+      "answer": 1,
+      "why": "Applying `P` once lands in the column space, and applying it again changes nothing, which is what `P^2 = P` states. A projection onto a proper subspace discards the orthogonal component, so it is singular and shortens most vectors. A self-inverse matrix would satisfy `P^2 = I`, a different property, and `P = I` only when `A` is square."
+    },
+    {
+      "concept": "Spectral decomposition of symmetric matrices",
+      "q": "Which property is guaranteed for every real symmetric matrix, such as a covariance or a Hessian, but not for a general real square matrix?",
+      "options": [
+        "Real eigenvalues and an orthonormal basis made of eigenvectors",
+        "Strictly positive eigenvalues and therefore an inverse matrix",
+        "Distinct eigenvalues, so that every eigenvector is unique in its direction",
+        "Eigenvalues that are equal to the entries along its diagonal"
+      ],
+      "answer": 0,
+      "why": "A real symmetric matrix factors as `Q L Q^T` with `Q` orthogonal and `L` real and diagonal. A general real matrix can have complex eigenvalues and too few eigenvectors. Symmetry does not make eigenvalues positive: that is positive definiteness, an extra condition. Eigenvalues may repeat, and they match the diagonal only for triangular or diagonal matrices."
+    },
+    {
+      "concept": "Eckart-Young theorem",
+      "q": "A matrix has singular values 10, 4, 2 and 1. It is replaced by its best rank-2 approximation, obtained by keeping the top two singular values. What is the error measured in the spectral norm?",
+      "options": [
+        "3, the sum of the singular values that were dropped",
+        "About 2.24, the square root of the sum of their two squares",
+        "2, the largest of the singular values that were dropped",
+        "4, the smallest of the singular values that were kept"
+      ],
+      "answer": 2,
+      "why": "The error matrix has singular values 2 and 1, and the spectral norm is the largest singular value, so the error is `sigma_3 = 2`. The root of the sum of squares, about 2.24, is the same error measured in the Frobenius norm, which the stem did not ask for. The sum of dropped values and the smallest kept value measure neither."
+    },
+    {
+      "concept": "PCA and explained variance",
+      "q": "PCA is run on centred data whose singular values are 6, 3 and 2. What fraction of the total variance does the first principal component explain?",
+      "options": [
+        "About 55 percent, which is 6 out of the sum 6 + 3 + 2",
+        "About 73 percent, which is 36 out of the sum 36 + 9 + 4",
+        "About 86 percent, which is 6 out of the root of 36 + 9 + 4",
+        "About 67 percent, which is 6 out of the sum of 6 and 3"
+      ],
+      "answer": 1,
+      "why": "Component `i` explains variance `sigma_i^2 / (n - 1)`, so shares of variance are shares of squared singular values: `36 / 49`, about 73 percent. The factor `n - 1` cancels in the ratio. Using the singular values unsquared gives 55 percent and understates how dominant the first direction is; the other two options mix a value with a norm or drop a component."
+    },
+    {
+      "concept": "Positive definiteness and minima",
+      "q": "At a point where the gradient of a smooth loss is zero, the Hessian has eigenvalues 3, 0.5 and -2. What kind of point is it?",
+      "options": [
+        "A strict local minimum, since the majority of the eigenvalues are positive there",
+        "A strict local minimum, since the sum of the three eigenvalues is positive",
+        "A strict local maximum, since at least one of the eigenvalues is negative",
+        "A saddle point, since the loss rises along two directions and falls along one"
+      ],
+      "answer": 3,
+      "why": "A strict local minimum at a point of zero gradient needs a positive definite Hessian: every eigenvalue positive, so `x^T H x > 0` in every direction. One negative eigenvalue gives a direction along which the loss falls, so this is a saddle. A majority of positive eigenvalues or a positive trace is not the test, and a maximum would need all eigenvalues negative."
+    },
+    {
+      "concept": "Condition number",
+      "q": "A linear system `A x = b` is solved with `A` of condition number `10^6`. The right-hand side `b` carries a relative error of `10^-8`. How large can the relative error in the computed `x` become from that perturbation alone?",
+      "options": [
+        "At most `10^-8`: a linear solve passes relative error on without changing it",
+        "Up to about `10^-14`: a large condition number damps the errors in `b`",
+        "Up to about `10^-2`: the condition number multiplies the relative error",
+        "Up to about `10^-5`: the error grows with the square root of the condition number"
+      ],
+      "answer": 2,
+      "why": "The condition number `sigma_max / sigma_min` bounds the amplification of relative error in a solve: `10^6 * 10^-8 = 10^-2`. The worst case is an error in `b` along the direction `A` shrinks most, which the inverse stretches most. Only a perfectly conditioned matrix passes error on unchanged; no conditioning damps it, and no square root enters this bound."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Low-rank updates",
+      "q": "A fine-tuning method freezes a weight matrix `W` of shape `d x k` and learns an update `B A` with `B` of shape `d x r` and `A` of shape `r x k`, where `r` is much smaller than `d` and `k`. Reading matrices as linear maps, explain what this update can and cannot represent and what it costs.",
+      "reference": "A matrix product is a composition of maps: `B A` first sends the input from `k` dimensions into `r` dimensions with `A`, then into `d` dimensions with `B`. Whatever `A` discards cannot be recovered, so the image of the composite has dimension at most `r`; formally `rank(BA) <= min(rank(B), rank(A)) <= r`. The update can therefore change `W` only along at most `r` directions and cannot represent an arbitrary full-rank change. The cost is `r (d + k)` parameters instead of `d k`, a large saving when `r` is small. The method works to the extent that the change a task needs is close to low rank.",
+      "rubric": [
+        "Says `B A` is a composition that passes through an `r`-dimensional space because a product of matrices composes maps",
+        "Says the update has rank at most `r` because a product cannot exceed the rank of either factor",
+        "Says it cannot represent an arbitrary full-rank change because only `r` directions can be modified",
+        "Gives the cost `r (d + k)` against `d k` because only the two factors are stored"
+      ]
+    },
+    {
+      "concept": "Least squares as projection",
+      "q": "Explain least squares geometrically. What is the fitted vector in relation to the columns of the data matrix, what property does the residual have, and what does `P^2 = P` mean for the matrix `P = A (A^T A)^{-1} A^T`?",
+      "reference": "The predictions `A w` can only be combinations of the columns of `A`, so they live in its column space. Least squares picks the point of that space closest to the target, which is the orthogonal projection of the target onto it: the fitted vector is `P y` with `P = A (A^T A)^{-1} A^T`. Closest means the residual `y - A w` is perpendicular to every column, `A^T (y - A w) = 0`, and those are the normal equations that give `w`. `P^2 = P` says projecting twice equals projecting once: a vector already in the column space is left as it is, so a target the model can represent exactly is fitted with zero residual.",
+      "rubric": [
+        "Says the fitted vector lies in the column space because it is a combination of the columns",
+        "Says the fit is the orthogonal projection of the target because that is the closest point of the column space",
+        "Says the residual is orthogonal to every column, which gives the normal equations",
+        "Says `P^2 = P` means a second projection changes nothing because the vector is already in the subspace"
+      ]
+    },
+    {
+      "concept": "SVD, best low-rank approximation and PCA",
+      "q": "State what the singular value decomposition gives for an arbitrary matrix and what the Eckart-Young theorem says about truncating it. Then explain how PCA is the same statement applied to data, including what must be done to the data first and how much variance a component explains.",
+      "reference": "Every matrix of any shape factors as `U S V^T`, with orthonormal columns in `U` and `V` and non-negative singular values on the diagonal of `S`, in decreasing order. The Eckart-Young theorem says that keeping the top `k` singular values and their vectors gives the best approximation of rank `k`; in the spectral norm the error is the first discarded singular value, `sigma_{k+1}`. PCA applies this to a data matrix whose columns have been centred by subtracting the mean: the right singular vectors are the principal directions, and component `i` explains variance `sigma_i^2 / (n - 1)`. Without centring, the first direction mostly points at the mean instead of describing spread.",
+      "rubric": [
+        "Says every matrix of any shape has an SVD with orthonormal factors and non-negative ordered singular values",
+        "Says truncating to the top `k` gives the best rank-`k` approximation, with spectral error `sigma_{k+1}`",
+        "Says PCA needs centred data because otherwise the leading direction captures the mean and not the variance",
+        "Says component `i` explains variance proportional to `sigma_i^2`, with the factor `1 / (n - 1)`"
+      ]
+    },
+    {
+      "concept": "Norms and conditioning",
+      "q": "Define the spectral norm, the Frobenius norm and the condition number of a matrix in terms of its singular values, and say what each one tells you about a layer or a linear solve.",
+      "reference": "The spectral norm is the largest singular value. It is the greatest factor by which the matrix can stretch any input, so it bounds how much a linear layer can amplify a signal or a perturbation. The Frobenius norm is `sqrt(sum_i sigma_i^2)`, the root of the sum of all squared entries; it measures the total size of the matrix and is never smaller than the spectral norm. The condition number is `sigma_max / sigma_min`, the ratio between the most and least stretched directions. It bounds how much a relative error in the data of a linear solve can be amplified in the solution, and a large value also makes gradient descent slow.",
+      "rubric": [
+        "Says the spectral norm is the largest singular value and bounds how far the map stretches any input",
+        "Says the Frobenius norm is the root of the sum of squared singular values, an overall size at least as large as the spectral norm",
+        "Says the condition number is `sigma_max / sigma_min` and bounds the amplification of relative error in a solve",
+        "Links a large condition number to a practical cost, such as lost accuracy or slow gradient descent"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "MEM",
+  "label": "External memory & DDR",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Rows, columns and the cost of changing row",
+      "q": "A design reads the same 64 MB from DDR twice: once in ascending address order and once in a pseudo-random order. The random pass takes several times longer. What is the main reason?",
+      "options": [
+        "The controller schedules extra refresh cycles whenever the addresses it receives are not in ascending order",
+        "Most random reads land in a different row, so each one pays for closing the open row and activating another",
+        "Random addresses defeat the error correction logic, which then has to repeat each read until it passes",
+        "The data bus has to reverse its direction between every pair of reads whose addresses are not adjacent"
+      ],
+      "answer": 1,
+      "why": "DRAM keeps one row open per bank and reads columns from it cheaply. A read in another row needs a precharge and an activate first, which costs many cycles, so order alone changes the time. Refresh runs on a timer regardless of address order, error correction does not retry by address, and the bus turns around between reads and writes, not between addresses."
+    },
+    {
+      "concept": "Latency against bandwidth",
+      "q": "A streaming accelerator needs 2 GB/s of input. Its memory interface delivers at most 1.2 GB/s with a read latency of 25 cycles. An engineer proposes a deeper request queue so more reads are outstanding at once. What does this achieve?",
+      "options": [
+        "It raises the delivered rate to 2 GB/s, because bandwidth scales with the number of outstanding requests",
+        "It shortens the 25-cycle latency of each read, because queued requests are served ahead of schedule",
+        "It makes things worse, because outstanding requests force the controller to close rows more often",
+        "It hides the latency once the stream is running, but the delivered rate stays capped at 1.2 GB/s"
+      ],
+      "answer": 3,
+      "why": "Issuing requests ahead of need turns latency into a one-time start-up delay, so a steady stream no longer waits on it. Bandwidth is a different limit: the interface moves at most 1.2 GB/s however many requests are queued. Queue depth neither multiplies bandwidth nor shortens the latency of a single read, and it does not change row behaviour."
+    },
+    {
+      "concept": "Roofline: compute-bound or memory-bound",
+      "q": "A device offers a peak of 100 billion operations per second from its datapath and 2 GB/s of memory bandwidth (1 GB = 10^9 bytes). A design performs 8 operations for every byte it moves from memory. What throughput can it reach at most?",
+      "options": [
+        "About 16 billion operations per second",
+        "About 100 billion operations per second",
+        "About 50 billion operations per second",
+        "About 12.5 billion operations per second"
+      ],
+      "answer": 0,
+      "why": "The memory can feed 2 * 10^9 bytes per second and each byte supports 8 operations, so memory allows 16 billion operations per second, far under the 100 billion the datapath could do. The design is memory-bound. Fifty is the device's own ratio of operations per byte, not a throughput, and 12.5 divides where it should multiply."
+    },
+    {
+      "concept": "Roofline: where to spend effort",
+      "q": "A design performs 4 arithmetic operations for each byte it moves to or from memory. On its device, the datapath could perform 40 operations in the time the memory interface takes to deliver one byte. Which change can raise its throughput?",
+      "options": [
+        "Doubling the number of parallel multipliers so the datapath completes twice as many operations per cycle",
+        "Pipelining the datapath more deeply so that it closes timing at a higher clock frequency than before",
+        "Holding fetched data in an on-chip buffer so each byte from memory is used for more operations",
+        "Widening the arithmetic from 16 to 32 bits so that each operation carries more information per cycle"
+      ],
+      "answer": 2,
+      "why": "With 4 operations of work per byte and capacity for 40 in the time a byte arrives, the datapath already waits for data: the design is memory-bound. Only raising the operations done per byte fetched, or raising bandwidth, moves the limit. More multipliers and a faster clock add compute capacity that is already idle, and wider words move more bytes per operation, which makes it worse."
+    },
+    {
+      "concept": "Refresh steals bandwidth",
+      "q": "A read stream from DDR runs at full rate, yet a logic analyser shows a short stall in the returned data at regular intervals, although the user logic never pauses its requests. Measured bandwidth is slightly under the calculated figure. What is the most likely cause?",
+      "options": [
+        "The request queue is overflowing at regular intervals and the controller is dropping and reissuing reads",
+        "The controller is pausing accesses periodically to refresh the cells, which no user request can prevent",
+        "The memory is cooling between bursts and the controller has to repeat its calibration after each one",
+        "The stream crosses a bank boundary at regular intervals and the controller must reset the whole device"
+      ],
+      "answer": 1,
+      "why": "DRAM cells leak, so the controller must refresh them on a timer, and during a refresh the device accepts no reads or writes. The cost is a small, periodic loss of bandwidth that is part of the device, not a fault. A queue overflow would not be regular and harmless, calibration is not repeated per burst, and crossing banks resets nothing."
+    },
+    {
+      "concept": "Latency that no buffering removes",
+      "q": "An accelerator walks a linked structure held in DDR: the address of each read is contained in the data returned by the previous read. Memory bandwidth is far above what the walk uses. What limits the walk's speed?",
+      "options": [
+        "The bandwidth, because every read of a linked structure is charged as a full burst of sequential data",
+        "The request queue depth, because a deeper queue lets later reads in the chain be issued ahead of time",
+        "The refresh interval, because each dependent read has to wait for the next refresh cycle to complete",
+        "The read latency, because the next request cannot be issued until the current one has returned its data"
+      ],
+      "answer": 3,
+      "why": "Latency is hidden by having many requests outstanding, and that needs the addresses in advance. Here each address is unknown until the previous data arrives, so every step pays the full round trip through controller and memory, and spare bandwidth is unusable. A deeper queue has nothing to put in it, and refresh is unrelated to the dependency."
+    },
+    {
+      "concept": "Arithmetic throughput alone is misleading",
+      "q": "A proposal states that an accelerator achieves 500 billion operations per second, computed as the number of multipliers times the clock frequency. What must be known before that figure says anything about delivered performance?",
+      "options": [
+        "Whether memory can deliver operands and take results at the rate that many operations would consume",
+        "Whether the multipliers are built from dedicated arithmetic blocks or from general lookup-table logic",
+        "Whether the clock frequency was taken from the timing report or from the device's published maximum",
+        "Whether the operations were counted as multiplications only or as multiply-accumulate pairs together"
+      ],
+      "answer": 0,
+      "why": "Multipliers times clock is the capacity of the datapath, reached only if every multiplier has data every cycle. In most accelerators external memory supplies fewer bytes than that needs, so the delivered figure is set by bandwidth and the design's operations per byte. The other three refine how the capacity was counted and leave the real limit unexamined."
+    },
+    {
+      "concept": "Banks hold independent open rows",
+      "q": "A design alternates short bursts between two long sequential streams stored in DDR. Each switch from one stream to the other costs a row close and a row activate. Which placement of the streams avoids most of that cost?",
+      "options": [
+        "Placing both streams in the same row range so the controller can treat them as a single stream of reads",
+        "Placing the streams at addresses as far apart as possible so their rows can never be confused by the device",
+        "Placing the streams in different banks, since each bank can keep its own row open at the same time",
+        "Placing one stream at even addresses and the other at odd ones so alternate reads fall on different columns"
+      ],
+      "answer": 2,
+      "why": "The one-open-row limit applies per bank. With the streams in separate banks, each bank keeps its row active and alternating between them needs no precharge or activate until a stream reaches the end of its row. Distance within one bank still forces a row change, and two long streams cannot both fit in one row."
+    },
+    {
+      "concept": "On-chip buffering and data reuse",
+      "q": "A 3 by 3 filter slides over an image held in DDR with stride 1. A naive design fetches all 9 window pixels from DDR for every output pixel. A second design keeps recent image rows in on-chip line buffers and fetches each input pixel once. Ignoring borders, by what factor does external read traffic fall?",
+      "options": [
+        "By a factor of about 3",
+        "By a factor of about 9",
+        "By a factor of about 2",
+        "By a factor of about 6"
+      ],
+      "answer": 1,
+      "why": "With stride 1 each input pixel belongs to 9 different windows, so the naive design reads it from DDR 9 times and the buffered design reads it once: a factor of 9. The buffer costs a little on-chip memory and removes most of the traffic, which matters more than any change to the arithmetic when memory is the limit."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why access order changes the time",
+      "q": "Two designs each read the same 1 GB from DDR. One finishes several times sooner than the other, and the only difference is the order of the addresses. Explain this in terms of how the memory is organized, and say what it implies for how an accelerator should lay out and traverse its data.",
+      "reference": "DDR is organized into banks, each an array of rows and columns. To read, a row is activated, which copies it into the bank's sense amplifiers, and columns are then read from that open row quickly. Reading from another row in the same bank requires closing the open row with a precharge and activating the new one, which costs many cycles. A traversal that stays within a row pays that cost rarely, and one that jumps between rows pays it on nearly every access. So data should be laid out so that what is used together is adjacent, and traversed in address order where possible.",
+      "rubric": [
+        "Says the memory is organized into banks, rows and columns, with columns read from one open row",
+        "Says changing row is slow because the open row must be closed and another activated, costing many cycles",
+        "Says sequential access within a row is fast and jumping between rows is slow because of how often that cost is paid",
+        "Says data should be laid out and traversed so accesses stay sequential because order alone sets the time"
+      ]
+    },
+    {
+      "concept": "Latency against bandwidth",
+      "q": "Distinguish the latency of an external memory from its bandwidth. Explain which of the two a pipeline can hide and how, which it cannot, and give one access pattern for which even latency cannot be hidden.",
+      "reference": "Latency is the time from issuing a request to receiving its data, including the delay the controller adds. Bandwidth is the number of bytes per second the interface can sustain. A pipeline hides latency by issuing requests ahead of need and keeping many outstanding: once the first data arrives, the rest follows at the full rate and latency is only a start-up delay. Nothing hides insufficient bandwidth, because if the design consumes bytes faster than the interface supplies them it must stall, however deep its queues. Latency cannot be hidden when each address depends on the data of the previous read, as in walking a linked structure.",
+      "rubric": [
+        "Defines latency as the delay of one request and bandwidth as the sustained bytes per second",
+        "Says latency is hidden by issuing requests early and keeping many outstanding because data then arrives at full rate",
+        "Says insufficient bandwidth cannot be hidden because the design consumes more bytes than the interface supplies",
+        "Names a dependent access pattern, such as pointer chasing, where latency is paid on every access"
+      ]
+    },
+    {
+      "concept": "Roofline and arithmetic intensity",
+      "q": "Describe how the roofline framing tells you whether an accelerator design is compute-bound or memory-bound, and what each outcome means for where engineering effort should go.",
+      "reference": "Compute the design's arithmetic intensity: the operations it performs per byte moved to or from memory. Compare it with what the device offers, its peak operations per second divided by its memory bandwidth in bytes per second. If the design's intensity is below the device's ratio, memory cannot feed the datapath and throughput equals bandwidth times intensity: the design is memory-bound, and more multipliers or a faster clock cannot help. Effort should go into moving fewer bytes or reusing each one more. If the intensity is above the ratio, the datapath is the limit and a faster or wider datapath pays off directly.",
+      "rubric": [
+        "Defines arithmetic intensity as operations per byte moved",
+        "Says it is compared with the device's ratio of peak compute to memory bandwidth because that ratio is where the limit changes",
+        "Says a design below the ratio is memory-bound, so a faster datapath cannot help because it already waits for data",
+        "Says a design above the ratio is compute-bound, so datapath improvements pay off"
+      ]
+    },
+    {
+      "concept": "The controller's cost and data reuse",
+      "q": "A memory-bound design sits behind a DDR controller. Explain what the controller does on the design's behalf and what it costs, and then explain why on-chip buffering and data reuse is usually the optimization that matters most.",
+      "reference": "The controller turns simple read and write requests into the device's command sequences, activating and closing rows, respecting the timing between commands, and inserting the periodic refresh that DRAM cells need. Its costs are logic, a latency added to every request that no buffering removes, and bandwidth lost while refresh blocks access. Since the design is memory-bound, its throughput is bandwidth times operations per byte, and bandwidth is fixed by the device. The remaining lever is to do more with each byte: keep data that will be needed again in on-chip memory, such as line buffers or a cache of recent blocks, so it is fetched once. The cheapest byte is the one not fetched twice.",
+      "rubric": [
+        "Says the controller translates requests into row, column and timing commands and schedules refresh",
+        "Says it costs added latency on every request and bandwidth lost to refresh",
+        "Says a memory-bound design's throughput is set by bandwidth and operations per byte, so compute changes do not help",
+        "Says on-chip buffering lets each byte be fetched once and reused because that reduces the traffic that is the limit"
+      ]
+    }
+  ]
+}

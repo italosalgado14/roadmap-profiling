@@ -1,0 +1,161 @@
+{
+  "course": "OS",
+  "label": "OS internals & memory model",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A process has its own virtual address space",
+      "q": "Two processes run the same program. Each prints the address of the same global variable and both show `0x404040`. One writes to the variable and the other's copy does not change. Why?",
+      "options": [
+        "The kernel copies the variable between the two processes at each context switch",
+        "The printed value is a physical address, and the second write was dropped",
+        "Each process has its own page tables, so that address maps to different physical memory",
+        "Global variables are kept inside the kernel, which holds one private copy for each user"
+      ],
+      "answer": 2,
+      "why": "Addresses a program sees are virtual. The kernel and the hardware translate them through per-process page tables, so the same number in two processes refers to different physical pages. That is the illusion of a private address space. Nothing is copied back and forth, programs never see physical addresses, and globals live in the process's own memory."
+    },
+    {
+      "concept": "The stack frame holds locals next to the return address",
+      "q": "A C function on x86-64, compiled with no mitigations, fills a 64-byte local buffer with a copy that has no length check. Why does writing past the end of the buffer threaten control flow?",
+      "options": [
+        "The saved return address is in the same frame, at a higher address than the buffer",
+        "The heap begins right after the buffer, so allocator metadata is overwritten first",
+        "The function's machine code is stored just beyond its locals and is overwritten",
+        "The page tables of the process are kept at the top of every stack frame"
+      ],
+      "answer": 0,
+      "why": "A frame holds the function's locals and, just above them, the address execution will return to. A copy that runs past the buffer moves toward higher addresses and reaches that saved address, so the attacker chooses where the function returns. Code, heap and page tables are elsewhere; it is the placement of data next to control information that makes the bug exploitable."
+    },
+    {
+      "concept": "Stack canaries detect the overwrite",
+      "q": "With stack canaries enabled, the same overflow now ends with the program aborting when the function returns, instead of jumping to the attacker's address. What happened?",
+      "options": [
+        "The kernel refused to treat the page holding the attacker's bytes as executable",
+        "The loader placed the stack at a random address, so the overwrite missed the whole frame",
+        "The compiler added a bounds check that stopped the copy before it wrote anything",
+        "A value placed before the return address was found changed, and the program stopped"
+      ],
+      "answer": 3,
+      "why": "A canary is a secret value put between the locals and the saved return address. A linear overflow must overwrite it to reach the return address, and the function checks it before returning. The copy still overflowed, so no bounds check ran. Non-executable memory and randomisation are separate mitigations that break other steps of the attack."
+    },
+    {
+      "concept": "Non-executable memory stops injected code",
+      "q": "The stack is non-executable, but an attacker can still overwrite a return address and knows the memory layout. What remains possible?",
+      "options": [
+        "Running machine code placed in the overflowed buffer, since the stack is still readable",
+        "Redirecting execution into code that is already mapped, such as library functions",
+        "Nothing, since control flow cannot be changed once data pages are not executable",
+        "Switching the protection off by writing the correct value over the stack canary"
+      ],
+      "answer": 1,
+      "why": "Non-executable memory breaks one step: bytes the attacker wrote as data cannot be run as code. It does not protect the return address, so execution can still be sent to existing executable code in the program or its libraries. Readable is not executable, and the canary has nothing to do with page permissions."
+    },
+    {
+      "concept": "Address randomisation hides where things are",
+      "q": "What does address space layout randomisation take away from an attacker, and what typically gives it back?",
+      "options": [
+        "It encrypts return addresses, and a stolen key lets the attacker forge a valid one",
+        "It detects overwritten return addresses, and a correct guess of the canary avoids detection",
+        "It hides where code and data are loaded, and a leaked address reveals the layout again",
+        "It makes the stack and heap non-executable, and a writable code page undoes that"
+      ],
+      "answer": 2,
+      "why": "To redirect execution the attacker must know the address to jump to. Randomising where the stack, heap and libraries are loaded removes that knowledge without fixing the bug. Because offsets inside a library are fixed, one leaked pointer is usually enough to compute the rest. Detection is the canary's job and execute permissions belong to non-executable memory."
+    },
+    {
+      "concept": "Use after free on the heap",
+      "q": "A C program frees an object that holds a function pointer but keeps a pointer to it. It then allocates a buffer of the same size, fills it from user input, and later calls through the old pointer. What can happen?",
+      "options": [
+        "The call always faults, since freed memory is unmapped from the process at once",
+        "The allocator may hand the freed block to the new buffer, so the call uses attacker bytes",
+        "Nothing unusual, since the allocator zeroes a freed block and keeps it reserved",
+        "The stack canary notices the stale pointer and stops the program just before the call is made"
+      ],
+      "answer": 1,
+      "why": "Freeing returns the block to the allocator, which commonly reuses it for the next request of the same size. The stale pointer then refers to memory whose content the attacker supplied, and the program treats those bytes as a function pointer. Freed memory normally stays mapped, is not reserved, and canaries guard stack frames, not heap lifetimes."
+    },
+    {
+      "concept": "Stack lifetime against heap lifetime",
+      "q": "A C function returns the address of one of its local arrays. The caller reads the array after calling several other functions and finds garbage. Why?",
+      "options": [
+        "The frame was released at return, and the later calls reused that stack region",
+        "Local arrays are stored on the heap and were freed by the garbage collector",
+        "The kernel maps the stack to new physical pages after every function return",
+        "Address randomisation moves the array each time that a function is entered"
+      ],
+      "answer": 0,
+      "why": "A stack frame lives only for the duration of its call. On return the space is simply considered free, and the frames of later calls are written over it. Data that must outlive the call belongs on the heap, whose lifetime the programmer controls. C has no garbage collector, and neither remapping nor randomisation happens per call."
+    },
+    {
+      "concept": "The system call boundary is where the kernel decides",
+      "q": "An attacker gains arbitrary code execution inside a process that runs as an unprivileged user, and wants to read a file that only another user may read. With no further bug, what stands in the way?",
+      "options": [
+        "Nothing, since code running on the processor can read the disk directly",
+        "The stack canary, which is checked again whenever a file is opened",
+        "The page tables of the process, which list the files it may open",
+        "The kernel, which checks the process's permissions at the system call"
+      ],
+      "answer": 3,
+      "why": "User code cannot touch the disk or another process's memory itself. It must ask the kernel through a system call, and the kernel decides using the identity the process runs as. Controlling the process gives the attacker that process's rights and no more. Page tables map memory, not file permissions, and canaries concern stack frames."
+    },
+    {
+      "concept": "Memory-safe languages remove whole classes of bug",
+      "q": "A parser written in C with an unchecked copy is rewritten in a memory-safe language whose array accesses are bounds checked. The same oversized input arrives. What changes?",
+      "options": [
+        "The overflow still occurs, but randomisation makes it harder to turn into an exploit",
+        "Nothing, as memory safety is about leaked memory and not out-of-bounds writes",
+        "The out-of-range write is refused with an error, so adjacent memory is never corrupted",
+        "The write succeeds but lands in a guard area that the runtime discards afterwards"
+      ],
+      "answer": 2,
+      "why": "In a memory-safe language every access is checked against the bounds of the object, so the bad write becomes a controlled error or panic and never reaches a neighbouring value such as a return address. That removes the bug class itself, where mitigations only make exploitation harder. A crash may remain, which is a much smaller problem than code execution."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The stack buffer overflow end to end",
+      "q": "Explain how an oversized input to a C function with a fixed-size local buffer can lead to the attacker controlling execution. Describe the layout of the stack frame and each step from input to control.",
+      "reference": "Each function call gets a stack frame that holds its local variables and, next to them, the saved return address the processor will jump to when the function finishes. C does not check that a write stays inside its buffer. If the function copies input into a local buffer without limiting its length, the extra bytes continue past the buffer through the rest of the frame and overwrite the saved return address. When the function returns, the processor jumps to whatever value is now there, which the attacker chose. Without mitigations that target can be code the attacker placed in the buffer itself, or existing code in the program.",
+      "rubric": [
+        "Says the frame holds local variables next to the saved return address",
+        "Says the overflow happens because C performs no bounds check on the copy",
+        "Says the excess bytes overwrite the return address because it lies beyond the buffer in the same frame",
+        "Says control is taken at function return, when execution jumps to the attacker's value"
+      ]
+    },
+    {
+      "concept": "Each mitigation breaks one step",
+      "q": "For stack canaries, non-executable memory and address space layout randomisation, state which step of a stack overflow attack each one breaks, and for each give one reason it does not end the problem alone.",
+      "reference": "A stack canary is a secret value between the locals and the return address, checked before return, so it detects a linear overwrite; it fails if the value leaks or if the attacker can write to a chosen location without crossing it. Non-executable memory marks the stack and heap as data, so injected bytes cannot run; the attacker can still return into code that is already executable. Address randomisation loads the stack, heap and libraries at unpredictable addresses, so the attacker does not know where to jump; a leaked pointer reveals the layout. Each one removes a single step and leaves the bug in place, which is why they are used together.",
+      "rubric": [
+        "Says the canary detects the overwrite of the return address, and names a limit such as a leak or a non-linear write",
+        "Says non-executable memory stops injected code from running, but existing code can still be reused",
+        "Says randomisation hides target addresses, but an information leak defeats it",
+        "Says the mitigations leave the bug present, so they are layered because each breaks only one step"
+      ]
+    },
+    {
+      "concept": "Process isolation and the system call boundary",
+      "q": "An attacker fully controls one unprivileged process on a server. Using virtual memory and the system call boundary, explain why this is not the same as controlling the machine, and what would be needed to go further.",
+      "reference": "A process runs in its own virtual address space. The kernel and the hardware translate its addresses through that process's page tables, so its code cannot name, read or write the memory of other processes or of the kernel. Everything outside its own memory, such as files, network and devices, is reachable only by asking the kernel through a system call, and the kernel checks the request against the identity and permissions the process runs with. The attacker therefore holds exactly that process's rights. Going further needs something else: a kernel bug, a misconfiguration, or permissions that were too broad, which is why services should run with as little privilege as they can.",
+      "rubric": [
+        "Says each process has a private virtual address space maintained by the kernel through page tables",
+        "Says the process cannot reach other memory because its addresses only map to its own pages",
+        "Says files, network and devices need a system call, where the kernel checks the process's permissions",
+        "Says going further needs a kernel flaw, misconfiguration or excess privilege"
+      ]
+    },
+    {
+      "concept": "Memory-safe languages against mitigations",
+      "q": "Explain what a use-after-free bug is and how it can be exploited. Then explain why a memory-safe language is a stronger answer to it, and to buffer overflows, than runtime mitigations.",
+      "reference": "Heap memory has a lifetime the programmer manages. A use-after-free happens when a program frees a block and keeps using a pointer to it. The allocator can give the same block to a later allocation, so the stale pointer now refers to data of a different kind, possibly filled by the attacker; if the program reads a function pointer or a length through it, the attacker controls execution or further writes. Mitigations such as canaries, non-executable memory and randomisation leave the bug in the program and only make each exploitation step harder. A memory-safe language checks bounds and controls lifetimes through a garbage collector or compile-time ownership rules, so the invalid access cannot occur and the class disappears.",
+      "rubric": [
+        "Defines use after free as using a pointer to memory that has already been released",
+        "Says it is exploitable because the allocator reuses the block, so the stale pointer sees attacker-influenced data",
+        "Says mitigations only raise the cost of exploitation because the bug remains present",
+        "Says memory-safe languages remove the class because bounds and lifetimes are enforced"
+      ]
+    }
+  ]
+}

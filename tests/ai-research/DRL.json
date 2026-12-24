@@ -1,0 +1,161 @@
+{
+  "course": "DRL",
+  "label": "Deep reinforcement learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Replay buffer",
+      "q": "A DQN agent is trained on each transition once, in the order it was experienced. Which two problems does a uniform replay buffer exist to solve?",
+      "options": [
+        "Overestimated values and a moving target, since sampling from a buffer averages the max and fixes the labels",
+        "Correlated consecutive samples and wasted data, since a buffer shuffles experience and lets it be reused",
+        "Slow environment steps and high memory use, since a buffer batches the simulation and compresses frames",
+        "Poor exploration and sparse rewards, since a buffer makes the agent revisit the states it has seen least"
+      ],
+      "answer": 1,
+      "why": "Consecutive transitions are strongly correlated, which breaks the assumption behind stochastic gradient descent, and using each one once throws data away. Sampling uniformly from a buffer decorrelates the batch and reuses experience. Overestimation is addressed by Double DQN and the moving target by the target network. A buffer changes nothing about exploration or the speed of the simulator."
+    },
+    {
+      "concept": "Target network",
+      "q": "In DQN the bootstrap target is computed with a separate copy of the network that is updated only occasionally. What goes wrong if the online network computes the target instead?",
+      "options": [
+        "The agent stops exploring, since the online network's greedy action is then taken at every step",
+        "The replay buffer becomes invalid, since stored transitions depend on the weights of the target",
+        "Values are biased downwards, since the online network underestimates the states it rarely sees",
+        "Each update also moves its own target, so the regression chases a shifting value and can diverge"
+      ],
+      "answer": 3,
+      "why": "The target `r + gamma * max Q(s', a)` depends on the weights being trained. With function approximation, an update for one state changes the values of similar states, including the next state, so the target moves with every step. A frozen copy holds it still between syncs. Exploration is set by the behaviour policy, and stored transitions contain no weights."
+    },
+    {
+      "concept": "Double DQN target",
+      "q": "A transition has `r = 1`, `gamma = 0.9` and a non-terminal next state with two actions. The online network gives `Q_online(s') = [2.0, 3.0]` and the target network gives `Q_target(s') = [2.5, 1.0]`. What is the Double DQN target `y`?",
+      "options": [
+        "1.9",
+        "3.25",
+        "3.7",
+        "2.8"
+      ],
+      "answer": 0,
+      "why": "Double DQN selects the action with the online network, here the second action with 3.0, and evaluates that action with the target network, which gives 1.0, so `y = 1 + 0.9 * 1.0 = 1.9`. Standard DQN takes the target network's own maximum, 2.5, giving 3.25. Using the online value 3.0 gives 3.7, and 2.8 uses neither rule."
+    },
+    {
+      "concept": "Overestimation from the max",
+      "q": "Why does the standard Q-learning target overestimate values when a network supplies the estimates, even if each action's estimate is unbiased?",
+      "options": [
+        "The discount factor compounds estimation errors, so a longer horizon inflates every value equally",
+        "The replay buffer over-samples transitions with high reward, so the average target drifts upwards",
+        "The max over noisy estimates tends to pick one whose noise is positive, so its mean is too high",
+        "The target network lags behind the online network, so its outdated values are always too large"
+      ],
+      "answer": 2,
+      "why": "The expectation of a maximum is at least the maximum of the expectations. When several actions have similar true values, the max selects whichever estimate happens to be inflated by noise, and bootstrapping spreads that bias backwards. Decoupling selection from evaluation reduces it. Discounting shrinks errors, uniform replay does not favour reward, and a lagging network is not systematically high."
+    },
+    {
+      "concept": "Baselines in policy gradients",
+      "q": "In a policy gradient method, a learned state-value baseline `V(s)` that tracks the true value of each state reasonably well is subtracted from the return before it multiplies the gradient of the log-probability. What is the effect on the gradient estimate?",
+      "options": [
+        "Its variance falls and its expectation is unchanged, since the baseline does not depend on the action",
+        "Its variance falls and it becomes biased, since the baseline changes which of the actions look good",
+        "Its expectation moves to the critic's gradient, since the baseline takes the place of the returns",
+        "Its variance is unchanged and its bias falls, since the baseline corrects errors made in the returns"
+      ],
+      "answer": 0,
+      "why": "The expected gradient of the log-probability over actions is zero, so any term that depends only on the state multiplies zero in expectation and adds no bias, however poor the baseline. Variance falls because returns centred on a reasonably accurate value vary far less; a badly wrong baseline could fail to help. Bias enters only when the critic is used to bootstrap the return itself."
+    },
+    {
+      "concept": "Generalised advantage estimation",
+      "q": "With generalised advantage estimation, `A_t = sum_l (gamma * lambda)^l * delta_{t+l}`, a team sets `lambda = 0` early in training while the critic is still poor. What do they get?",
+      "options": [
+        "The Monte Carlo return minus the baseline: free of critic bias, but with high variance",
+        "An estimate that ignores the critic entirely, so the critic's quality has no effect",
+        "An equal-weight average of all n-step estimates, so bias and variance are both moderate",
+        "The one-step TD error: low variance, but biased by whatever errors the critic now has"
+      ],
+      "answer": 3,
+      "why": "At `lambda = 0` only the first term survives, `delta_t = r_t + gamma * V(s_{t+1}) - V(s_t)`. It uses one sampled reward, so its variance is low, but it trusts the critic fully, so a poor critic gives poor advantages. `lambda = 1` gives the Monte Carlo form with the opposite trade. Intermediate values weight n-step estimates geometrically, not equally."
+    },
+    {
+      "concept": "PPO clipped surrogate",
+      "q": "In PPO's clipped surrogate, `min(r_t * A_t, clip(r_t, 1 - eps, 1 + eps) * A_t)` with `eps = 0.2`, one sample has advantage `A_t = -2` and probability ratio `r_t = 1.5`. What is this sample's term, and does gradient flow through `r_t`?",
+      "options": [
+        "-2.4, with zero gradient, since the ratio lies outside the clipping range",
+        "-3.0, with active gradient, since the minimum selects the unclipped term",
+        "-2.4, with active gradient, since the minimum selects the clipped term",
+        "-3.0, with zero gradient, since the ratio lies outside the clipping range"
+      ],
+      "answer": 1,
+      "why": "The unclipped term is `1.5 * -2 = -3.0` and the clipped term is `1.2 * -2 = -2.4`; the minimum is -3.0. The objective is pessimistic: clipping removes the gain from moving the ratio further in a favourable direction, but when the policy has raised the probability of a bad action the full penalty and its gradient remain, pushing the ratio back."
+    },
+    {
+      "concept": "On-policy against off-policy data use",
+      "q": "On a continuous-control task, SAC reaches a given return with far fewer environment steps than PPO. Which property is the main reason?",
+      "options": [
+        "SAC's entropy bonus makes every collected transition carry more reward signal than it does in PPO",
+        "SAC's two critics halve the number of samples that are needed to estimate each value accurately",
+        "SAC is off-policy and reuses stored transitions many times; PPO discards data after each update",
+        "SAC's policy is deterministic, so it spends no environment steps at all on exploratory actions"
+      ],
+      "answer": 2,
+      "why": "PPO's surrogate is valid only near the policy that collected the data, so after a few epochs the batch is thrown away. SAC learns from a replay buffer, so each transition contributes to many updates. The entropy term aids exploration and the twin critics, whose minimum forms the target, curb overestimation; neither is the source of the data efficiency. SAC's policy is stochastic."
+    },
+    {
+      "concept": "Variance across seeds",
+      "q": "Two groups of five runs of the same code, differing only in random seeds, show a statistically significant difference in final return. What does this imply for a paper that compares two algorithms with five seeds each?",
+      "options": [
+        "A gap of that size can come from seeds alone, so five runs each may not support the claim",
+        "The code must contain a bug, since identical code yields statistically identical groups",
+        "Seeds should be fixed to one value for both methods, so that the comparison is made exact",
+        "The better group of seeds should be reported, since it shows what the algorithm can reach"
+      ],
+      "answer": 0,
+      "why": "Returns in deep RL vary so much across seeds that small groups of runs from one algorithm can look like two different algorithms. A difference between methods must therefore be judged against that spread, with more runs and honest intervals. The spread is a property of the methods, not a bug. A single shared seed hides the variance, and picking the better group is selection."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The deadly triad and DQN's two devices",
+      "q": "Explain why replacing the Q-table with a neural network makes Q-learning unstable, and how the replay buffer and the target network each address a specific part of the problem.",
+      "reference": "Q-learning with a network combines function approximation, bootstrapping and off-policy learning, the deadly triad, and that combination can diverge. With a table, updating one entry leaves the others alone; with a network, an update for one state changes the values of similar states, including the next state whose value forms the target. The target therefore moves with each step, and errors can feed on themselves. The target network holds the bootstrap target still by computing it from a copy of the weights that is refreshed only occasionally. The replay buffer addresses the data: consecutive transitions are correlated, and sampling from stored experience decorrelates the batches and reuses each transition. Remove either and divergence returns.",
+      "rubric": [
+        "Says instability comes from combining function approximation, bootstrapping and off-policy learning",
+        "Says a network update changes the values of other states, so the bootstrap target moves",
+        "Says the target network holds the target still, because it uses a copy of the weights updated occasionally",
+        "Says the replay buffer decorrelates samples and reuses data, because consecutive transitions are correlated"
+      ]
+    },
+    {
+      "concept": "Variance reduction and the GAE trade",
+      "q": "The raw policy gradient estimator weights each action's log-probability gradient by the whole episode's return. Explain why this is unusable in practice, the fixes that make it usable, and the trade that `lambda` controls in generalised advantage estimation.",
+      "reference": "The raw estimator has very high variance: the whole return includes rewards earned before the action, which the action cannot have caused, and its scale swings widely between episodes. Reward-to-go keeps only the rewards after the action. Subtracting a learned baseline `V(s)` centres the weight without biasing the gradient, because the baseline does not depend on the action. The result estimates the advantage `A = Q - V`. Generalised advantage estimation sums discounted TD errors with weight `(gamma * lambda)^l`. At `lambda = 0` it is the one-step TD error, low in variance but biased by the critic's errors. At `lambda = 1` it is the Monte Carlo return minus the baseline, free of critic bias but high in variance. Values between interpolate.",
+      "rubric": [
+        "Says the raw estimator's variance is too high, because whole-episode returns are noisy and include earlier rewards",
+        "Says reward-to-go and a baseline reduce variance, and that a state-only baseline adds no bias",
+        "Says `lambda = 0` gives the one-step TD error, low variance but biased by the critic",
+        "Says `lambda = 1` gives the Monte Carlo return minus the baseline, unbiased by the critic but high variance"
+      ]
+    },
+    {
+      "concept": "PPO against SAC",
+      "q": "Compare PPO and SAC. Explain what PPO's clipping is for, why PPO remains on-policy, and which design features make SAC off-policy and more sample-efficient.",
+      "reference": "PPO maximises a surrogate built from the probability ratio between the new and old policy times the advantage, with the ratio clipped to `[1 - eps, 1 + eps]`. Advantages were estimated under the old policy and are trustworthy only near it, so clipping removes the incentive to move far, which permits several epochs of updates on one batch. The batch is still discarded after the update, so PPO is on-policy. SAC maximises reward plus the policy's entropy, learns from a replay buffer, uses two critics whose minimum forms the target to limit overestimation, and updates the actor by differentiating through sampled actions with the reparameterisation trick. Reusing each transition many times is why it needs far fewer environment steps.",
+      "rubric": [
+        "Says clipping keeps the policy near where its advantages were estimated, which permits several epochs per batch",
+        "Says PPO is on-policy because data is discarded after each update",
+        "Says SAC is off-policy and reuses data from a replay buffer, which is why it needs fewer environment steps",
+        "Names at least two of SAC's features: the entropy term, the minimum of two critics, the reparameterised actor update"
+      ]
+    },
+    {
+      "concept": "Code-level choices and time limits",
+      "q": "Two implementations of the same algorithm report very different returns on a task whose episodes are cut off at 1,000 steps. Explain how implementation choices can cause this, using the handling of the time limit as the main example, and what it implies for claims that one algorithm beats another.",
+      "reference": "Details outside the algorithm's description, such as observation and reward normalisation, weight initialisation and the treatment of episode ends, change returns as much as the choice of algorithm. The time limit is the clearest case. When an episode is cut at 1,000 steps the task has not ended, so the value target should still bootstrap from the value of the next state. An implementation that treats the cut as termination sets that future value to zero and teaches the critic that states near the limit are worth little, which corrupts values and the policy. A comparison is therefore between implementations, not names: both methods need the same code-level choices, and since variance across seeds is large, enough runs to separate the gap from noise.",
+      "rubric": [
+        "Says code-level choices such as normalisation and initialisation change returns as much as the algorithm does",
+        "Says a time-limit cut is not termination, so the target should bootstrap from the next state's value",
+        "Says treating the cut as termination zeroes the future value and corrupts value estimates near the limit",
+        "Says comparisons must match implementation details and use enough seeds, because seed variance is large"
+      ]
+    }
+  ]
+}

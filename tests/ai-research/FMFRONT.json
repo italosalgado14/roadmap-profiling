@@ -1,0 +1,161 @@
+{
+  "course": "FMFRONT",
+  "label": "Beyond the transformer: new architectures & continual learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "State-space models: cost",
+      "q": "A selective state-space model processes a sequence with the recurrence `h_t = A_t * h_{t-1} + B_t * x_t`. How do its compute over a sequence of length `n` and its memory per generated token compare with self-attention using a key-value cache?",
+      "options": [
+        "Compute is quadratic in `n` and memory per step is constant, like attention without a cache",
+        "Compute is linear in `n` and memory per step grows with `n`, since past states are stored",
+        "Compute is linear in `n` and memory per step is constant, while attention grows with `n`",
+        "Compute and memory are both the same as attention, and only the constant factors differ"
+      ],
+      "answer": 2,
+      "why": "Each step updates a state of fixed size from the previous state and the current input, so the total cost is proportional to length and nothing but the state is carried forward. Attention keeps every past token and compares the new one with all of them, so both its cache and its per-token work grow with the sequence."
+    },
+    {
+      "concept": "State-space models: the state is lossy",
+      "q": "A long document contains a 40-digit identifier near the start. Much later the model must reproduce it exactly. Why is this harder for a pure state-space model than for an attention model?",
+      "options": [
+        "Its fixed-size state is a lossy summary of the past, while attention keeps every token",
+        "Its recurrence cannot represent digits, since the transition matrices are continuous",
+        "It reads the sequence in both directions, so the identifier is overwritten by later text",
+        "It has no positional information, so it cannot tell where the identifier was located"
+      ],
+      "answer": 0,
+      "why": "Everything the model knows about the past must fit in a state of fixed size, so arbitrary earlier content cannot always be recovered exactly. Attention retains every token and can look the identifier up directly. This is the reason published hybrids interleave a few attention layers. A recurrence is causal and carries order implicitly, so direction and position are not the issue."
+    },
+    {
+      "concept": "State-space models: selectivity",
+      "q": "In a selective state-space model the matrices `A_t` and `B_t` depend on the current input. What does this dependence make possible that fixed matrices do not?",
+      "options": [
+        "Running all time steps in parallel at inference, since the matrices are already known",
+        "Storing every past token exactly, since each of the inputs gets its own matrix",
+        "Training without backpropagation through time, since each step becomes independent",
+        "Deciding from content what to write into the state and what to let pass or forget"
+      ],
+      "answer": 3,
+      "why": "With fixed matrices every input is mixed into the state in the same way and old information decays at a fixed rate. Input-dependent matrices let the model ignore filler, hold a relevant item for a long time or reset the state, depending on what it reads. The state is still fixed in size, so this improves what is kept without making storage exact."
+    },
+    {
+      "concept": "Masked diffusion: the training objective",
+      "q": "A masked diffusion language model masks each token independently with probability `t` drawn uniformly from `(0, 1)` and minimises cross-entropy on the masked positions weighted by `1 / t`. What is the status of this loss as a measure of the model?",
+      "options": [
+        "It is exactly the negative log-likelihood, which is the same quantity an autoregressive model reports",
+        "It is an upper bound on the negative log-likelihood, so it gives a bound on perplexity",
+        "It is a lower bound on the negative log-likelihood, so it flatters the model's perplexity",
+        "It has no relation to likelihood, as it only scores the reconstruction of masked tokens"
+      ],
+      "answer": 1,
+      "why": "With that weighting the masked cross-entropy is a variational bound: the true negative log-likelihood is no larger than the loss. A perplexity derived from it is therefore a conservative figure, comparable with an autoregressive model's exact value only as a bound. Without the `1 / t` weight and the random masking rate the loss would be a plain masked-prediction objective with no such meaning."
+    },
+    {
+      "concept": "Masked diffusion: steps against quality",
+      "q": "A masked diffusion language model generates 256 tokens. Run with 256 unmasking steps it writes fluent text; run with 8 steps it is much faster but produces locally inconsistent phrases. Why?",
+      "options": [
+        "With few steps the model sees less of the prompt, since the prompt is unmasked last",
+        "With few steps the learning rate of the sampler is too high and the tokens oscillate",
+        "With few steps many tokens are sampled at once without seeing each other's values",
+        "With few steps the key-value cache overflows and the earlier tokens are dropped from it"
+      ],
+      "answer": 2,
+      "why": "At each step the model predicts a distribution for every masked position given the current context, and the positions unmasked together are sampled independently of one another. Two choices that are each plausible can be jointly incoherent. More steps mean fewer tokens per step and more conditioning between them, which is the trade of steps against quality. There is no sampler learning rate and no cache."
+    },
+    {
+      "concept": "Masked diffusion: no key-value cache",
+      "q": "An autoregressive transformer reuses the keys and values of earlier tokens at every step. Why can a masked diffusion language model not do the same across its unmasking steps?",
+      "options": [
+        "Its attention is bidirectional, so unmasking any token changes every position's representation",
+        "Its attention is causal, so the tokens to the right of a position are never computed at all",
+        "It has no attention layers, so there are no keys and no values that could be stored",
+        "It uses a different vocabulary at each step, so the cached embeddings no longer apply"
+      ],
+      "answer": 0,
+      "why": "Caching works in a causal model because a token's representation depends only on earlier tokens, which never change. With bidirectional attention every position attends to every other, so filling in one mask alters the inputs of all positions and the whole sequence must be recomputed at each step. The parallel unmasking has to pay for that."
+    },
+    {
+      "concept": "Joint-embedding predictive architectures: what they are",
+      "q": "A joint-embedding predictive architecture is trained on video by predicting the representation of hidden regions from visible ones. A colleague wants to use it to generate new video clips. What should they be told?",
+      "options": [
+        "It can, by sampling from the likelihood that the predictor assigns to each hidden region",
+        "It can, but only at low resolution, since its representations discard the fine detail",
+        "It cannot until it is fine-tuned on text, since it has no conditioning signal to guide it",
+        "It cannot, since it predicts in representation space and has no likelihood or decoder to pixels"
+      ],
+      "answer": 3,
+      "why": "The architecture's output is a predicted embedding, compared with the embedding of the hidden part. Predicting there lets it ignore detail that cannot be predicted, such as the exact texture of leaves, but it defines no probability over inputs and has no path back to pixels. It is a representation learner; generating would need a separate decoder trained for that."
+    },
+    {
+      "concept": "Joint-embedding predictive architectures: collapse",
+      "q": "A student trains a joint-embedding predictive architecture with both encoders updated by gradient descent and no extra loss term. The loss falls to zero within minutes and the features are useless. What happened?",
+      "options": [
+        "The predictor overfitted the training set, which a larger dataset would have prevented",
+        "The encoders learned to output a constant, which makes every prediction trivially correct",
+        "The masking ratio was too low, so the hidden regions could be copied from their neighbours",
+        "The learning rate was too high, so the weights diverged to values that print as zero"
+      ],
+      "answer": 1,
+      "why": "The loss only asks that the predicted embedding match the target embedding, and a constant output satisfies it perfectly while carrying no information. Nothing in the objective forbids that solution. It is avoided by making the target encoder a stop-gradient moving average of the other, or by adding a regulariser that keeps the embeddings spread out."
+    },
+    {
+      "concept": "The standard of evidence for a new architecture",
+      "q": "A paper shows a new architecture beating a transformer on a benchmark. The new model's hyperparameters were swept extensively; the transformer used defaults from an older paper and was trained on less data. What is the soundest reading of the result?",
+      "options": [
+        "The architecture is better, since a baseline's published defaults are the fair reference for any comparison",
+        "The architecture is better at this scale, though the tuning and data gaps probably overstate the margin",
+        "The architecture is worse, since a method that needed an extensive sweep to win will lose once both are tuned",
+        "Nothing yet about the architecture, since the gap may come from the tuning effort or from the data"
+      ],
+      "answer": 3,
+      "why": "A gain counts for the architecture only when parameters, data, compute and tuning effort are matched; otherwise the difference may come from any of them. An under-tuned baseline is the most common source of apparent wins, and published defaults are not a tuned baseline. The confounds could account for the whole gap, not only part of it, and they do not show the new model is worse either."
+    }
+  ],
+  "open": [
+    {
+      "concept": "State-space models against attention",
+      "q": "Compare a selective state-space model with self-attention: what each stores about the past, what that costs, and what each is consequently good and bad at. Explain why published hybrids mix the two.",
+      "reference": "A selective state-space model carries a fixed-size state updated by `h_t = A_t * h_{t-1} + B_t * x_t`, with matrices that depend on the input so the model can choose what to keep. Cost is linear in sequence length and memory per step is constant. The state is a lossy summary, so recalling an arbitrary earlier token exactly is hard. Attention stores every token and lets each new token look at all of them, which makes exact recall easy but costs compute that grows quadratically with length and a cache that grows linearly. Hybrids interleave a few attention layers among state-space layers to get exact lookup where it is needed while keeping most of the computation linear.",
+      "rubric": [
+        "Says the state-space model keeps a fixed-size state with input-dependent updates, at linear cost and constant memory per step",
+        "Says the state is a lossy summary, so exact recall of an arbitrary earlier token is harder",
+        "Says attention keeps every token, which gives exact recall at a cost that grows with length",
+        "Says hybrids add a few attention layers to recover exact recall while keeping most of the cost linear"
+      ]
+    },
+    {
+      "concept": "Masked diffusion against autoregression",
+      "q": "Describe how a masked diffusion language model is trained and how it generates, and compare its inference cost with that of an autoregressive transformer. Where does each have the advantage?",
+      "reference": "In training, a masking rate `t` is drawn uniformly from `(0, 1)`, each token is masked independently with that probability, and the model predicts the masked tokens with bidirectional attention; the cross-entropy on masked positions is weighted by `1 / t`, which makes the loss an upper bound on negative log-likelihood. Generation starts fully masked and unmasks many positions in parallel over a chosen number of steps. Fewer steps are faster but tokens unmasked together are sampled independently, so quality drops. Each step is a full forward pass with no key-value cache, since any unmasked token changes all representations. An autoregressive model needs one step per token but each is cheap with a cache, and it gives exact likelihood.",
+      "rubric": [
+        "Says tokens are masked at a random rate and the model predicts the masked positions with a `1 / t` weighted cross-entropy",
+        "Says the loss is an upper bound on negative log-likelihood, not the exact value",
+        "Says generation unmasks many positions in parallel and the number of steps trades speed against quality",
+        "Says there is no key-value cache because attention is bidirectional, so each step recomputes the whole sequence"
+      ]
+    },
+    {
+      "concept": "Continual learning",
+      "q": "Explain why a deployed language model does not learn from its use, what goes wrong with the obvious fix of fine-tuning it on new data as it arrives, and how firmly the proposed alternatives are established.",
+      "reference": "After training the weights are frozen, so nothing a deployed model encounters changes it. The only memory is the context window: information persists while it is in context and is gone afterwards unless an external system writes it back in. The obvious fix, fine-tuning on each new batch of data in sequence, causes catastrophic forgetting: gradient updates for the new data overwrite weights that encoded earlier knowledge, and performance on old tasks falls unless old data is replayed or updates are constrained. Test-time memory modules, components that are written to during inference, are proposals with demonstrations at limited scale. They are not settled methods, and whether they hold up at scale under matched comparison is open.",
+      "rubric": [
+        "Says deployed weights are frozen, so the model does not change with use",
+        "Says the context window is the only memory, so information outside it is lost",
+        "Says sequential fine-tuning causes catastrophic forgetting because new updates overwrite what encoded earlier knowledge",
+        "Says test-time memory modules are proposals, not established methods"
+      ]
+    },
+    {
+      "concept": "What is established and what the bet requires",
+      "q": "Someone claims that transformers are about to be replaced. Separate what is established from what is open about the alternatives as of December 2026, and state the conditions a claimed architectural gain must meet before it supports that claim.",
+      "reference": "Established: publicly described frontier language models are still attention-based and trained autoregressively. Each alternative, state-space models, masked diffusion language models and joint-embedding predictive architectures, has working models at the scale of billions of parameters, and none has displaced the standard recipe. Open: whether any of them is better at the frontier. For a gain to count it must hold when the baseline is matched in parameters, training data, compute and tuning effort, since an under-tuned baseline produces false wins. It must also persist as scale grows, because advantages at small scale have often disappeared at large scale. A result that meets neither condition is a reason to investigate, not evidence of replacement.",
+      "rubric": [
+        "Says frontier models that are publicly described remain attention-based and autoregressive",
+        "Says the alternatives work at the scale of billions of parameters but have not displaced that recipe",
+        "Requires gains at matched parameters, data, compute and tuning effort, because unmatched baselines give false wins",
+        "Requires the gain to persist as scale grows, and says whether it does is open"
+      ]
+    }
+  ]
+}

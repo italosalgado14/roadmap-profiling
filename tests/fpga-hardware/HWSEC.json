@@ -1,0 +1,161 @@
+{
+  "course": "HWSEC",
+  "label": "Hardware security & root of trust",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The root of trust is the part that cannot be updated",
+      "q": "A product team wants the first boot stage, the one that checks the signature of everything after it, to live in rewritable flash so that bugs in it can be patched in the field. What does this do to the secure boot design?",
+      "options": [
+        "It strengthens it, because a root that can be patched will always hold the newest signature algorithm",
+        "It changes nothing, provided that the stages after the first still check each other's signatures",
+        "It removes the root: whoever can rewrite that stage can replace the verifier and all trust built on it",
+        "It weakens it only against remote attackers, because a physical attacker cannot write to on-board flash"
+      ],
+      "answer": 2,
+      "why": "Trust has to start from something an attacker cannot change, which is why the first stage is immutable ROM. If it can be rewritten, an attacker rewrites it to accept anything, and every later check descends from a verifier that is no longer yours. Physical attackers are exactly the ones who can reprogram a flash chip, with a clip and a programmer."
+    },
+    {
+      "concept": "A chain with one unverified link gives no assurance",
+      "q": "A boot ROM verifies the bootloader's signature. The bootloader then loads the operating system image without checking it. The operating system verifies the signature of every application. Against an attacker who can replace the operating system image, what do the application signature checks provide?",
+      "options": [
+        "Nothing, because the code performing those checks is itself unverified and can be replaced by the attacker",
+        "Full protection for applications, because each application is still checked against the vendor's public key",
+        "Protection against modified applications but not against new ones, since new ones carry no signature",
+        "Protection once the first boot has finished, because the verified bootloader stays resident in memory"
+      ],
+      "answer": 0,
+      "why": "A check is only as trustworthy as the code that runs it. The operating system was never verified, so the attacker supplies one that skips or fakes application verification. Everything above the broken link is unassured, however carefully it is signed. The verified stages below the gap do not help, because they hand control to unverified code."
+    },
+    {
+      "concept": "Where keys live",
+      "q": "An FPGA design is stored encrypted in an external SPI flash. To keep the board simple, the decryption key is stored in a reserved region of the same flash and read by a small loader at power-up. What is the weakness?",
+      "options": [
+        "None of substance, because an attacker cannot tell the key bytes apart from the encrypted design data",
+        "The loader is slower than on-chip decryption, which lengthens start-up but does not expose the design",
+        "The key can be changed by a firmware update, which stops a clone from working but exposes nothing",
+        "Anyone with the board can read the flash, and so obtains the key together with the ciphertext it unlocks"
+      ],
+      "answer": 3,
+      "why": "External flash is readable with inexpensive equipment by anyone holding the board. Storing the key beside the data it protects gives the attacker both. Keys belong where they cannot be read out: on-chip fuses or a value derived inside the device. Hiding the key among other bytes is obscurity, and the loader that finds it also tells the attacker where it is."
+    },
+    {
+      "concept": "A physical unclonable function derives a value instead of storing one",
+      "q": "What distinguishes a key obtained from a physical unclonable function from a key programmed into on-chip fuses?",
+      "options": [
+        "The function's key is chosen by the manufacturer and then written into each device in an especially tamper-resistant cell",
+        "The function's key is regenerated from manufacturing variation of that one device, so no stored key exists to read",
+        "The function's key is the same on every device of a product line, which is what lets devices authenticate each other",
+        "The function's key is produced by a random number generator at each power-up and so differs on every single boot"
+      ],
+      "answer": 1,
+      "why": "A PUF measures tiny uncontrolled differences left by manufacturing, which are unique to the device and reproduce the same value each time. The key is derived when needed and is not held in any memory cell, so there is nothing stored to extract from an unpowered chip. It is not assigned by anyone, not shared across devices, and it must be stable across boots to be useful as a key."
+    },
+    {
+      "concept": "Encryption and authentication are separate properties",
+      "q": "A device's bitstreams are encrypted but not authenticated: it also loads unencrypted bitstreams, and nothing checks who produced a bitstream. Which attack remains open?",
+      "options": [
+        "An attacker can read the vendor's design out of the stored configuration file and copy it to other boards",
+        "An attacker can recover the encryption key by comparing the encrypted file against its own plaintext",
+        "An attacker can load a bitstream of their own making, and the device will run it as if it were the vendor's",
+        "An attacker can do neither of these things, because encryption implies that the origin has been checked"
+      ],
+      "answer": 2,
+      "why": "Encryption gives confidentiality: the design cannot be read. It says nothing about origin. Without authentication the device has no way to refuse a bitstream it was not meant to run, so the attacker replaces the design. Reading the design is what the encryption does prevent, and the attacker does not hold the plaintext to compare against."
+    },
+    {
+      "concept": "Only authentication protects the system's behaviour",
+      "q": "A safety controller can afford only one of two bitstream protections. Option P encrypts the bitstream. Option Q authenticates it with a signature and leaves it readable. Which choice protects what the controller does in the field, and at what cost?",
+      "options": [
+        "Option P, because a design that cannot be read cannot be modified, at the cost of a slower configuration",
+        "Option P, because encryption includes an integrity check by its nature, at the cost of managing a key",
+        "Option Q, because a signature also hides the design from readers, at no real cost beyond a public key",
+        "Option Q, because only authorised designs will run, at the cost that the design can be read and copied"
+      ],
+      "answer": 3,
+      "why": "Behaviour is protected by controlling what the device will run, which is authentication. A readable but signed bitstream can be studied and cloned, yet the device still refuses anything unsigned. Encryption alone protects the intellectual property and not the behaviour. A signature does not conceal content, and encryption in general does not prove integrity or origin."
+    },
+    {
+      "concept": "Side channels: correct cryptography still leaks",
+      "q": "An AES core on an FPGA passes every standard test vector and its key is held in fuses. An attacker with the device records its supply current during a few thousand encryptions of known data. What is the realistic outcome?",
+      "options": [
+        "The key can be recovered, because the current drawn depends on intermediate values that mix the data with the key",
+        "Nothing is learned, because a cipher that passes its test vectors has no mathematical weakness to exploit",
+        "Nothing is learned, because the key never leaves the fuses and is therefore never present on a wire",
+        "Only the length of the key is learned, because power consumption is proportional to the number of rounds"
+      ],
+      "answer": 0,
+      "why": "The attack targets the implementation, not the algorithm. Switching activity, and therefore current, depends on the data being processed, which includes values derived from the key. Statistics over many traces separate the correct key guess from wrong ones. Functional correctness says nothing about this leak, and a key in fuses must still be used by the logic, which is where it leaks."
+    },
+    {
+      "concept": "Fault injection makes the device skip the check",
+      "q": "A device verifies a firmware signature and boots only if it is valid. An attacker who has no signing key drops the supply voltage for a few nanoseconds at the moment of the comparison, and unsigned firmware boots. What does this attack exploit?",
+      "options": [
+        "A weakness in the signature algorithm that lets a forged signature be computed when the voltage is low",
+        "Leakage of the signing key through the power rail, which the attacker then uses to sign the firmware",
+        "A disturbed instruction or flip-flop at that instant, so the check's result is skipped or read wrongly",
+        "A reset of the on-chip fuses to their unprogrammed state, which turns secure boot off altogether"
+      ],
+      "answer": 2,
+      "why": "A glitch pushes the logic briefly outside the conditions where it computes correctly, so a branch is mis-executed or a register captures a wrong value at the critical moment. The signature was never forged and no key was learned: the device simply failed to act on the failed check. That makes it the complement of side-channel analysis, which extracts the key instead."
+    },
+    {
+      "concept": "Timing as a side channel",
+      "q": "A boot stage compares a computed authentication tag with the expected one byte by byte and returns failure at the first byte that differs. An attacker can submit images and measure how long the rejection takes. Why is this comparison a vulnerability?",
+      "options": [
+        "The early return is slow enough to let the attacker inject a voltage glitch before the comparison completes",
+        "The rejection time reveals how many leading bytes were correct, so the tag can be guessed one byte at a time",
+        "The byte order of the comparison reveals which hash function was used, which then allows collisions to be found",
+        "The comparison is not a vulnerability, because the attacker can observe only timing and never the tag itself"
+      ],
+      "answer": 1,
+      "why": "If time depends on secret data, time leaks it. A longer rejection means more leading bytes matched, so the attacker fixes each byte in turn with at most 256 tries per byte in place of an infeasible search over the whole tag. The remedy is a comparison whose duration does not depend on where the mismatch is. Observing only timing is enough."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Root of trust and the chain of verification",
+      "q": "Explain how a secure boot chain extends trust from a root of trust to an application, why the root must be immutable, and what happens to the assurance if one stage loads the next without verifying it.",
+      "reference": "The root of trust is code that cannot be changed, typically a boot ROM, holding or anchored to a key that also cannot be changed. It verifies the signature of the next stage before running it; that stage verifies the one after, and so on, so each stage is trusted because a trusted stage checked it. The root must be immutable because nothing verifies it: if an attacker could alter it, they would replace the verifier and everything above would inherit a false trust. If any stage runs the next without verification, the attacker replaces that next stage, and every check performed above it is made by code the attacker controls, so the chain gives no assurance.",
+      "rubric": [
+        "Says each stage verifies the next stage's signature before running it, so trust extends upward",
+        "Says the root must be immutable because nothing verifies it and a changeable root could be replaced by the attacker",
+        "Says an unverified link lets the attacker substitute that stage and control every check above it",
+        "Says the chain therefore gives no assurance, not merely reduced assurance"
+      ]
+    },
+    {
+      "concept": "Bitstream encryption against authentication",
+      "q": "Bitstream encryption and bitstream authentication are often spoken of together. Explain what each one prevents, what an attacker can still do when only one of them is present, and which one protects the behaviour of the system.",
+      "reference": "Encryption keeps the design confidential: someone who reads the configuration memory cannot recover the design, so it cannot be copied or studied. Authentication proves origin and integrity: the device runs only a bitstream produced by the holder of the right key. With encryption alone, the attacker cannot read the design but may be able to make the device run a different or altered bitstream. With authentication alone, the attacker can read and clone the design but cannot make the device run anything unauthorised. The behaviour of the system depends on what the device runs, so authentication is the property that protects it; encryption protects intellectual property.",
+      "rubric": [
+        "Says encryption prevents reading or copying the design because the stored bitstream is unintelligible without the key",
+        "Says authentication prevents the device running a bitstream that the key holder did not produce",
+        "Says encryption alone leaves substitution or modification open, and authentication alone leaves reading open",
+        "Says authentication protects system behaviour because behaviour is decided by what the device agrees to run"
+      ]
+    },
+    {
+      "concept": "Side-channel analysis and fault injection",
+      "q": "Compare side-channel analysis with fault injection as attacks on a device that implements its cryptography correctly. For each, say what the attacker does, what they gain, and why correctness of the algorithm does not stop it. Comment on how much equipment these attacks need.",
+      "reference": "In side-channel analysis the attacker observes the device passively while it works: its power consumption or how long operations take. Those quantities depend on the data being processed, including key-dependent values, so statistics over many observations reveal the key. In fault injection the attacker actively disturbs the device, with a glitch on the supply voltage or the clock, at the moment of a security decision, so the device mis-executes and skips the check. Nothing is learned about the key; the check simply does not take effect. Both attack the physical implementation, which a mathematically correct algorithm says nothing about. Both are practical with modest, inexpensive equipment, so physical possession must be assumed sufficient.",
+      "rubric": [
+        "Says side-channel analysis observes power or timing, which leak because they depend on key-dependent data",
+        "Says fault injection glitches voltage or clock so the device skips or mis-evaluates a check without the key being learned",
+        "Says algorithm correctness does not help because both attacks target the physical implementation",
+        "Says the attacks need only modest equipment, so any attacker with physical access is in scope"
+      ]
+    },
+    {
+      "concept": "Where keys live",
+      "q": "A design needs a secret key inside a product that attackers will hold in their hands. Compare storing the key in external flash, in on-chip fuses and deriving it from a physical unclonable function, and explain why key storage is called the hard problem.",
+      "reference": "Every protection reduces to keeping some key secret, and the attacker has the device, so the question is where a key can sit that physical access does not reach. A key in external flash can be read by attaching a programmer to the chip or probing the bus, so it protects nothing. A key in on-chip fuses is not exposed on any external interface and can be made unreadable from outside, so extracting it requires invasive work on the die. A physical unclonable function does not store a key at all: it derives a device-unique value from manufacturing variation each time it is needed, so an unpowered device holds no key to find, and each device's key is different.",
+      "rubric": [
+        "Says key storage is the hard problem because all other protections rest on a key the attacker physically holds",
+        "Says a key in external flash is readable because the flash contents can be dumped by anyone with the board",
+        "Says on-chip fuses keep the key off external interfaces, so it is not readable by ordinary means",
+        "Says a PUF derives a device-unique value from manufacturing variation instead of storing one"
+      ]
+    }
+  ]
+}

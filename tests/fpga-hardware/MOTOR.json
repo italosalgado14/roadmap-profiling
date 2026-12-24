@@ -1,0 +1,161 @@
+{
+  "course": "MOTOR",
+  "label": "Motor control & power electronics",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Torque comes from the angle between the fields",
+      "q": "In a surface permanent-magnet motor, for a fixed magnitude of stator current, at what angle between the stator current vector and the rotor's field is the torque greatest? Angles are electrical degrees.",
+      "options": [
+        "0 degrees",
+        "45 degrees",
+        "90 degrees",
+        "180 degrees"
+      ],
+      "answer": 2,
+      "why": "Torque depends on the component of stator current at right angles to the rotor field, so it peaks at 90 electrical degrees. At 0 or 180 degrees the current only strengthens or weakens the field and produces no torque. This is why the controller must know rotor position: it has to keep the current at that angle as the rotor turns."
+    },
+    {
+      "concept": "The rotating frame turns AC into two steady quantities",
+      "q": "A three-phase permanent-magnet synchronous motor runs at constant speed and constant torque under field-oriented control. What do the currents look like after the transformation into the frame that rotates with the rotor?",
+      "options": [
+        "Two nearly constant values, one for the torque axis and one for the flux axis",
+        "Two sinusoids at the electrical frequency, displaced from each other by 90 degrees",
+        "Three sinusoids at the electrical frequency, displaced from each other by 120 degrees",
+        "Two sinusoids at twice the electrical frequency, with equal and opposite amplitudes"
+      ],
+      "answer": 0,
+      "why": "Seen from a frame turning with the rotor, the rotating current vector stands still, so its two components are constants in steady state. That is the point of the transformation: ordinary PI loops regulate constants well and sinusoids poorly. Two sinusoids 90 degrees apart are the stationary two-axis form, one step before the rotation."
+    },
+    {
+      "concept": "The transformation depends on rotor angle",
+      "q": "A field-oriented controller for a surface permanent-magnet motor commands zero flux-axis current and a torque-axis current I. The rotor angle it uses in the transformation is wrong by a constant 30 electrical degrees. What is the effect?",
+      "options": [
+        "None, because the current loops regulate the measured currents and so cancel any angle error",
+        "The motor reverses direction, because an angle error swaps the roles of the two current axes",
+        "The torque is unchanged, but the current loops become unstable at every operating speed",
+        "The torque falls to about 87 percent, and half of the current acts along the flux axis instead"
+      ],
+      "answer": 3,
+      "why": "The real torque-producing component is I x cos(30), about 0.87 I, and I x sin(30) = 0.5 I lands on the flux axis where it only heats the windings and alters the field. The loops cannot notice, since they regulate currents in the frame the wrong angle defines. A full swap of axes would need 90 degrees."
+    },
+    {
+      "concept": "Two independent quantities, two ordinary loops",
+      "q": "Why is the transformation into the rotating frame described as the whole idea of field-oriented control, and not as a convenience?",
+      "options": [
+        "It removes the need to measure the phase currents, since they can be computed from the rotor angle",
+        "It turns a coupled nonlinear problem into separate torque and flux loops that ordinary controllers handle",
+        "It lowers the switching frequency the inverter needs, since steady quantities need not be modulated",
+        "It replaces the three-phase inverter by a two-phase one, which has fewer transistors to be driven"
+      ],
+      "answer": 1,
+      "why": "In phase coordinates torque depends on three sinusoidal currents and on the rotor angle all at once. In the rotating frame one component sets torque and the other sets flux, each a steady quantity regulated by its own loop. Currents are still measured, and the inverter and its switching are unchanged: the outputs are transformed back to three phases."
+    },
+    {
+      "concept": "Sampling instant within the PWM period",
+      "q": "In a motor drive the converter that measures phase current is triggered from the PWM counter, at the middle of the period with centre-aligned PWM, and not from a free-running timer. Why?",
+      "options": [
+        "The sample then lands away from the switching edges, where the noise has settled and the current is near its average",
+        "The sample then lands exactly on a switching edge, where the current is at its peak and the reading is largest",
+        "The converter then runs at a lower rate than the PWM, which reduces the power drawn by the measurement chain",
+        "The converter then needs no anti-aliasing filter, because the PWM counter removes the ripple from the current"
+      ],
+      "answer": 0,
+      "why": "Each switching edge injects ringing and noise, and the current ripples through the period. At the centre of the period the transients have died out and the ripple passes through its mean, so the sample represents the average current. A free-running timer would drift across the edges and the ripple, giving noisy, biased readings."
+    },
+    {
+      "concept": "The current loop must outrun the electrical dynamics",
+      "q": "A motor phase has an inductance of 1 mH and a resistance of 0.5 ohm. What is its electrical time constant L/R, the dynamics the current loop must be fast compared with?",
+      "options": [
+        "0.5 ms",
+        "2 ms",
+        "20 ms",
+        "500 ms"
+      ],
+      "answer": 1,
+      "why": "L/R = 0.001 / 0.5 = 0.002 s, or 2 ms. Current in the winding responds to voltage on this scale, far faster than the mechanics, which is why the current loop is the innermost and fastest and typically runs every PWM period. The value 0.5 ms comes from multiplying L by R in place of dividing."
+    },
+    {
+      "concept": "The loop can be no better than its feedback",
+      "q": "A drive's current sensor and its amplifier have a bandwidth of 2 kHz. The designer wants a current loop with a bandwidth of 5 kHz and plans to reach it by raising the controller gains. What will happen?",
+      "options": [
+        "It works as planned, because the controller gains can compensate for any limit in the measurement chain",
+        "It works as planned, because sensor bandwidth affects only the noise level and not the loop dynamics",
+        "It fails by a steady offset, because a slow sensor reports a current lower than the true one at all times",
+        "It fails, because the sensor's lag sits inside the loop and removes phase margin well before 5 kHz"
+      ],
+      "answer": 3,
+      "why": "The sensor is part of the loop, so its roll-off and phase lag are part of the loop gain. Above 2 kHz the controller acts on a delayed, attenuated picture of the current, and pushing gain there produces oscillation. A band-limited sensor reads steady current correctly, so there is no constant offset from bandwidth alone."
+    },
+    {
+      "concept": "Latency in the position estimate",
+      "q": "A rotor position estimate reaches the controller 100 microseconds late. At an electrical frequency of 500 Hz, how large is the angle error that this latency alone produces, in electrical degrees?",
+      "options": [
+        "1.8 degrees",
+        "5 degrees",
+        "18 degrees",
+        "50 degrees"
+      ],
+      "answer": 2,
+      "why": "In 100 microseconds the rotor turns 500 x 0.0001 = 0.05 of an electrical revolution, which is 18 degrees. The error grows in proportion to speed, so a latency that is harmless at low speed misaligns the frame at high speed and costs torque. That is why the estimate's latency matters as much as its resolution."
+    },
+    {
+      "concept": "Overcurrent protection acts in hardware",
+      "q": "A shorted phase can drive the current in an inverter's transistors to a destructive level within a few microseconds. How should the overcurrent trip be built?",
+      "options": [
+        "As a check in the current-loop interrupt, which compares each new sample against a limit and stops the PWM",
+        "As a comparator whose output disables the gate drives directly in logic, with software only informed of it",
+        "As a task in the supervisory software, which reviews the logged currents and shuts the drive down if needed",
+        "As a tighter current-loop tuning, which brings any excess current back to the setpoint within a few periods"
+      ],
+      "answer": 1,
+      "why": "An interrupt sees the current once per PWM period, tens of microseconds apart, and can be delayed or hung; the transistors fail sooner than that. A comparator acting on the gate drives through logic reacts in well under a microsecond and does not depend on code running correctly. A control loop regulates; it is not a protection path."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Field-oriented control",
+      "q": "Explain the physical premise of field-oriented control and why the transformation into the rotating frame is the whole idea. Say what the controller needs to know to perform it.",
+      "reference": "Torque in a three-phase motor comes from the angle between the rotor's field and the stator's field, so controlling torque means controlling the stator current vector relative to the rotor. In phase coordinates that is three coupled sinusoidal currents whose effect depends on rotor angle. Field-oriented control transforms the measured phase currents into a frame rotating with the rotor. There the current has two components: one along the rotor field, which affects flux, and one at right angles, which produces torque. In steady state both are constants, so two ordinary loops regulate them independently, and the result is transformed back to phase voltages. The transformation requires the rotor position, measured or estimated.",
+      "rubric": [
+        "Says torque comes from the angle between rotor and stator fields, so current must be controlled relative to rotor position",
+        "Says the transformation yields two components, one for torque and one for flux, that are independent",
+        "Says this turns a coupled nonlinear problem into two ordinary loops acting on steady quantities",
+        "Says the transformation needs rotor position from an encoder or an estimator"
+      ]
+    },
+    {
+      "concept": "Timing of current sampling",
+      "q": "Explain why the timing of the current measurement is described as the hard engineering in a motor drive. Cover how fast the loop must run, when within the PWM period the sample is taken, and how that instant is enforced.",
+      "reference": "The current loop is the innermost loop and must run fast relative to the electrical dynamics of the winding, set by its inductance and resistance, so it typically executes once per PWM period. The measured current is not smooth: it ripples at the switching frequency, and every switching edge adds ringing. A sample taken at an arbitrary moment catches noise or a point on the ripple that is not the average. The sample must be taken at a specific instant, such as the middle of the period, when the switching noise has settled and the value represents the mean. This is enforced by triggering the converter from the PWM counter itself, not from an unrelated timer.",
+      "rubric": [
+        "Says the current loop must be fast relative to the electrical dynamics, because it is the innermost loop",
+        "Says the current carries switching ripple and edge noise, so an arbitrary sample is not representative",
+        "Says the sample is taken at a fixed instant in the PWM period where noise has settled and the value is near the average",
+        "Says the converter trigger is tied to the PWM counter, because a separate timer would drift relative to the switching"
+      ]
+    },
+    {
+      "concept": "Sensing chain and its limits",
+      "q": "A drive's loop can be no better than its feedback. For the current measurement and for the rotor position measurement, name the limits of each and describe how each limit degrades the control.",
+      "reference": "Current is measured with a shunt and amplifier or a Hall sensor. Its bandwidth limits the current loop, because the sensor's lag is inside the loop and takes phase margin, and its offset appears as a false current that the loop then enforces, giving torque error and ripple. Position comes from an encoder or from a sensorless estimate. Its resolution limits how finely the frame can be aligned and makes a speed computed from position differences coarse, especially at low speed. Its latency produces an angle error proportional to speed, which misaligns the rotating frame so that commanded torque current partly becomes flux current. Sensorless estimates additionally degrade at low speed, where the signal they rely on is small.",
+      "rubric": [
+        "Says current sensor bandwidth limits loop bandwidth, because its lag is inside the loop",
+        "Says current sensor offset becomes a torque error or ripple, because the loop regulates the measured value",
+        "Says position resolution limits alignment and the quality of the speed estimate",
+        "Says position latency gives an angle error that grows with speed and misaligns the frame"
+      ]
+    },
+    {
+      "concept": "Protection paths",
+      "q": "A junior engineer implements overcurrent protection as a comparison inside the current-loop interrupt routine. Explain why this is not acceptable and describe how the protection should be built.",
+      "reference": "A fault such as a shorted phase or shoot-through raises the transistor current to a destructive level in microseconds. An interrupt routine samples once per PWM period, tens of microseconds apart, adds conversion and execution time, and depends on the processor and the code being healthy at that moment. It is too slow and not dependable enough to save the transistors. The protection must be a hardware path: a comparator on the current measurement, or a desaturation detector in the gate driver, whose output forces the gate drives off through logic without software, and latches until cleared. Software is notified afterwards and decides about restart. Protection is separate from regulation and cannot be traded away for features.",
+      "rubric": [
+        "Says fault current rises in microseconds, faster than a per-period software check can react",
+        "Says software protection also depends on the processor and code running correctly",
+        "Says the trip must be a hardware comparator or detector that disables the gate drives directly",
+        "Says software is informed afterwards or the trip latches, because protection is separate from the control loop"
+      ]
+    }
+  ]
+}

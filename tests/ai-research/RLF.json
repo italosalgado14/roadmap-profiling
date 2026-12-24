@@ -1,0 +1,161 @@
+{
+  "course": "RLF",
+  "label": "Reinforcement learning foundations",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The Markov property",
+      "q": "An agent controls a cart and observes only its position, not its velocity. It treats the position as the state and learns one value per position. What is the basic problem?",
+      "options": [
+        "The state space is too small, so the value table has too few entries to be accurate enough",
+        "The future depends on more than the position, so one value per position is not well defined",
+        "The discount factor cannot be applied, since discounting requires the velocity to be known",
+        "The rewards become stochastic, and value functions exist only when rewards are deterministic"
+      ],
+      "answer": 1,
+      "why": "Value is the expected return from a state, which is a single number only if the state fixes the distribution of what comes next. The same position with different velocities leads to different futures, so position alone violates the Markov property and every method built on the Bellman equation loses its justification. Stochastic rewards are handled without difficulty."
+    },
+    {
+      "concept": "The discounted return",
+      "q": "With return `G_t = sum_k gamma^k R_{t+k+1}`, the sum running over `k = 0, 1, 2, ...`, discount `gamma = 0.9` and a reward of 1 on every step forever, what is `G_t`?",
+      "options": [
+        "1.0",
+        "9.0",
+        "19.0",
+        "10.0"
+      ],
+      "answer": 3,
+      "why": "The return is the geometric series `1 + 0.9 + 0.81 + ...`, which sums to `1 / (1 - 0.9) = 10`. The value 9 is `gamma / (1 - gamma)`, which would be right only if the first reward were discounted. Discounting is what keeps the sum of an endless reward stream finite."
+    },
+    {
+      "concept": "The Bellman optimality operator is a contraction",
+      "q": "Why does value iteration converge to the optimal value function from any starting values when `gamma < 1`?",
+      "options": [
+        "Each sweep shrinks the max-norm distance to the fixed point by a factor of `gamma`",
+        "Each sweep is a gradient step on a convex loss whose minimum is the optimal value function",
+        "Each sweep averages over more sampled episodes, so the law of large numbers applies",
+        "Each sweep visits every state once, and a finite number of states guarantees termination"
+      ],
+      "answer": 0,
+      "why": "The Bellman optimality operator is a `gamma`-contraction in the max norm: applying it to two value functions brings them closer by at least the factor `gamma`. A contraction has one fixed point and repeated application converges to it geometrically. Value iteration uses the model, not samples, and it is not gradient descent on any loss."
+    },
+    {
+      "concept": "The TD error",
+      "q": "In TD(0), `V(S_t) = 8.0`, the observed reward is `R_{t+1} = 1.0`, `gamma = 0.9` and `V(S_{t+1}) = 10.0`. With step size 0.1, what is `V(S_t)` after the update `V(S_t) <- V(S_t) + 0.1 * delta_t`?",
+      "options": [
+        "8.0",
+        "10.0",
+        "8.2",
+        "9.0"
+      ],
+      "answer": 2,
+      "why": "The TD error is `delta_t = 1.0 + 0.9 * 10.0 - 8.0 = 2.0`, and a tenth of it moves the estimate to 8.2. The value 10.0 is the target itself, which the update only moves toward. An unchanged 8.0 would need a zero error, that is, an estimate already consistent with its successor."
+    },
+    {
+      "concept": "Monte Carlo against temporal-difference targets",
+      "q": "Compared with the Monte Carlo target, which is the full observed return, what characterises the TD(0) target `R_{t+1} + gamma V(S_{t+1})`?",
+      "options": [
+        "It is unbiased with higher variance, since it rests on a single random reward and nothing else",
+        "It is biased by the current estimate with lower variance, and usable before the episode ends",
+        "It is unbiased with lower variance, which is why it replaces Monte Carlo whenever it can be used",
+        "It is biased with higher variance, but it stores no values and therefore needs less memory"
+      ],
+      "answer": 1,
+      "why": "The TD target replaces the rest of the return with the current estimate `V(S_{t+1})`, which is wrong while learning, hence bias. It involves one random reward and one transition instead of a whole trajectory, hence lower variance, and it exists after one step. The Monte Carlo return is unbiased but sums the randomness of every later step."
+    },
+    {
+      "concept": "On-policy against off-policy",
+      "q": "In a gridworld the shortest route runs along a cliff edge, and stepping off gives a large negative reward. SARSA and Q-learning both act epsilon-greedily with a fixed epsilon. Which routes do their learned greedy policies take?",
+      "options": [
+        "Both take the route along the edge, since both converge to the same optimal action values",
+        "Both take the longer safe route, since epsilon-greedy exploration penalises the edge for both",
+        "SARSA takes the edge route and Q-learning the safe one, since Q-learning is more conservative",
+        "SARSA takes the safe route and Q-learning the edge one, since SARSA's values include exploration slips"
+      ],
+      "answer": 3,
+      "why": "SARSA evaluates the policy it follows, random steps included, so states by the edge look bad because an exploratory step sometimes falls. Q-learning's target takes the max over next actions, so it evaluates the greedy policy, for which the edge route is optimal, while its behaviour still falls now and then. Same exploration, different policy evaluated."
+    },
+    {
+      "concept": "The deadly triad",
+      "q": "Which combination is known to be able to make value estimates diverge, even with linear features?",
+      "options": [
+        "Function approximation, bootstrapping and off-policy data together",
+        "Tabular values, Monte Carlo targets and on-policy data together",
+        "Function approximation, Monte Carlo targets and on-policy data together",
+        "Tabular values, bootstrapping and off-policy data together"
+      ],
+      "answer": 0,
+      "why": "With function approximation an update at one state changes values at others; with bootstrapping the targets depend on those values; with off-policy data the states are not weighted as the target policy would visit them. Together the errors can feed back and grow. Remove any one element and the known divergence examples disappear: tabular Q-learning, for instance, converges."
+    },
+    {
+      "concept": "Baselines in the policy gradient",
+      "q": "In the policy gradient `E_pi[grad log pi(a|s) * q_pi(s,a)]`, a baseline `b(s)` is subtracted from `q_pi(s,a)`. Why does the gradient stay unbiased?",
+      "options": [
+        "Because the baseline is small compared with the returns, so its contribution can be neglected",
+        "Because the baseline is trained to equal the return exactly, so the two cancel on average",
+        "Because `E_a[grad log pi(a|s)] = 0`, so a term that does not depend on the action averages out",
+        "Because the baseline shifts the state distribution in a way that offsets the change it causes"
+      ],
+      "answer": 2,
+      "why": "The probabilities `pi(a|s)` sum to one for every `theta`, so the gradient of that sum is zero, which is `E_a[grad log pi(a|s)] = 0`. Multiplying by anything that depends only on the state keeps it zero. The baseline may be large and may be wrong; it still adds no bias, only a change in variance."
+    },
+    {
+      "concept": "Regret in bandits",
+      "q": "A bandit algorithm uses epsilon-greedy with epsilon fixed at 0.1 for a very long run. How does its total regret grow with the number of steps?",
+      "options": [
+        "It stays bounded, since after enough steps the best arm is known with certainty",
+        "Linearly, since a fixed fraction of the steps is spent on random arms forever",
+        "Logarithmically, since the estimate of each arm's value keeps improving with time",
+        "As the square root of the steps, since estimation error falls at that rate"
+      ],
+      "answer": 1,
+      "why": "However well the best arm is known, one step in ten is still random and pays the average gap to the best arm, so regret grows in proportion to time. Logarithmic regret needs exploration that fades as evidence accumulates, as upper-confidence-bound selection does by shrinking its bonus for arms that have been tried often."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The Bellman equations",
+      "q": "Explain what the Bellman expectation equation says and why it is useful, how the optimality equation differs from it, and why value iteration converges.",
+      "reference": "The value of a state under a policy is the expected discounted return, a sum over an infinite future. The Bellman expectation equation rewrites it as a one-step consistency condition: the value of a state equals the average, over the policy's actions and the environment's transitions, of the immediate reward plus `gamma` times the value of the next state. That turns evaluation into solving a system of equations or iterating a backup. The optimality equation replaces the average over actions with a maximum, describing the best achievable value. Its backup operator is a `gamma`-contraction in the max norm, so each application shrinks the distance to its unique fixed point, and value iteration converges from any start.",
+      "rubric": [
+        "Says the expectation equation expresses a state's value through the immediate reward plus the discounted value of the next state",
+        "Says this replaces an infinite sum with a one-step consistency condition that can be solved or iterated",
+        "Says the optimality equation takes a max over actions in place of the average under the policy",
+        "Says value iteration converges because the operator is a `gamma`-contraction in the max norm"
+      ]
+    },
+    {
+      "concept": "Monte Carlo against temporal-difference learning",
+      "q": "Compare Monte Carlo and TD(0) value estimation: what target each uses, the bias and variance of each, and one practical situation in which only TD is usable.",
+      "reference": "Both replace the model in dynamic programming with sampled experience. Monte Carlo waits for the episode to end and uses the full observed return as the target. That target is an unbiased sample of the value, but it sums the randomness of every action and transition to the end, so its variance is high. TD(0) uses `R_{t+1} + gamma V(S_{t+1})`: one real reward plus the current estimate of the next state. That is bootstrapping. The target is biased while the estimate is wrong, but it depends on one step of randomness, so the variance is lower. TD can update after every step, so it works in continuing tasks or very long episodes where no final return is available.",
+      "rubric": [
+        "Says Monte Carlo targets the full return and TD(0) targets the reward plus the discounted estimate of the next state",
+        "Says the Monte Carlo target is unbiased with high variance, because it sums randomness over the whole episode",
+        "Says the TD target is biased with lower variance, because it bootstraps from the current estimate",
+        "Says TD is usable before the episode ends, for example in continuing tasks"
+      ]
+    },
+    {
+      "concept": "The policy gradient theorem and baselines",
+      "q": "State what the policy gradient theorem gives and why it is a useful result, then explain why a state-dependent baseline can be subtracted and what is gained by doing so.",
+      "reference": "The theorem says `grad J(theta) = E_pi[grad log pi(a|s) * q_pi(s,a)]`. Changing the policy changes which states are visited, and one would expect the gradient to need the derivative of that state distribution, which depends on unknown dynamics. The theorem shows it does not: the gradient is an expectation under the current policy, so it can be estimated from sampled trajectories with no model. A baseline `b(s)` can be subtracted from `q_pi(s,a)` because `E_a[grad log pi(a|s)] = 0`, which follows from the action probabilities summing to one, so the extra term has zero expectation. The gain is lower variance: with the state value as baseline, actions are credited by how much better than average they were.",
+      "rubric": [
+        "States the gradient as an expectation of `grad log pi(a|s)` times the action value under the policy",
+        "Says it avoids differentiating the state distribution, so it can be estimated from samples without a model",
+        "Says the baseline adds no bias because `E_a[grad log pi(a|s)] = 0`",
+        "Says the baseline reduces variance"
+      ]
+    },
+    {
+      "concept": "Exploration in bandits",
+      "q": "Explain why epsilon-greedy with a fixed epsilon has linear regret, and how upper-confidence-bound selection, `Q(a) + c * sqrt(ln t / N(a))`, achieves logarithmic regret. Say what each term of the UCB rule does.",
+      "reference": "Regret is the reward lost against always playing the best arm. With fixed epsilon, a constant fraction of steps picks an arm at random for ever, and each such step costs the average gap to the best arm, so regret grows in proportion to the number of steps, however certain the estimates become. UCB explores only where uncertainty remains. `Q(a)` is the estimated value, the exploitation term. The bonus `c * sqrt(ln t / N(a))` is large for arms tried few times and shrinks as `N(a)` grows, while `ln t` slowly raises it for neglected arms so none is abandoned on bad luck. A poor arm is pulled only until its bound falls below the best arm's value, about `ln t` times.",
+      "rubric": [
+        "Says fixed epsilon keeps a constant fraction of random steps, so regret grows linearly with time",
+        "Says `Q(a)` is the exploitation term and the square-root term is an uncertainty bonus",
+        "Says the bonus shrinks as `N(a)` grows, so exploration concentrates on rarely tried arms",
+        "Says suboptimal arms end up pulled on the order of `ln t` times, giving logarithmic regret"
+      ]
+    }
+  ]
+}

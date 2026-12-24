@@ -1,0 +1,160 @@
+{
+  "course": "ACCEL",
+  "label": "ML accelerator architecture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Memory, not arithmetic, is the limit",
+      "q": "An accelerator runs a convolutional network at 10 percent utilization, and its link to external memory is saturated. Which change raises throughput the most?",
+      "options": [
+        "Doubling the number of multipliers, so that more of the operations can run in parallel",
+        "Raising the clock frequency of the processing elements while leaving the memory link alone",
+        "Keeping fetched data in on-chip buffers so that each value serves many operations per fetch",
+        "Widening the arithmetic words, so that each multiplication carries more information than before"
+      ],
+      "answer": 2,
+      "why": "At 10 percent utilization the multipliers already wait for data, so adding or speeding them changes nothing: the external link sets the pace. The only lever is to do more operations per fetched value by reusing it on chip. Wider words would move more bytes over the saturated link and make it worse."
+    },
+    {
+      "concept": "More arithmetic than data",
+      "q": "In a 3 by 3 convolution with stride 1 and 64 output channels, ignoring the borders, in how many multiplications does one input activation take part?",
+      "options": [
+        "9",
+        "64",
+        "73",
+        "576"
+      ],
+      "answer": 3,
+      "why": "Each input value is covered by 9 kernel positions, and that happens once for each of the 64 output channels, so 9 x 64 = 576. This ratio is the memory argument: one value, hundreds of uses. A design that fetches it once and reuses it differs enormously from one that fetches it 576 times."
+    },
+    {
+      "concept": "Systolic array",
+      "q": "What is it about a systolic array that makes it an answer to the memory problem of matrix multiplication and convolution?",
+      "options": [
+        "Each value is passed from one processing element to the next, so one fetch is used by many of them",
+        "Each processing element has a private port to external memory, so no two of them wait for the same data",
+        "Each processing element is connected to every other one by a global bus, so any value reaches all at once",
+        "Each processing element stores the whole operand matrix locally, so nothing has to move while it computes"
+      ],
+      "answer": 0,
+      "why": "In a systolic array data flows through a grid of elements with only neighbour connections, and each element uses a value as it passes before handing it on. One fetch therefore feeds a whole row or column of operations. Private memory ports multiply the fetches, global buses do not scale, and full local copies waste the buffers."
+    },
+    {
+      "concept": "Dataflow: which tensor stays resident",
+      "q": "An accelerator is described as weight-stationary. What does that say about how it works?",
+      "options": [
+        "The weights are fixed at synthesis time, so the device can run only the one network it was built for",
+        "The weights stay in external memory, and only the activations are ever copied into the on-chip buffers",
+        "The weights are held in the processing elements while activations stream past and partial sums move on",
+        "The weights are fetched again for every output value, while the output sums stay in one accumulator"
+      ],
+      "answer": 2,
+      "why": "The dataflow names the tensor that stays resident in the processing elements while the others stream. Weight-stationary keeps each weight in place for as many operations as possible, so weight fetches are minimized and activations and partial sums move. It says nothing about being hardwired, and refetching weights is the opposite of stationary."
+    },
+    {
+      "concept": "Dataflow is the architecture, not a knob",
+      "q": "Late in a project a team wants to change its accelerator from weight-stationary to output-stationary, and expects this to be a configuration parameter. Why is that expectation wrong?",
+      "options": [
+        "Only one of the two dataflows can compute a convolution correctly, so the choice was never really open",
+        "The dataflow fixes the buffer sizes, the access pattern and the wiring between elements, so it is a redesign",
+        "The dataflow is decided by the trained model and its file format, so it cannot be chosen in hardware at all",
+        "The two dataflows differ only in clock frequency, so the change is made in the timing constraints instead"
+      ],
+      "answer": 1,
+      "why": "Choosing which tensor stays resident determines what each element stores, what moves between neighbours, how big each buffer must be and in what order memory is read. Those are the structure of the machine. Both dataflows compute the same result, and the model does not dictate the choice, which is why it is an architectural decision."
+    },
+    {
+      "concept": "Buffer hierarchy sets tile sizes",
+      "q": "A layer's input and weights together are several times larger than the accelerator's on-chip buffers. What follows for how the layer is executed?",
+      "options": [
+        "The layer cannot be run on this accelerator, and has to be moved to the host processor in its entirety",
+        "The layer runs unchanged, because the buffers only ever hold results and never the operands of a computation",
+        "The layer is run at reduced numerical precision, so that the same data fits into the available buffer space",
+        "The layer is split into tiles sized to fit the buffers, and reuse is possible only within what one tile holds"
+      ],
+      "answer": 3,
+      "why": "Buffer capacity is the budget. Work is cut into tiles that fit, each tile is fetched and reused while resident, and data needed by more than one tile is fetched again. So buffer size bounds reuse and therefore external traffic. The layer still runs, and precision is not something the scheduler trades for space."
+    },
+    {
+      "concept": "Utilization exposes the truth",
+      "q": "An accelerator is advertised at 1,000 billion operations per second. On a real network it delivers 150 billion. With no other information, what is the most likely explanation?",
+      "options": [
+        "Its processing elements idle most of the time waiting for data, so it is memory-starved on that network",
+        "Its multipliers are slower than specified, so each operation takes about seven times the nominal period",
+        "Its arithmetic is wider than the network needs, so most of the computed bits are thrown away at the end",
+        "Its peak figure was measured in a larger device, so the product has only 15 percent of those multipliers"
+      ],
+      "answer": 0,
+      "why": "A peak figure counts every multiplier firing on every cycle. Delivered throughput at 15 percent of peak means the elements are mostly idle, and the usual reason is that data does not arrive fast enough or the layer shapes do not fill the array. Multiplier speed and word width are already inside the peak number."
+    },
+    {
+      "concept": "Layer shapes vary",
+      "q": "A fixed accelerator shows high utilization on a network's middle convolution layers and low utilization on its first layer, which has 3 input channels, and on its final fully connected layer. What explains the pattern?",
+      "options": [
+        "The first and last layers are always computed in floating point, which the array cannot execute directly",
+        "The first and last layers hold most of the network's operations, so they overload the processing elements",
+        "The array's dimensions suit some layer shapes, and layers of other shapes leave part of it without work",
+        "The array warms up during the first layer and cools in the last one, so the clock is throttled at both ends"
+      ],
+      "answer": 2,
+      "why": "A fixed array has fixed dimensions, such as a number of channels handled in parallel. A layer with 3 input channels cannot fill an array built for 64, and a fully connected layer has no spatial reuse to exploit. Efficiency on some shapes and idleness on others is the normal behaviour of a fixed architecture."
+    },
+    {
+      "concept": "External bandwidth bounds a design that refetches",
+      "q": "An accelerator has 1,000 multiply-accumulate units clocked at 200 MHz. Its only data source is an external memory link delivering 1 GB/s (1e9 bytes per second). Operands are 8 bits and nothing is reused: every operation fetches one weight and one activation. What bounds its throughput?",
+      "options": [
+        "About 200 billion operations per second, set by the units",
+        "About 0.5 billion operations per second, set by the link",
+        "About 100 billion operations per second, set by the units",
+        "About 8 billion operations per second, set by the link"
+      ],
+      "answer": 1,
+      "why": "Each operation consumes 2 bytes, so 1e9 bytes per second feeds at most 0.5e9 operations per second. The units could do 1,000 x 200e6 = 200e9, so utilization is a quarter of one percent. Multiplying by 8 confuses bits with bytes. Without reuse the link is the bound however many multipliers exist."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Arithmetic is the cheap part",
+      "q": "Explain the claim that in an ML accelerator arithmetic is the cheap part. Use a convolution or a matrix multiplication to show where the real limit lies.",
+      "reference": "A convolution or matrix product performs far more operations than it has data: each weight and each activation takes part in many multiplications. Multipliers are small and easy to replicate, so providing the arithmetic is not the difficulty. The difficulty is supplying operands. If each value is fetched from external memory every time it is used, throughput is bounded by the external bandwidth and adding multipliers changes nothing. If a fetched value is kept on chip and reused for all the operations that need it, one fetch feeds many operations. So the design question is how much reuse the buffers and the data movement achieve.",
+      "rubric": [
+        "Says each data value is used in many operations, because the computation has far more arithmetic than data",
+        "Says a design that refetches is bound by external memory bandwidth, because multipliers then wait for operands",
+        "Says adding multipliers does not help such a design, because arithmetic was not the limit",
+        "Says the answer is reusing fetched data on chip, because one fetch can then feed many operations"
+      ]
+    },
+    {
+      "concept": "Systolic array",
+      "q": "Describe how a systolic array computes, and explain why its structure suits both the memory problem and implementation in hardware.",
+      "reference": "A systolic array is a regular grid of identical processing elements, each connected only to its neighbours. On each clock step an element takes operands from its neighbours, performs a multiply-accumulate, and passes the operands onward. In a matrix product, one operand stream moves along rows and the other along columns, so a value entering at the edge is used by every element it passes. One fetch therefore feeds many operations, which is the reuse the memory argument asks for. In hardware the wiring is short and local and the elements are identical, so the array scales without long global routes.",
+      "rubric": [
+        "Says it is a grid of processing elements with neighbour connections through which data moves each step",
+        "Says each value is used by many elements as it passes, because that is how one fetch feeds many operations",
+        "Says local wiring and identical elements make it regular and scalable, because no long global routes are needed"
+      ]
+    },
+    {
+      "concept": "Dataflow choice",
+      "q": "What is being chosen when an accelerator's dataflow is chosen, for example weight-stationary or output-stationary? Explain what the choice determines and why it cannot be treated as a late tuning parameter.",
+      "reference": "The dataflow is the decision about which tensor stays resident in the processing elements while the others stream past. In a weight-stationary design each weight stays in place and is reused across many activations; in an output-stationary design the partial sum of each output stays in place while weights and activations stream. The choice determines which data gets the most reuse, how large each buffer must be, the pattern in which memory is read, and what moves between elements. Since those define the storage and the wiring of the machine, changing the dataflow is a redesign, and tile sizes then follow from the buffer capacities it implies.",
+      "rubric": [
+        "Says dataflow means which tensor stays resident while the others stream",
+        "Describes at least one named dataflow correctly, such as weights held in place and reused in weight-stationary",
+        "Says the choice determines buffer sizes, access pattern and achievable reuse",
+        "Says it is the architecture, because storage and wiring follow from it and cannot be changed by a parameter"
+      ]
+    },
+    {
+      "concept": "Utilization",
+      "q": "A vendor quotes an accelerator's peak operations per second. Explain what further number you would ask for, what a low value of it means, and why it will differ from one layer to another.",
+      "reference": "Ask for utilization: the operations actually delivered on a real workload divided by the peak. The peak assumes every processing element works on every cycle. A design running at a fraction of its peak has elements idle, and the usual cause is memory starvation: data arrives more slowly than the elements could consume it, because of limited external bandwidth or too little on-chip reuse. Utilization also depends on the layer. A fixed array has fixed dimensions, and layers differ in channel count, kernel size and spatial size, so some layers fill the array and others leave part of it idle. It should be reported per layer and for the whole network.",
+      "rubric": [
+        "Asks for utilization, defined as delivered operations over peak on a real workload",
+        "Says low utilization means idle elements, most often because the design is memory-starved",
+        "Says layer shapes vary, so a fixed architecture is efficient on some layers and idle on others",
+        "Says peak figures are misleading because they assume every element is busy on every cycle"
+      ]
+    }
+  ]
+}

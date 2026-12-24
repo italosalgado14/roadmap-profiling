@@ -1,0 +1,161 @@
+{
+  "course": "NUMFMT",
+  "label": "Number formats & fixed point",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The negative range is one larger than the positive",
+      "q": "An 8-bit two's complement register holds -128. The value is negated and the result is stored back in 8 bits. What does the register hold?",
+      "options": [
+        "127",
+        "-128",
+        "0",
+        "-127"
+      ],
+      "answer": 1,
+      "why": "Eight bits in two's complement cover -128 to 127, so +128 has no representation. Negating means inverting the bits and adding one: `10000000` inverts to `01111111`, and adding one gives `10000000` again, which is -128. The most negative value is its own negation, a corner case that every absolute-value or negation circuit has to handle."
+    },
+    {
+      "concept": "Sign extension",
+      "q": "A 4-bit two's complement value with the bit pattern `1011` is connected to an 8-bit signed adder by padding its upper four bits with zeros. What value does the adder see?",
+      "options": [
+        "-5",
+        "5",
+        "11",
+        "-11"
+      ],
+      "answer": 2,
+      "why": "In 4 bits `1011` is -8 + 2 + 1, which is -5. Padding with zeros gives `00001011`, which in 8 bits is +11: the sign has been lost. Widening a signed value correctly means copying its sign bit into the new upper bits, giving `11111011`, which is still -5. Zero padding is right only for unsigned values."
+    },
+    {
+      "concept": "A Q format is a convention, not a type",
+      "q": "One design treats its 16-bit signed words as integers. Another treats 16-bit signed words as fractions with 15 fractional bits. What is different about the adder each design needs to add two such words?",
+      "options": [
+        "Nothing: the adder is identical, and the binary point exists only in the designer's bookkeeping",
+        "The fractional adder needs an extra stage that realigns the binary point after each addition",
+        "The fractional adder must be one bit wider, to hold the binary point alongside the sign bit",
+        "The integer adder is simpler, since the fractional one must propagate carries across the point"
+      ],
+      "answer": 0,
+      "why": "Fixed point is an integer plus an agreement about where the binary point sits. The bits and the adder are the same in both designs; only the meaning assigned to the result differs. The hardware stores no point and is unaware of it. Adding two values with the same point position leaves the point where it was, so no realignment is needed."
+    },
+    {
+      "concept": "Multiplication moves the binary point",
+      "q": "Two 16-bit signed values, each with 15 fractional bits, are multiplied at full precision. How many fractional bits does the 32-bit product have?",
+      "options": [
+        "15",
+        "16",
+        "30",
+        "31"
+      ],
+      "answer": 2,
+      "why": "Each operand is an integer scaled by 2^-15, so the product is an integer scaled by 2^-30: fractional bits add under multiplication. The product is therefore not in the operands' format, and using it as if it still had 15 fractional bits is wrong by a factor of 2^15. It must be shifted or sliced back, and tracking that is the designer's job."
+    },
+    {
+      "concept": "Bit growth in addition",
+      "q": "Sixteen unsigned 12-bit samples are summed. What is the smallest result width that can never overflow?",
+      "options": [
+        "13 bits",
+        "16 bits",
+        "24 bits",
+        "28 bits"
+      ],
+      "answer": 1,
+      "why": "Each addition of two equal-width values can need one more bit, and summing N values needs log2 of N extra bits in total. Sixteen values need 4 extra bits, so 16 bits: the largest sum is 16 times 4095, which is 65520 and fits below 65536. Thirteen bits covers only a single addition, and 24 bits is the width of a product."
+    },
+    {
+      "concept": "Wrapping overflow",
+      "q": "An 8-bit two's complement adder with no overflow handling adds 100 and 50. What value does its 8-bit output represent?",
+      "options": [
+        "127",
+        "150",
+        "-105",
+        "-106"
+      ],
+      "answer": 3,
+      "why": "The true sum, 150, exceeds the 8-bit maximum of 127. The adder keeps the low 8 bits, which is the same as subtracting 256: 150 minus 256 is -106. Two positive numbers have produced a negative one, which is what wrapping means. A saturating adder would have given 127, the nearest representable value."
+    },
+    {
+      "concept": "Wrapping against saturation",
+      "q": "A controller's output is computed in fixed point and drives a motor. During a large disturbance the computed value slightly exceeds the largest positive number the word can hold. What does the motor receive if the arithmetic wraps, and what if it saturates?",
+      "options": [
+        "Wrapping: a large negative command, full reverse. Saturating: the largest positive command",
+        "Wrapping: the largest positive command. Saturating: a large negative command, full reverse",
+        "Wrapping: a command of zero. Saturating: the largest positive command the word can hold",
+        "Wrapping: a small positive command. Saturating: a command of zero until the next reset"
+      ],
+      "answer": 0,
+      "why": "Wrapping keeps the low bits, so a value just past the positive maximum becomes one near the negative maximum and the motor is driven hard the wrong way, which can destabilise a loop. Saturation clamps to the largest representable value, which is wrong only by the small excess. That is why saturation is the usual choice where overflow can occur."
+    },
+    {
+      "concept": "Truncation introduces a bias",
+      "q": "The low bits of two's complement values are removed by simply dropping them. Many bits are dropped and their contents are evenly distributed. Measured in units of the new least significant bit, what is the average error introduced?",
+      "options": [
+        "About 0, since positive and negative errors cancel",
+        "About +0.5, since dropped bits round a value up",
+        "About -1, since one whole unit is lost each time",
+        "About -0.5, since every value is moved downwards"
+      ],
+      "answer": 3,
+      "why": "Dropping low bits of a two's complement number always moves it towards minus infinity, for negative values as well as positive ones, by an amount between zero and just under one new unit. The average is about half a unit, always in the same direction. Rounding to nearest gives errors on both sides that average close to zero."
+    },
+    {
+      "concept": "Bias accumulates in a filter",
+      "q": "A filter sums 256 products per output sample and truncates each product before adding it. With an input of zero mean, the output shows a steady negative offset. What is the cause and the fitting cure?",
+      "options": [
+        "The accumulator is too narrow and wraps; widening it by one bit removes the offset",
+        "Each truncation adds the same small negative error and they sum; rounding removes most of it",
+        "The coefficients are too coarsely quantised; adding coefficient bits removes the offset",
+        "The input contains a hidden constant level; a longer filter is needed to average it out"
+      ],
+      "answer": 1,
+      "why": "Truncation errors all have the same sign, so they do not average out: 256 terms each about half a unit low give an offset of about 128 units. Rounding each product, or keeping full precision and rounding once at the end, removes the systematic part. Wrapping would give gross errors and not a steady offset, and coefficient precision does not create one."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Tracking the binary point through a multiplication",
+      "q": "Two signed 16-bit values with 15 fractional bits each, a format covering -1 up to just under +1, are multiplied and the result must be returned to the same format. Describe the format of the full product, which bits are kept, and the one input combination that still goes wrong, with the reason.",
+      "reference": "The full product of two 16-bit signed values is 32 bits. Fractional bits add, so it has 30 fractional bits and 2 bits above the point. To return to 15 fractional bits, the lowest 15 bits are dropped, preferably with rounding, and of the two top bits only one is kept, because for almost all inputs they are identical copies of the sign. The exception is -1 times -1. The true result is +1, which the format cannot represent, since its positive range stops just short of +1 while its negative range reaches -1. Only in that case do the two top bits differ, and discarding the upper one turns +1 into -1 unless the result is saturated.",
+      "rubric": [
+        "Says the product is 32 bits with 30 fractional bits, because widths and fractional bits add in multiplication",
+        "Says 15 low bits are dropped and one redundant sign bit at the top is discarded to return to the original format",
+        "Says -1 times -1 gives +1, which does not fit because the positive range is one step smaller than the negative",
+        "Says that case wraps to -1 unless it is detected and saturated"
+      ]
+    },
+    {
+      "concept": "Bit growth through a datapath",
+      "q": "A datapath multiplies 12-bit samples by 10-bit coefficients and sums 64 of the products. State the width needed at each step to keep full precision, and explain what the designer must decide if the output has to be 16 bits wide.",
+      "reference": "A product of a 12-bit and a 10-bit value needs the sum of the widths, 22 bits. Each addition can need one more bit, and summing 64 values needs log2 of 64, that is 6 more, so the full-precision accumulator is 28 bits. Without management the width grows at every stage; with careless truncation precision is lost silently. Getting to 16 bits means deciding which 16 of the 28 to keep. Dropping low bits loses precision and raises the question of rounding or truncating. Dropping high bits is safe only if the values can be shown never to reach them, for example from the actual coefficient sum; otherwise overflow must be handled by saturation. Reducing once at the end, not at each stage, limits the accumulated error.",
+      "rubric": [
+        "Says the product needs 22 bits because multiplication needs the sum of the operand widths",
+        "Says summing 64 terms adds 6 bits, giving 28, because each doubling of the term count adds one bit",
+        "Says cutting low bits costs precision and requires a choice between rounding and truncation",
+        "Says cutting high bits requires a proof that the range is never reached, or else saturation on overflow"
+      ]
+    },
+    {
+      "concept": "Wrapping against saturation",
+      "q": "Explain what happens to a two's complement result that overflows when the arithmetic wraps and when it saturates. Explain why wrapping is usually catastrophic in a control loop, and what saturation costs.",
+      "reference": "When a result exceeds the range of its word and the upper bits are simply discarded, the value wraps: a result just past the positive maximum reappears near the negative maximum, and the reverse. The error is almost the full range of the word and has the wrong sign. In a control loop this means the command reverses at the very moment it is largest, pushing the system away from its target, which can make the loop unstable. Saturation detects the overflow and replaces the result with the nearest representable extreme, so the error is only the amount of the excess and the sign is right. Its cost is extra logic, a comparison and a multiplexer on the path, and the clamped result is still not the true one.",
+      "rubric": [
+        "Says wrapping discards the upper bits so a large positive result becomes a large negative one, or the reverse",
+        "Says in a control loop the reversed command drives the system the wrong way and can destabilise it",
+        "Says saturation clamps to the nearest extreme, so the error is small and the sign is preserved",
+        "Says saturation costs extra logic for detection and clamping, or that the clamped value is still inexact"
+      ]
+    },
+    {
+      "concept": "Rounding against truncation",
+      "q": "Explain why the choice between truncating and rounding when discarding low bits is a question about bias, and why the difference matters more in a filter than in a single isolated operation.",
+      "reference": "Truncating a two's complement value drops its low bits, which always moves the value towards minus infinity. The error lies between zero and just under one unit of the new least significant bit, always with the same sign, so its average is about minus half a unit: a systematic offset. Rounding to nearest, done by adding half a unit before dropping the bits, gives errors between about minus and plus half a unit that average close to zero. For one isolated operation half a unit is negligible. A filter adds many terms, and in a recursive filter or an integrator the result is fed back, so errors of the same sign add up and the output carries an offset many times larger. Rounding costs one adder.",
+      "rubric": [
+        "Says truncation always errs in the same direction, towards minus infinity, giving an average error near minus half a unit",
+        "Says rounding to nearest gives errors on both sides that average close to zero",
+        "Says in a filter the same-signed errors accumulate over many terms or through feedback, producing a visible offset",
+        "Says rounding costs a little extra hardware, such as adding half a unit before dropping the bits"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "ETH",
+  "label": "Ethernet & network offload",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The split between MAC and PHY",
+      "q": "An FPGA board carries an external Ethernet PHY chip connected to the fabric. Which work does the logic you write in the fabric do?",
+      "options": [
+        "It drives the analogue signalling on the cable pairs and negotiates link speed with the far end",
+        "It recovers the bit clock from the cable signal and converts line symbols into logic levels",
+        "It builds and checks frames, with their addresses and checksum, and hands them to the PHY",
+        "It terminates the cable pairs electrically and isolates the board from the cable's ground"
+      ],
+      "answer": 2,
+      "why": "The PHY owns everything about the medium: signalling, line coding, clock recovery and negotiation. The MAC owns the frame: preamble, addresses, checksum and when to transmit. Your design is the MAC side and meets the PHY at a digital interface of clock, data and control lines. The other three options all describe work the PHY chip and its magnetics do."
+    },
+    {
+      "concept": "Clocking and delay at the MAC to PHY interface",
+      "q": "On a new board with a parallel MAC to PHY interface that sends a clock alongside the data lines, the link indicator is on and negotiation completes at the expected speed, but every frame the fabric receives fails its checksum. What is the most likely cause?",
+      "options": [
+        "The clock edge does not fall inside the valid window of the data lines, so the wrong bits are sampled",
+        "The cable is too long for the negotiated speed, so the far end is transmitting corrupted frames",
+        "The destination address in the incoming frames does not match the address the design was given",
+        "The frames arriving are longer than the receive buffer, so the end of each frame is being cut off"
+      ],
+      "answer": 0,
+      "why": "A link that is up proves the PHY and cable work. The usual bring-up failure is between PHY and MAC: the interface needs the clock edge shifted relative to the data, by the PHY, the board traces or the fabric, and if that delay is missing or applied twice the fabric samples during transitions. A wrong address would not corrupt checksums, and a bad cable would usually prevent a stable link."
+    },
+    {
+      "concept": "The checksum and silent discard",
+      "q": "A custom MAC in fabric transmits frames to a PC over a direct cable. The link is up and the FPGA's transmit counter increases, but a packet capture on the PC, with its interface in the default configuration, shows nothing, and no error is reported anywhere on the FPGA side. The custom MAC computes its frame checksum incorrectly. Why does the FPGA side see no sign of the fault?",
+      "options": [
+        "The PC's network stack returns each bad frame to the sender, and the custom MAC is ignoring those replies",
+        "The PHY on the FPGA board refuses to transmit a frame whose checksum is wrong and does not report it",
+        "The PC's PHY replaces frames with bad checksums by idle symbols, so its MAC never detects any frame at all",
+        "The PC's interface drops frames whose checksum fails before the capture sees them, and sends nothing back"
+      ],
+      "answer": 3,
+      "why": "The receiver recomputes the checksum over each frame and drops the frame on a mismatch, usually inside the interface hardware, counting it in a local error counter at most. Ethernet has no acknowledgement or error reply, so the sender learns nothing. Neither PHY checks frame contents. This is why a working link can drop traffic invisibly from your side, and why the receiver's error counters are the place to look."
+    },
+    {
+      "concept": "The preamble",
+      "q": "A hand-written MAC transmits frames that begin directly with the destination address, with nothing before it. What will a standard receiver do with them?",
+      "options": [
+        "Accept them normally, because the preamble is an optional field kept for compatibility with old hubs",
+        "Fail to find where the frame starts, since it relies on the preamble and start delimiter to lock on",
+        "Accept them but flag every one as a broadcast, because the address is read from the wrong position",
+        "Receive them correctly at low speed only, because the preamble matters just for gigabit rates"
+      ],
+      "answer": 1,
+      "why": "The preamble is a fixed alternating pattern that lets the receiver settle onto the incoming bits, and the start delimiter that ends it marks exactly where the frame begins. Without them the receiver has no reference for the first byte, so the frame is not recognised at all. It is required at every speed and is not part of the addressed, checksummed content."
+    },
+    {
+      "concept": "Addressing happens before anything else",
+      "q": "An FPGA sends UDP packets with a valid checksum and the correct destination IP address, but the destination MAC address field is left as all zeros. The PC's interface is in its normal, non-promiscuous mode. The application on the PC receives nothing. Why?",
+      "options": [
+        "The PC's operating system rejects any packet whose source did not first open a connection to it",
+        "The frame checksum covers the address fields, so a zero address makes the checksum fail at the receiver",
+        "The switch between them rewrites zero addresses to its own address and then answers the frame itself",
+        "The PC's interface filters on destination MAC address first and drops frames not addressed to it"
+      ],
+      "answer": 3,
+      "why": "The frame is the unit Ethernet delivers, and the interface compares its destination MAC address before any IP processing happens. A frame for another address is dropped in the interface without a trace. UDP needs no connection. The checksum was computed over the frame as sent, zeros included, so it is valid, and switches do not rewrite addresses."
+    },
+    {
+      "concept": "What offload means",
+      "q": "An instrument can send its ADC samples in two ways: fabric logic builds UDP packets and feeds them to the MAC directly, or the samples go to an embedded processor running an operating system, which sends them through a socket. What is the essential difference for the instrument?",
+      "options": [
+        "The fabric path has a fixed delay from sample to wire, while the software path adds delay that varies",
+        "The fabric path can use larger frames than the standard allows, while the software path cannot",
+        "The fabric path guarantees delivery of every packet, while the software path may lose packets",
+        "The fabric path needs no PHY on the board, while the software path needs one for the processor"
+      ],
+      "answer": 0,
+      "why": "Offload means the packet is generated without a processor or operating system in the path. Logic takes the same number of cycles every time, so sample-to-wire delay is small and constant. Software adds scheduling, interrupts and copies, whose delay is larger and, more importantly, variable. UDP is unreliable either way, frame size limits are unchanged, and both paths need a PHY."
+    },
+    {
+      "concept": "Jitter matters more than throughput",
+      "q": "A distributed instrument needs 200 Mb/s and feeds a control loop that reacts to each packet. Design A sends up to 900 Mb/s with a sample-to-wire delay that varies between 50 microseconds and 5 milliseconds. Design B sends up to 400 Mb/s with a constant delay of 20 microseconds. Which should be chosen, and why?",
+      "options": [
+        "A, because spare throughput can be traded for lower delay by sending each packet several times over",
+        "A, because its best-case delay is close to that of B and its capacity leaves more room for growth",
+        "B, because both exceed the needed rate and only B gives a delay the loop can rely on every time",
+        "B, because a lower peak rate means smaller packets, and smaller packets are less likely to be lost"
+      ],
+      "answer": 2,
+      "why": "Both designs carry 200 Mb/s, so extra throughput buys nothing. What the control loop needs is a delay that is bounded and the same on every packet, and A's worst case is a hundred times its best. Sending packets repeatedly does not shorten the variable delay in the sender, and packet size is not determined by peak rate."
+    },
+    {
+      "concept": "Hardware timestamps in precision time protocol",
+      "q": "Two nodes synchronise their clocks with precision time protocol, taking timestamps in application software when a message is sent or received. Their clocks agree only to within hundreds of microseconds, and the error wanders. Which change addresses the cause?",
+      "options": [
+        "Sending synchronization messages ten times more often, so that the variation is averaged away",
+        "Taking the timestamps in hardware at the point where each message crosses the MAC to PHY interface",
+        "Replacing both oscillators with more stable parts, so each clock drifts less between messages",
+        "Raising the priority of the application thread, so that it is never preempted while timestamping"
+      ],
+      "answer": 1,
+      "why": "The protocol computes offset from when messages actually leave and arrive. A software timestamp includes the variable time a message spends in the stack, drivers and queues, and that variation goes straight into the offset. Stamping in hardware at the interface removes it. More messages or priority reduce the noise somewhat but leave the mechanism, and oscillator stability was not the limit."
+    },
+    {
+      "concept": "What time synchronisation makes possible",
+      "q": "Two sensor nodes 200 m apart record the arrival of the same physical event, and the difference in arrival times must be known to within 1 microsecond. What does the system need?",
+      "options": [
+        "Each node sends its samples to a central computer, which stamps them with its own clock on arrival",
+        "Both nodes stamp samples against clocks kept in agreement to well under a microsecond over the network",
+        "Each node uses the same model of oscillator, started at power-up, so that both count at the same rate",
+        "Both nodes are connected with a faster link, so that the network delay between them becomes negligible"
+      ],
+      "answer": 1,
+      "why": "Comparing two local timestamps is only meaningful if the two clocks agree, and they must agree better than the resolution wanted. That is what hardware-timestamped time synchronisation provides. Stamping on arrival at a central machine measures network and software delay, not the event. Identical oscillators still differ in frequency and start time, and a faster link does not make clocks agree."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Diagnosing a link that is up but passes no traffic",
+      "q": "On a new FPGA board with an external PHY, the link comes up at the right speed but the PC at the other end receives none of the frames your design sends, and your side shows no errors. Explain where the likely faults are and why your side sees nothing wrong.",
+      "reference": "A link that negotiates proves the PHY, magnetics and cable work, so the fault is probably between the MAC in the fabric and the PHY, or in the frames themselves. The first suspect is clocking and delay on the interface: the data lines must be sampled with the clock edge inside their valid window, and a missing or doubled delay corrupts every frame. The second is frame content: a missing preamble, a wrong destination address or a wrong checksum. In all these cases the receiver discards the frame silently, since Ethernet sends no error back. The evidence is on the other side, in the receiving interface's error counters, or on the interface pins themselves.",
+      "rubric": [
+        "Says a link that is up clears the PHY and cable, so the fault is at the MAC to PHY interface or in the frame",
+        "Names clock to data delay on the interface as the principal bring-up failure because bits are sampled at the wrong moment",
+        "Says a receiver drops frames with a bad checksum or wrong address silently because Ethernet has no error reply",
+        "Says the evidence must be sought at the receiver's counters or on the interface signals, not in the sender's own status"
+      ]
+    },
+    {
+      "concept": "The frame and its fields",
+      "q": "Describe the parts of an Ethernet frame and what each is for. Then explain what the receiver does with a corrupted frame and what that implies for a design that sends measurement data.",
+      "reference": "A frame starts with a preamble, a fixed pattern that lets the receiver synchronise, ended by a delimiter marking where the frame begins. Then come the destination and source addresses, which the receiving interface uses to decide whether the frame is for it, and a length or type field saying how to interpret the payload. The payload follows, and last a checksum computed over the frame. The receiver recomputes the checksum and, if it differs, discards the frame without notifying anyone. Ethernet therefore detects corruption but never repairs it. A design that sends measurements must tolerate missing frames or detect them itself, for instance with a sequence number in the payload.",
+      "rubric": [
+        "Says the preamble and start delimiter let the receiver synchronise and find the start of the frame",
+        "Says the addresses select the receiver and the length or type field says how to read the payload",
+        "Says the checksum lets the receiver detect corruption, and a failing frame is discarded silently",
+        "Says the sender must therefore tolerate or detect loss itself because nothing reports it"
+      ]
+    },
+    {
+      "concept": "Offload: latency and jitter against throughput",
+      "q": "Explain what it means to offload UDP generation into the fabric, and why for an instrument or real-time node the benefit that matters is usually not throughput.",
+      "reference": "Offload means the fabric itself builds the packet, its Ethernet, IP and UDP headers and checksums, around the data and hands it to the MAC, and checks incoming packets the same way. No processor or operating system touches the data. A software path adds interrupt handling, scheduling, copies and a protocol stack, which costs time and, worse, a time that varies from packet to packet with whatever else the processor is doing. Logic takes a fixed number of clock cycles, so latency is small and jitter is close to zero. An instrument rarely needs more bits per second than software could send. It needs each sample to leave at a known, repeatable time, which software cannot promise.",
+      "rubric": [
+        "Says offload means packets are built and checked in logic with no processor or operating system in the data path",
+        "Says the software path adds delay from scheduling, interrupts and the protocol stack",
+        "Says the software delay varies between packets while the logic delay is a fixed number of cycles",
+        "Says an instrument needs bounded, repeatable timing more than extra throughput, with a reason"
+      ]
+    },
+    {
+      "concept": "Precision time protocol and hardware timestamps",
+      "q": "Explain what precision time protocol is for in a distributed measurement system, how timestamps are used to achieve it, and why taking those timestamps in software defeats the purpose.",
+      "reference": "Independent nodes each have their own oscillator, so their clocks differ in offset and drift apart. To correlate measurements taken in different places, the nodes must agree on time more closely than the resolution of the comparison. In precision time protocol a master and a slave exchange synchronization messages and record when each was sent and received. From those timestamps the slave computes the path delay and its own offset and corrects its clock. The result is only as good as the timestamps. A software timestamp includes the variable time the message spends in queues, drivers and the stack, which can be far larger than the accuracy wanted. Stamping in hardware where the message crosses the interface removes that variation.",
+      "rubric": [
+        "Says independent clocks differ and drift, so nodes must be synchronised to correlate measurements from different places",
+        "Says the nodes exchange messages and use send and receive timestamps to compute delay and offset",
+        "Says software timestamps include variable stack and scheduling delay, which becomes error in the offset",
+        "Says timestamps must be taken in hardware at the interface because the delay from there to the wire is constant"
+      ]
+    }
+  ]
+}

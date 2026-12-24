@@ -1,0 +1,161 @@
+{
+  "course": "NETSEC",
+  "label": "Network security & zero trust",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The perimeter model fails after one compromise",
+      "q": "A company protects a flat internal network with a strong firewall at the edge, and internal services accept any connection that comes from inside. A phishing email gives an attacker control of one employee laptop. What now stands between the attacker and the internal databases?",
+      "options": [
+        "The edge firewall, which keeps inspecting the attacker's traffic because the session started outside the network",
+        "Essentially nothing on the network, because the laptop is inside and inside is what the services trust",
+        "The laptop's address, which internal services will not recognise as one of the server addresses",
+        "The fact that the attacker lacks physical access to the office where the network is"
+      ],
+      "answer": 1,
+      "why": "Perimeter security grants trust by location. Once any internal host is controlled, the attacker's requests originate inside and the services accept them as they accept everyone inside. The edge firewall is no longer in the path between the laptop and the database. This single failure mode is the reason the model was abandoned."
+    },
+    {
+      "concept": "Identity replaces location",
+      "q": "In a zero trust design, the same employee requests the same internal application once from the office network and once from a cafe. How do the two requests differ in treatment?",
+      "options": [
+        "The office request is admitted on its source address, and only the cafe request has to authenticate",
+        "The cafe request is refused, because zero trust forbids access from networks the company does not own",
+        "The office request skips authorisation, since authentication took place when the laptop joined the network",
+        "Neither is trusted for where it comes from; each is authenticated and authorised on its own merits"
+      ],
+      "answer": 3,
+      "why": "Zero trust removes location as a reason to trust. A request from the office gets the same checks of user, device and resource as one from the internet, so a compromised office host gains nothing by being inside. It does not forbid remote access; it makes the network of origin stop being the deciding fact, and it evaluates each request, not each network join."
+    },
+    {
+      "concept": "The decision uses user, device and request",
+      "q": "A user signs in with the correct password and second factor, from a laptop whose disk encryption is off and whose patches are months behind, and asks to export the payroll table. In a zero trust design, what may the policy do?",
+      "options": [
+        "Refuse or limit the request, because device state and what is being asked for are inputs alongside identity",
+        "Allow it, because once the user's identity is proven the decision is complete and nothing else is evaluated for the session",
+        "Allow it, because the state of the device is the responsibility of endpoint management and not of access policy",
+        "Refuse it only if the request originates from an address outside the corporate network range"
+      ],
+      "answer": 0,
+      "why": "The decision weighs who the user is, what state the device is in and what is being requested. A proven identity on an unhealthy device asking for a highly sensitive export is a different request from the same identity reading a wiki page. Treating authentication as the whole decision, or falling back to network range, reintroduces the model zero trust replaces."
+    },
+    {
+      "concept": "Policy decision point and enforcement point",
+      "q": "A proxy sits in front of an internal application. For each request it sends the user, device and target to a separate policy service, receives allow or deny, and forwards or blocks the request. Which role does each component play?",
+      "options": [
+        "The proxy is the policy decision point and the policy service is the enforcement point, since it has the final word",
+        "Both are enforcement points, because both of them take part in handling each request",
+        "The policy service is the decision point; the proxy, sitting in the traffic path, is the enforcement point",
+        "Both are decision points, and the application behind them is the enforcement point"
+      ],
+      "answer": 2,
+      "why": "The decision point evaluates a request against policy and answers allow or deny. The enforcement point sits in the path of the traffic and carries the answer out. Naming them separately matters because they fail differently: a wrong policy is a decision problem, while a route around the proxy is an enforcement problem."
+    },
+    {
+      "concept": "Enforcement must be in every path",
+      "q": "An application is published through an identity-aware proxy that enforces policy on every request. The application also still listens on its internal address, and any host in the same subnet can connect to that address directly. What is the consequence?",
+      "options": [
+        "None, because the policy service still evaluates the direct connections even though they do not pass through the proxy",
+        "The direct connections are slower but receive the same checks that proxied ones do",
+        "The proxy's decisions become advisory for external users as well as internal ones",
+        "Hosts in the subnet bypass the policy entirely, because enforcement only exists where traffic passes"
+      ],
+      "answer": 3,
+      "why": "A decision has effect only where an enforcement point is in the path. A direct route to the application carries no check at all, so a compromised host in the subnet reaches it exactly as under the perimeter model. The fix is to make the proxy the only path, by segmentation or by having the application accept only authenticated traffic from the proxy."
+    },
+    {
+      "concept": "Default-deny between tiers",
+      "q": "A network is segmented with default-deny between tiers. A newly deployed reporting service cannot connect to the database. What is the correct reading and response?",
+      "options": [
+        "It is working as designed; add a narrow rule naming this service, the database and the port",
+        "It is a fault in the segmentation, which should let new services reach existing tiers until they are reviewed",
+        "It is working as designed; move the service into the database tier so that no rule is needed",
+        "It is a sign that default-deny is too strict, so the tier boundary should become default-allow with a blocklist"
+      ],
+      "answer": 0,
+      "why": "Default-deny means a flow exists only because someone decided it should. A new service starting with no connectivity is the intended behaviour, and the response is the smallest rule that grants what it needs. Moving it into the database tier or switching to default-allow removes the boundary, and with it the containment the segmentation was built for."
+    },
+    {
+      "concept": "Rules name workloads, not address ranges",
+      "q": "Inside a cluster, a rule allows the address range `10.2.0.0/16` to reach the payments service because the order service currently runs there. Why is a rule that names the order workload by its identity a better design?",
+      "options": [
+        "Because address-based rules cannot be evaluated quickly enough for traffic inside a cluster",
+        "Because addresses are short-lived and reused, so a range grants access to whatever happens to run in it",
+        "Because identity-based rules need no enforcement point in the traffic path",
+        "Because address ranges cannot be written narrowly enough to cover just one service"
+      ],
+      "answer": 1,
+      "why": "Workloads in a cluster come and go and addresses are reassigned, so a range is a statement about a place, not about who is calling. Anything scheduled into that range inherits the access, including a compromised or unrelated workload. A rule naming the workload follows it wherever it runs and grants nothing to its neighbours. Enforcement is still required either way."
+    },
+    {
+      "concept": "Mutual TLS between services",
+      "q": "Services in a cluster already use ordinary TLS, where only the server presents a certificate. What does moving to mutual TLS add?",
+      "options": [
+        "Stronger encryption of the traffic, since two certificates produce a longer session key than one does",
+        "Authorisation, since a caller that holds a valid certificate is thereby permitted to call any service",
+        "Proof of the caller's identity to the server, which the server can then use to decide what that caller may do",
+        "Protection against a compromised service, since a compromised service loses its certificate"
+      ],
+      "answer": 2,
+      "why": "With one-way TLS the client knows which server it reached, but the server knows nothing about the caller. Mutual TLS has both ends present certificates, so each service proves its identity to the next. That is authentication only: the server must still apply a rule about which identities may call it. A compromised service keeps its certificate until it is revoked or expires."
+    },
+    {
+      "concept": "Private networks remain one layer",
+      "q": "After introducing per-request authentication and authorisation everywhere, a team proposes moving its databases onto public addresses, arguing that under zero trust the network no longer matters. What is the sound judgement?",
+      "options": [
+        "Correct, because zero trust means network placement has no security value once identity is checked on every request",
+        "Correct, provided that the databases require mutual TLS for every connection they accept",
+        "Wrong, because zero trust requires every service to sit behind a VPN at all times",
+        "Wrong, because private networks still serve as one layer, limiting exposure if the identity checks fail"
+      ],
+      "answer": 3,
+      "why": "Zero trust says location must not grant trust; it does not say exposure is free. A database on a private network cannot be probed by the whole internet when an authentication bug or a leaked credential appears. Layers that fail independently are the point. Zero trust is an architectural property, and it neither requires a VPN nor makes segmentation obsolete."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Perimeter model against zero trust",
+      "q": "Explain why the perimeter model of network security fails once a single internal host is compromised, and what zero trust changes. Say what a request is judged on under zero trust.",
+      "reference": "The perimeter model trusts whatever is inside the boundary: internal services accept connections because of where they come from. Once an attacker controls one internal host, by phishing or a vulnerable server, their traffic is inside, the edge defences are behind them, and nothing stands between that host and everything else. Zero trust replaces location with identity. Every request is authenticated and authorised on its own merits, whether it comes from the office or the internet, using who the user is, what state the device is in, and what is being asked for. A compromised host then holds only the access its own identity is granted, not the trust of the whole network.",
+      "rubric": [
+        "Says the perimeter model grants trust by network location, so internal services accept anything from inside",
+        "Says one compromised internal host can therefore reach everything else, because the defences sit only at the edge",
+        "Says zero trust authenticates and authorises every request regardless of where it originates",
+        "Says the decision uses user identity, device state and the resource or action requested"
+      ]
+    },
+    {
+      "concept": "Decision point and enforcement point",
+      "q": "Describe the two parts of a zero trust architecture, the policy decision point and the policy enforcement point. Say what each does, and describe one way a design can have a correct policy and still fail.",
+      "reference": "The policy decision point evaluates each request against policy: it takes the user's identity, the device's state and the resource and action requested, and answers allow or deny. The policy enforcement point sits in the path of the traffic, such as a proxy, gateway or sidecar, asks the decision point, and carries the answer out by forwarding or blocking. A design with a correct policy still fails if enforcement is not in every path: if the application can also be reached directly on its internal address, those connections are never checked. It also fails if the enforcement point proceeds when the decision point is unreachable, or if the application trusts identity headers from anyone and not only from the enforcement point.",
+      "rubric": [
+        "Says the decision point evaluates the request against policy using identity, device and resource and returns allow or deny",
+        "Says the enforcement point sits in the traffic path and carries the decision out",
+        "Gives a failure where policy is right but not enforced, such as a direct path that bypasses the enforcement point",
+        "Explains why that failure matters: unchecked traffic is treated as under the perimeter model"
+      ]
+    },
+    {
+      "concept": "Containment as the test of a design",
+      "q": "A system has a web tier, an application tier and a database tier in one cluster. You are asked to review its network design. Explain the containment test and how you would apply it, and name the segmentation measures you would expect to find.",
+      "reference": "The test is to assume one host is lost and ask what it can reach. Take each tier in turn as compromised, most importantly the internet-facing web tier, and list every service it can open a connection to and every identity it can present. A good design gives a short list: the web tier reaches only the application tier on one port, and cannot reach the database, the management interfaces or other namespaces. The measures that produce this are default-deny between tiers with explicit allow rules, rules that name workloads instead of address ranges so access does not leak to whatever shares a range, and mutual TLS so each service proves its identity and the receiver can refuse callers it does not expect.",
+      "rubric": [
+        "Says the test is to assume one host is compromised and ask what it can reach",
+        "Applies it by enumerating reachable services or identities from a compromised tier, such as the web tier",
+        "Names default-deny between tiers with explicit allows, because a flow should exist only by decision",
+        "Names workload-identity rules or mutual TLS, with the reason that addresses do not identify the caller"
+      ]
+    },
+    {
+      "concept": "Zero trust is a property, not a product",
+      "q": "A manager says: we bought a zero trust access gateway, so we are now zero trust and can retire our private networks. Respond to both halves of that statement.",
+      "reference": "Zero trust is a property of an architecture: every request to every resource is authenticated and authorised on identity, device state and what is asked, with enforcement in the path. A gateway can provide that for the applications behind it, but any service still reachable directly, any service-to-service traffic that trusts its network, and any policy that amounts to allow all leave the property unmet. So the purchase is a component, and the test remains containment: what can one lost host reach. On the second half, private networks should stay. Zero trust means location earns no trust, not that exposure is harmless. A private network is one layer among several and limits who can even attempt a connection when an identity control fails.",
+      "rubric": [
+        "Says zero trust is a property of the whole architecture, so buying one product does not establish it",
+        "Gives a concrete gap a gateway leaves, such as direct paths, internal service-to-service trust or permissive policy",
+        "Says private networks remain useful as one layer, because they limit exposure when identity checks fail",
+        "Distinguishes not trusting location from removing network segmentation"
+      ]
+    }
+  ]
+}

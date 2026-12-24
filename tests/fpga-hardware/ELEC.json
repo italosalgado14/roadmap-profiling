@@ -1,0 +1,161 @@
+{
+  "course": "ELEC",
+  "label": "Electronics fundamentals",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A logic level is a voltage with a noise margin",
+      "q": "A driver guarantees a high output of at least 2.4 V and a low output of at most 0.4 V. The receiver guarantees to read anything at or above 2.0 V as high and anything at or below 0.8 V as low. How much noise can be added to a valid high level before the receiver is no longer guaranteed to read it as high?",
+      "options": [
+        "2.0 V",
+        "0.4 V",
+        "1.6 V",
+        "1.2 V"
+      ],
+      "answer": 1,
+      "why": "The high noise margin is the gap between the lowest high the driver may produce and the lowest high the receiver accepts: 2.4 V minus 2.0 V is 0.4 V. The 1.6 V figure wrongly compares the high output with the low threshold, and 1.2 V is the width of the receiver's undefined band, not a margin."
+    },
+    {
+      "concept": "Thresholds decide what a 1 is",
+      "q": "A 1.8 V device drives an input of a 3.3 V CMOS device whose datasheet requires at least 2.31 V for a high. On the bench the link works. What is the correct reading of this?",
+      "options": [
+        "The link is proven sound, since a CMOS input switches near half its supply and 1.8 V is above 1.65 V",
+        "The link is sound for data, but the 3.3 V input will slowly be damaged by the low voltage applied to it",
+        "The high level sits in the undefined band, so it works by luck and may fail with another part or temperature",
+        "The link is sound as long as the trace is short, because a level mismatch only matters on long traces"
+      ],
+      "answer": 2,
+      "why": "The receiver only guarantees a high at or above its stated threshold. A 1.8 V high lies between the thresholds, where the result depends on the individual part, temperature and noise. The typical switching point near half supply is not a guarantee. A low input voltage does not damage anything, and trace length has no bearing on a DC level mismatch."
+    },
+    {
+      "concept": "Drive strength",
+      "q": "An FPGA output driving a short trace to a single input is changed from its lowest to its highest drive strength setting. What is the most likely visible effect at the receiver?",
+      "options": [
+        "Faster edges with more overshoot and ringing, and larger current spikes drawn from the supply",
+        "A higher steady high voltage, since a stronger driver raises the logic level that it delivers",
+        "Slower edges, because the stronger driver has more internal capacitance to charge up first",
+        "No change of any kind, because drive strength only matters when the fan-out is very large"
+      ],
+      "answer": 0,
+      "why": "A stronger driver has lower output impedance and moves charge faster, so the edge sharpens. A sharper edge into an unterminated trace reflects more visibly and pulls a larger switching spike from the supply. The steady high level is set by the supply rail, not the strength, and a lightly loaded line is exactly where excess strength shows as ringing."
+    },
+    {
+      "concept": "A trace becomes a transmission line",
+      "q": "A 1 MHz clock with 500 ps edges runs down a 20 cm trace and shows heavy ringing at the receiver. A colleague says 1 MHz is far too slow for transmission-line effects. What is wrong with that argument?",
+      "options": [
+        "Nothing: the ringing must come from the power supply, since line effects need a clock of tens of megahertz",
+        "Only the length matters, and any trace over 10 cm rings in the same way whatever signal it carries",
+        "The ringing comes from the receiver's input capacitance resonating with the trace resistance at 1 MHz",
+        "The edge sets the behaviour: the trace delay exceeds the rise time, so each edge reflects at any repeat rate"
+      ],
+      "answer": 3,
+      "why": "What matters is how the edge duration compares with the time the signal takes to travel the trace. A 20 cm trace has a delay over a nanosecond, longer than a 500 ps edge, so the edge travels as a wave and reflects. The repetition rate only says how often that happens. Length alone decides nothing without the edge rate."
+    },
+    {
+      "concept": "Termination absorbs the reflection",
+      "q": "A driver with 15 ohm output impedance feeds a 50 ohm trace that ends in a high-impedance CMOS input. If series termination is used, where does the resistor go and what value should it have?",
+      "options": [
+        "About 50 ohm at the receiver, in series with the input pin, so the line sees its own impedance at the far end",
+        "About 35 ohm at the driver, so that driver plus resistor match the line and absorb the returning reflection",
+        "About 50 ohm at the driver, because the series resistor alone has to equal the impedance of the trace",
+        "About 35 ohm midway along the trace, so that each half of the line sees the same impedance both ways"
+      ],
+      "answer": 1,
+      "why": "Series termination works at the source: the open far end reflects the wave, and a source whose total impedance equals the line absorbs it when it returns. The total is driver plus resistor, so 50 minus 15 gives 35 ohm. A resistor in series with a high-impedance input changes nothing, and a resistor mid-trace creates a new discontinuity."
+    },
+    {
+      "concept": "Decoupling supplies switching current locally",
+      "q": "Why is a decoupling capacitor placed as close as possible to a digital device's supply pin?",
+      "options": [
+        "To filter noise out of the signal traces before they reach the inputs of the device",
+        "To lower the average current the device draws from the regulator in normal operation",
+        "To supply switching current spikes locally, since the path to the regulator is too inductive",
+        "To hold the supply up for several milliseconds if the output of the regulator drops out briefly"
+      ],
+      "answer": 2,
+      "why": "A device draws current in brief spikes when its outputs and internal nodes switch. The inductance of the path back to the regulator cannot deliver that current fast enough, so the local rail would dip. A nearby capacitor is a small reservoir with a short, low-inductance path. It does not reduce average current, and it is far too small to bridge a supply dropout."
+    },
+    {
+      "concept": "Fan-out",
+      "q": "One CMOS output drives 20 CMOS inputs. The static input current of each input is negligible. What is the main cost of this fan-out?",
+      "options": [
+        "The input capacitances add up, so the edges slow down and the delay grows",
+        "The output voltage is shared among the inputs, so each sees a lower high",
+        "The static current of 20 inputs exceeds what the output is able to source",
+        "The inputs switch at different thresholds, so the driver starts to oscillate"
+      ],
+      "answer": 0,
+      "why": "A CMOS input is mostly a capacitor. Twenty of them in parallel are a load twenty times larger, which the same driver charges more slowly, so rise and fall times lengthen and the path gets slower. Inputs in parallel all see the same voltage, nothing is divided, and the stem rules out static current as the limit."
+    },
+    {
+      "concept": "Absolute maximum against recommended conditions",
+      "q": "A datasheet lists the supply voltage as 3.0 V to 3.6 V under recommended operating conditions and 4.6 V under absolute maximum ratings. A design runs the part at 4.2 V. What does the datasheet promise?",
+      "options": [
+        "Full specified performance, since every published parameter holds up to the absolute maximum rating",
+        "Correct function with slightly worse timing, which the designer can derate linearly from the tables",
+        "Immediate destruction, because any voltage above the recommended range is more than the part survives",
+        "Nothing about function or timing: those hold only in the recommended range, and 4.2 V is merely survivable"
+      ],
+      "answer": 3,
+      "why": "Absolute maximum ratings mark where damage may begin, not where the part works. Every functional and timing figure is specified under the recommended conditions only, so at 4.2 V nothing is guaranteed, and long exposure near the limit can shorten the part's life. It is not instant destruction either, since 4.2 V is still below the damage limit."
+    },
+    {
+      "concept": "Reading a timing diagram",
+      "q": "A datasheet's timing table gives an input setup time of 5 ns minimum relative to the clock edge. What does this number oblige?",
+      "options": [
+        "The device will take at least 5 ns to capture the data after the clock edge has arrived",
+        "The designer must keep the data stable for at least 5 ns before the clock edge arrives",
+        "The device guarantees that its output is valid no later than 5 ns before the next edge",
+        "The designer must wait at least 5 ns after the clock edge before the data may change"
+      ],
+      "answer": 1,
+      "why": "A setup time is a requirement the device places on whoever drives it: the input must already be stable that long before the edge. The minimum is the least the designer may provide. It says nothing about how long the device takes or when its outputs appear, and keeping data stable after the edge is the separate hold requirement."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Logic levels and level translation",
+      "q": "Explain why a signal is a 1 or a 0 only because of the receiver's thresholds, what a noise margin is, and what goes wrong in each direction when a 3.3 V part and a 1.8 V part are wired together directly.",
+      "reference": "A digital signal is an analog voltage. The receiver defines a threshold above which it guarantees to read a high and one below which it guarantees a low; between them the result is undefined. The driver guarantees output levels beyond those thresholds, and the gap between what the driver guarantees and what the receiver requires is the noise margin, the disturbance the link tolerates. A 1.8 V output into a 3.3 V input may not reach the high threshold, so the margin is zero or negative and the link works only by luck. A 3.3 V output into a 1.8 V input exceeds the input's rating, forcing current through its protection structure and risking damage. Hence a level translator.",
+      "rubric": [
+        "Says a 1 or 0 is defined by the receiver's input thresholds, with an undefined band between them, because the signal itself is an analog voltage",
+        "Says the noise margin is the gap between the driver's guaranteed output level and the receiver's required input level",
+        "Says a 1.8 V output into a 3.3 V input can fail because the high may not reach the receiver's high threshold",
+        "Says a 3.3 V output into a 1.8 V input can overstress or damage it because the voltage exceeds the input's rating"
+      ]
+    },
+    {
+      "concept": "Transmission lines and reflections",
+      "q": "A signal with sub-nanosecond edges shows overshoot and ringing at the end of a 15 cm trace. Explain the cause, state when a trace has to be treated as a transmission line, and describe one way to remove the ringing and why it works.",
+      "reference": "When the edge is shorter than the time the signal needs to travel the trace, the edge moves along it as a wave that sees the trace's characteristic impedance. At any point where the impedance changes, part of the wave reflects. A high-impedance input at the far end reflects nearly all of it, and a low-impedance driver reflects it again, so the wave bounces back and forth and appears as overshoot and ringing. The condition is set by the edge rate against the trace delay, not by the clock frequency. The cure is termination: a series resistor at the driver that brings the source impedance up to the line's, or a resistor at the far end equal to the line impedance, so the wave is absorbed.",
+      "rubric": [
+        "Says the ringing is a reflection because the wave meets an impedance mismatch at the unterminated end or at the driver",
+        "Says a trace is a transmission line when its delay is comparable to or longer than the edge time, because the edge rate and not the clock rate decides",
+        "Names a termination, series at the source or parallel at the far end, with a value matched to the line impedance",
+        "Says termination works because a matched impedance absorbs the wave so it is not reflected again"
+      ]
+    },
+    {
+      "concept": "Power as a budget and decoupling",
+      "q": "Explain why a digital device needs decoupling capacitors even when the regulator is rated for well above the device's average current, and what is observed on a board where they are missing or placed far away.",
+      "reference": "A digital device does not draw a steady current. Each time internal nodes and outputs switch it draws a short, sharp spike. The regulator may easily supply the average, but the spike has to arrive within nanoseconds, and the inductance of the traces and planes between regulator and pin resists a fast change of current. The local supply voltage therefore dips, and the ground can bounce. A capacitor next to the pin holds charge that is delivered through a very short path, and the regulator refills it between spikes. Without it, or with it far away, the rail shows noise at every switching event, which eats into noise margins and causes intermittent errors that depend on activity.",
+      "rubric": [
+        "Says the device draws current in fast switching spikes, so the average rating of the regulator is not the relevant figure",
+        "Says the inductance of the supply path prevents the regulator from delivering the spike in time, so the local rail dips",
+        "Says the capacitor acts as a local charge reservoir and must be close because distance adds inductance",
+        "Says the symptom is supply noise or intermittent logic errors that depend on switching activity"
+      ]
+    },
+    {
+      "concept": "Reading a datasheet as a contract",
+      "q": "Describe what each of these parts of a datasheet tells a designer and how it should be used: the absolute maximum ratings, the recommended operating conditions, the timing diagrams, and the application notes.",
+      "reference": "The absolute maximum ratings are survival limits: beyond them the part may be permanently damaged, and nothing about correct operation is promised near them. They are never design targets. The recommended operating conditions are the range in which every specified parameter is guaranteed, so the design must stay inside them over tolerance and temperature. The timing diagrams and their tables state the relationships the part requires from its inputs, such as setup and hold, and what it guarantees at its outputs, as minimum and maximum figures; a design must meet the worst case, not the typical value. Application notes are where the manufacturer describes real behaviour: layout, decoupling, start-up and known pitfalls that the tables do not show.",
+      "rubric": [
+        "Says absolute maximum ratings are damage limits and not operating points, because function is not guaranteed there",
+        "Says the specified parameters are guaranteed only within the recommended operating conditions",
+        "Says timing diagrams state what the part requires of its inputs and guarantees at its outputs, to be met at worst-case minimum or maximum values",
+        "Says application notes hold the practical behaviour such as layout, decoupling or pitfalls that the tables omit"
+      ]
+    }
+  ]
+}

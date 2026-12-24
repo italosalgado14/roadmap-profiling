@@ -1,0 +1,161 @@
+{
+  "course": "PIPE",
+  "label": "Data pipelines & ELT",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Idempotent loads",
+      "q": "Four designs are proposed for a daily load into a table partitioned by day. Which one is idempotent, in the sense that running it twice for the same day leaves the same result as running it once?",
+      "options": [
+        "Insert the day's rows into the table, then record in a log that the day has been loaded",
+        "Replace the whole partition for that day with the rows the run produced for that day",
+        "Insert the day's rows into the table, and remove any duplicates in a clean-up job each week",
+        "Insert the day's rows into the table only when the run is started before noon on that day"
+      ],
+      "answer": 1,
+      "why": "Overwriting the partition makes the final state depend only on the run's output, not on how many times it ran. A plain insert adds the rows again on every run, and a log written after the insert does not prevent a crash between the two. Weekly clean-up leaves the table wrong in between, and a clock condition is not about state."
+    },
+    {
+      "concept": "Retries duplicate data without idempotency",
+      "q": "A daily load appends 5,000 rows for the day and then crashes before reporting success. The orchestrator retries it once and the retry completes. The load has no other logic. How many rows does the table hold for that day?",
+      "options": [
+        "5,000, since the orchestrator rolls back the rows written by an attempt that failed",
+        "0, since a run that crashed part of the way through invalidates that day's data",
+        "7,500, since on average half of a failed attempt's rows are kept by the table",
+        "10,000, since the rows of the failed attempt were already written and stay there"
+      ],
+      "answer": 3,
+      "why": "The first attempt wrote its rows before it crashed, and nothing removes them: an orchestrator restarts a task, it does not undo its effects. The retry appends another 5,000, giving 10,000. Retries are normal in any scheduled system, so a load that appends will duplicate data sooner or later unless it overwrites or merges."
+    },
+    {
+      "concept": "Sources resend data",
+      "q": "A partner sometimes resends yesterday's order file with a few corrected amounts. Reports need one row per order with the latest values. Which load behaviour delivers that?",
+      "options": [
+        "Merging on the order id, so an existing order is updated and a new one is inserted",
+        "Appending each file as it arrives, so that the table holds the full delivery record",
+        "Rejecting any file whose date was loaded before, so that no order appears twice",
+        "Loading only the rows whose amounts differ from the mean of the previous file"
+      ],
+      "answer": 0,
+      "why": "A merge on the business key leaves exactly one row per order whatever is resent, and the corrected values replace the old ones. Appending gives two rows for each resent order and inflates sums. Rejecting the second file avoids duplicates by discarding the corrections. A pipeline has to state what it does with a resend, and this is the statement that fits."
+    },
+    {
+      "concept": "A modified timestamp misses deletes",
+      "q": "An incremental load copies rows whose `updated_at` is later than the last value it has seen. In the source, a customer row is physically deleted. What happens in the warehouse?",
+      "options": [
+        "The row is deleted at the next run, since its absence is picked up by the timestamp filter",
+        "The next run fails, since the stored watermark now refers to a row that no longer exists",
+        "The row stays in the warehouse for good, since a deleted row has no timestamp to select",
+        "The row's columns are set to NULL at the next run, since the source returns it as empty"
+      ],
+      "answer": 2,
+      "why": "The filter selects rows that exist and changed recently. A deleted row is not there to be selected, so the load never hears about it and the warehouse keeps a customer the source no longer has. Catching deletes needs something else: soft-delete flags in the source, a periodic full comparison, or reading the database's change log."
+    },
+    {
+      "concept": "The watermark is a correctness decision",
+      "q": "A source sets `updated_at` when a transaction starts, but the row becomes visible only when the transaction commits. An incremental load ran between the start and the commit of one long transaction and advanced its watermark past that start time. What happens to that row?",
+      "options": [
+        "It is loaded twice, once in the run that happened during the transaction and once in the next",
+        "It is never loaded, since its timestamp is already below the watermark when it becomes visible",
+        "It is loaded at the next run, since a watermark only applies to rows that were seen before",
+        "It is loaded at the next run with a NULL timestamp, since the commit clears the original value"
+      ],
+      "answer": 1,
+      "why": "At extraction time the row was invisible, so it was skipped; the watermark then moved beyond its timestamp. When the row appears, it looks older than the watermark and every later run skips it too. A lookback window that re-reads a recent overlap, combined with an idempotent merge, is the usual protection against late-visible rows."
+    },
+    {
+      "concept": "A backfill is parameterised by its period",
+      "q": "A daily job computes its date range inside the code as \"yesterday, according to the system clock\". In October a bug is found and the job is rerun in order to repair 5 March. What does the rerun process?",
+      "options": [
+        "The data of 5 March, since the orchestrator tells the job which day is being repaired",
+        "Every day from 5 March up to yesterday, since a rerun always covers the whole gap",
+        "Nothing, since a job is unable to run for a date earlier than its last successful run",
+        "Yesterday's October data again, since the job takes its period from the wall clock"
+      ],
+      "answer": 3,
+      "why": "The job never receives a period; it derives one from the moment it happens to run. Whenever it runs, it processes the day before that moment, so 5 March cannot be reached. A backfill is possible only when each run takes the period it covers as a parameter, so the same code can be pointed at any past day."
+    },
+    {
+      "concept": "ELT: land raw, then transform",
+      "q": "Six months after launch, a bug is found in a transformation that converts currencies. The pipeline lands source data unchanged in the warehouse and transforms it there. How is the history repaired?",
+      "options": [
+        "By correcting the SQL and rerunning it over the raw data that is already stored",
+        "By asking the source system to send the last six months again in corrected form",
+        "By adjusting the affected rows by hand, since the original inputs are gone",
+        "By accepting the old figures, since loaded data cannot be transformed twice"
+      ],
+      "answer": 0,
+      "why": "Landing the raw data first means the warehouse still holds exactly what the source sent. Fixing a transformation is then a rerun of SQL over those inputs, with no new extraction. If the data had been transformed before loading, the original inputs would be gone and the source, which may no longer keep six months, would have to be asked again."
+    },
+    {
+      "concept": "Late-arriving data",
+      "q": "Reports are grouped by event date. Some events for a given day arrive up to two days late, after that day's partition has been built. Which design handles this correctly and predictably?",
+      "options": [
+        "Add late events to the partition of the day on which they arrived, and leave the earlier days as built",
+        "Discard events that arrive after their day was built, so that published figures never change",
+        "Rebuild the partitions of the last few event days on every run, using an idempotent load",
+        "Wait to build any partition until a full week has passed, by when every event is surely in"
+      ],
+      "answer": 2,
+      "why": "Reprocessing a trailing window of recent days puts each late event in the partition of its own event date, and idempotent overwrites make repeating those days harmless. Filing events under arrival day makes totals by event date permanently wrong. Discarding loses real events, and waiting a week delays every report on an assumption that nothing is later still."
+    },
+    {
+      "concept": "Incremental loads need a definition of new",
+      "q": "A team replaces a nightly full reload of a 2 billion row table with an incremental load that processes only new rows. Which statement describes the trade correctly?",
+      "options": [
+        "The cost falls and correctness is unchanged, since an incremental load is a full load done in pieces",
+        "The cost falls and correctness improves, since fewer rows processed means fewer chances of error",
+        "The cost falls but the load can no longer be rerun, since incremental loads cannot be idempotent",
+        "The cost falls, and correctness now depends on whether the rule that defines new rows can be trusted"
+      ],
+      "answer": 3,
+      "why": "A full reload is correct by construction: it copies whatever the source holds. An incremental load copies only what its rule calls new, so anything the rule misses, such as deletes, late updates or rows with an old timestamp, is silently never loaded. The saving is real, and the choice of watermark becomes a correctness decision. Incremental loads can be idempotent."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Idempotency",
+      "q": "Define an idempotent load, explain why a pipeline needs the property, describe two ways to achieve it, and say what happens to a pipeline that appends when its orchestrator retries a failed task.",
+      "reference": "A load is idempotent when running it twice for the same period leaves the same result as running it once. A pipeline needs this because it is expected to run again: after a failure, on an automatic retry, and when a past period is reprocessed. Two ways to achieve it: overwrite the partition for the period, so each run replaces whatever was there; or merge on a key, so an existing row is updated and a new one inserted instead of added again. With plain appends, a task that wrote its rows and then failed is retried and writes them a second time. Row counts and sums are inflated, no error is raised, and the duplicates are found later by whoever reads the numbers.",
+      "rubric": [
+        "Defines idempotent as two runs leaving the same state as one run",
+        "Says it is needed because pipelines are rerun after failures, on retries and in backfills",
+        "Gives two mechanisms: overwriting a partition and merging on a key",
+        "Says appending on retry duplicates rows and inflates results without raising an error"
+      ]
+    },
+    {
+      "concept": "The watermark as a correctness decision",
+      "q": "An incremental load uses `updated_at` greater than the last value seen as its definition of new. Explain why the choice of watermark is a correctness decision and not a performance detail: name the kinds of change this rule misses and what can be done about each.",
+      "reference": "An incremental load processes only what its rule calls new, so every change the rule cannot see is silently absent from the warehouse; a wrong rule gives wrong data, not a slow job. A modified timestamp misses hard deletes, because a deleted row is not there to be selected. It misses updates that do not touch the timestamp, such as manual fixes or bulk scripts. It misses late updates: rows that become visible after the watermark has passed their timestamp, because of long transactions or clock differences. Remedies: soft deletes or reading the change log for deletes; a lookback window that re-reads a recent overlap, made safe by an idempotent merge; and a periodic full reload or reconciliation of counts against the source.",
+      "rubric": [
+        "Says a change the rule misses is never loaded, so the watermark decides whether the data is right",
+        "Says a modified timestamp cannot see hard deletes",
+        "Says late or out-of-order updates fall behind the watermark, or some updates never touch the timestamp",
+        "Gives at least one remedy: lookback window with idempotent merge, soft deletes or change log, periodic full reconciliation"
+      ]
+    },
+    {
+      "concept": "Backfills",
+      "q": "A bug in a transformation has produced wrong figures for the whole of last March. Explain what a backfill is and what must be true of the pipeline's design for a backfill of March to work without creating new problems.",
+      "reference": "A backfill reprocesses a past period with the current, corrected logic. Three things must hold. Each run must be parameterised by the period it covers, taking the date or interval as an input; a job that asks the wall clock for yesterday can only ever process yesterday. Each run must be idempotent, replacing or merging the period's output, so that reprocessing March overwrites the wrong rows instead of adding a second copy beside them. And the inputs for March must still exist, which is what landing raw data unchanged provides: the fix is a rerun over stored raw data, without asking the source again. Runs for different days should also be independent, so 31 days can be rerun without relying on today's state.",
+      "rubric": [
+        "Defines a backfill as reprocessing a past period with current logic",
+        "Says runs must take their period as a parameter, not derive it from the wall clock",
+        "Says runs must be idempotent so the backfill replaces old output and does not duplicate it",
+        "Says the raw inputs for the period must still be available, which landing raw data ensures"
+      ]
+    },
+    {
+      "concept": "The ELT ordering and unreliable sources",
+      "q": "Explain the reasoning behind landing raw data unchanged and transforming it inside the warehouse, compared with cleaning and transforming it before loading. Then state what a pipeline should decide in advance about data that is late, duplicated or resent.",
+      "reference": "Landing the raw data unchanged keeps a faithful copy of what the source sent. Transformations then run as SQL inside the warehouse over that copy, so when a transformation is wrong or a rule changes, the fix is to correct the SQL and rerun it; the source is not asked again, which matters because it may no longer hold the history. Transforming before loading throws the original away, so every mistake needs a new extraction, and nobody can check what was received. Sources misbehave routinely, so the pipeline must state its behaviour: late records are placed in the period they belong to by reprocessing a recent window; duplicates are removed on a defined key; a resent file replaces or merges with the earlier one and is never simply appended.",
+      "rubric": [
+        "Says landing raw data keeps an unaltered copy of what the source delivered",
+        "Says a transformation bug is then fixed by rerunning SQL over stored raw data, without re-extraction",
+        "Says transforming before loading loses the original, so errors cannot be corrected or audited later",
+        "States a defined behaviour for late, duplicated or resent data, such as reprocessing a window and deduplicating or merging on a key"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "course": "CSPM",
+  "label": "CSPM & cloud posture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Posture is measured continuously",
+      "q": "A cloud account passed a thorough security review a year ago and has not been checked since. Why can its configuration not be assumed sound today?",
+      "options": [
+        "The estate changes daily and is configured by many people, so an old check says little now",
+        "Cloud providers reset security settings to their defaults at regular intervals without notice",
+        "A manual review is never valid evidence, and only findings produced by a scanner can count",
+        "Review results expire after a fixed period that is defined by whichever benchmark was used"
+      ],
+      "answer": 0,
+      "why": "A cloud estate is altered constantly by many hands: new services, urgent fixes, experiments. A review describes one moment, and every later change can undo it. That is why posture is a continuous measurement and not an event. Providers do not reset customer settings, manual reviews are valid for their moment, and no benchmark defines an expiry."
+    },
+    {
+      "concept": "A baseline is made of testable statements",
+      "q": "Which of these is suitable as an item in a posture baseline that a scanner evaluates automatically?",
+      "options": [
+        "Storage should be configured securely and in line with the sensitivity of the data held",
+        "Teams should follow good practice when granting access to storage, and review it regularly",
+        "Storage misconfiguration is a leading cause of data exposure and must be taken seriously",
+        "No storage bucket has a policy that grants read access to anonymous principals"
+      ],
+      "answer": 3,
+      "why": "A baseline turns good practice into statements that are individually testable: each is true or false for a given resource, and a scanner can decide which. The anonymous-read statement can be checked against a bucket's policy. The other three express intent or concern, but nothing in them can be evaluated mechanically, so two people would disagree on whether an account complies."
+    },
+    {
+      "concept": "Scanners evaluate configuration through provider APIs",
+      "q": "How does a posture scanner typically determine whether a cloud account meets each baseline statement?",
+      "options": [
+        "It attempts to exploit each resource from the internet and records which of the attacks succeed",
+        "It reads resource configuration through the provider's APIs and compares it with the statement",
+        "It inspects the network traffic between resources and infers their configuration from the flows",
+        "It asks each resource owner to attest to the configuration and then collects the signed answers"
+      ],
+      "answer": 1,
+      "why": "Everything in a cloud account is described by configuration that the provider exposes through its APIs. A scanner lists resources, reads their settings and evaluates each baseline statement against them, which needs read access and no agent. It does not attack resources or watch traffic, and it does not depend on what owners believe their settings to be."
+    },
+    {
+      "concept": "Drift",
+      "q": "During an outage, an engineer opens a firewall rule to the whole internet as a temporary fix and forgets to remove it. Nobody intended the change to last. What is this an example of, and what would catch it?",
+      "options": [
+        "A baseline error, caught by rewriting the benchmark statement that covers firewall rules",
+        "A triage failure, caught by ranking firewall findings above every other kind of finding",
+        "Drift, caught by evaluating the configuration on a schedule and whenever it changes",
+        "An intrusion, caught only by behavioural detection since no configuration was altered"
+      ],
+      "answer": 2,
+      "why": "Drift is a correct configuration degrading through urgent fixes, experiments and new services. No one attacked anything and the baseline was right; the estate moved away from it. It is caught by measuring repeatedly, on a schedule and on each change, so that the deviation shows up soon after it happens. A configuration was altered, which is exactly what posture tools see."
+    },
+    {
+      "concept": "Triage by exposure and by what is protected",
+      "q": "A first scan of a production account returns 600 findings. Which should be handled first?",
+      "options": [
+        "The finding type with the most instances, because fixing it lowers the total count fastest",
+        "The oldest finding in the account, because the longest exposure always means the highest risk",
+        "A missing descriptive tag on an internal test machine, because it is the quickest one to close",
+        "A publicly readable store of customer records, because it is exposed and holds valuable data"
+      ],
+      "answer": 3,
+      "why": "Findings are ranked by exposure and by what the resource protects. A store of customer data open to the internet scores highest on both. Counting instances or picking quick wins optimises a number and not risk, and age alone ignores whether the resource is reachable or important. A first scan always returns far more than can be fixed at once, so ranking is the work."
+    },
+    {
+      "concept": "Exceptions carry a reason and an owner",
+      "q": "A scanner flags a storage bucket as publicly readable. The bucket deliberately serves the company's public website. What is the right way to handle the finding?",
+      "options": [
+        "Disable the public-access check for the whole account, so that the finding stops appearing",
+        "Record an exception for this bucket with its reason and an owner, and keep the check active",
+        "Leave the finding open indefinitely, since everyone on the team already knows why it is there",
+        "Make the bucket private regardless, since a baseline statement admits no legitimate exception"
+      ],
+      "answer": 1,
+      "why": "Some deviations are intended, and the way to handle them is a recorded exception with a reason and an owner, scoped to the one resource. Disabling the check hides the next accidental public bucket. Leaving it open trains people to ignore findings and loses the reason when staff change. A baseline is a default, and a justified exception is a normal part of it."
+    },
+    {
+      "concept": "Closing the loop at the source",
+      "q": "The same finding, storage created without encryption, appears on new resources every week. Each time a ticket is raised and the resource is corrected by hand. What is the better response?",
+      "options": [
+        "Fix the shared infrastructure template or add an organisation-wide rule, so new ones start right",
+        "Raise the severity of the finding, so that the weekly tickets are handled faster than they are now",
+        "Run the scanner less often, so that the team has fewer repeated tickets of this kind to work through",
+        "Assign one engineer to these tickets permanently, so that the manual corrections become routine"
+      ],
+      "answer": 0,
+      "why": "A recurring finding shows that something keeps producing the misconfiguration, usually a template or module in the infrastructure code, or the absence of a preventive rule. Correcting that source, or adding an organisation-wide guardrail that refuses the bad setting, ends the stream. The other options make the ticket-by-ticket treadmill faster, quieter or better staffed, and leave its cause in place."
+    },
+    {
+      "concept": "Closing the loop at the source",
+      "q": "A resource is managed by infrastructure code that is applied in full on every deploy. A scanner flags one of its settings, and an engineer corrects the setting by hand in the provider's console without changing the code. What happens next?",
+      "options": [
+        "The code is updated automatically, because the provider syncs console changes back into it",
+        "The fix persists permanently, because the console always takes precedence over applied code",
+        "The next deploy restores the flagged setting, because the code still declares it that way",
+        "The scanner stops evaluating the resource, because it has been modified outside the code"
+      ],
+      "answer": 2,
+      "why": "Infrastructure code declares the desired state, and applying it brings the resource back to what is declared. A hand correction is therefore itself drift from the code and is overwritten at the next deploy, so the finding returns. Nothing syncs console edits back into the code. This is why a finding on a managed resource must be fixed in the code."
+    },
+    {
+      "concept": "Posture tools see configuration, not behaviour",
+      "q": "An attacker uses a stolen but valid credential to read data from a storage bucket whose configuration meets every baseline statement. What will a posture tool report about this?",
+      "options": [
+        "A critical finding, because posture tools flag any access that is made with a stolen credential",
+        "Nothing, because it evaluates configuration, and the misuse is visible only in behaviour",
+        "A drift finding, because reading data from a bucket alters the configuration state it holds",
+        "A baseline failure, because a correctly configured bucket cannot be read by any attacker"
+      ],
+      "answer": 1,
+      "why": "A posture tool compares settings with a baseline. Valid credentials used by the wrong person change no setting, so there is nothing for it to find; the evidence lies in activity logs, which is the territory of detection. Reading data does not alter configuration, and correct configuration reduces exposure without making misuse impossible. Posture complements detection and does not replace it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Baseline and drift",
+      "q": "Explain what a posture baseline is, why a configuration that once met it stops meeting it, and what this implies for how and when the measurement must run.",
+      "reference": "A baseline is a stated set of requirements for configuration, usually taken from a benchmark that breaks good practice into individually testable statements, each of which a scanner can evaluate against the provider's APIs as true or false for a resource. A compliant estate does not stay compliant. It is changed every day by many people: a rule opened during an incident and never closed, an experiment left running, a new service adopted with its defaults. This gradual departure is drift, and it happens without any attack. Because of it, a single assessment proves little. The measurement has to run continuously, on a schedule to catch changes made by any route, and on every change so that a deviation is seen when it is introduced.",
+      "rubric": [
+        "Defines a baseline as individually testable statements about configuration, because that is what lets a scanner evaluate them",
+        "Explains drift as degradation through urgent fixes, experiments and new services, not through attack",
+        "Concludes that measurement must run on a schedule and on every change, because one check does not hold"
+      ]
+    },
+    {
+      "concept": "Triage and exceptions",
+      "q": "A team runs a posture scanner on a real production account for the first time and receives several hundred findings. Describe how they should decide what to do first, and how they should treat findings that are deliberate.",
+      "reference": "Several hundred findings cannot be fixed at once, and treating them as equal means the important ones wait behind trivial ones. Rank them on two things: exposure, meaning whether the resource is reachable from the internet or by many identities, and what the resource protects, meaning the sensitivity and value of the data or function behind it. An open database of customer records comes before a missing setting on an isolated test machine, whatever label the scanner gave each. Some findings are intended, such as a public bucket for a website. Those become recorded exceptions scoped to the resource, each with a reason and a named owner, so the check stays active for everything else and the decision can be revisited.",
+      "rubric": [
+        "Says findings must be ranked, because a first scan returns more than can be fixed at once",
+        "Ranks by exposure of the resource, because reachability determines who could abuse it",
+        "Ranks by what the resource protects, because the same misconfiguration matters more on valuable data",
+        "Says deliberate deviations are recorded as exceptions with a reason and an owner, not hidden by disabling the check"
+      ]
+    },
+    {
+      "concept": "Closing the loop at the source",
+      "q": "A posture team closes about fifty tickets a month for the same three kinds of finding. Explain why this is a poor way to work and describe the two ways of fixing a recurring finding at its source.",
+      "reference": "If the same finding keeps returning, something keeps creating it, and each ticket repairs one instance while the cause produces the next. The work never ends, the estate is exposed between creation and repair, and a hand fix on a resource managed by code is undone at the next deploy. The first source fix is in the infrastructure code: correct the shared module or template so every resource built from it starts with the right setting, and check the code in the pipeline before it is applied. The second is an organisation-wide guardrail: a policy at the level of the whole organisation that refuses or automatically corrects the bad configuration, which also covers resources created outside the code.",
+      "rubric": [
+        "Says ticket-by-ticket repair leaves the cause in place, so the finding keeps recurring",
+        "Describes fixing the infrastructure code or template, because new resources then start correct",
+        "Describes an organisation-wide guardrail or policy, because it prevents the misconfiguration wherever it is attempted",
+        "Notes that a manual fix is reverted by code or that exposure exists between creation and repair"
+      ]
+    },
+    {
+      "concept": "Posture tools see configuration, not behaviour",
+      "q": "A manager says that since the cloud account now passes its posture scan with no findings, detection and monitoring can be scaled back. Explain what a clean posture result does and does not show, with an example of an attack it would miss.",
+      "reference": "A clean result shows that, at the time of the scan, the configuration of the account matched every statement in the baseline: nothing is public that should not be, logging is on, encryption is set. That removes many easy routes in. It says nothing about what identities are doing with the access they legitimately have, because a posture tool reads settings and not activity. An attacker who phishes an administrator and uses that valid credential to copy data changes no configuration and violates no baseline statement, so the scan stays clean throughout. Seeing that requires activity logs and detections over them. Posture and detection cover different things, and a baseline is also limited to what its authors thought to state.",
+      "rubric": [
+        "Says a clean scan shows configuration matches the baseline at that time, and nothing more",
+        "Says posture tools do not observe behaviour, because they read settings and not activity",
+        "Gives an example such as misuse of valid credentials that changes no configuration",
+        "Concludes that posture complements detection and does not replace it"
+      ]
+    }
+  ]
+}

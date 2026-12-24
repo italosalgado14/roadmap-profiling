@@ -1,0 +1,161 @@
+{
+  "course": "DVAULT",
+  "label": "Enterprise data modeling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Integration by business key",
+      "q": "A company reports its number of customers by adding the 40,000 customer rows in the CRM to the 35,000 in the billing system. The two systems use different identifiers. Why is the figure of 75,000 not trustworthy?",
+      "options": [
+        "Because the two systems were loaded at different times of day, so the counts are not from the same moment",
+        "Because customer rows in a billing system are invoices, and invoices should never be counted as customers",
+        "Because the same customer can appear in both systems, and nothing has yet decided how they are matched",
+        "Because a count is only valid when it is computed from a fact table and not from source tables"
+      ],
+      "answer": 2,
+      "why": "With several sources the first modeling problem is identity: the model must decide what a customer is and which business key identifies one across systems before anything can be counted. Until then a sum double counts everyone present in both. Load timing is a minor effect, and where the count is computed is beside the point."
+    },
+    {
+      "concept": "Hubs",
+      "q": "In a Data Vault model, what does a customer hub contain?",
+      "options": [
+        "The business key of each customer and load metadata, with no descriptive attributes",
+        "The current name, address and status of each customer, updated in place when they change",
+        "One row per customer per source system, each holding that source's full copy of the record",
+        "The foreign keys from each customer to their orders, accounts and assigned sales region"
+      ],
+      "answer": 0,
+      "why": "A hub records only that an entity with this business key exists. Descriptions go to satellites and relationships go to links. Keeping the hub this thin is what lets several sources attach to the same entity and lets descriptions and relationships change without touching it. Nothing in a vault is updated in place."
+    },
+    {
+      "concept": "Satellites and insert-only history",
+      "q": "A customer's address changes in the source system. What happens in the Data Vault layer?",
+      "options": [
+        "The address in the customer hub is overwritten, and the previous value is moved to an archive table",
+        "A new satellite row with the new address and its load time is inserted; the earlier row stays as it was",
+        "The existing satellite row is updated with the new address, and a flag marks it as having changed",
+        "A new hub row is created for the customer, since a different address means a different entity"
+      ],
+      "answer": 1,
+      "why": "Satellites hold descriptive attributes with the time they were loaded, and the vault is insert-only: a change is a new row, and nothing is updated or deleted. That is what keeps the full history of every source and makes it auditable. The hub is untouched, because the business key did not change."
+    },
+    {
+      "concept": "Links",
+      "q": "Orders are placed by customers. Where does a Data Vault model record which customer placed which order?",
+      "options": [
+        "In the order hub, as a foreign key column pointing at the customer hub",
+        "In a satellite on the customer hub, as a list of the order keys for that customer",
+        "In the customer hub, as a repeated row for each order the customer has placed",
+        "In a link, a separate table that holds the relationship between the two hubs"
+      ],
+      "answer": 3,
+      "why": "The method separates three concerns: hubs for keys, links for relationships, satellites for description. A relationship stored as a foreign key in a hub would force the hub to change whenever the relationship's nature changes, for example when an order can belong to two customers. A link absorbs that without disturbing either hub."
+    },
+    {
+      "concept": "Tolerance to change",
+      "q": "A newly acquired company's system must be integrated. It describes many of the same customers with attributes the warehouse has never held. What does this require in a Data Vault model?",
+      "options": [
+        "Adding columns to the existing customer satellites and backfilling them for all historical rows",
+        "Rebuilding the customer hub, since a hub must be reloaded whenever the set of sources changes",
+        "Adding new satellites on the existing customer hub, leaving the existing tables as they are",
+        "Creating a second customer hub for the new company, kept separate from the first one"
+      ],
+      "answer": 2,
+      "why": "Because structure and description are separate, a new source brings its own satellites that hang off the existing hub through the shared business key. Nothing that exists is altered, which is why the method tolerates change. A second hub would abandon integration, and widening existing satellites couples sources that change at different rates."
+    },
+    {
+      "concept": "The price of a vault",
+      "q": "An analyst is given direct access to a Data Vault layer and finds that a simple revenue by customer segment report needs joins across a dozen tables. What is the correct reading of the situation?",
+      "options": [
+        "The vault was modeled wrongly; a correct vault stores each entity with its attributes in one table",
+        "The vault is working as designed; dimensional marts are built on top of it for querying",
+        "The vault should be denormalised in place, by copying satellite columns into the hubs",
+        "The vault is working as designed; analysts are expected to write those joins for each report"
+      ],
+      "answer": 1,
+      "why": "Splitting keys, relationships and descriptions buys auditability and tolerance to change at the price of many tables and joins. The vault is an integration and history layer, not a presentation layer. Marts in dimensional form are derived from it for people and tools to query. Copying attributes into hubs would destroy the separation that gives the vault its value."
+    },
+    {
+      "concept": "Conformed dimensions",
+      "q": "The sales mart and the support mart each built their own customer dimension, with different keys and different rules for what counts as an active customer. Leadership asks for support tickets per thousand dollars of sales by customer segment. What is the obstacle?",
+      "options": [
+        "The two fact tables are at different grains, and facts at different grains can never appear in the same report",
+        "The two marts are in different schemas, and a query engine cannot join tables across schemas",
+        "The two fact tables hold different measures, and a ratio needs both measures in one table",
+        "The two marts do not share one customer definition, so their numbers cannot be lined up by customer or segment"
+      ],
+      "answer": 3,
+      "why": "A conformed dimension is a single shared definition, the same keys and attributes, used by every fact table. It is what allows results from different business processes to be compared along it. With two private definitions the segments do not mean the same thing. Different grains and measures are normal and are handled by aggregating each fact to the shared dimension."
+    },
+    {
+      "concept": "Bitemporal modeling",
+      "q": "On March 10 the warehouse receives a correction: a customer actually moved on February 1. A regulator asks you to reproduce exactly the report that was issued on March 5, which showed the old address. What must the model have recorded to do this?",
+      "options": [
+        "Both when each fact was true in the world and when the warehouse learned it",
+        "Only when each fact was true in the world, with corrections overwriting earlier rows",
+        "Only the latest value of each attribute, with a nightly backup of the full table",
+        "Both the old and the new address, stored as two columns on the customer's row"
+      ],
+      "answer": 0,
+      "why": "The question is what we believed on March 5, which needs the time the warehouse learned each fact. With only the time a fact was true, the corrected history says the customer had moved by February 1 and the March 5 report cannot be reproduced. Bitemporal modeling keeps both timelines. Two address columns capture one change and no timeline."
+    },
+    {
+      "concept": "Needing less than the literature suggests",
+      "q": "A company of thirty people has one application database and one payments provider as sources, and one analytics engineer. A consultant recommends a full Data Vault layer with bitemporal satellites. What is the sound judgement?",
+      "options": [
+        "Accept it, because any warehouse that is not built on a vault will have to be rebuilt from scratch later",
+        "Accept it, because a vault with fewer sources has fewer tables than a dimensional model would have",
+        "Decline for now: with two sources and little history a plain dimensional model is enough",
+        "Decline permanently: a vault and a dimensional model cannot coexist, so the choice can never be revisited"
+      ],
+      "answer": 2,
+      "why": "Enterprise methods answer problems of many sources, long history and constant organisational change. Where those problems are absent, the many tables and joins are cost without benefit, and most teams need less of this than the literature suggests. The choice is not permanent: marts sit on top of a vault, so one can be introduced when integration pain appears."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Hubs, links and satellites",
+      "q": "Describe the three structures of a Data Vault model and what each holds. Then explain why this separation makes the model tolerant to change, and what the model costs.",
+      "reference": "A hub holds only the business key of an entity, such as a customer number. A link holds a relationship between two or more hubs, such as which customer placed which order. A satellite holds descriptive attributes of a hub or link together with the time they were loaded. Rows are only inserted, never updated or deleted, so every state each source ever reported is kept and auditable. Because structure and description are separate, a new source or a new set of attributes becomes a new satellite, and a new relationship becomes a new link, without altering existing tables. The cost is a large number of tables and joins, which is why the vault is not queried directly.",
+      "rubric": [
+        "Says a hub holds business keys, a link holds relationships between hubs, a satellite holds attributes with load time",
+        "Says the model is insert-only, so history is complete and auditable",
+        "Says a new source or attribute set adds satellites or links without changing existing tables, because structure and description are separate",
+        "Says the cost is many tables and joins, so marts are built on top"
+      ]
+    },
+    {
+      "concept": "Integration by business key",
+      "q": "The same customers exist in a CRM, a billing system and a support tool, each with its own identifier. Explain why this is a modeling problem before it is a technical one, and how a Data Vault layer deals with it.",
+      "reference": "Before customers can be counted or their data combined, the organisation must decide what a customer is, for example a legal entity, a paying account or a contact person, and which business key identifies one across systems. The three systems may disagree, and that is a question of meaning that no join can settle. In a Data Vault layer the agreed business key defines the customer hub. Each source loads its own satellite on that hub, keeping its attributes and history side by side without overwriting the others, and where sources use different identifiers a mapping records which source keys refer to the same customer. Reports then count hub keys, not source rows.",
+      "rubric": [
+        "Says the same customer under different identifiers is double counted or split unless identity is decided first",
+        "Says deciding what a customer is and which key identifies one is a business definition, not a technical step",
+        "Says the hub is defined by the agreed business key and each source attaches its own satellite",
+        "Says source identifiers are mapped to the shared key, or that counts are made on the hub"
+      ]
+    },
+    {
+      "concept": "Conformed dimensions",
+      "q": "Explain what a conformed dimension is and what it makes possible. Describe what happens in an organisation whose marts each define their own customer and product dimensions.",
+      "reference": "A conformed dimension is a single shared definition of an entity such as customer, product or date, with the same keys, attributes and meanings, used by every fact table that refers to that entity. Because sales, support and shipping facts all point at the same customer and date rows, their numbers can be aggregated to a common level and compared or combined in one report. Without conformance each mart answers its own questions well, but a segment or product category means something different in each. Cross-process questions cannot be answered, the same metric has different values depending on where it is computed, and people stop trusting the numbers and argue about definitions instead.",
+      "rubric": [
+        "Says a conformed dimension is one shared definition of an entity used by all fact tables",
+        "Says it lets facts from different business processes be compared or combined along that dimension",
+        "Says private dimensions give categories that do not match, so cross-process questions fail",
+        "Says the consequence is conflicting numbers for the same metric or loss of trust"
+      ]
+    },
+    {
+      "concept": "Bitemporal modeling",
+      "q": "Explain what bitemporal modeling records, using an example of a late correction, and state which question it can answer that a model with a single time axis cannot. Say when it is worth its complexity.",
+      "reference": "Bitemporal modeling records two times for every fact: when it was true in the world, and when the warehouse learned it. Suppose a price change effective January 1 is only loaded on January 20. A model keeping only the effective time shows the new price from January 1, as if it had always been known. A bitemporal model can also say that between January 1 and January 20 the warehouse believed the old price. It can therefore answer what did we believe on a given date, which is needed to reproduce a past report or explain a past decision. It is worth the complexity where audits, regulation or disputes require that; most teams need only one time axis.",
+      "rubric": [
+        "Says it records both when a fact was true and when the warehouse learned it",
+        "Gives an example where a correction or late load makes the two times differ",
+        "Says it answers what was believed at a past date, such as reproducing an old report",
+        "Says it is justified by audit or regulatory needs and is unnecessary for most teams"
+      ]
+    }
+  ]
+}

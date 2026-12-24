@@ -1,0 +1,161 @@
+{
+  "course": "WEB",
+  "label": "Web platform & HTTP",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Scheme, host and port define an origin",
+      "q": "A page is loaded from `https://shop.example.com/cart`. Which of these URLs has the same origin as that page?",
+      "options": [
+        "`http://shop.example.com/cart`",
+        "`https://shop.example.com:8443/cart`",
+        "`https://pay.example.com/cart`",
+        "`https://shop.example.com/admin`"
+      ],
+      "answer": 3,
+      "why": "An origin is the triple of scheme, host and port, and the path plays no part. Only the admin URL keeps all three. The first changes the scheme, the second the port, and the third the host: a sibling subdomain is a different origin even though it shares the registered domain."
+    },
+    {
+      "concept": "Script may send cross-origin requests but not read the responses",
+      "q": "A page on `https://evil.example` runs script that sends a simple GET request to `https://bank.example/api/balance`. The bank's response carries no CORS headers. What happens?",
+      "options": [
+        "The browser refuses to send the request, because the same-origin policy blocks cross-origin traffic",
+        "The request is sent and answered, but the browser does not let the script read the response",
+        "The request is sent and the script reads the response, because GET requests are always readable",
+        "The browser sends it only after asking the user to approve the connection to the second site"
+      ],
+      "answer": 1,
+      "why": "The same-origin policy restricts reading, not sending. A simple cross-origin request leaves the browser and the server processes it; without a CORS grant the script just cannot see the result. This asymmetry is why state-changing requests can be forged across sites even though data cannot be read back. Browsers show no approval prompt."
+    },
+    {
+      "concept": "Automatic cookie attachment is the root of CSRF",
+      "q": "A bank's session cookie is set with `SameSite=None` and the transfer form has no anti-forgery token. A logged-in user visits a hostile page that auto-submits a form to the bank's transfer URL. Why does the transfer go through?",
+      "options": [
+        "The browser attaches the bank's cookie on its own, so the bank sees an authenticated user",
+        "The hostile page first read the session cookie from the browser and then copied it into the form",
+        "The bank cannot tell which page a request came from, since browsers never send that information",
+        "The hostile page shares the bank's origin while both are open in tabs of the same browser window"
+      ],
+      "answer": 0,
+      "why": "Cookies are attached by destination: any request to the bank carries the bank's cookies, whoever caused it, unless `SameSite` restricts that. The hostile page never sees the cookie and does not need to. Browsers do send origin information, but this bank does not check it. Open tabs never merge origins."
+    },
+    {
+      "concept": "Cookie attributes: whether script can read the cookie",
+      "q": "A site's session cookie is marked `HttpOnly`. An attacker finds a cross-site scripting flaw on the site. What can the injected script still do?",
+      "options": [
+        "Nothing of consequence, because script that cannot read the session cookie cannot act as the user",
+        "Read the cookie anyway, because `HttpOnly` restricts only scripts loaded from other origins",
+        "Send requests to the site from the victim's page, which the browser sends with the cookie attached",
+        "Read the cookie over plain HTTP, because `HttpOnly` forces the cookie onto unencrypted requests"
+      ],
+      "answer": 2,
+      "why": "`HttpOnly` hides the cookie's value from all script, which prevents the session token being copied out. It does not stop the browser attaching the cookie to requests, so injected script running in the site's own origin can still perform any action the user could and read the responses. The attribute has nothing to do with transport encryption."
+    },
+    {
+      "concept": "Cookie attributes: whether the cookie accompanies cross-site requests",
+      "q": "A review reports cross-site request forgery on a settings form. The team responds by adding `HttpOnly` and `Secure` to the session cookie. Is the finding fixed?",
+      "options": [
+        "Yes, because `HttpOnly` stops the other site's script from reading the cookie that it needs to forge the request",
+        "Yes, because `Secure` makes the browser send the cookie only on requests that start from the site's own pages",
+        "No, because cookie attributes are advisory and a browser is free to ignore any of them when it sends a request",
+        "No, because neither changes that the cookie rides on cross-site requests; `SameSite` or a token does"
+      ],
+      "answer": 3,
+      "why": "Forgery works because the cookie travels with a request another site triggered. `HttpOnly` is about script reading the value and `Secure` is about plain HTTP; neither looks at where the request came from. `SameSite` controls exactly that, and an anti-forgery token makes the request unforgeable without reading a page. Browsers do enforce these attributes."
+    },
+    {
+      "concept": "Cookie attributes: whether the cookie travels over plain HTTP",
+      "q": "A site is served only over HTTPS but has not enabled HSTS, and its session cookie lacks the `Secure` attribute. A user on a hostile network is led to request `http://` followed by the site's host name. What is exposed?",
+      "options": [
+        "Nothing, because a cookie that was set over HTTPS is never attached by the browser to a plain HTTP request",
+        "The session cookie, which the browser attaches to the plain HTTP request where the network can read it",
+        "Only the URL, because browsers encrypt cookie headers separately even on a plain HTTP connection",
+        "The user's password, because without `Secure` the browser resends the login form over plain HTTP"
+      ],
+      "answer": 1,
+      "why": "Without `Secure`, the cookie is sent to the host over either scheme, and with no HSTS the browser does not upgrade the request. One plain HTTP request, even one the server would only redirect, puts the session token on the wire in clear for anyone on the path. `Secure` tells the browser never to do that. Nothing in plain HTTP is encrypted, and passwords are not resent."
+    },
+    {
+      "concept": "A careless CORS configuration hands the reading right to anyone",
+      "q": "An API copies whatever `Origin` header it receives into `Access-Control-Allow-Origin` and also sends `Access-Control-Allow-Credentials: true`. Its session cookie is sent on cross-site requests. What is the consequence?",
+      "options": [
+        "None, because browsers ignore a CORS grant whenever the request carries the user's cookies along with it",
+        "Other sites can send requests but still cannot read replies, because CORS governs sending and not reading",
+        "Any site a logged-in user visits can make authenticated requests to the API and read the responses",
+        "Only sites on the same registered domain gain access, because reflection is limited to sibling subdomains"
+      ],
+      "answer": 2,
+      "why": "CORS is the server telling the browser which origins may read. Reflecting every origin while allowing credentials tells it that all of them may, with the user's cookies attached, so the same-origin policy's protection is gone for that API. The browser honours the grant because it names a specific origin. Nothing limits reflection to subdomains."
+    },
+    {
+      "concept": "CORS is a relaxation a server opts into",
+      "q": "A developer configures CORS to allow only `https://app.example.com` and says the API is now protected from being called by anything else. What is wrong with that claim?",
+      "options": [
+        "CORS only tells browsers which origins' scripts may read responses; it authenticates no caller at all",
+        "CORS headers take effect only after the browser restarts, so other origins keep working for some time",
+        "CORS applies to requests made with command-line tools and not to those made by scripts in web pages",
+        "CORS blocks every cross-origin request by default, so naming one origin has opened the API more widely"
+      ],
+      "answer": 0,
+      "why": "CORS loosens the browser's read restriction for named origins. Simple requests from other pages still arrive and are processed; a failed preflight holds back only the browser's non-simple ones. Non-browser clients ignore CORS entirely. Access control has to be authentication and authorisation on the server. The policy is enforced by browsers on page scripts, which is the opposite of the third option."
+    },
+    {
+      "concept": "Content Security Policy limits the damage when injection happens",
+      "q": "A site sends a Content Security Policy that allows scripts only from its own origin and forbids inline script. An injection flaw lets an attacker insert `<script>steal()</script>` into a page. What happens in a browser that enforces the policy?",
+      "options": [
+        "The browser removes the injected markup from the server's response before it is stored in the page",
+        "The script runs but is confined to a separate origin where it cannot reach the page's own data",
+        "The markup is inserted but the browser refuses to run the inline script; the flaw itself remains",
+        "The script runs normally, because a policy restricts only resources loaded from other hosts"
+      ],
+      "answer": 2,
+      "why": "The policy tells the browser what the page is allowed to execute, and inline script is not on the list, so the injected code does not run. The injection still happened and the bug still needs fixing: the policy narrows what an attacker can do with it. It rewrites nothing on the server and creates no sandbox origin."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The same-origin policy",
+      "q": "Explain the same-origin policy: what an origin is, what script from one origin may and may not do towards another, and why the part it does allow is still enough to cause harm.",
+      "reference": "An origin is the combination of scheme, host and port. The browser runs code from many origins side by side, and the policy keeps them apart: script from one origin cannot read another origin's documents, storage or the responses to requests it sends there. It may, however, cause requests to other origins, through forms, images or simple fetches, and those requests are really sent and processed. Since the browser attaches the target site's cookies automatically, such a request arrives authenticated. So an attacker's page cannot read your bank balance, but it can submit an action in your name, which is cross-site request forgery.",
+      "rubric": [
+        "Says an origin is scheme, host and port together",
+        "Says cross-origin script cannot read responses or data because the browser withholds them",
+        "Says cross-origin requests can still be sent and are processed by the server",
+        "Says harm follows because cookies are attached automatically, so the sent request acts as the user"
+      ]
+    },
+    {
+      "concept": "Cookies and cross-site request forgery",
+      "q": "Describe how a cross-site request forgery attack works and which defences address it. Explain what `SameSite` does, and why `HttpOnly` and `Secure` do not help here.",
+      "reference": "The victim is logged in to a site that identifies them by cookie. A hostile page makes the browser send a state-changing request to that site, for instance by auto-submitting a form. The browser attaches the site's cookies because of where the request is going, so the server sees a valid session and performs the action. `SameSite` tells the browser not to attach the cookie to requests that another site initiated, which removes the authentication from the forged request. A per-session anti-forgery token works too, since the attacker cannot read it. `HttpOnly` only hides the cookie from script and `Secure` only keeps it off plain HTTP; neither affects cross-site sending.",
+      "rubric": [
+        "Says a hostile page triggers a request to the target site from the victim's browser",
+        "Says it succeeds because the browser attaches the cookie automatically, so the server sees a valid session",
+        "Says `SameSite` stops the cookie accompanying cross-site requests, or a token the attacker cannot read does the job",
+        "Says `HttpOnly` concerns script access and `Secure` concerns plain HTTP, so neither prevents forgery"
+      ]
+    },
+    {
+      "concept": "CORS",
+      "q": "Explain what CORS is in relation to the same-origin policy, who enforces it, and how one careless configuration removes the protection. State what CORS is not.",
+      "reference": "CORS is a controlled relaxation of the same-origin policy. By sending response headers, a server tells the browser which other origins may read its responses, and whether that holds for requests carrying credentials. The browser enforces it; the server only declares. A careless setup, such as echoing back any requesting origin while allowing credentials, grants every site on the web the right to make authenticated requests as the visiting user and read the results, which is what the same-origin policy existed to prevent. CORS is not access control: it does not stop requests arriving, and clients that are not browsers ignore it, so the server still needs authentication and authorisation.",
+      "rubric": [
+        "Says CORS lets a server opt in to other origins reading its responses, relaxing the same-origin policy",
+        "Says the browser enforces it on the basis of headers the server sends",
+        "Gives a careless configuration, such as reflecting any origin with credentials, and says any site can then read authenticated data",
+        "Says CORS is not authentication or a request filter because non-browser clients ignore it"
+      ]
+    },
+    {
+      "concept": "Content Security Policy and response headers",
+      "q": "A team proposes to rely on a strict Content Security Policy in place of fixing a reported injection flaw. Explain what the policy does, why it is valuable, and why it is not a substitute for the fix.",
+      "reference": "A Content Security Policy is a response header in which a site tells the browser what its own pages may load and execute: which script sources, whether inline script runs, where data may be sent. When an attacker manages to inject markup, the browser refuses to run script the policy does not allow, so the usual payload fails. That makes it a strong second layer. It is not a fix because the injection still exists: the attacker can still insert content that needs no script, policies are often loosened or misconfigured, and enforcement depends on the browser. The flaw must be closed at its source, with the policy limiting damage if another slips through.",
+      "rubric": [
+        "Says the policy is a header by which the site restricts what its own pages may load and run",
+        "Says it limits damage because injected script that the policy does not allow is not executed",
+        "Says the injection flaw remains, with a reason such as script-free content, policy gaps or browser dependence",
+        "Says the right design is to fix the flaw and keep the policy as a second layer"
+      ]
+    }
+  ]
+}

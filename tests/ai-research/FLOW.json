@@ -1,0 +1,161 @@
+{
+  "course": "FLOW",
+  "label": "Flow matching & fast samplers",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What flow matching removes",
+      "q": "A continuous normalising flow `dx/dt = v_theta(x,t)` can be trained by maximum likelihood using `d log p / dt = -div v`. What cost of that approach does flow matching remove?",
+      "options": [
+        "The need for a neural network that takes time `t` as an input",
+        "The need to solve the ODE inside every training step in order to evaluate the loss",
+        "The need to solve an ODE at sampling time after the model has been trained to convergence on the data",
+        "The need for paired samples of noise and data in each batch"
+      ],
+      "answer": 1,
+      "why": "Likelihood training integrates the state and the divergence along the whole trajectory for every gradient step, which is slow and memory-hungry. Flow matching replaces that with a regression at a single random time, with no simulation. Sampling still solves the ODE, the network still takes `t`, and each batch still pairs a noise draw with a data point."
+    },
+    {
+      "concept": "The flow-matching regression target",
+      "q": "With the conditional path `x_t = (1-t) x_0 + t x_1`, where `x_0` is noise and `x_1` is data, what does flow matching regress `v_theta(x_t,t)` onto?",
+      "options": [
+        "The constant vector `x_1 - x_0`",
+        "The data point `x_1`, scaled by `t`",
+        "The noise sample `x_0`, with its sign reversed",
+        "The score `grad log p_t(x_t)` evaluated numerically"
+      ],
+      "answer": 0,
+      "why": "The velocity of a path is its time derivative, and differentiating `(1-t) x_0 + t x_1` with respect to `t` gives `x_1 - x_0`, constant along that straight line. The other choices are related quantities: data, noise and score can each be recovered from the velocity for Gaussian paths, but they are not the target of this loss."
+    },
+    {
+      "concept": "The minimiser is a conditional expectation",
+      "q": "Each conditional path `x_t = (1-t) x_0 + t x_1` is a straight line, yet sampling the trained model with an ODE solver traces curved trajectories. Why?",
+      "options": [
+        "Because the solver's discretisation error bends trajectories that are in fact straight",
+        "Because the network lacks the capacity to represent a constant velocity along each of the lines, so it bends them slightly",
+        "Because the learned field at a point is the average of `x_1 - x_0` over all pairs whose path passes through it, and that average changes along the way",
+        "Because the noise `x_0` is resampled at every step of the solver during generation"
+      ],
+      "answer": 2,
+      "why": "The loss minimiser is `E[x_1 - x_0 | x_t]`. Many noise-data pairs pass through the same point at time `t`, and the field can only output their mean direction. As a sample moves, the set of pairs consistent with its position shifts, so the direction turns. This is a property of the exact minimiser, not of capacity, solver error or resampling."
+    },
+    {
+      "concept": "Conditional paths cross, learned trajectories do not",
+      "q": "In training, straight lines between independently drawn noise and data points cross one another freely. What is true of the trajectories of the learned ODE `dx/dt = v_theta(x,t)`?",
+      "options": [
+        "They cross at the same points as the training lines, since the model reproduces those lines",
+        "They cross only near `t = 1`, where the paths converge onto the data points, which is the region in which the field becomes multi-valued",
+        "They cross more often, because averaging adds curvature that folds trajectories over",
+        "They never cross, because a single velocity is defined at each point and time"
+      ],
+      "answer": 3,
+      "why": "An ODE with a well-behaved velocity field has one solution through each point at each time, so two trajectories cannot meet and then part. The crossings in training are between conditional paths; the marginal field resolves each crossing by averaging the directions, which is exactly why its trajectories bend instead of following the lines."
+    },
+    {
+      "concept": "Diffusion and flow matching are one model class",
+      "q": "For Gaussian paths `x_t = alpha_t x_1 + sigma_t eps`, a colleague says a velocity-prediction model is a fundamentally different kind of model from a noise-prediction diffusion model. What is the accurate view?",
+      "options": [
+        "They are different, because only the diffusion model defines a score and can be sampled stochastically",
+        "They are different, because the velocity model's sampling ODE has no counterpart at all on the diffusion side, where sampling is always a stochastic process",
+        "They are the same class: the outputs are linear reparameterisations of one another, and what differs is the schedule and the weighting over time",
+        "They are the same only when both use the schedule `alpha_t = t`, `sigma_t = 1 - t`"
+      ],
+      "answer": 2,
+      "why": "Given `x_t` and `t`, velocity, score, noise and data predictions are linearly related, so any one determines the rest and a model trained on one can be read as another. The practical differences are the path schedule and how the loss weights each time. Diffusion models also have a deterministic sampling ODE, and the equivalence is not tied to one schedule."
+    },
+    {
+      "concept": "Solver order and step size",
+      "q": "Euler's method has global error `O(h)` and Heun's method `O(h^2)` in the step size `h`, with Heun using two function evaluations per step. If `h` is halved, how do the two errors change, to leading order?",
+      "options": [
+        "Both errors halve, since both methods take twice as many steps",
+        "Euler's error halves and Heun's falls to a quarter",
+        "Euler's error falls to a quarter and Heun's halves",
+        "Euler's error halves and Heun's is unchanged, since it is already second order"
+      ],
+      "answer": 1,
+      "why": "An `O(h)` error scales linearly with the step, so halving `h` halves it; an `O(h^2)` error scales with the square, so it falls by four. The price is that Heun spends two evaluations per step, so comparisons must be made at equal function evaluations. In both methods the error also grows with trajectory curvature."
+    },
+    {
+      "concept": "Reflow",
+      "q": "Reflow generates samples from a trained flow model, pairs each sample with the noise that produced it, and retrains on those pairs. What does this achieve, and at what cost?",
+      "options": [
+        "Straighter trajectories that need fewer solver steps, with the student inheriting whatever errors the first model made",
+        "Higher sample quality than the first model, because each round removes the previous model's errors from the pairs",
+        "A lower training loss on the original data, since the new pairs are closer to real images",
+        "A larger transport cost between noise and data, which is what allows one-step sampling"
+      ],
+      "answer": 0,
+      "why": "The new coupling is deterministic: each noise point is tied to the sample its own trajectory reaches, so paths between pairs cross far less and the retrained field is nearly straight. Transport cost does not rise. But the targets are the first model's outputs, not data, so its errors are passed on and can accumulate; quality does not improve for free."
+    },
+    {
+      "concept": "Consistency models and the boundary condition",
+      "q": "A consistency model learns `f(x_t,t)` that maps every point on a trajectory to that trajectory's endpoint at the data end, and it imposes `f(x,eps) = x` at the smallest time `eps` next to the data. Why is that boundary condition needed?",
+      "options": [
+        "Because it lets the model be sampled with a higher-order solver at inference",
+        "Because it makes the model's output invariant to the noise schedule used in training",
+        "Because it guarantees the distilled student matches the teacher's FID at every step count",
+        "Because without it a constant function would satisfy self-consistency along every trajectory while generating nothing"
+      ],
+      "answer": 3,
+      "why": "The training signal only asks that `f` agree with itself at neighbouring points of a trajectory. A function that outputs the same value everywhere meets that perfectly. Pinning `f` to the identity where the input is already data anchors the common value to the true endpoint. It has nothing to do with solver order, schedules or matching a teacher's score."
+    },
+    {
+      "concept": "What few-step sampling costs",
+      "q": "A one-step student trained with a distribution-matching or adversarial loss reports a slightly better FID than its many-step teacher. Why should recall be reported beside it?",
+      "options": [
+        "Because FID cannot be computed for one-step models without a recall correction",
+        "Because recall measures the sharpness of fine detail in each image, and fine detail is the thing a one-step sampler gains over its teacher",
+        "Because such losses are mode-seeking, so the student can drop part of the data distribution while its samples still look good",
+        "Because recall is the metric that counts function evaluations, the quantity being optimised"
+      ],
+      "answer": 2,
+      "why": "Mode-seeking objectives penalise unrealistic samples more than missing modes, so a student can concentrate on a subset of what the teacher produces. FID is dominated by fidelity and may not show that loss of diversity; recall measures how much of the data distribution the samples cover. Fewer steps typically cost fine detail and diversity, not gain them."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why regressing on conditional velocities works",
+      "q": "Flow matching trains on per-pair velocities `x_1 - x_0` although the quantity it wants is the marginal velocity field that transports noise to data. Explain why this works and what the trained network represents.",
+      "reference": "The marginal velocity field is intractable: it needs an average over all pairs consistent with a point. Flow matching instead samples a pair, a time `t`, forms `x_t = (1-t) x_0 + t x_1`, and regresses `v_theta(x_t,t)` onto `x_1 - x_0`. This conditional loss differs from the marginal loss only by a term independent of the parameters, so both have the same gradient. A squared-error regression is minimised by the conditional mean, so the network converges to `E[x_1 - x_0 | x_t]`, which is exactly the marginal field. No ODE is solved during training.",
+      "rubric": [
+        "Says the marginal field is intractable because it averages over all pairs through a point",
+        "Says the conditional and marginal losses have the same gradient with respect to the parameters",
+        "Says the minimiser is the conditional expectation of `x_1 - x_0` given `x_t`",
+        "Says training needs no ODE simulation, only a regression at a random time"
+      ]
+    },
+    {
+      "concept": "Curvature and sampling cost",
+      "q": "Explain why sampling cost is counted in function evaluations, why the learned trajectories are curved even with straight conditional paths, and how that curvature sets the number of steps a solver needs.",
+      "reference": "Each solver step calls the network once or more, and the network dominates the cost, so the number of function evaluations is the honest unit: Heun at 10 steps costs 20 evaluations. The learned field is the average of `x_1 - x_0` over all pairs passing through a point, and that average changes as the sample moves, so trajectories bend and never cross. A solver approximates the trajectory by short straight or low-order pieces. Euler's global error is `O(h)` and Heun's `O(h^2)`, with constants that grow with curvature, so curved trajectories need many small steps, while a perfectly straight one could be covered in a single Euler step.",
+      "rubric": [
+        "Says cost is counted in network evaluations, and a second-order method uses two per step",
+        "Says trajectories curve because the field averages directions over all pairs through a point",
+        "Says solver error grows with curvature, so more curvature needs more steps",
+        "Says a straight trajectory could be integrated in one step, or gives the Euler and Heun error orders"
+      ]
+    },
+    {
+      "concept": "Reflow against distillation",
+      "q": "Compare reflow, progressive distillation and consistency models as routes to few-step sampling: what each trains, and the limitation they share.",
+      "reference": "Reflow keeps the model an ODE but retrains it on (noise, sample) pairs produced by the model itself. The deterministic coupling straightens trajectories without raising transport cost, so fewer solver steps suffice. Progressive distillation trains a student to match in one step what the teacher does in two, and repeats, halving the step count each round. A consistency model learns `f(x_t,t)` that maps any point of a trajectory straight to its endpoint, with the boundary condition that `f` is the identity at the data end; it can be trained by distilling a teacher or directly. Where a teacher is used, its errors are inherited, and fewer steps generally cost fine detail and diversity.",
+      "rubric": [
+        "Says reflow retrains on the model's own noise-sample pairs to straighten trajectories",
+        "Says progressive distillation repeatedly halves the number of steps by matching two teacher steps with one",
+        "Says a consistency model maps any trajectory point to the endpoint, with an identity boundary condition",
+        "Says students inherit teacher errors or that few steps cost detail and diversity"
+      ]
+    },
+    {
+      "concept": "Diffusion and flow matching compared",
+      "q": "A paper claims that its flow-matching model beats a diffusion baseline 'because flow matching is a better model class'. Using Gaussian paths `x_t = alpha_t x_1 + sigma_t eps`, explain why that reasoning is flawed and what the comparison actually varies.",
+      "reference": "For Gaussian paths, given `x_t` and `t`, the velocity, the score, the predicted noise and the predicted data are linear functions of one another. A network trained to output any one of them defines the others, and the same sampling ODE can be written in each parameterisation. So diffusion and flow matching are the same model class. What actually differs between two such systems is the schedule, meaning the choice of `alpha_t` and `sigma_t`, and the weighting of the loss over time, which changes with the prediction target. A fair claim attributes the gain to those choices and tests them by ablation, holding architecture and compute fixed.",
+      "rubric": [
+        "Says velocity, score, noise and data predictions are linear reparameterisations of one another for Gaussian paths",
+        "Concludes the two are the same model class, so 'better class' explains nothing",
+        "Names the schedule and the loss weighting over time as what differs",
+        "Says the gain should be attributed to those choices, for example by an ablation"
+      ]
+    }
+  ]
+}

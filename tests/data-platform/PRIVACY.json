@@ -1,0 +1,161 @@
+{
+  "course": "PRIVACY",
+  "label": "Data privacy & PETs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Pseudonymization",
+      "q": "At ingestion a company's pipeline replaces every email address with a random token and keeps the token-to-email mapping in a separate, restricted vault that the same company controls. How should that company classify the tokenised table it holds?",
+      "options": [
+        "As anonymous data, because nobody reading the table can see an email address in it",
+        "As personal data, because the company holds the mapping and can reverse the tokens back to people",
+        "As anonymous data, because the tokens are random and so carry no information about a person",
+        "As personal data only while the vault exists on the same cloud account as the table"
+      ],
+      "answer": 1,
+      "why": "Replacing an identifier with a token is pseudonymization. It limits exposure, since most readers never see the identity, but the link to the person still exists and can be restored with the mapping. For the company that holds the mapping, the data therefore stays personal wherever the vault lives. The randomness of the token is irrelevant while a mapping exists."
+    },
+    {
+      "concept": "Quasi-identifiers",
+      "q": "A hospital removes names and patient numbers from a table before sharing it, and keeps postcode, full birth date, sex and diagnosis. Why is the table not anonymous?",
+      "options": [
+        "Because diagnosis is sensitive, and any table containing a sensitive column is personal by definition",
+        "Because the removed names can be recovered from the diagnosis codes by anyone with medical training",
+        "Because the table still has one row per patient, and anonymity requires rows to be aggregated",
+        "Because postcode, birth date and sex together are unique for most people, so rows can be singled out"
+      ],
+      "answer": 3,
+      "why": "Ordinary attributes that are harmless one at a time identify most individuals in combination. Removing direct identifiers leaves those quasi-identifiers in place, so a row can be tied to one person. Sensitivity of a column is a separate matter from identifiability, and row-level data can be anonymous if nobody can be singled out."
+    },
+    {
+      "concept": "Linkage attacks",
+      "q": "A company publishes a table of user ids replaced by random numbers, with each user's city, age and list of rated films with dates. No single column identifies anyone. What is the realistic route to re-identification?",
+      "options": [
+        "Joining the table with another dataset that has names and shares these attributes",
+        "Guessing the random numbers until one of them matches the original user id of a known person",
+        "Breaking the encryption that protects the published file while it is being downloaded",
+        "Asking the company for the mapping table, which it is obliged to release with the data"
+      ],
+      "answer": 0,
+      "why": "Re-identification rarely attacks the dataset alone. It links it with a second source that shares attributes and carries identities; a few ratings with dates are enough to match a public profile. Random ids defeat guessing and are beside the point, and no encryption needs breaking because the data is published."
+    },
+    {
+      "concept": "The limit of k-anonymity",
+      "q": "A table is 5-anonymous: every combination of age band and postcode area is shared by at least five rows. In one such group all five rows have the diagnosis diabetes. An attacker knows their neighbour is in that group. What do they learn?",
+      "options": [
+        "Nothing, because with five identical rows they cannot tell which one belongs to the neighbour",
+        "Nothing, because 5-anonymity guarantees that sensitive values differ within every group",
+        "The neighbour's diagnosis, because every row in the group has the same value",
+        "The neighbour's exact age and postcode, because generalisation can be undone within a group"
+      ],
+      "answer": 2,
+      "why": "k-anonymity prevents picking out a row, not learning an attribute. If the group is uniform in the sensitive column, knowing someone is in the group reveals the value without identifying the row. This weakness against background knowledge is why its relatives add diversity requirements. The definition says nothing about sensitive values, and generalised values are not recoverable."
+    },
+    {
+      "concept": "What differential privacy guarantees",
+      "q": "Which statement describes the guarantee of differential privacy for a released aggregate?",
+      "options": [
+        "Each individual record is encrypted before the query runs, so the analyst never handles raw values",
+        "The result is almost equally likely with or without any one person, through calibrated noise",
+        "Groups smaller than a fixed threshold are removed from the result, so no small group is ever shown",
+        "Each person's identifiers are replaced by tokens, so the result cannot be traced back to anyone"
+      ],
+      "answer": 1,
+      "why": "Differential privacy is a property of the release mechanism: one person's presence or absence changes the distribution of the answer only slightly, which is achieved by adding noise scaled to how much one person can change the query. It is not encryption or tokenisation, and thresholding small groups gives no such bound."
+    },
+    {
+      "concept": "The privacy budget",
+      "q": "An analyst may run a differentially private count as many times as they wish, with fresh noise each time and no accounting. Why does this defeat the protection?",
+      "options": [
+        "Each run adds more noise to the stored data, so the table is gradually corrupted and becomes useless",
+        "Fresh noise makes the answers inconsistent, so analysts lose trust in the numbers and stop using them",
+        "The noise generator repeats after enough calls, so the same noise value is eventually used twice",
+        "Averaging many noisy answers cancels the noise and recovers the exact count, so every answer must spend budget"
+      ],
+      "answer": 3,
+      "why": "Each release leaks a little, and the leaks add up. With unlimited repeats the mean of the answers converges on the true value. A privacy budget tracks the total and refuses further queries when it is spent. The noise is added to answers, not to the stored data, and inconsistency is a usability point, not the privacy failure."
+    },
+    {
+      "concept": "Noise and group size",
+      "q": "The same differentially private count, with the same privacy parameter, is released for a group of 1,000,000 people and for a group of 12. How does the usefulness of the two answers compare?",
+      "options": [
+        "The noise has about the same absolute size in both, so it is negligible for one and can swamp the other",
+        "The noise is proportional to the group, so both answers have the same relative error and are equally useful",
+        "The noise is larger for the large group, since more people need protecting, so the small group's answer is better",
+        "The noise is zero for the small group, since a count of 12 is already too small to identify anyone"
+      ],
+      "answer": 0,
+      "why": "Noise is calibrated to how much one person can change the answer, which for a count is 1 whatever the group size. A few units of noise are invisible against a million and may be a large share of 12. Differential privacy therefore suits large aggregates. Small groups are where disclosure risk is highest, not lowest."
+    },
+    {
+      "concept": "Data minimization",
+      "q": "A signup flow must confirm that users are over 18. Product asks to store the full birth date in case it is useful for analysis later. Which choice gives the strongest protection at the lowest cost?",
+      "options": [
+        "Store the full birth date but encrypt the column with a key held by the security team",
+        "Store the full birth date but replace it with a token before it reaches the warehouse",
+        "Store only the fact that the user is over 18, since data that was never collected cannot leak",
+        "Store the full birth date and delete it after five years under a retention schedule"
+      ],
+      "answer": 2,
+      "why": "Minimization means collecting only what the stated purpose needs, here a yes or no. Every other option keeps the birth date somewhere and then spends effort protecting it, with a key, a mapping or a schedule that can each fail. Data that does not exist needs no protection, no deletion and cannot be reused beyond its purpose."
+    },
+    {
+      "concept": "Deletion reaches every copy",
+      "q": "A user asks to be deleted. An engineer runs a delete statement on the main table of a lakehouse whose table format keeps old snapshots for time travel. What is the state of the user's data?",
+      "options": [
+        "It is gone everywhere, because a delete in a table format rewrites every file that ever held the row",
+        "It is gone from the current view, but older snapshots still hold the rows until they are expired",
+        "It is gone from storage, but it will reappear in the current view the next time the table is compacted",
+        "It is unchanged, because table formats are append-only and silently ignore delete statements"
+      ],
+      "answer": 1,
+      "why": "A delete creates a new snapshot without the rows. The previous snapshots still reference files that contain them, so the data is readable through time travel and present on disk until those snapshots are expired and the files removed. Derived tables, caches and backups need the same treatment. Compaction does not resurrect deleted rows."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Pseudonymization against anonymization",
+      "q": "Explain the difference between pseudonymization and anonymization, why the distinction matters for how the data must be treated, and why pseudonymization is still worth doing.",
+      "reference": "Pseudonymization replaces direct identifiers with tokens while a mapping back to the person exists somewhere. Whoever holds the mapping can reverse it, so the data is still personal data and all obligations, including access control and deletion, continue to apply. Anonymization is the claim that nobody can single out an individual by any means, so the data is no longer personal; it is a much stronger claim and fails often. Pseudonymization is still valuable because it limits exposure: analysts and most systems work without seeing identities, and a leak of the tokenised table alone reveals far less. It is a risk reduction, not an exit from privacy rules.",
+      "rubric": [
+        "Says pseudonymization swaps identifiers for tokens and is reversible by whoever holds the mapping",
+        "Says pseudonymized data is therefore still personal data and must be protected and deletable",
+        "Says anonymization means nobody can be singled out, a stronger claim that often fails",
+        "Says pseudonymization is useful because it limits who sees identities and what a leak exposes"
+      ]
+    },
+    {
+      "concept": "Why anonymization fails",
+      "q": "A team plans to publish a customer table after dropping names, emails and phone numbers. Explain why this is unlikely to be anonymous, how re-identification would happen, and what k-anonymity would do about it and where it falls short.",
+      "reference": "Dropping direct identifiers leaves quasi-identifiers such as postcode, birth date and sex, and a handful of these is unique for most people. An attacker re-identifies rows by linking the table with another dataset that shares those attributes and carries names, such as a public register or social profiles. k-anonymity generalises values, for example birth date to year and postcode to area, until every combination is shared by at least k rows, so no row can be singled out by those attributes. It is weak against background knowledge: if everyone in a group shares the same sensitive value, or the attacker knows something extra about the target, the sensitive attribute is still disclosed.",
+      "rubric": [
+        "Says a few ordinary attributes together identify most individuals even without names",
+        "Says re-identification works by linking with another dataset that shares those attributes",
+        "Says k-anonymity generalises values so each combination covers at least k rows",
+        "Says k-anonymity fails against background knowledge or groups uniform in the sensitive value"
+      ]
+    },
+    {
+      "concept": "Differential privacy",
+      "q": "Explain to a data engineer what differential privacy does, how it differs from generalising values in the data, and what the privacy budget is and why it exists.",
+      "reference": "Differential privacy protects the answers to aggregate queries, not the stored rows. It adds random noise, calibrated to how much one person could change the result, so that the answer is almost equally likely whether or not any individual is in the data. Unlike generalisation, the guarantee does not depend on guessing what the attacker already knows. Every released answer still leaks a little, and the leaks accumulate: enough queries, or the same query repeated and averaged, would reveal the truth. The privacy budget is the cap on total leakage. Each query spends part of it, and when it is spent no more answers are released. More noise means more privacy and less accuracy.",
+      "rubric": [
+        "Says it adds calibrated noise to aggregate answers so one person's presence changes the result only slightly",
+        "Says it differs from generalisation because the guarantee does not rest on assumptions about attacker knowledge",
+        "Says each answer leaks a little and repeated queries add up or average out the noise",
+        "Says the budget caps total leakage and queries stop when it is used up"
+      ]
+    },
+    {
+      "concept": "Deletion and purpose tracking",
+      "q": "A customer exercises their right to be forgotten. Describe everything a deletion has to reach on a modern data platform and why each is easy to miss, and explain what purpose tracking is and how it relates to reuse of data.",
+      "reference": "Deleting the row from the source table is the start. The person also lives in derived tables and aggregates built from it, in caches and feature stores, in backups, and in a lakehouse's old snapshots, whose data files still contain the rows until the snapshots are expired and the files physically removed. Each is missed because it is a copy made by a pipeline nobody thinks of as holding personal data, which is why lineage is needed to find them and a test to prove the person is gone. Purpose tracking records why each dataset was collected and exists, so that a proposed new use can be checked against that purpose instead of data being reused freely.",
+      "rubric": [
+        "Says deletion must reach derived tables, caches and backups because they are copies of the data",
+        "Says lakehouse snapshots keep deleted rows in old files until they are expired and removed",
+        "Says copies are missed because nobody tracks them, so lineage or a verifying test is needed",
+        "Says purpose tracking records why a dataset exists so a new use can be checked against it"
+      ]
+    }
+  ]
+}

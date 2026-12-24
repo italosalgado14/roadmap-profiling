@@ -1,0 +1,161 @@
+{
+  "course": "AIDATA",
+  "label": "AI agents for data work",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The failure is meaning, not syntax",
+      "q": "A text-to-SQL agent is asked for last quarter's revenue on a real company warehouse. Which failure is the most typical one?",
+      "options": [
+        "A query with a syntax error that the warehouse rejects, so the user sees a failure message",
+        "A refusal to answer, because the model cannot read a schema with more than a few tables",
+        "A query that times out, because generated SQL is always slower than SQL written by hand",
+        "A query that runs and returns a plausible number that is wrong, such as one that includes refunds"
+      ],
+      "answer": 3,
+      "why": "Current models rarely get SQL syntax wrong. What they lack is the meaning behind the schema: that revenue excludes refunds, or that a code changed meaning. The query therefore runs and returns a believable figure that is wrong. Syntax errors and timeouts at least announce themselves; this failure does not."
+    },
+    {
+      "concept": "Joining on a key that is not unique",
+      "q": "An agent joins `orders` (one row per order, with an `amount`) to `shipments` on `order_id` and sums `amount`. Every order has at least one shipment and some have several. What is the result?",
+      "options": [
+        "Revenue is overstated, since an order's amount is repeated once for each matching shipment",
+        "Revenue is understated, since orders that have several shipments are dropped by the join",
+        "Revenue is correct, since summing after a join removes the duplicated rows by itself",
+        "The query fails, since the engine rejects a join on a key that is not unique on one side"
+      ],
+      "answer": 0,
+      "why": "The key is not unique in `shipments`, so each order row is multiplied by its number of shipments and the sum counts those amounts several times. No engine rejects such a join and a sum does not deduplicate. The query runs and the number looks reasonable, which is what makes this fan-out dangerous."
+    },
+    {
+      "concept": "A plausible wrong number",
+      "q": "Why is a query that runs and returns a plausible wrong number worse than a query that fails?",
+      "options": [
+        "It costs more warehouse credits than a failed query, which is the main cost of running an agent",
+        "It shows that the model lacks knowledge of SQL syntax, which further training would repair",
+        "Nothing signals the fault, so the number is trusted and acted on until someone checks by hand",
+        "It corrupts the stored tables, since a wrong read query alters the rows that it has touched"
+      ],
+      "answer": 2,
+      "why": "An error stops the user; a believable figure goes into a decision. Nothing in the output marks it as wrong, so it survives until someone compares it with a verified number. The fault is in meaning and not in syntax, a read query changes no data, and compute cost is a minor matter beside a wrong decision."
+    },
+    {
+      "concept": "Grounding: the semantic layer",
+      "q": "How does a semantic layer reduce the errors of an agent answering business questions?",
+      "options": [
+        "It gives the model a larger context window, so that the whole schema fits into one prompt",
+        "The agent requests a governed metric by name, and the joins and filters are defined once",
+        "It retrains the model on the company's query history until it has learned the definitions",
+        "It checks the generated SQL for syntax errors before the warehouse runs the query"
+      ],
+      "answer": 1,
+      "why": "With a semantic layer the agent asks for a metric such as revenue and the layer produces the query from one governed definition, so the agent never composes the joins where meaning goes wrong. It does not change the model or its context window, and syntax checking does not address errors of meaning."
+    },
+    {
+      "concept": "Grounding: the catalog",
+      "q": "A warehouse holds three tables that all look like a list of customers. What lets an agent pick the right one?",
+      "options": [
+        "A larger model, since the size of a model determines which table name it will prefer",
+        "The table with the most rows, since the largest of several tables is the authoritative one",
+        "The most recently modified table, since recent changes are what mark the official copy",
+        "Catalog descriptions, owners and lineage that mark which table is the authoritative one"
+      ],
+      "answer": 3,
+      "why": "Which table is authoritative is a fact about the organisation and is not visible in the schema. A catalog with descriptions, owners and lineage states it. Row count and modification time are guesses: a stale export can be larger, and a scratch copy can be the most recently changed."
+    },
+    {
+      "concept": "Accuracy is measured on your own schema",
+      "q": "A vendor quotes 90% accuracy for its text-to-SQL product on a public benchmark. What does that tell you about its accuracy on your warehouse?",
+      "options": [
+        "About 90% of its answers on your warehouse will be right, since benchmarks are built to transfer",
+        "Little: accuracy depends on your schema and its meanings, so measure it on your own questions",
+        "Its accuracy on your warehouse will be higher, since private schemas are simpler than benchmarks",
+        "Nothing can be measured, since the correctness of an answer to a data question is subjective"
+      ],
+      "answer": 1,
+      "why": "The errors come from business meaning that is specific to each schema, so a leaderboard figure does not carry over. Real schemas are usually messier than benchmark ones, not simpler. Correctness is measurable: a set of your own questions with verified answers gives a number you can trust."
+    },
+    {
+      "concept": "Evaluation after every change",
+      "q": "A team edits the agent's prompt to fix one wrong answer, tries five questions by hand and finds them right. What is missing?",
+      "options": [
+        "Nothing, provided the five questions include the one that motivated the change to the prompt",
+        "Nothing, since a change to a prompt cannot make an answer wrong that was right before it",
+        "A rerun of a fixed set of real questions with verified answers, since a fix can break others",
+        "A reading of the model vendor's release notes, since they report accuracy after each change"
+      ],
+      "answer": 2,
+      "why": "Any change to the prompt, the model or the grounding can repair one answer and break others. Only a fixed set of real questions with verified answers, run after every change, shows whether the system as a whole improved. Five hand checks cannot detect a regression elsewhere, and vendor notes know nothing of your prompt."
+    },
+    {
+      "concept": "Containment",
+      "q": "Which set of controls is containment for a data agent?",
+      "options": [
+        "Read-only credentials, a cost limit on each query, and human approval for anything that writes",
+        "A longer system prompt telling the agent to be careful, plus a warning that is shown to each user",
+        "A more capable model, a bigger evaluation set, and descriptions added to each entry in the catalog",
+        "Full write access in production, so that the agent is able to repair the mistakes that it makes"
+      ],
+      "answer": 0,
+      "why": "Containment limits what a wrong action can cost regardless of how good the agent is: it cannot change data, cannot run an unbounded query, and a person approves writes. A prompt is a request and not a limit. A better model and catalog are grounding and evaluation, which lower the error rate but do not bound the damage."
+    },
+    {
+      "concept": "Grounding matters more than the model",
+      "q": "An agent answers 55% of a company's test questions correctly. Review shows most failures are wrong business meaning, such as the wrong definition of an active customer. Which next step is best supported?",
+      "options": [
+        "Switch to a newer, stronger model, since better reasoning will infer what the company means by its own terms",
+        "Fine-tune the model on more public SQL examples, since wrong meaning is a symptom of weak query syntax",
+        "Supply governed definitions and column descriptions, since that meaning is in no model and must be given",
+        "Add a loop that reruns each failed question several times, since most wrong answers are random variation"
+      ],
+      "answer": 2,
+      "why": "How this company defines an active customer is written in no model's training data, so a stronger model guesses just as blindly, and public SQL examples do not contain it either. Supplying the meaning through a semantic layer, catalog and tests removes the cause and survives a later model change. Rerunning repeats the same wrong definition, because the error is systematic."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The failure is meaning, not syntax",
+      "q": "Explain why the typical failure of a text-to-SQL agent on a real schema is one of meaning and not of SQL syntax. Give two concrete examples and say why this kind of failure is the dangerous one.",
+      "reference": "Models write valid SQL reliably. What they do not know is what the data means in this company: that revenue excludes refunds, that two tables join on a key that is not unique so a sum is multiplied, or that a status code changed meaning at some date. None of this is visible in table and column names. The resulting query runs and returns a number of the right size, so nothing alerts the user and the figure is used. A syntax error stops the work and is fixed; a plausible wrong number is found only if someone checks it against a verified answer.",
+      "rubric": [
+        "Says the SQL is usually valid, because syntax is what models already do well",
+        "Says the missing knowledge is business meaning, because it is not visible in the schema",
+        "Gives two examples such as refunds in revenue, a non-unique join key or a code that changed meaning",
+        "Says the failure is dangerous because the query runs and the plausible result is trusted without any signal"
+      ]
+    },
+    {
+      "concept": "Grounding",
+      "q": "Name three sources of grounding a data platform can give an agent, and say what each one supplies that the model cannot know by itself.",
+      "reference": "A semantic layer holds governed metric definitions, so the agent requests revenue by name and does not compose the joins and filters where meaning is lost. A catalog with descriptions, owners and lineage tells the agent what each table and column is and which of several similar tables is authoritative. Data tests state what must hold, such as a unique key or an allowed set of values, so the agent knows which assumptions are safe and can check its result. All three carry knowledge about this organisation's data that is in no model, which is why grounding matters more than the choice of model.",
+      "rubric": [
+        "Says a semantic layer supplies governed metrics, because the agent then does not compose the joins itself",
+        "Says a catalog supplies descriptions, owners or lineage, because they show which table is authoritative",
+        "Says data tests supply what must hold, because they state the constraints the agent can rely on",
+        "Says this knowledge is specific to the organisation and absent from any model, so grounding outweighs model choice"
+      ]
+    },
+    {
+      "concept": "Evaluation",
+      "q": "Describe how you would evaluate a text-to-SQL system for your company, when the evaluation runs, and why a published benchmark score cannot replace it.",
+      "reference": "Collect real questions that people in the company ask, across the main subject areas and including the awkward ones, and for each establish a verified answer, checked by someone who knows the data. Score the system by whether its result matches, not by whether the SQL looks right. Run the whole set after every change to the prompt, the model, the semantic layer or the catalog, because a change that fixes one question can break another and only a fixed set shows the net effect. A benchmark score cannot stand in, because the errors come from meanings particular to your schema, so accuracy elsewhere does not predict accuracy here.",
+      "rubric": [
+        "Uses real questions from the company with verified answers, because correctness needs a trusted reference",
+        "Scores on the result matching the verified answer, because valid-looking SQL can return a wrong number",
+        "Reruns the set after every change, because a fix for one question can cause regressions in others",
+        "Says a leaderboard score does not transfer, because the errors depend on the meanings in your own schema"
+      ]
+    },
+    {
+      "concept": "Containment",
+      "q": "An agent that until now only answered questions is to be allowed to write pipeline code and change tables. Describe the containment you would put around it and why each control is needed even if the agent is accurate most of the time.",
+      "reference": "Give the agent read-only access by default, so a wrong query cannot change data. Put a cost limit on each query and on the task, so an unbounded scan or a retry loop cannot run up a bill. Require a human to approve anything that writes: the agent proposes the pipeline change or the statement and a person reviews it before it reaches production. These controls are needed because accuracy most of the time still means regular errors at volume, the errors are plausible and not self-announcing, and a wrong write is far harder to undo than a wrong answer. Containment bounds the damage whatever the error rate is.",
+      "rubric": [
+        "Requires read-only access by default, because a wrong read cannot damage data",
+        "Requires query or task cost limits, because generated queries can scan without bound or loop",
+        "Requires human approval for writes, because a wrong write is hard to undo",
+        "Says containment is needed whatever the accuracy, because errors are plausible and still occur regularly at volume"
+      ]
+    }
+  ]
+}

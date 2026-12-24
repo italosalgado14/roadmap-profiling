@@ -1,0 +1,161 @@
+{
+  "course": "SAST",
+  "label": "SAST / DAST & fuzzing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Static analysis matches code structure, not text",
+      "q": "A team replaces a text search for the string `eval(` with a static analysis rule that matches calls to the function `eval` in the parsed code. What is the main gain?",
+      "options": [
+        "It executes the code, so only calls that really run are reported",
+        "It matches the call in the syntax tree, so comments and strings no longer mislead it",
+        "It proves that the argument passed to each call is controlled by an attacker",
+        "It also finds calls that only come into existence through dynamic dispatch at run time"
+      ],
+      "answer": 1,
+      "why": "A structural rule works on the parsed program, so a mention of the function in a comment or string is not a call and a call split across lines still is. Static analysis does not run anything, so it sees neither what executes nor what is built at run time, and a pattern match alone says nothing about where the argument came from."
+    },
+    {
+      "concept": "A taint rule is source, sink and sanitizer",
+      "q": "A taint rule reports SQL injection in a handler where the request parameter passes through the project's own correct escaping helper before it reaches the query. What is the most likely cause of this false positive?",
+      "options": [
+        "The rule defines its sources too narrowly, so the parameter is not seen as tainted",
+        "The rule has no sink, so the analyser cannot tell where the query is executed",
+        "Static analysis is unable to follow a value through any function call at all",
+        "The rule does not name that helper as a sanitizer, so the taint is never cleared"
+      ],
+      "answer": 3,
+      "why": "A finding was produced, so a source and a sink were both recognised and a path was followed between them. What the analyser lacks is the knowledge that this project's helper makes the value safe. Declaring it a sanitizer removes the report. A too-narrow source or a missing sink would cause silence, not a false alarm."
+    },
+    {
+      "concept": "A taint rule is source, sink and sanitizer",
+      "q": "A taint rule declares HTTP query parameters as sources and shell execution as the sink. A real command injection exists where the value comes from a message-queue payload. The scan is silent. Why?",
+      "options": [
+        "The queue payload is not declared as a source, so no tainted flow is tracked",
+        "The shell call cannot be recognised as a sink unless the program is actually running",
+        "Some sanitizer must exist on the path, and it cleared the taint before the sink",
+        "Taint analysis reports only the flows that begin and end inside one function body"
+      ],
+      "answer": 0,
+      "why": "Taint analysis only tracks data that starts at a declared source. An attacker-controlled input the rule author did not think of is invisible, and the flow is never examined. The sink is recognised from the code without running it, nothing suggests a sanitizer, and analysers can follow flows across functions, at some cost in precision."
+    },
+    {
+      "concept": "Dynamic analysis sees only what is reachable from outside",
+      "q": "A dynamic scanner run against a staging site reports no injection flaws. The application also has an export endpoint that no page links to and that needs a role the scanner's account lacks. What does the clean report say about that endpoint?",
+      "options": [
+        "It is safe, because active scanning exercises every route the server defines",
+        "It is safe, because the scanner reads the route table out of the framework",
+        "Nothing, because the scanner tests only what it could reach from outside",
+        "Nothing, because dynamic scanners are unable to detect injection flaws at all"
+      ],
+      "answer": 2,
+      "why": "A dynamic scanner knows the application only through the requests it can send and the responses it gets. An endpoint it never discovered or was not allowed to call was never tested, so silence there is not evidence. It has no view of the code or route table, and injection is among the things it detects well when it can reach them."
+    },
+    {
+      "concept": "Each technique sees a different slice",
+      "q": "Which finding is a dynamic scan of the deployed application well placed to make and a static analysis of the application's source likely to miss?",
+      "options": [
+        "A tainted value that flows through three helper functions into a query string",
+        "A security header that the reverse proxy in front of the application strips out",
+        "A hardcoded credential in a module that no request handler ever imports",
+        "An unsafe deserialisation call on a code path disabled by a feature flag"
+      ],
+      "answer": 1,
+      "why": "Dynamic analysis observes the running system as deployed, including proxies and configuration that are not in the application source at all, so a stripped header is visible to it. The other three live in code that is either unreachable from outside or needs data-flow reasoning over source, which is the slice static analysis sees."
+    },
+    {
+      "concept": "Coverage feedback guides fuzzing",
+      "q": "A parser rejects input unless it starts with a 4-byte magic value and then a valid length field. A purely random generator almost never gets past these checks. What does coverage feedback change?",
+      "options": [
+        "It reads the source and solves for the exact bytes that each branch condition requires",
+        "It replays only inputs captured from production traffic, which already pass the checks",
+        "It runs so many more inputs per second that blind search gets through by volume",
+        "It keeps any input that reached new code and mutates from it, so progress accumulates"
+      ],
+      "answer": 3,
+      "why": "A coverage-guided fuzzer watches which code each input executes. An input that gets one step further is saved to the corpus and becomes the parent of later mutations, so each check passed is kept and the search climbs. It does not solve constraints from source, it is not limited to recorded traffic, and speed alone does not beat a blind search."
+    },
+    {
+      "concept": "Sanitizers turn silent memory errors into crashes",
+      "q": "A fuzzer runs a C image decoder for a day with no crash. The build had no sanitizers. A one-byte heap over-read exists on a path the fuzzer did execute. Why was nothing found?",
+      "options": [
+        "A small out-of-bounds read often does not crash, so nothing signalled the bug",
+        "Coverage feedback throws away inputs that trigger memory errors as uninteresting",
+        "Fuzzers detect only logic errors, and memory errors need a static analyser",
+        "The decoder has to be wrapped as a network service before a fuzzer can observe it"
+      ],
+      "answer": 0,
+      "why": "A fuzzer notices a bug only when something observable happens, usually a crash. Reading one byte past a heap buffer normally returns whatever is there and execution continues. A memory sanitizer instruments each access and aborts on the bad one, turning a silent error into a finding. Memory bugs are fuzzing's strongest area, and a plain function is the usual target."
+    },
+    {
+      "concept": "Fuzzing suits code that handles untrusted bytes",
+      "q": "A team has time to write one fuzz target this sprint. Which weakness is fuzzing best suited to expose?",
+      "options": [
+        "A billing rule that applies the wrong discount to one customer tier",
+        "An admin page that omits the authorisation check for one role",
+        "A function that decodes an uploaded archive format into records",
+        "A deployment script that grants a storage bucket public read access"
+      ],
+      "answer": 2,
+      "why": "Fuzzing excels where a function consumes attacker-supplied bytes and has a large input space with many branches, which is a parser or decoder. A wrong discount or a missing authorisation check does not crash, so the fuzzer has no signal that anything is wrong, and a bucket policy is configuration that no input mutation exercises."
+    },
+    {
+      "concept": "Tuning and false positives decide whether a tool survives",
+      "q": "A team enables 1,200 generic rules in its pipeline. The first scan gives 3,000 findings and the developers find that most are not real. What is the likely outcome, and what would have worked better?",
+      "options": [
+        "Developers triage all of them once, after which the rule set stays trusted for good",
+        "The scan is ignored and then switched off; a few precise rules for local bugs work better",
+        "The noise is harmless, since a larger rule set always finds strictly more real flaws",
+        "False positives fade by themselves as the analyser learns from the repository's own history"
+      ],
+      "answer": 1,
+      "why": "Once developers learn that most findings are noise they stop reading them, and an untrusted scanner is soon disabled, taking its true findings with it. A narrow rule written for an antipattern the codebase really repeats has few false positives and keeps trust. More rules are not free, and nothing in a rule engine learns the noise away."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Each technique sees a different slice",
+      "q": "Compare static analysis, dynamic analysis and fuzzing: what does each one look at, what is each blind to, and what kind of bug is each best at finding?",
+      "reference": "Static analysis reads source without running it, so it can see every code path, including unreachable or unlinked ones, and is good at data-flow bugs such as injection. It is blind to deployment and run-time behaviour and produces false positives. Dynamic analysis attacks the running application from outside, so it finds what is reachable and misconfigured in the real deployment, but it tests only what it can reach and knows nothing about the code behind a response. Fuzzing runs one function on mutated inputs guided by coverage and finds crashes and memory errors in parsers and other code that handles untrusted bytes; it does not see flaws that do not fail observably, such as missing authorisation.",
+      "rubric": [
+        "Says static analysis sees all code paths without running them because it reads source, and names a limit such as false positives or no view of deployment",
+        "Says dynamic analysis finds reachable and misconfigured behaviour because it tests the running system from outside, and cannot see code or unreached endpoints",
+        "Says fuzzing finds crashes and memory errors in input-handling code because it mutates inputs under coverage feedback",
+        "Says the three complement each other because none covers the others' blind spots"
+      ]
+    },
+    {
+      "concept": "A taint rule is source, sink and sanitizer",
+      "q": "Explain what a taint rule consists of. Then say what goes wrong in the results when each of its three parts is incomplete, and why following data across function boundaries costs precision.",
+      "reference": "A taint rule names sources, where attacker-controlled data enters; sinks, operations that must not receive such data, such as a query or a shell call; and sanitizers, operations that make the data safe. The analyser reports a path from a source to a sink with no sanitizer on it. A missing source or a missing sink gives false negatives, because that flow is never examined. A missing sanitizer gives false positives, because safe flows are reported. Following data through calls means approximating what each function does with its arguments on all paths, so the analysis must either over-approximate and report flows that cannot happen, or cut off and miss real ones.",
+      "rubric": [
+        "Defines source, sink and sanitizer and says a finding is a source-to-sink path with no sanitizer",
+        "Says a missing source or sink causes missed bugs because the flow is never tracked",
+        "Says a missing sanitizer causes false positives because safe flows are still reported",
+        "Says cross-function tracking is approximate, so it trades false positives against missed flows"
+      ]
+    },
+    {
+      "concept": "Coverage-guided fuzzing and sanitizers",
+      "q": "Describe how a coverage-guided fuzzer explores a function, why it is normally run with sanitizers, and what makes a function a good target.",
+      "reference": "The fuzzer starts from a seed corpus, mutates an input, runs the target and measures which code was executed. An input that reaches new code is added to the corpus and mutated further, so the search moves step by step past checks that random input would almost never satisfy. The fuzzer only notices observable failures, and many memory errors corrupt or read data without crashing, so sanitizers instrument memory accesses and abort at the first invalid one. A good target takes untrusted bytes, such as a parser or decoder, is deterministic and fast, and has no hidden global state, so that thousands of runs per second are possible and a crash can be reproduced from its input.",
+      "rubric": [
+        "Says inputs that reach new code are kept and mutated, because coverage feedback is what makes progress accumulate",
+        "Says sanitizers are needed because many memory errors do not crash on their own and would go unnoticed",
+        "Says good targets handle untrusted bytes, such as parsers, because that is where input-driven bugs live",
+        "Says the target should be fast and deterministic so runs are many and crashes reproducible"
+      ]
+    },
+    {
+      "concept": "Tuning and false positives decide whether a tool survives",
+      "q": "A security lead proposes enabling every available static analysis rule and failing the build on any finding. Explain what is likely to happen and describe the approach you would take instead.",
+      "reference": "Every rule set produces false positives, and thousands of generic rules on an existing codebase produce a flood. Builds fail for reasons developers judge to be wrong, so they add blanket suppressions, bypass the check or have it removed, and the real findings are lost with the noise. Trust is the scarce resource. A better start is a small set of high-confidence rules, plus narrow custom rules for the insecure patterns this codebase actually repeats, each tuned against the repository until nearly every match is real. Only those block the build. Further rules are added one at a time, in a non-blocking mode first, and a rule that stays noisy is fixed or dropped.",
+      "rubric": [
+        "Says the rule flood produces many false positives because generic rules do not know the codebase",
+        "Says developers stop trusting and then bypass or disable the scanner, so true findings are lost too",
+        "Proposes a few precise or custom rules tuned to near-zero false positives, because trusted findings get fixed",
+        "Says only tuned rules should block the build, with others introduced gradually or non-blocking"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "LATENT",
+  "label": "Latent spaces & tokenizers for media",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Why generation happens in a latent",
+      "q": "An autoencoder with spatial downsampling factor `f = 8` and `c = 16` latent channels encodes a `256x256x3` image. By what factor does the count of numbers fall?",
+      "options": [
+        "By a factor of 12",
+        "By a factor of 48",
+        "By a factor of 64",
+        "By a factor of 192"
+      ],
+      "answer": 0,
+      "why": "The image holds 256 x 256 x 3 = 196,608 numbers. The latent is 32 x 32 x 16 = 16,384, and 196,608 / 16,384 = 12. Forty-eight is the figure for 4 channels, 64 counts only the spatial reduction and ignores channels, and 192 multiplies the spatial factor of 64 by the three image channels. More channels buy reconstruction quality at the price of compression."
+    },
+    {
+      "concept": "Rate, distortion and modelability",
+      "q": "A team raises its tokenizer's latent channels from 4 to 32. Reconstruction FID improves clearly, but the same diffusion model trained on the new latents for the same budget gets a worse generation FID. What is the best explanation?",
+      "options": [
+        "The reconstruction metric is wrong, since better reconstruction always gives better generation with a fixed model",
+        "The diffusion model overfits, because a latent with more channels contains fewer training examples",
+        "A higher-capacity latent reconstructs better but is harder to model, so the generator now falls further short of it",
+        "The decoder became weaker, because adding channels moves capacity from it to the encoder"
+      ],
+      "answer": 2,
+      "why": "The trade-off has three sides: rate, distortion and modelability. More capacity lowers distortion, but the latent distribution becomes higher-dimensional and more detailed, and a fixed generator with a fixed budget fits it less well. That is why a tokenizer is judged on both reconstruction FID and the generation FID of a fixed model trained on it."
+    },
+    {
+      "concept": "Reconstruction caps generation",
+      "q": "A tokenizer cannot reconstruct small printed text: encoding and decoding a real image leaves the letters illegible. A very large generative model is then trained on its latents. What should be expected for generated text?",
+      "options": [
+        "Legible text, provided that the generator is large enough to learn letter shapes directly from the captions it is conditioned on",
+        "Illegible text, because the decoder cannot render what the latent does not carry, whatever the generator does",
+        "Legible text at sampling time only, since sampling uses more steps than reconstruction",
+        "Illegible text at first, becoming legible once the generator's loss falls below the tokenizer's"
+      ],
+      "answer": 1,
+      "why": "The generator produces latents and the same decoder turns them into pixels. The best it can do is produce the latent of a real image, and decoding that already loses the text. Reconstruction quality is therefore a ceiling on generation quality. Generator size, captions and sampling steps act before the decoder and cannot lift that ceiling."
+    },
+    {
+      "concept": "The straight-through estimator",
+      "q": "In a VQ-VAE each encoder output `z_e` is replaced by its nearest codebook vector before decoding. Why is a straight-through estimator needed, and what does it do?",
+      "options": [
+        "The decoder is not differentiable, so its gradient is replaced by the identity",
+        "The codebook is fixed during training, so the gradient is redirected to update the decoder twice in each step in order to compensate for it",
+        "The loss is non-convex in the codes, so the gradient is averaged over all `K` codebook entries",
+        "The nearest-neighbour choice has no useful gradient, so the gradient at the decoder input is copied to `z_e`"
+      ],
+      "answer": 3,
+      "why": "Picking the nearest code is a piecewise-constant operation: its derivative is zero almost everywhere, so the reconstruction loss could not reach the encoder. The straight-through estimator treats quantisation as the identity on the backward pass. The decoder is an ordinary differentiable network, and the codebook is learned through its own term in the loss."
+    },
+    {
+      "concept": "Codebook collapse and usage perplexity",
+      "q": "A VQ tokenizer has `K = 8192` codes, so each token could carry up to 13 bits. Measured over a validation set, the perplexity of code usage is about 250. What does that indicate?",
+      "options": [
+        "Usage is as concentrated as about 250 equally used codes, so a token carries roughly 8 bits, not 13",
+        "The codebook is used uniformly, since a perplexity far below `K` means low uncertainty",
+        "The tokenizer reconstructs well, because low perplexity means the codes are predictable",
+        "The codebook is too small, and each token is being asked to carry far more than 13 bits of information about its region of the image"
+      ],
+      "answer": 0,
+      "why": "Perplexity is the effective number of codes in use: the usage distribution has the entropy of about 250 equally likely codes, roughly 8 bits since 2^8 = 256, far under the 13-bit capacity. That shortfall is the signature of codebook collapse. Uniform use would give a perplexity near `K`, and predictability for a downstream model is a different question."
+    },
+    {
+      "concept": "Perceptual and adversarial losses",
+      "q": "A tokenizer trained with mean-squared reconstruction error alone gives blurry reconstructions. A perceptual loss and a patch discriminator are added, and the output becomes sharp. What must be kept in mind about the sharp output?",
+      "options": [
+        "It is now an exact copy of the input in every pixel, because the discriminator can only be fooled by a perfect reconstruction of the original image",
+        "It has a lower mean-squared error than before, which is why it looks sharper",
+        "Its fine texture is plausible detail invented by the decoder, not necessarily the detail of the input",
+        "It no longer depends on the latent, since the discriminator supplies the detail"
+      ],
+      "answer": 2,
+      "why": "Mean-squared error is minimised by the average of all inputs consistent with the latent, which is blur. The perceptual and adversarial terms reward output that looks like a real image, so the decoder fills in texture that is realistic but not recovered from the input. Pixel error usually rises a little. The discriminator shapes training only and adds nothing at inference."
+    },
+    {
+      "concept": "Tiny KL weight and latent rescaling",
+      "q": "A latent-diffusion autoencoder is trained with a KL penalty weighted about `1e-6`. Which consequence follows for the diffusion stage?",
+      "options": [
+        "The latents already match a standard normal, so decoding a draw from the prior gives a realistic image",
+        "The latents carry almost no information about the image, so diffusion in that space becomes trivial",
+        "The encoder is now discrete, so the latents must be embedded like tokens before diffusion",
+        "The latents are not close to unit variance, so they must be rescaled before a noise schedule designed for unit-scale data is applied"
+      ],
+      "answer": 3,
+      "why": "So small a penalty barely regularises: the latents keep nearly all the information and do not match the prior, so the autoencoder is not usable as a VAE by sampling the prior. Their scale is arbitrary, and a diffusion noise schedule assumes data of about unit variance, so the latents are multiplied by a constant first. They remain continuous."
+    },
+    {
+      "concept": "Residual vector quantisation bitrate",
+      "q": "An audio codec produces 75 latent frames per second and quantises each frame with 8 residual codebooks of `K = 1024` entries each. What is its bitrate?",
+      "options": [
+        "750 bits per second",
+        "6,000 bits per second",
+        "7,500 bits per second",
+        "614,400 bits per second"
+      ],
+      "answer": 1,
+      "why": "Each codebook index costs log2(1024) = 10 bits. A frame uses 8 of them, 80 bits, and 75 frames per second gives 75 x 8 x 10 = 6,000 bits per second. Leaving out the codebook count gives 750, and multiplying by `K` in place of its logarithm gives 614,400. Dropping codebooks lowers the bitrate in steps of 750."
+    },
+    {
+      "concept": "Patchifying a latent for a diffusion transformer",
+      "q": "A diffusion transformer works on the latent of a `512x512` image from an autoencoder with `f = 8`, and patchifies it with patch size `p = 2`. How many tokens does the transformer process?",
+      "options": [
+        "256 tokens",
+        "4,096 tokens",
+        "1,024 tokens",
+        "16,384 tokens"
+      ],
+      "answer": 2,
+      "why": "The count is `(H/(f p))^2`. The latent is 512 / 8 = 64 on a side, and patches of 2 give 32 per side, so 32^2 = 1,024 tokens. 4,096 forgets the patch size, 256 is the answer for a 256-pixel image, and 16,384 is 128 per side, the image divided by 4 only. Attention cost grows with the square of this number."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Judging a tokenizer",
+      "q": "Explain the three-sided trade-off a media tokenizer faces, and why a tokenizer should be judged by two numbers and not by reconstruction quality alone.",
+      "reference": "The three sides are rate, the capacity of the latent; distortion, the reconstruction error; and modelability, how easily a generative model can learn the latent distribution. Raising capacity, by more channels, less downsampling or a larger codebook, lowers distortion but makes the latent harder to model and more expensive to generate. Reconstruction quality is a ceiling on generation, since the generator can at best emit latents of real images and the decoder limits what those become. But a tokenizer with excellent reconstruction can still yield poor generation. So it is judged by reconstruction FID and by the generation FID of a fixed model trained on it.",
+      "rubric": [
+        "Names rate or capacity, distortion or reconstruction error, and modelability",
+        "Says more capacity improves reconstruction but makes the latent harder to model",
+        "Says reconstruction quality caps generation quality because the same decoder renders generated latents",
+        "Says the tokenizer is judged by reconstruction FID and the generation FID of a fixed model"
+      ]
+    },
+    {
+      "concept": "The VQ-VAE objective",
+      "q": "The VQ-VAE loss is `L = recon + ||sg[z_e] - e||^2 + beta ||z_e - sg[e]||^2`, where `sg` is the stop-gradient. Explain the purpose of each of the three terms and how the encoder receives a gradient from the reconstruction term.",
+      "reference": "The reconstruction term trains the decoder, and the encoder through it. Quantisation, the choice of the nearest code, has no useful gradient, so the straight-through estimator copies the gradient at the decoder input back to `z_e` as if quantisation were the identity. The second term moves the chosen codebook vector `e` towards the encoder output; the stop-gradient on `z_e` means only the codebook is updated. The third, the commitment term weighted by `beta`, moves the encoder output towards its code with the codebook held fixed, so the encoder commits to codes instead of drifting away from them faster than the codebook can follow.",
+      "rubric": [
+        "Says the reconstruction term trains the decoder and, via the straight-through estimator, the encoder",
+        "Says the straight-through estimator is needed because nearest-code selection has no useful gradient",
+        "Says the second term updates the codebook towards the encoder outputs",
+        "Says the commitment term pulls the encoder output towards its code so the two do not drift apart"
+      ]
+    },
+    {
+      "concept": "Continuous latents and the KL weight",
+      "q": "Latent diffusion autoencoders use a KL penalty with a weight around `1e-6`. Explain why the weight is so small, why the result is 'not a usable VAE', and what has to be done to the latents before training a diffusion model on them.",
+      "reference": "A KL weight near one would push the posterior towards the standard normal prior and discard information, giving poor reconstructions, and reconstruction caps generation quality. A tiny weight keeps almost all the information and only mildly discourages extreme or high-variance latents. The consequence is that the aggregate latent distribution is far from the prior: decoding a draw from a standard normal does not produce an image, so a separate generative model, the diffusion model, must learn the latent distribution. The latents also have arbitrary scale, so they are multiplied by a constant to give roughly unit variance, which is what the diffusion noise schedule assumes.",
+      "rubric": [
+        "Says a large KL weight would discard information and hurt reconstruction",
+        "Says the latents do not match the prior, so sampling the prior and decoding does not give images",
+        "Says the latents must be rescaled to about unit variance before diffusion",
+        "Says rescaling is needed because the noise schedule assumes unit-scale data"
+      ]
+    },
+    {
+      "concept": "Residual vector quantisation",
+      "q": "Explain how residual vector quantisation works in an audio codec, how its bitrate is computed, and what advantage it has over a single very large codebook.",
+      "reference": "The first codebook quantises the latent frame to its nearest entry. The second quantises the remaining error, the difference between the frame and that entry, the third quantises what is still left, and so on; the decoder sums the chosen entries. Each stage refines the previous approximation. The bitrate is frames per second times the number of codebooks times `log2 K`. Reaching the same bits per frame with one codebook would need `K` raised to the number of stages, far too many entries to store or to use without collapse. The stages are also ordered coarse to fine, so dropping later codebooks lowers the bitrate gracefully.",
+      "rubric": [
+        "Says each successive codebook quantises the residual error left by the previous ones",
+        "Gives the bitrate as frames per second times codebooks times log2 of the codebook size",
+        "Says a single codebook of equal rate would need an infeasibly large number of entries",
+        "Says the stages go coarse to fine, so codebooks can be dropped to lower the bitrate"
+      ]
+    }
+  ]
+}

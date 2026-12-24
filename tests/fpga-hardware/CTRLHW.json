@@ -1,0 +1,161 @@
+{
+  "course": "CTRLHW",
+  "label": "Feedback control in hardware",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A real pole sets a time constant",
+      "q": "A plant has the continuous-time transfer function `G(s) = 5/(s + 20)`, with s in rad/s. What is the time constant of its step response?",
+      "options": [
+        "0.25 s",
+        "0.05 s",
+        "20 s",
+        "4 s"
+      ],
+      "answer": 1,
+      "why": "The pole is at s = -20, and a real pole at -1/tau gives a time constant tau, so tau = 1/20 = 0.05 s. The value 0.25 is the steady-state gain 5/20, which sets where the response settles and not how fast. The numerator never changes the time constant."
+    },
+    {
+      "concept": "Continuous poles map to z = e^(sT)",
+      "q": "A continuous-time plant pole at s = -100 rad/s is seen by a controller sampling every T = 1 ms. Where does that pole lie in the z-plane?",
+      "options": [
+        "At about z = 0.905",
+        "At about z = 1.105",
+        "At about z = -0.100",
+        "At about z = 0.100"
+      ],
+      "answer": 0,
+      "why": "The mapping is z = e^(sT) = e^(-0.1), about 0.905. A stable continuous pole lands inside the unit circle, and a slow one relative to the sample rate lands close to 1. The value 1.105 is e^(+0.1), which would be an unstable pole, and -0.1 is just the product sT without the exponential."
+    },
+    {
+      "concept": "Delay costs phase and no gain",
+      "q": "A loop crosses unity gain at 2 kHz. A redesign adds 50 microseconds of pure delay between measurement and actuation. What does that do to the loop gain at the crossover frequency?",
+      "options": [
+        "It adds 3.6 degrees of phase lag and leaves the magnitude unchanged",
+        "It adds 36 degrees of phase lag and halves the magnitude of the gain",
+        "It adds 36 degrees of phase lag and leaves the magnitude unchanged",
+        "It adds 18 degrees of phase lag and leaves the magnitude unchanged"
+      ],
+      "answer": 2,
+      "why": "A pure delay Td adds 360 x f x Td degrees of lag: 360 x 2000 x 0.00005 = 36 degrees. It changes no magnitudes, so the crossover frequency stays where it is and the whole 36 degrees comes out of the phase margin. That is why latency is the quantity to budget in a digital loop."
+    },
+    {
+      "concept": "Phase margin and gain margin",
+      "q": "For a loop, the open-loop gain has magnitude 1 at the frequency where its phase is -140 degrees, and magnitude 0.5 at the frequency where its phase is -180 degrees. What are its margins?",
+      "options": [
+        "Phase margin 40 degrees, and the gain could double before instability",
+        "Phase margin 140 degrees, and the gain could double before instability",
+        "Phase margin 40 degrees, and the gain could halve before instability",
+        "Phase margin 50 degrees, and the gain could rise fourfold before instability"
+      ],
+      "answer": 0,
+      "why": "Phase margin is the distance from -180 degrees where the gain is one: 180 - 140 = 40 degrees. Gain margin is how far the gain sits below one where the phase reaches -180 degrees: 0.5 can be multiplied by 2 before reaching one. The value 140 measures from zero and not from -180."
+    },
+    {
+      "concept": "Integrator windup",
+      "q": "A PI controller drives an actuator that saturates during a large setpoint step. The output reaches the setpoint, then overshoots and stays high for a long time before recovering. What is the cause?",
+      "options": [
+        "The proportional gain is too low, so the controller reacts too slowly once the error changes sign",
+        "The sample rate is too low, so the controller sees the setpoint crossing several samples too late",
+        "The actuator is undersized, so it cannot produce the negative effort needed to slow the plant down",
+        "The integrator kept accumulating while the output was saturated, and takes a long time to unwind"
+      ],
+      "answer": 3,
+      "why": "While the actuator is saturated, extra integral does nothing to the plant, yet the integrator keeps growing. When the error reaches zero the stored integral still commands full output, and only negative error can drain it. The remedy is to stop accumulating while saturated. Gain and sample rate would not produce this long one-sided overshoot."
+    },
+    {
+      "concept": "Derivative term needs a filter",
+      "q": "A discrete PID is built with a pure difference for its derivative term. With a noisy sensor the actuator command becomes very noisy. Why, and what is the standard remedy?",
+      "options": [
+        "A difference has a gain that falls with frequency, so it starves the loop; the remedy is more derivative gain",
+        "A difference has a gain that rises with frequency, so it amplifies noise; the remedy is a low-pass filter on it",
+        "A difference adds a full sample of delay, so the noise arrives late; the remedy is a faster sample clock",
+        "A difference accumulates the noise over time, so it drifts; the remedy is to reset it at regular intervals"
+      ],
+      "answer": 1,
+      "why": "Differentiation multiplies each frequency component by its frequency, so high-frequency sensor noise is amplified most. Low-pass filtering the derivative limits that gain above the band where derivative action is useful. Sampling faster makes a raw difference noisier, since the same noise is divided by a smaller interval. Accumulation describes an integrator."
+    },
+    {
+      "concept": "A small integral gain needs integrator bits",
+      "q": "A fixed-point PI controller computes its integrator increment as the error times 1/64 and truncates it to an integrator that has no fractional bits. The error sits at a steady 3 counts. What happens?",
+      "options": [
+        "The integrator overflows after 64 samples, and the output wraps around to the opposite sign",
+        "The integrator advances one count every sample, so the loop responds much faster than designed",
+        "The increment truncates to zero every sample, so the integrator never moves and the error persists",
+        "The increment alternates between zero and one, so the loop settles with the error removed on average"
+      ],
+      "answer": 2,
+      "why": "3/64 is below one least significant bit, so each increment truncates to zero and the integral action is dead for small errors: a permanent steady-state error. The fix is extra fractional bits in the integrator, at least six here, so that small increments accumulate. Nothing overflows and nothing alternates under plain truncation."
+    },
+    {
+      "concept": "Rounding in a feedback path sustains limit cycles",
+      "q": "A fixed-point control loop has a constant setpoint and a noise-free simulated plant. Its output never settles: it oscillates by a few least significant bits indefinitely. The same design in floating point settles completely. What is this?",
+      "options": [
+        "Integrator windup, produced because the actuator saturates by a few counts on every sample",
+        "An unstable pole outside the unit circle, which will grow into a large oscillation given time",
+        "Aliasing of the plant's resonance, folded down to a low frequency by the sampling process",
+        "A limit cycle, sustained because the rounding inside the loop keeps re-injecting a small error"
+      ],
+      "answer": 3,
+      "why": "Rounding is a nonlinearity inside the feedback path. Near the settled value the loop cannot represent the exact correction, so it steps past it, corrects back, and repeats: a small bounded oscillation. An unstable pole would grow and would appear in floating point too. No saturation or resonance is involved in a noise-free settled loop."
+    },
+    {
+      "concept": "Phase-locked loop bandwidth",
+      "q": "A phase-locked loop must produce a clean clock from a reference that carries a lot of jitter, using an oscillator whose own noise is low. Which loop bandwidth suits this case, and why?",
+      "options": [
+        "A narrow one, because the loop then filters out the reference's jitter and the quiet oscillator needs little correction",
+        "A wide one, because the loop then follows the reference closely and so removes the jitter that the reference carries",
+        "A wide one, because the loop then rejects the reference's jitter while still correcting the oscillator's own noise",
+        "A narrow one, because the loop then corrects the oscillator's noise more strongly than a wide loop is able to"
+      ],
+      "answer": 0,
+      "why": "Inside its bandwidth the loop makes the output follow the reference, so reference jitter passes; outside it the oscillator runs on its own, so its noise is uncorrected. A noisy reference and a quiet oscillator therefore want a narrow loop. Following the reference closely copies its jitter, and a narrow loop corrects the oscillator less, not more."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Delay is the quantity hardware decides",
+      "q": "A digital current loop samples at 20 kHz and crosses unity gain at 2 kHz. The control law takes one full sample period from measurement to PWM update, and the zero-order hold behaves like half a sample of delay. Compute the phase lag this delay costs at crossover, and explain why the result argues for putting conversion, computation and PWM update in FPGA fabric.",
+      "reference": "One sample is 50 microseconds, so the total delay is 1.5 samples, or 75 microseconds. Delay adds 360 x f x Td degrees of lag and no change in gain: 360 x 2000 x 0.000075 = 54 degrees, which is 36 degrees per sample since the crossover is a tenth of the sample rate. That comes straight out of the phase margin, and a loop that started with 60 degrees is left nearly unstable. The hold's half sample is inherent, but the computation delay is not. In fabric the conversion, arithmetic and PWM update can complete in a small fraction of a period, recovering most of the 36 degrees or allowing a higher crossover.",
+      "rubric": [
+        "Computes a total delay of 1.5 samples or 75 microseconds, because the hold adds half a sample to the computation's one",
+        "Gets about 54 degrees of lag from 360 x f x Td, or 36 degrees per sample",
+        "Says delay removes phase margin without changing gain, because that is what pushes the loop toward instability",
+        "Says fabric shortens the measurement-to-actuation latency, because that recovers margin or permits more bandwidth"
+      ]
+    },
+    {
+      "concept": "Discrete PID as built",
+      "q": "Describe the positional and velocity forms of a discrete PID controller, then explain integrator windup: what causes it, what the response looks like, and how an implementation prevents it.",
+      "reference": "The positional form computes the full output each sample from the error, a stored integral and a derivative term. The velocity form computes the change in output each sample and adds it to the previous output, so the output register itself plays the part of the integrator. Windup arises when the actuator saturates: the plant no longer responds to more command, the error persists, and a stored integral keeps growing. When the error finally reaches zero the integral still holds the output at the limit, so the response overshoots and recovers slowly. Prevention is to stop accumulating, or clamp the integral, while the output is saturated. In the velocity form, clamping the output register does this.",
+      "rubric": [
+        "Says the positional form computes the whole output from a stored integral, and the velocity form computes the change in output",
+        "Says windup happens because the integrator keeps accumulating while the output is saturated",
+        "Says the symptom is a large overshoot that persists long after the error has gone, because the integral must unwind",
+        "Says the fix is to stop or clamp integration during saturation"
+      ]
+    },
+    {
+      "concept": "Cascaded loops",
+      "q": "A servo drive uses three nested loops. Name them from the inside out, explain why they are nested in that order, and state the rule that relates their speeds and what goes wrong if it is ignored.",
+      "reference": "The innermost loop controls current, the next controls speed, and the outer one controls position. Each outer loop's output is the setpoint of the loop inside it: position error asks for a speed, speed error asks for a current, which is torque. The order follows the physics, since current changes fastest and position slowest, and it lets each loop reject its own disturbances and limit its own variable, for instance clamping current. Each loop must be several times faster than the one around it, so the outer loop can treat the inner one as an almost ideal actuator. If the bandwidths are too close, the inner loop's lag eats the outer loop's phase margin and the loops interact and oscillate.",
+      "rubric": [
+        "Names current inside speed inside position",
+        "Says each outer loop supplies the setpoint of the loop inside it",
+        "Says each loop must be several times faster than the one around it, because the outer loop then sees the inner as nearly ideal",
+        "Says bandwidths that are too close cost phase margin or make the loops interact and oscillate"
+      ]
+    },
+    {
+      "concept": "Feedback, poles and stability",
+      "q": "Explain what feedback buys and what it costs. Then say how pole locations describe behaviour in continuous time, and what the corresponding stability condition is for a sampled loop.",
+      "reference": "Feedback makes behaviour depend on the measurement and not on the plant, so the loop rejects disturbances and tolerates a plant that is known only roughly. The cost is that a loop can become unstable, which an open-loop system built from stable parts cannot. In continuous time the poles of the transfer function set the behaviour: a real pole at -1/tau decays with time constant tau, a complex pair rings, and any pole in the right half-plane grows without bound. Sampling maps a pole s to z = e^(sT), so the left half-plane becomes the inside of the unit circle and a sampled loop is stable when all its closed-loop poles lie inside that circle.",
+      "rubric": [
+        "Says feedback gives disturbance rejection and tolerance of an imprecisely known plant, because behaviour follows the measurement",
+        "Says the price is that the loop can go unstable",
+        "Describes pole meaning: real negative pole decays with a time constant, complex pair rings, right half-plane pole grows",
+        "Says sampled stability means poles inside the unit circle, because s maps to z = e^(sT)"
+      ]
+    }
+  ]
+}

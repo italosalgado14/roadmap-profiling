@@ -1,0 +1,161 @@
+{
+  "course": "FLOORPLAN",
+  "label": "Floorplanning & resource use",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The device is a fixed grid of heterogeneous resources",
+      "q": "A datapath passes alternately through DSP slices and block RAMs. The device is only 20% used, yet the path has large routing delays. What explains this?",
+      "options": [
+        "A mostly empty device makes the placer spread logic evenly over the die, which lengthens every net",
+        "DSP slices and block RAMs are intrinsically slower when the surrounding logic blocks are unused",
+        "The router avoids the shortest wires in an empty device in order to keep them free for later",
+        "Those resources exist only in fixed columns, so the path has to travel between the columns"
+      ],
+      "answer": 3,
+      "why": "An FPGA is not a uniform sea of logic. Block RAMs and DSP slices sit in particular columns, so a path that visits both must cross the distance between those columns however many LUTs are free nearby. Where a resource is fixes how far signals travel. Placers do not spread designs for the sake of it, and primitives do not slow down when neighbours are empty."
+    },
+    {
+      "concept": "Where a block lands determines its delay",
+      "q": "The same netlist is implemented twice with the same constraints but different placer starting points. One run meets timing and the other fails by 0.3 ns on a path with identical logic. What differs between the runs?",
+      "options": [
+        "The logic delay of the LUTs, which varies from one implementation run of a netlist to the next",
+        "The placement, and with it the wire length and routing delay of that path",
+        "The clock period, which the tool adjusts slightly between two implementation runs",
+        "The setup requirement of the destination register, which depends on the run"
+      ],
+      "answer": 1,
+      "why": "The netlist fixes the logic, and the device fixes the primitives' own delays and setup times. What changes between runs is where each primitive is placed and therefore how long the connecting routes are. Routing delay is a large and variable part of an FPGA path, so placement alone can move a path across the pass line."
+    },
+    {
+      "concept": "The tool places well on average and badly in specific places",
+      "q": "Timing fails only inside one module. The failing paths have a single LUT between registers, the report shows the module's cells scattered across the die, and the loop they belong to cannot accept another register. What is the most promising action?",
+      "options": [
+        "Constrain that module to a compact region close to the logic it communicates with",
+        "Restructure the module's logic so as to reduce the number of levels on those paths",
+        "Constrain every one of the modules in the design to its own fixed region of the die",
+        "Move the module's arithmetic from LUT logic into DSP slices to shorten the paths"
+      ],
+      "answer": 0,
+      "why": "With one LUT per path the delay is nearly all wire, so restructuring logic has nothing left to remove. The placer has done badly on this one module, and a placement constraint that keeps it compact shortens exactly those wires. Constraining everything is the brittle overuse of the technique, and the paths have no arithmetic to move into DSP slices."
+    },
+    {
+      "concept": "Resource budgeting is an argument made before implementation",
+      "q": "An architecture sketch is drawn with 96 hardware multipliers. The chosen part has 80 DSP slices. When should this be found, and what follows?",
+      "options": [
+        "After place and route, since only the final utilization report gives resource counts that can be trusted",
+        "During simulation, since a testbench will report whenever a design exceeds the multipliers of the device",
+        "Before writing HDL, by counting; the sketch or the part must then change, since the slices fall short as drawn",
+        "It need not be found, since the tool will share multipliers between operations on its own to fit the device"
+      ],
+      "answer": 2,
+      "why": "Counting the multipliers and memories an architecture needs against what the part offers takes minutes and shows whether the design is feasible at all. Finding the shortfall after the HDL is written means redoing the architecture at much greater cost. Simulation knows nothing about device resources, and the tool will not time-share multipliers for you; at best it builds the excess from general logic, which costs area and speed nobody budgeted."
+    },
+    {
+      "concept": "Resource budgeting is an argument made before implementation",
+      "q": "A design must buffer four frames of 1024 by 768 pixels at 8 bits per pixel. The candidate part has 100 block RAMs of 36 kilobits each. What does the memory budget say?",
+      "options": [
+        "The buffer fits in the block RAMs of the part, with roughly half of them left over",
+        "The buffer fits, but only just, and uses nearly every one of the block RAMs",
+        "The answer cannot be known until the design has been synthesized for that part",
+        "The buffer needs about seven times the block RAM the part has, so it does not fit"
+      ],
+      "answer": 3,
+      "why": "One frame is 1024 * 768 * 8, about 6.3 million bits, so four frames need about 25 million bits. The part offers 100 * 36,000, about 3.6 million bits. The requirement is roughly seven times the supply, so the buffer needs external memory or a different part. This is arithmetic done before any HDL exists."
+    },
+    {
+      "concept": "The substitution trade",
+      "q": "A design has used every DSP slice on the device and still needs four more multipliers. About 60% of the LUTs are free. Which rebalancing is available?",
+      "options": [
+        "Build some of the multipliers in block RAM cells, which act as DSP slices when not used as memory",
+        "Build some multipliers from LUT logic, at the price of more area and lower speed for those",
+        "Borrow DSP slices from a second clock region, as each region counts its own slices separately",
+        "Nothing, because a multiplication written in the HDL can only ever be mapped to a DSP slice"
+      ],
+      "answer": 1,
+      "why": "A multiplier is a function that can be implemented in a dedicated DSP slice or in general logic. Logic multipliers are larger and slower, so the sensible choice is to move the narrow or low-rate ones and keep the DSP slices for the demanding ones. Block RAM does not become a DSP slice, and the slice count is a device total."
+    },
+    {
+      "concept": "The substitution trade",
+      "q": "A design has run out of block RAMs. The utilization report shows that dozens of them each hold a tiny 16-word by 8-bit table. LUTs are plentiful. What is the sound rebalancing?",
+      "options": [
+        "Implement the tiny tables in distributed LUT memory and keep block RAM for the large memories",
+        "Implement the large memories in flip-flops and keep block RAM for the many tiny tables",
+        "Merge all the memories into DSP slices, which are able to store data when not multiplying",
+        "Reduce the clock frequency, since block RAMs hold more data at lower clock rates"
+      ],
+      "answer": 0,
+      "why": "A block RAM is one large indivisible resource, so spending one on 128 bits wastes almost all of it. Small memories are cheap in LUT-based distributed memory, which frees block RAMs for memories that need the capacity. Building large memories from flip-flops is the costly direction of the trade, and capacity does not depend on clock rate."
+    },
+    {
+      "concept": "Aggressive floorplanning is late and brittle",
+      "q": "A design closes timing only with a detailed floorplan that pins dozens of modules to exact regions. A year later it is rebuilt with a newer tool version for a slightly larger device. What is the likely experience?",
+      "options": [
+        "The floorplan transfers unchanged, as placement regions are defined independently of the device",
+        "The newer tool ignores the floorplan entirely, and so reproduces the earlier results unaided",
+        "The constraints may no longer fit or may now hurt results, so the floorplan has to be reworked",
+        "The design gets faster automatically, because a larger device always has shorter routes"
+      ],
+      "answer": 2,
+      "why": "A detailed floorplan encodes one device's resource layout and one tool version's behaviour. On another device the columns sit elsewhere, and a newer placer may do better without constraints that now force a worse arrangement. That dependence is why heavy floorplanning is brittle and is kept for when architectural options are exhausted."
+    },
+    {
+      "concept": "Reach for floorplanning after the architectural options are gone",
+      "q": "A design misses its clock target by about 30% on hundreds of paths spread across many modules, most with long chains of logic. What should be tried first?",
+      "options": [
+        "A hand-made floorplan that assigns every one of the modules to its own region of the die",
+        "Architectural changes such as pipelining and restructuring the long logic paths",
+        "Location constraints on individual flip-flops along each of the failing paths",
+        "Many more implementation runs with different placer starting points"
+      ],
+      "answer": 1,
+      "why": "A widespread, large miss dominated by logic depth is an architectural problem: the paths are too long for the period and must be shortened in the design. Placement work and repeated runs recover small margins on specific paths, not 30% everywhere, and they leave a fragile result. Floorplanning is the late instrument, used once restructuring has done what it can."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The device as a fixed grid",
+      "q": "Describe the physical organisation of an FPGA's resources and explain why the location of a block on the device affects its timing. Give one example involving dedicated resources.",
+      "reference": "An FPGA is a fixed two-dimensional grid. LUTs and flip-flops are spread across it in logic blocks, while block RAMs and DSP slices exist only in particular columns, and clock buffers and clock management resources serve particular regions. Connections are made through fixed wire segments and programmable switches, and each segment and switch adds delay, so the delay between two primitives grows with the distance between where they are placed. Routing is a large share of path delay, which means placement largely decides timing. For example, logic that feeds a DSP slice and then a block RAM must reach both columns; if the logic or the two columns are far apart, the path is slow even though the design uses little of the device.",
+      "rubric": [
+        "Says LUTs and flip-flops are distributed in logic blocks while block RAM and DSP slices sit in fixed columns",
+        "Says clocking resources are tied to regions of the device",
+        "Says delay grows with the distance signals travel, because routing passes through fixed segments and switches",
+        "Gives an example where the position of a dedicated resource forces a long route"
+      ]
+    },
+    {
+      "concept": "Resource budgeting before implementation",
+      "q": "Explain what resource budgeting is, when it should be done, and why. Illustrate with how you would decide whether a filter bank needing many multipliers and several large buffers fits a given part.",
+      "reference": "Resource budgeting is a count, made at the architecture stage, of the scarce resources a design needs against what the chosen part provides: mainly DSP slices, block RAM bits, and also LUTs, flip-flops, clock resources and pins. For the filter bank, count the multiplications per sample and how many a single multiplier can perform at the clock rate, giving the number of DSP slices needed, and add up the bits in every buffer and compare with the block RAM capacity. If either exceeds the part, with margin for routing and growth, the architecture is infeasible and must change: share multipliers over time, lower the rate, use external memory or pick another part. Doing this before the HDL is written costs minutes; discovering it afterwards costs the rewrite.",
+      "rubric": [
+        "Says budgeting counts required multipliers, memory bits and similar resources against what the part has",
+        "Says it is done before writing HDL because it tests whether the architecture is feasible",
+        "Shows the method: multipliers needed from the operation rate, memory needed from the total buffer bits",
+        "Says a shortfall found late forces an expensive redesign, or names the architectural responses"
+      ]
+    },
+    {
+      "concept": "The substitution trade",
+      "q": "A design fits the device in LUTs but has exhausted either its DSP slices or its block RAMs. Explain the substitution trade that can rescue it, what each substitution costs, and how you would choose which functions to move.",
+      "reference": "Most functions can be built from more than one resource. A multiplication can use a DSP slice or be built from LUT logic; a memory can use block RAM or be built from distributed LUT memory or flip-flops. A design that has run out of one resource can therefore be rebalanced onto another that has room. The cost is that the general-purpose version is larger and slower: a logic multiplier takes many LUTs and more delay, and a memory in flip-flops takes a register per bit. So the functions to move are the cheap ones: narrow, constant or low-rate multipliers into logic, and small shallow tables into distributed memory, leaving the dedicated blocks for wide, fast multipliers and large memories.",
+      "rubric": [
+        "Says a multiplier can be built from a DSP slice or from logic",
+        "Says a memory can be built from block RAM or from distributed memory or flip-flops",
+        "Says the general-logic version costs more area and speed",
+        "Says to move the small, narrow or slow functions and keep dedicated blocks for the demanding ones"
+      ]
+    },
+    {
+      "concept": "When to floorplan",
+      "q": "Explain when a hand-placed constraint is the right tool for closing timing, and why aggressive floorplanning is described as a late and brittle instrument.",
+      "reference": "The placer optimises the whole design and does well on average, but it can leave one module spread out or far from the pins or blocks it talks to. When the failing paths are confined to such a module and their delay is mostly routing, not logic, no restructuring of the HDL helps, and a constraint that keeps the module compact and well located can close timing directly. Floorplanning becomes brittle when it is extensive: the constraints refer to the layout of one device and were tuned against one tool version's behaviour, so a new part, a tool upgrade or a design change can invalidate them or make results worse. It is therefore used after architectural remedies such as pipelining and restructuring are exhausted, and kept minimal.",
+      "rubric": [
+        "Says the tool places well on average but can do badly on a specific module",
+        "Says a placement constraint is right when the failing delay is dominated by routing in one critical module",
+        "Says floorplanning ties the design to a device and a tool version, so changes can break it",
+        "Says it should come after architectural options such as pipelining or restructuring"
+      ]
+    }
+  ]
+}

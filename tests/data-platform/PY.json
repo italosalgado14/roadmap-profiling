@@ -1,0 +1,161 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Generators keep memory independent of input size",
+      "q": "A function opens a 40 GB file of JSON lines and runs `for line in f: yield json.loads(line)`. A consumer loops over it and writes each record to an output file. What mainly determines the peak memory the job uses?",
+      "options": [
+        "The size of the whole input file, since the loop must read all of it before the first record is yielded",
+        "The size of one record plus small read buffers, because each record is produced, used and then released",
+        "The number of records, since a generator keeps every record it has already yielded until the loop ends",
+        "The size of the output file, since written records stay in memory until the writer finally closes the file"
+      ],
+      "answer": 1,
+      "why": "A generator produces one value each time the consumer asks for the next one, and a file object is itself an iterator over lines. Only the current record is alive at any moment, so memory does not grow with the file. Nothing is read ahead in full, and yielded records are not retained by the generator once the consumer drops them."
+    },
+    {
+      "concept": "An iterator is consumed once",
+      "q": "`rows = (parse(line) for line in f)` is passed first to a function that counts the records by looping over them, then to a function that writes the records out. The count is correct but the output is empty. Why?",
+      "options": [
+        "A generator can be iterated only once; the counting loop used it up, so the writer found nothing",
+        "Generator expressions are evaluated where they are defined, so the file had been closed by then",
+        "Counting forces the records into a cache, and that cache is cleared as soon as the count returns",
+        "The writer received a copy of the generator, and a copied generator always starts out empty"
+      ],
+      "answer": 0,
+      "why": "An iterator has a position and only moves forward. Once the counting loop reaches the end, the same object is exhausted and any later loop over it ends at once, without an error. A generator expression is lazy, not evaluated at definition, and passing it to a function passes the same object, not a copy. Counting and writing must happen in one pass."
+    },
+    {
+      "concept": "What breaks a streaming pipeline",
+      "q": "A job is a chain of generators: read lines, parse, filter, write. A developer adds one step and the job now runs out of memory on large files. Which added step explains it?",
+      "options": [
+        "A generator that skips records whose `status` field is missing and yields all the others unchanged",
+        "A generator that groups records into batches of 10,000 so the writer can write one chunk at a time",
+        "A call to `sorted()` on the stream of parsed records, so that the output is ordered by timestamp",
+        "A generator that converts one field of each record from a string to an integer as it passes through"
+      ],
+      "answer": 2,
+      "why": "Sorting cannot emit its first result until it has seen every input, so `sorted()` builds a list of all records and memory grows with the file again. Filtering and converting touch one record at a time. Batching holds at most one fixed-size chunk, which is bounded no matter how large the input is."
+    },
+    {
+      "concept": "Type hints are not enforced at run time",
+      "q": "A function is declared `def load(amount: float) -> None` and a caller passes the string `\"12.5\"`. No type checker is run on the project. What does the Python interpreter do with the annotation at this call?",
+      "options": [
+        "It raises a `TypeError` at the call, because the argument does not match the declared parameter type",
+        "It ignores it and runs the body with the string, since annotations are not enforced at run time",
+        "It converts the string to a float before the body runs, which is what the annotation asks it to do",
+        "It refuses to import the module, because the mismatch is detected when the file is first compiled"
+      ],
+      "answer": 1,
+      "why": "Annotations are metadata. The interpreter stores them and does not check or convert arguments, so the string flows into the body and fails later, or worse, is written to a table as text. The value of hints comes only when a static checker reads them, which is why the checker has to run in review or in CI."
+    },
+    {
+      "concept": "Type hints move errors to review time",
+      "q": "`find_customer(id)` is annotated to return `Customer | None`. A new line in a pipeline reads `find_customer(7).email`. The team runs a static type checker on every pull request. What does the annotation buy here?",
+      "options": [
+        "Nothing in practice, since a checker compares annotations with each other and cannot follow a function call",
+        "The interpreter returns an empty `Customer` when no row is found, so the attribute access becomes safe",
+        "The checker reports that the result may be `None`, before the code ever runs against real data",
+        "A guarantee at run time that the function never returns `None`, so the new line can no longer fail"
+      ],
+      "answer": 2,
+      "why": "The return type says a missing customer is a normal outcome, and a checker follows the call and sees `.email` used on a value that may be `None`. The author must handle that case before merging. Without the hint the same mistake appears only on the night an id is missing. Hints never change what the interpreter returns."
+    },
+    {
+      "concept": "Dependency drift",
+      "q": "A nightly job is rebuilt from its dependency list on every deploy. The list names libraries without versions. The job's own code has not changed in a month, and today it fails inside a library call. What is the most likely explanation?",
+      "options": [
+        "A fresh install picked up a newer release of a dependency whose behaviour changed since last month",
+        "The bytecode compiled last month has expired, so the interpreter can no longer load that library's modules",
+        "The environment fell back to the system packages, which always take priority over what a project installs",
+        "Type hints in the library were tightened, and the interpreter now rejects the job's arguments at the call"
+      ],
+      "answer": 0,
+      "why": "An unpinned dependency list means \"whatever is newest today\", so the job's real inputs change even when its code does not. Recording exact versions makes every build install the same set. Bytecode does not expire, an isolated environment does not defer to system packages, and the interpreter does not enforce type hints."
+    },
+    {
+      "concept": "Packaging makes a tool installable",
+      "q": "A colleague sends you `ingest.py`, which works on their laptop. On your machine it fails at the first import. What would packaging the tool, with its dependencies declared in the project metadata, have changed?",
+      "options": [
+        "Nothing, since packaging only bundles the source files and has no say over what else gets installed",
+        "The tool would carry its own Python interpreter, so the Python on your machine would not be involved",
+        "Its imports would be rewritten at build time to match whichever library versions your machine has",
+        "Installing it would also install the libraries it needs, so it would not rely on the author's setup"
+      ],
+      "answer": 3,
+      "why": "A loose script silently depends on whatever its author happened to have installed. A package states its dependencies, so the installer resolves and installs them along with the tool, in one command. A normal Python package does not ship an interpreter and does not rewrite imports; it declares what it needs."
+    },
+    {
+      "concept": "Predicate and projection pushdown",
+      "q": "A lazy Polars query scans a Parquet file with 200 columns, then filters on `event_date`, then selects 3 columns. What does the optimiser do with this plan before it executes?",
+      "options": [
+        "It runs the steps in the order written: read all 200 columns, apply the filter, then drop the unused ones",
+        "It loads the whole file into memory once and caches it, so that the filter and the selection are both fast",
+        "It pushes the filter and the column selection down to the reader, so much less data is read from the file",
+        "It turns the query into row-at-a-time Python generators, so memory use stops depending on the file size"
+      ],
+      "answer": 2,
+      "why": "Because the whole query is known before anything runs, the optimiser can move the filter and the column list into the scan. A columnar file lets the reader skip unneeded columns and row groups entirely. Running the steps as written is what an eager API does. This is the same reasoning a warehouse planner applies."
+    },
+    {
+      "concept": "A lazy DataFrame is a query, not a table",
+      "q": "In a lazy DataFrame API, what does the variable hold after `lf = scan(...).filter(...).group_by(...).agg(...)` and before a result is requested?",
+      "options": [
+        "The finished aggregate, already computed, with only the display of it deferred until it is requested",
+        "A description of the query that can be inspected and optimised; no data has been processed so far",
+        "The filtered rows held in memory, with the grouping step postponed until the result is requested",
+        "A handle to a background task that began reading the file from disk as soon as the scan was declared"
+      ],
+      "answer": 1,
+      "why": "Each method call adds a step to a plan and returns immediately. Work starts only when the result is collected, which is what gives the optimiser the full query to rearrange. Nothing is computed, partly computed or started in the background, which is also why an error in the data surfaces at collection time, not at the line that describes the step."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Streaming with generators",
+      "q": "A pipeline step reads a file with `records = json.load(f)` and then loops over `records`. It worked for a year and failed last night with a memory error. Explain why, describe how the iterator protocol and generators remove the problem, and name one kind of operation that would bring the problem back.",
+      "reference": "Loading the file builds every record in memory before the first one is processed, so memory grows with the file and the job fails the day the input outgrows the machine. A generator yields one record, or one fixed-size chunk, each time the consumer asks for the next, so only that piece is alive and memory no longer depends on input size. This needs a format that can be read incrementally, such as one record per line. Any step that needs all the data at once brings the problem back: calling `list()` on the stream, sorting it, or a group-by that keeps every key. Also, an iterator can be consumed only once.",
+      "rubric": [
+        "Says the original fails because the whole input is materialised, so memory scales with file size",
+        "Says a generator produces one record or chunk on demand, so memory is bounded by the chunk, not the input",
+        "Names an operation that needs everything at once (list, sort, full group-by) as what defeats streaming",
+        "Mentions a practical condition: input readable incrementally, or that an iterator is single-pass"
+      ]
+    },
+    {
+      "concept": "Type hints",
+      "q": "Explain what type hints do and do not do in Python, and how they turn a wrong column type or a missing field into an error at review time instead of a corrupted table at night.",
+      "reference": "Type hints are annotations the interpreter records but does not enforce: a function hinted to take a float still runs with a string. Their value comes from a static checker that reads the code without running it and reports where a value of one type is used as another, or where a value that may be `None` is used as if it were always present. Describing a record as a typed structure makes a misspelled or missing field, or a string where a number is expected, a checker error. Run in review or CI, that happens before the code touches data. Hints say nothing about the data that actually arrives, which still needs validation at run time.",
+      "rubric": [
+        "Says hints are not enforced by the interpreter at run time",
+        "Says a static checker finds type mismatches or unhandled `None` without running the code",
+        "Says the benefit depends on running the checker before merge, in review or CI",
+        "Says hints do not validate incoming data, so run-time checks are still needed"
+      ]
+    },
+    {
+      "concept": "Packaging and isolated environments",
+      "q": "\"A job that runs only on its author's laptop is not a job.\" Explain what an isolated environment, pinned dependencies and packaging each contribute to a job that runs the same way elsewhere and next month.",
+      "reference": "An isolated environment gives the project its own set of installed packages, separate from the system and from other projects, so two jobs can need different versions of one library and nothing works by accident because of what was installed for something else. Pinning records the exact versions that were tested, so a rebuild next month installs the same code; without it a fresh install takes the newest releases and the job changes while its source does not, which is dependency drift. Packaging declares the dependencies and an entry point in project metadata, so another machine installs the tool and everything it needs with one command instead of copying a script and guessing.",
+      "rubric": [
+        "Says an isolated environment separates this project's packages from the system's and other projects'",
+        "Says pinned versions make a later rebuild install the same dependencies, preventing drift",
+        "Says packaging declares dependencies so one install command sets up the tool on another machine",
+        "Explains drift: the code is unchanged but an unpinned install resolves to newer releases"
+      ]
+    },
+    {
+      "concept": "The lazy DataFrame as a query plan",
+      "q": "Compare an eager DataFrame that reads a large Parquet file and then filters and selects, with a lazy one given the same steps. Explain what the lazy version does differently and why this is the same mental model as a warehouse.",
+      "reference": "The eager version executes each line as it is reached: it reads every column and row into memory, then filters, then selects, so cost is set by the file and not by the answer. The lazy version records the steps as a plan and runs nothing until the result is requested. With the whole query visible, an optimiser rewrites it: the filter is pushed to the reader so non-matching row groups are skipped, and only the columns used later are read. Less data is read and held, and the plan can be inspected. A warehouse works the same way: SQL describes a result, a planner decides how to compute it, and the plan shows what it chose.",
+      "rubric": [
+        "Says eager executes step by step and reads all the data before filtering",
+        "Says lazy builds a plan and executes only when the result is requested",
+        "Names predicate pushdown and projection pushdown, and that they reduce what the reader loads",
+        "Links it to a warehouse: a declarative query, an optimiser choosing execution, a plan to inspect"
+      ]
+    }
+  ]
+}

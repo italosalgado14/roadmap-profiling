@@ -1,0 +1,161 @@
+{
+  "course": "SPARK",
+  "label": "Distributed data processing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Which operations need rows from different partitions to meet",
+      "q": "A dataset is split into 200 partitions with no relation to any column. Which of these operations forces rows to move between partitions?",
+      "options": [
+        "Keeping only the rows where `country` equals a given value",
+        "Counting the rows for each distinct value of `customer_id`",
+        "Selecting three of the forty columns that each row carries",
+        "Multiplying the `amount` column by a constant exchange rate"
+      ],
+      "answer": 1,
+      "why": "A count per customer needs all rows of one customer in one place, and they start scattered over 200 partitions, so the engine must shuffle them by key. A filter, a projection and a per-row calculation each look at one row at a time and never need rows from another partition, so they run independently and in parallel everywhere."
+    },
+    {
+      "concept": "Why the shuffle is expensive",
+      "q": "Why is a shuffle normally the most expensive step of a distributed job?",
+      "options": [
+        "The driver collects all rows into its own memory, sorts them there and sends them back out to the workers",
+        "The engine has to recompile the user's code for each partition before the shuffled rows can be processed",
+        "Each worker waits for a global lock, so only one partition at a time can be written while the shuffle runs",
+        "Every row is serialised, sent over the network to the partition for its key, and often spilled to disk"
+      ],
+      "answer": 3,
+      "why": "Without a shuffle a row is processed where it already sits. A shuffle makes every row leave: it is serialised, written out, transferred to whichever worker owns its key and read back, with disk involved when memory runs short. The driver does not hold the data, nothing is recompiled, and workers exchange rows concurrently; the cost is the movement itself."
+    },
+    {
+      "concept": "Stages are separated by shuffles",
+      "q": "Spark's view of a running job shows it divided into stages. What decides where one stage ends and the next begins?",
+      "options": [
+        "A shuffle: operations that need no data movement are run together, and a new stage starts after each shuffle",
+        "A line of code: each transformation the user wrote becomes one stage, executed in the order it was written in",
+        "A file: every input file is read in a stage of its own, and those stages are merged when the output is written",
+        "A time limit: the engine closes a stage after a fixed interval, so that progress is reported at an even pace"
+      ],
+      "answer": 0,
+      "why": "Everything that can be done partition by partition is chained into one stage, so a read, three filters and a projection are a single stage. The chain breaks only where rows must be redistributed, and the work after that shuffle forms the next stage. That is why the stage list mirrors the job's shuffles and is the place to look for the slow one."
+    },
+    {
+      "concept": "Broadcast join against shuffle join",
+      "q": "A fact table of 2 billion rows is joined to a country table of 500 rows. Which execution is fastest, and why?",
+      "options": [
+        "Shuffle both tables by the join key, because a shuffle is the only way matching keys can be brought together",
+        "Sort both tables on one worker and merge them there, because a single sorted pass avoids all network traffic",
+        "Broadcast the small table to every worker, so the large table is joined where it sits and is never shuffled",
+        "Broadcast the large table to every worker, so each worker holds all the rows and joins without coordination"
+      ],
+      "answer": 2,
+      "why": "Matching keys must meet, but they can meet by sending the tiny table to the data instead of moving the data. With 500 rows copied to every worker, each partition of the fact table joins locally and 2 billion rows stay put. Shuffling both sides works but moves everything, and neither a single worker nor a copy of the large table everywhere fits in memory."
+    },
+    {
+      "concept": "Skew",
+      "q": "A join stage has 200 tasks. 199 of them finish in under ten seconds and one runs for 50 minutes. What is the most likely cause?",
+      "options": [
+        "One join key holds a large share of the rows, so the one task that owns that key receives most of the work",
+        "One worker has slower hardware than the rest, so whichever task it is given takes hundreds of times longer",
+        "The cluster has too few workers for this job, so adding more would shorten that one task in proportion",
+        "The last task of a stage also writes the output of all the others, so it always runs far longer than they do"
+      ],
+      "answer": 0,
+      "why": "A shuffle sends all rows with the same key to the same partition. If one key, often a null or a default value, holds most of the rows, one partition is enormous and its task does most of the stage's work alone. Slow hardware explains a factor of two, not three hundred, and no task writes on behalf of the others."
+    },
+    {
+      "concept": "Why more workers do not fix skew",
+      "q": "A stage is dominated by one task that holds all the rows of a single hot key. The team doubles the number of workers and the job is no faster. Why?",
+      "options": [
+        "New workers only receive tasks from jobs submitted after they joined, so the running job never made use of them",
+        "Doubling the workers doubles the shuffle traffic, and that extra network cost exactly cancels the added capacity",
+        "The driver was the real bottleneck all along, and its memory was left unchanged when the workers were added",
+        "All rows of one key go to one partition, and one partition is processed by one task however many workers exist"
+      ],
+      "answer": 3,
+      "why": "Parallelism comes from having many partitions to hand out. The hot key's rows must all land in one partition, and a partition is one task on one core, so extra workers stand idle next to it. The remedy has to change the distribution of the work, for example by treating the hot key separately, not the amount of hardware."
+    },
+    {
+      "concept": "Lazy execution and the optimiser",
+      "q": "A Spark program builds a dataframe from a read, two filters and a join, and its last line asks for a count. When is the data actually read, and what does that timing make possible?",
+      "options": [
+        "At each line as it executes, which lets the user inspect every intermediate result without any extra cost",
+        "At the first line only, which loads the whole source into memory so that later lines work on a local copy",
+        "Only when the count is requested, which lets the optimiser rewrite the whole plan before anything runs",
+        "Only when the program exits, which lets the cluster batch the work of several programs into a single run"
+      ],
+      "answer": 2,
+      "why": "The transformation lines only describe a plan. Nothing executes until a result is demanded, and by then the engine has the complete plan and can improve it, for example by applying a filter before the join or reading fewer columns. Because of this, the order the code was written in is not the order of execution, and intermediate results do not exist unless requested."
+    },
+    {
+      "concept": "Choosing a single machine when the data fits",
+      "q": "A team's largest table is 30 GB of Parquet, and its nightly job is a few joins and aggregations. The team plans a 20-node cluster for it. Which assessment is soundest?",
+      "options": [
+        "A cluster is required, since a single process cannot use more than one core for joins and aggregations",
+        "One machine with a vectorized engine will very likely do it, with no shuffle and no cluster to operate",
+        "A cluster is required, since data larger than a machine's memory can never be processed on that machine",
+        "One machine will do, but only with row-at-a-time Python loops, since vectorized engines need a cluster"
+      ],
+      "answer": 1,
+      "why": "A vectorized engine such as DuckDB or Polars uses every core of one machine, reads only the columns it needs and can work on data larger than memory, so tens of gigabytes are comfortably within reach. It pays no network shuffle and needs no cluster to run or debug. Distribution earns its cost only when the data truly exceeds one machine."
+    },
+    {
+      "concept": "Reading the stage breakdown",
+      "q": "A slow job's stage breakdown shows stage 1 taking 2 minutes, stage 2 taking 55 minutes with a very large shuffle read and spilling to disk, and stage 3 taking 1 minute. What is the sound first conclusion?",
+      "options": [
+        "The cluster is too small overall, so every stage needs proportionally more workers before tuning can help",
+        "The source files are slow to read, since reading the input always dominates the runtime of a distributed job",
+        "The final write is the bottleneck, since the last stage has to wait for all of the earlier output to arrive",
+        "The join or aggregation that runs in stage 2 is the problem, so inspect its keys and how it is executed"
+      ],
+      "answer": 3,
+      "why": "The breakdown localises the cost: one stage holds nearly all the time, and it is the one that consumes a huge shuffle. The questions are therefore about that operation: is a key skewed, could one side be broadcast, is more data shuffled than needed. Input reading and the final write are measured in the short stages, and blanket scaling ignores the evidence."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The shuffle and why it dominates cost",
+      "q": "Explain which kinds of operation a distributed engine can run independently on each partition and which force a shuffle, what a shuffle physically involves, and how this determines the stages you see for a job.",
+      "reference": "The deciding question is whether rows from different partitions must meet. A filter, a projection or a per-row calculation looks at one row at a time, so each partition is processed where it sits, in parallel. A join, a group-by or a sort needs all rows with the same key, or a global order, so the engine redistributes: every row is serialised, sent over the network to the partition its key belongs to and often written to disk on the way. That movement is the most expensive thing a job does. Spark chains shuffle-free operations into one stage and starts a new stage after each shuffle, so the stage list shows where the shuffles are and which one is slow.",
+      "rubric": [
+        "Says filters and projections run per partition because they need no rows from elsewhere",
+        "Says joins, group-bys or sorts force a shuffle because rows with the same key must be brought together",
+        "Says a shuffle moves every row across the network, with serialisation and often disk, which is why it is costly",
+        "Says stages are separated by shuffles, so the stage breakdown locates the expensive step"
+      ]
+    },
+    {
+      "concept": "Diagnosing skew",
+      "q": "A join between a large events table and a users table has one task that runs for an hour while the rest finish in seconds. Explain what is happening, why adding workers will not help, and one way to remove the problem.",
+      "reference": "This is skew. A shuffle join sends all rows with the same key to the same partition, and one key, frequently null or a placeholder such as an anonymous user, holds most of the events. That partition is huge, and since a partition is processed by a single task, one task does most of the work while the others are trivially small. More workers add tasks that can run at once but cannot split that one partition. Remedies change the distribution: filter out or handle the hot key separately, broadcast the users table if it is small enough so no shuffle by key happens, or split the hot key across several partitions with an added random component.",
+      "rubric": [
+        "Names skew: one key holds most of the rows, so one partition receives most of the work",
+        "Says rows with the same key must go to one partition and a partition is one task",
+        "Says more workers do not help because they cannot divide that single partition",
+        "Gives a remedy that changes the distribution, such as handling the hot key separately, broadcasting the small side or splitting the key"
+      ]
+    },
+    {
+      "concept": "Broadcast join against shuffle join",
+      "q": "Describe the two ways a distributed engine can execute a join, say when each is appropriate, and explain what goes wrong if the wrong one is chosen in each direction.",
+      "reference": "In a shuffle join both tables are redistributed by the join key so that matching rows land in the same partition, and each partition is then joined. It works for two large tables but moves all the data of both. In a broadcast join the smaller table is copied whole to every worker, and each partition of the large table is joined where it already sits, so the large table is never shuffled. That can be an order of magnitude faster, but only if the small table fits in each worker's memory. Shuffling when one side is tiny wastes most of the runtime on moving data; broadcasting a table that is too big exhausts memory and fails or thrashes.",
+      "rubric": [
+        "Says a shuffle join redistributes both sides by key so matching rows meet",
+        "Says a broadcast join copies the small table to every worker so the large side is not shuffled",
+        "Says broadcast is right only when one side is small enough to fit in worker memory",
+        "Says the wrong choice costs an unnecessary shuffle in one direction and memory failure in the other"
+      ]
+    },
+    {
+      "concept": "Cluster or single machine",
+      "q": "A colleague proposes Spark for every pipeline on the grounds that it scales. Give the case for running a job on a single machine with a vectorized engine instead, and state the condition under which the cluster becomes the right choice.",
+      "reference": "A distributed engine pays for its scalability on every job: shuffles across a network, task scheduling, serialisation, and a cluster that must be provisioned, tuned and debugged. A single machine with a vectorized engine such as DuckDB or Polars processes columns in batches on all cores, reads only the columns and row groups it needs and can spill to disk, so it handles tens or hundreds of gigabytes, far more than most teams assume. With no shuffle and no cluster it is often faster, cheaper and much easier to operate and test. The cluster is right when the data or the computation truly does not fit on one machine, or will soon outgrow it.",
+      "rubric": [
+        "Says a cluster carries fixed costs such as shuffles and the work of operating it",
+        "Says a vectorized single-machine engine handles far more data than commonly assumed",
+        "Says the single machine has no shuffle and no cluster to run, so it is simpler and often faster",
+        "Says the cluster is justified when the data does not fit on one machine"
+      ]
+    }
+  ]
+}

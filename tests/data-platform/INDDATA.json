@@ -1,0 +1,161 @@
+{
+  "course": "INDDATA",
+  "label": "Industrial data & OT integration",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "OT priorities are reversed",
+      "q": "A corporate IT team wants to apply a security patch immediately to a controller on a running production line; the patch requires a restart. The plant refuses until the next planned stop. What explains the plant's position?",
+      "options": [
+        "Plants do not consider security a concern, since their networks are never connected to anything else",
+        "Controllers cannot be patched at all, so the request is technically impossible on any schedule",
+        "In operational technology safety and availability come first, and an unplanned stop can hurt people",
+        "Plant engineers answer to a different manager, so requests from corporate IT carry no authority there"
+      ],
+      "answer": 2,
+      "why": "In IT the usual first priority is confidentiality, and a restart is a minor cost. In a plant a controller that stops mid-process can cause injury, damaged equipment or lost production, so availability and safety outrank a prompt patch. Security still matters and patching is possible; it is scheduled around the process. The refusal is engineering judgement, not organisational politics."
+    },
+    {
+      "concept": "Equipment stays in service for decades",
+      "q": "A data engineer finds that a supervisory system in a plant runs an operating system that has been out of support for years, and proposes replacing it within the quarter as would be done in an office. What should they understand first?",
+      "options": [
+        "Industrial equipment is kept for decades and validated with its process, so protection relies mainly on isolation",
+        "The plant is simply negligent, since every industrial system is expected to follow the same upgrade cycle as office laptops",
+        "Unsupported systems are safe in a plant, because industrial protocols cannot be attacked from a network",
+        "The system can be upgraded remotely over the enterprise network without affecting the production process"
+      ],
+      "answer": 0,
+      "why": "Machines and their control systems are bought for twenty or thirty years, and the software is validated together with the process, so replacing it is a project with production risk. That is why old systems are common and why the defence is network segmentation and controlled data paths. It is not negligence, and old industrial protocols are in fact easy to attack if reachable."
+    },
+    {
+      "concept": "The ISA-95 levels",
+      "q": "Which ordering, from the bottom of the ISA-95 model to the top, is correct?",
+      "options": [
+        "Business systems, manufacturing operations, supervisory systems, controllers, sensors and actuators",
+        "Sensors and actuators, supervisory systems, controllers, business systems, manufacturing operations",
+        "Controllers, sensors and actuators, manufacturing operations, supervisory systems, business systems",
+        "Sensors and actuators, controllers, supervisory systems, manufacturing operations, business systems"
+      ],
+      "answer": 3,
+      "why": "The model climbs from the physical process outward: devices that sense and act, the controllers that run them, supervisory systems such as SCADA and the historian, manufacturing operations management, and enterprise business systems at the top. Each level works on a longer time scale than the one below. The map matters because it tells you where a piece of data originates and who owns it."
+    },
+    {
+      "concept": "The historian",
+      "q": "A data engineer needs three years of temperature readings from a furnace. Which plant system is the natural source, and why?",
+      "options": [
+        "The controller, because it holds a complete log of every value it has ever read from its sensors",
+        "The historian, because its job is to record the value of every tag over time at the supervisory level",
+        "The business system, because all process measurements are stored alongside orders and invoices",
+        "The sensor itself, because modern sensors keep years of readings in their internal memory"
+      ],
+      "answer": 1,
+      "why": "The historian is the time-series store of the plant: it collects tag values from the supervisory layer and keeps them for years. Controllers work on the current state and keep little or no history, sensors keep none, and business systems hold orders and materials, not process signals. Reading from the historian also avoids putting load on a controller."
+    },
+    {
+      "concept": "Where data engineering happens",
+      "q": "In terms of the ISA-95 levels, where does most data engineering work on industrial data take place?",
+      "options": [
+        "Inside the controllers, rewriting control logic so that it emits data in an analytical format",
+        "At the sensor level, replacing instruments with ones that publish straight to the cloud",
+        "At the boundary between the operational levels and the enterprise levels, moving data across it",
+        "Entirely within the business systems, since plant data is already clean once it gets there"
+      ],
+      "answer": 2,
+      "why": "The operational levels produce the signals and the enterprise levels want to use them; the engineering problem is crossing that boundary safely and attaching meaning on the way. Control logic and instrument selection belong to control engineers and must not be altered for analytics. Plant data does not arrive at the business level clean by itself."
+    },
+    {
+      "concept": "Unified namespace against point-to-point",
+      "q": "A company has several plants and applications integrated point to point. It adopts a unified namespace. What changes for a new application that needs the current state of every production line?",
+      "options": [
+        "It subscribes to topics on one broker, in place of negotiating an interface with each system",
+        "It receives a copy of each plant's database, in place of reading values over the network at all",
+        "It connects directly to every controller, since the namespace gives each device a unique address",
+        "It queries the business system, since the namespace moves all plant data into the top level"
+      ],
+      "answer": 0,
+      "why": "In a unified namespace every site publishes its current state to one broker under a common topic hierarchy. A consumer finds what it needs by topic and subscribes, so adding a consumer does not require a new integration with each producer. It is not a database copy, and it removes the need for consumers to reach controllers, which they must never do."
+    },
+    {
+      "concept": "Roles of OPC UA and MQTT",
+      "q": "In a typical unified namespace, OPC UA and MQTT are used together. Which statement describes their respective roles?",
+      "options": [
+        "OPC UA encrypts the data and MQTT stores it, so the pair replaces the plant's historian",
+        "OPC UA is the broker and MQTT is the format of each message that passes through that broker",
+        "OPC UA is for business systems and MQTT is for controllers, so they never carry the same data",
+        "OPC UA supplies typed, self-describing equipment data, and MQTT carries it to subscribers"
+      ],
+      "answer": 3,
+      "why": "OPC UA gives equipment data a structure: types, units and a browsable model that says what each value is. MQTT is a lightweight publish and subscribe transport that moves messages through a broker to whoever subscribed. One provides meaning at the source, the other distribution. Neither stores history, which remains the historian's job."
+    },
+    {
+      "concept": "Zones, the demilitarised zone and one-way flow",
+      "q": "A cloud analytics team asks for network access so their service can poll plant controllers directly for fresh values. Which response reflects sound industrial security?",
+      "options": [
+        "Grant it, provided the cloud service authenticates with a strong credential and uses an encrypted channel end to end",
+        "Refuse it: data is published outward through a demilitarised zone, and nothing outside may reach a controller",
+        "Grant it for read-only protocol functions, since a connection that only reads can never affect a process",
+        "Refuse it permanently, since plant data must never leave the operational network in any form"
+      ],
+      "answer": 1,
+      "why": "Networks are segmented into zones, and the rule is that connections start from the plant side: data leaves through a demilitarised zone and ideally flows one way only. An inbound path to a controller is an attack path whatever the credentials, and polling adds load that can disturb control. Data can leave; it must leave by a path the enterprise side cannot use to get in."
+    },
+    {
+      "concept": "Context matters as much as values",
+      "q": "A stream delivers the message `TT_4012.PV = 87.3` every second. An analyst asks what they can conclude from it alone. What is the correct answer?",
+      "options": [
+        "That a temperature of 87.3 degrees Celsius was measured, since tag prefixes are standard across all plants",
+        "That the value is within normal limits, since out-of-range values are filtered before they are published",
+        "Very little, since without the asset, unit and meaning behind the tag the number cannot be interpreted",
+        "That the equipment is running, since a tag only publishes values while its machine is in production"
+      ],
+      "answer": 2,
+      "why": "A tag name is a local label. Which machine, on which line, measuring what, in which unit, with which normal range: none of that is in the value. Naming conventions differ by site and even by installer, so guessing from the prefix is unsafe. Data becomes usable when each tag is attached to an asset model that supplies this context."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Reversed priorities of IT and OT",
+      "q": "Explain how the priorities of operational technology differ from those of information technology, why they differ, and give two consequences for a data engineer who wants to collect data from a plant.",
+      "reference": "In information technology confidentiality usually comes first, and systems are patched, restarted and replaced frequently. In operational technology safety and availability come first, because the systems run a physical process: a controller that stops or behaves unexpectedly can injure people, damage equipment or halt production. Equipment also stays in service for decades, so old, unpatched software is normal. Consequences for a data engineer: any data collection must not add load or risk to the control system, so it reads from the historian or a published stream and never from a controller directly; changes happen on the plant's schedule and with a plant engineer's approval; and security questions about the connection are legitimate requirements, not obstruction.",
+      "rubric": [
+        "Says IT typically ranks confidentiality first while OT ranks safety and availability first",
+        "Says the reason is that OT runs physical processes where a stop can injure people or halt production",
+        "Says equipment stays in service for decades, so frequent patching or replacement cannot be assumed",
+        "Gives at least one consequence, such as not loading or reaching controllers, or working to the plant's schedule and approval"
+      ]
+    },
+    {
+      "concept": "Unified namespace",
+      "q": "Describe the unified namespace and the problem with point-to-point integration that it replaces. Include the roles of OPC UA and MQTT.",
+      "reference": "Historically each level of a plant talked only to its neighbours through point-to-point integrations, each one a negotiated interface between two specific systems. Every new consumer meant new integrations, and the number grew with every pair of systems. The unified namespace replaces this with one broker to which every site publishes its current state under a common topic hierarchy, typically following enterprise, site, area, line and equipment. A consumer subscribes to the topics it needs and does not have to know or contact the producing system. OPC UA is the source side: it exposes equipment data as typed, self-describing items. MQTT is the transport: a lightweight publish and subscribe protocol that carries those values through the broker to subscribers.",
+      "rubric": [
+        "Says point-to-point integration needs a separate negotiated interface per pair of systems, so it grows badly",
+        "Says the unified namespace is one broker where every site publishes current state under a common topic hierarchy",
+        "Says consumers subscribe instead of integrating with each producer",
+        "Says OPC UA provides typed, self-describing equipment data and MQTT transports it by publish and subscribe"
+      ]
+    },
+    {
+      "concept": "Security architecture for getting data out",
+      "q": "You must deliver process data from a plant to a cloud data platform. Describe the network security principles the design has to respect and why a plant engineer will insist on them.",
+      "reference": "Industrial networks are segmented into zones by function and criticality, with controlled conduits between them. Data does not go straight from the control network to the enterprise or cloud: it leaves through a demilitarised zone, where a relay such as a broker or a replicated historian sits. Connections are initiated from the plant side outward, and ideally the flow is one way only, in the strictest cases enforced by hardware. The governing rule is that nothing in the enterprise network may be able to reach a controller. A plant engineer insists because an inbound path is a way to stop or manipulate a physical process, and the consequences are safety and production, not just data loss.",
+      "rubric": [
+        "Says networks are segmented into zones with controlled paths between them",
+        "Says data leaves through a demilitarised zone, not by a direct link from control network to enterprise or cloud",
+        "Says flow is outward and ideally one way, with connections started from the plant side",
+        "Says nothing on the enterprise side may reach a controller because that risks the physical process and safety"
+      ]
+    },
+    {
+      "concept": "ISA-95 and context",
+      "q": "Using the ISA-95 levels, explain where a temperature reading originates, where it is stored over time, and where a data engineer typically picks it up. Then explain why the reading is useless without context.",
+      "reference": "The reading originates at the bottom level, at a sensor. A controller on the level above reads it and uses it to run the process. Supervisory systems above that, such as SCADA, display it, and the historian records the value of the tag over time. Above them sit manufacturing operations and, at the top, business systems. A data engineer works at the boundary between the operational and enterprise levels, usually taking the data from the historian or a published stream. The value alone is a number attached to a cryptic tag name. To be used it needs the asset it belongs to, its place in the site hierarchy, its unit and its meaning, which an asset model supplies.",
+      "rubric": [
+        "Places the sensor at the bottom and the controller above it, with supervisory systems above those",
+        "Says the historian records tag values over time at the supervisory level",
+        "Says data engineering happens at the boundary between operational and enterprise levels",
+        "Says a tag value needs its asset, unit or meaning because the tag name alone does not carry them"
+      ]
+    }
+  ]
+}

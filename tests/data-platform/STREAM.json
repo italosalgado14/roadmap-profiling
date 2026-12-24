@@ -1,0 +1,161 @@
+{
+  "course": "STREAM",
+  "label": "Real-time streaming",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The log is kept, not deleted on delivery",
+      "q": "A billing service has consumed a topic for a month, and the topic retains records for 90 days. A new fraud service is deployed and needs that same month of records. Why can it get them?",
+      "options": [
+        "The log keeps records after they are read, so a new consumer can start at the first retained offset",
+        "The billing service forwards a copy of every record it has processed to each consumer that joins later",
+        "The broker asks the producers to send the month of records again whenever a new consumer subscribes",
+        "The log deletes each record once it is read, but restores it from a backup for consumers that join later"
+      ],
+      "answer": 0,
+      "why": "An append-only log does not remove a record when someone reads it; records stay until retention expires. A new consumer simply begins at an earlier offset and reads forward, without the billing service or the producers being involved. Delete-on-delivery is how a classic queue behaves, and it is exactly what makes replay and late-arriving consumers impossible there."
+    },
+    {
+      "concept": "Each consumer keeps its own offset",
+      "q": "Two unrelated applications, each with its own consumer group, read the same partition. One of them is very slow. What is the effect on the fast one?",
+      "options": [
+        "It is held back, because the log releases a record only after every consumer has acknowledged reading it",
+        "It skips records, because the two share one position in the log and each read moves it forward for both",
+        "None, because each keeps its own offset and reading does not remove or change the records in the log",
+        "It sees duplicates, because the log sends a record again to all readers whenever one of them falls behind"
+      ],
+      "answer": 2,
+      "why": "Reading a log is a matter of remembering a position. Each group stores its own offset, so the two applications advance independently over the same unchanged records, and one being slow or stopped is invisible to the other. A shared position or an acknowledgement that every consumer must give belongs to queue-style delivery, not to a log."
+    },
+    {
+      "concept": "The record key decides ordering",
+      "q": "A topic has six partitions. All events for one bank account must be processed in the order they were produced. What ensures this?",
+      "options": [
+        "Nothing extra, since a topic delivers all its records in the order they were produced, across partitions too",
+        "Using the account id as the record key, so one account's events all go to one partition, which is ordered",
+        "Putting a timestamp in each event, so the broker sorts records from every partition before delivering them",
+        "Using a random key for each event, so load is spread evenly and every partition stays short enough to order"
+      ],
+      "answer": 1,
+      "why": "Order is guaranteed only inside a partition, and the key decides the partition. Keying by account id sends every event of an account to the same partition, where they keep their sequence, while different accounts still spread over six partitions. A topic has no order across partitions, the broker does not sort by timestamp, and random keys scatter an account's events."
+    },
+    {
+      "concept": "Order holds only within a partition",
+      "q": "A team insists that every event in a topic, across all customers, be consumed in exactly the order it was produced. What does that requirement cost?",
+      "options": [
+        "Nothing, since the consumers of a group merge their partitions back into the original global order on read",
+        "Durability, since a totally ordered topic cannot be replicated to more than a single broker at any one time",
+        "Retention, since ordered records have to be deleted as soon as they are delivered to preserve the sequence",
+        "Parallelism, since order holds only within a partition, so the topic can have one partition and no more"
+      ],
+      "answer": 3,
+      "why": "Partitions exist so that several consumers can work at once, and the log makes no promise about the relative order of records in different partitions. A global order therefore means a single partition, read by a single consumer at a time. That is why designs ask for order per key instead. Replication and retention are unaffected by ordering."
+    },
+    {
+      "concept": "Consumer groups and takeover from the committed offset",
+      "q": "A consumer group of three members shares six partitions. One member crashes. What happens to the two partitions it was reading?",
+      "options": [
+        "They stay unread until that same member restarts, since a partition is bound to one member permanently",
+        "The others take them over and start at the newest record, so the backlog the dead member left is skipped",
+        "The others take them over and resume from each one's last committed offset, repeating uncommitted work",
+        "The others take them over and start at the first record in the log, since offsets die with their owner"
+      ],
+      "answer": 2,
+      "why": "The group, not the member, owns the progress: committed offsets are stored for the group per partition. When a member dies its partitions are reassigned, and the new owner continues from the last committed position. Anything the dead member processed but had not committed is processed again, which is where repeated records come from."
+    },
+    {
+      "concept": "Commit before processing: at most once",
+      "q": "A consumer commits its offset as soon as it receives a batch, and only then writes the batch to a database. It crashes after the commit and before the write. What happens on restart?",
+      "options": [
+        "The batch is lost: reading resumes after it, since the committed offset says it has already been handled",
+        "The batch is written twice: reading resumes before it, since the crash rolls the committed offset back",
+        "The batch is written once: the broker notices that the write is missing and delivers the same batch again",
+        "The partition is replayed in full: a crash invalidates the group's offsets, so reading starts from zero"
+      ],
+      "answer": 0,
+      "why": "The committed offset is the only record of progress, and it claims the batch is done. On restart the consumer continues after it and the unwritten records are never seen again. This is at-most-once delivery. The broker knows nothing about the database, a crash does not undo a commit, and the other offsets remain valid."
+    },
+    {
+      "concept": "At least once needs an idempotent sink",
+      "q": "A consumer writes each record to a table and commits the offset afterwards. Crashes will happen between the two steps. Which sink design keeps the final table correct?",
+      "options": [
+        "Appending each record as a new row, since committing after the write already ensures that no record repeats",
+        "Appending each record with its processing time, since the duplicates then differ and both can be kept safely",
+        "Committing the offset before the write instead, since that removes the repeats and loses nothing in a crash",
+        "Upserting on a unique event id, since a record that is delivered again then overwrites itself with no effect"
+      ],
+      "answer": 3,
+      "why": "Committing after processing means a crash in between replays records that were already written: at-least-once delivery. The table stays correct only if writing a record twice gives the same result as writing it once, which an upsert on a stable event id achieves. Plain appends store the duplicate, and committing first trades duplicates for lost records."
+    },
+    {
+      "concept": "Exactly-once holds only inside the transaction's boundary",
+      "q": "A stream job consumes orders and writes results to an output topic inside one transaction that also commits its offsets, so that part is exactly-once. For each order it also calls an external email service. After a crash and restart some customers receive two emails. Why?",
+      "options": [
+        "Exactly-once guarantees apply to consumer groups with a single member, and this job was running with several",
+        "The guarantee covers only what is inside the transaction, and the email call is a side effect outside of it",
+        "Exactly-once means that records are never read twice, so the duplicates must come from the order producer",
+        "The email service reorders its requests, and exactly-once holds only while strict ordering is preserved"
+      ],
+      "answer": 1,
+      "why": "Exactly-once is at-least-once delivery plus a sink that absorbs the repeats. Here the transaction ties the offsets and the output topic together, so an aborted attempt leaves no trace there. The email was sent before the crash and cannot be rolled back, so reprocessing sends it again. Records are in fact read twice; the guarantee concerns the effects inside the boundary."
+    },
+    {
+      "concept": "A stream and a table are two views of the same thing",
+      "q": "A topic holds every change to account balances since the beginning, keyed by account id. What do you get by replaying it in order and keeping the latest value for each key?",
+      "options": [
+        "A second stream identical to the first, since replaying a log can only ever reproduce the same records",
+        "A count of how many changes each account has had, since the values are discarded when a log is replayed",
+        "The current balance table, since a table is what results from applying its stream of changes in order",
+        "An approximate table, since a changelog lacks the information needed to rebuild exact current values"
+      ],
+      "answer": 2,
+      "why": "A table is the accumulated state of a stream of changes: apply every change in order and the latest value per key is the table as it stands now. In the other direction, each update to a table is an event, so its changes form a stream. The rebuild is exact, not approximate, provided the changes are complete and ordered per key."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Delivery semantics and the offset commit",
+      "q": "Explain at-most-once, at-least-once and exactly-once delivery in terms of when a consumer commits its offset relative to processing, and say precisely what exactly-once does and does not promise.",
+      "reference": "The committed offset is the consumer's only record of progress, so the semantics follow from when it is written. Commit before processing, and a crash in between leaves the records marked done but never handled: at most once, with possible loss. Commit after processing, and a crash in between replays records already handled: at least once, with possible duplicates. Exactly-once is not a different kind of delivery. It is at-least-once combined with a sink that is idempotent or that commits its writes and the offset in one transaction, so repeats have no visible effect. It holds only inside the boundary the transaction covers; a side effect outside it, such as an external call, can still happen twice.",
+      "rubric": [
+        "Says committing before processing gives at most once because a crash loses the uncommitted work",
+        "Says committing after processing gives at least once because a crash repeats records",
+        "Says exactly-once is at-least-once plus an idempotent or transactional sink",
+        "Says the guarantee holds only inside the transaction's boundary, so outside side effects can repeat"
+      ]
+    },
+    {
+      "concept": "Partitions, keys and ordering",
+      "q": "An order system publishes created, paid and shipped events to a topic that must be consumed by several workers in parallel, while each order's events are handled in sequence. Explain how partitions and record keys achieve both, and what breaks if the key is chosen badly.",
+      "reference": "A topic is split into partitions so that several consumers can each read a share in parallel. Order is guaranteed only within one partition, and the record key decides which partition a record goes to. Keying every event by order id sends all events of one order to the same partition, where they are read in the order produced, while different orders are spread across partitions and workers. With no key or a random one, the events of one order land in different partitions and a worker may see shipped before paid. A key with a few very frequent values has the opposite fault: order is kept but one partition receives most of the traffic and parallelism is lost.",
+      "rubric": [
+        "Says partitions provide the parallelism because each consumer reads its own share",
+        "Says order is guaranteed only within a partition",
+        "Says the key decides the partition, so keying by order id keeps one order's events in sequence",
+        "Says a missing or random key lets one order's events arrive out of order, or that a skewed key overloads one partition"
+      ]
+    },
+    {
+      "concept": "The append-only log and offsets",
+      "q": "Describe the append-only log as a data structure and explain what follows from the fact that records are kept instead of deleted when delivered. Contrast it with a queue that removes a message once a consumer has taken it.",
+      "reference": "Producers add records to the end of the log, each record receives a position called an offset, and a consumer reads forward while remembering the offset it has reached. Reading changes nothing in the log. Because records stay until retention removes them, any number of consumers can read the same data independently, each at its own pace with its own offset; a consumer that failed can go back and reprocess; and a consumer added later can start from the beginning. In a queue that deletes on delivery, a message goes to one consumer and is gone, so a second application cannot see it and nothing can be replayed after a bug.",
+      "rubric": [
+        "Says records are appended and identified by an offset, and a consumer tracks how far it has read",
+        "Says several consumers can read the same records independently because reading does not remove them",
+        "Says a consumer can replay or a new one can start from the beginning because the log is retained",
+        "Says a delete-on-delivery queue allows neither a second independent reader nor replay"
+      ]
+    },
+    {
+      "concept": "Stream and table duality",
+      "q": "Explain the statement that a stream and a table are two views of the same thing, using a concrete example, and give one practical consequence for a data platform.",
+      "reference": "Take customer addresses. Every change of address is an event, and the sequence of those events is a stream. Replaying that stream from the start and keeping the latest value per customer produces the address table as it is now, so a table is a stream of changes applied in order. In the other direction, every insert, update and delete on a table is itself an event, so a table's changes form a stream. Practical consequences: a consumer can rebuild its own copy of the state after a failure by replaying the log, and the same changelog can feed both a real-time consumer and a batch pipeline that loads a warehouse table.",
+      "rubric": [
+        "Says replaying a stream of changes in order produces the table of current values",
+        "Says a table's inserts, updates and deletes form a stream",
+        "Gives a concrete example that shows both directions or one of them correctly",
+        "Gives a consequence such as rebuilding state by replay or feeding batch and real-time consumers from one log"
+      ]
+    }
+  ]
+}

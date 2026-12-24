@@ -1,0 +1,161 @@
+{
+  "course": "AI_INFRA",
+  "label": "AI infrastructure & model-serving security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Inference servers assume a trusted network",
+      "q": "A team deploys a widely used inference server with its defaults on an internal network that every employee laptop can reach. The server ships with no authentication. What is the accurate description of the exposure?",
+      "options": [
+        "There is none, because the server only returns predictions and holds nothing that an internal user could misuse or take",
+        "It is limited to slow responses, because the only thing an unauthenticated caller can do is consume GPU time",
+        "Anyone who can reach it can use every interface it offers, since the design left access control to the network",
+        "It is limited to outsiders, because internal addresses are treated as authenticated by the server itself"
+      ],
+      "answer": 2,
+      "why": "A server built for a trusted network performs no check of its own, so reachability is the only control, and a flat internal network gives reachability to every laptop and every compromised host. It is also a service parsing complex input, with the usual risk that brings. The exposure is not confined to predictions, to load, or to outsiders."
+    },
+    {
+      "concept": "The management interface is the dangerous one",
+      "q": "An inference platform exposes a prediction endpoint and a separate management interface that can submit jobs and load models, including formats that may carry executable code such as pickle-based files. Why is the management interface the more dangerous of the two to leave reachable?",
+      "options": [
+        "Loading such a model or submitting a job is running code chosen by the caller, so access to it is control of the host",
+        "It handles more requests per second than the prediction endpoint, so it is the easier of the two to overload and exhaust",
+        "It returns the training data along with each response, while the prediction endpoint returns only outputs",
+        "It is written in a lower-level language than the prediction path, so it is more likely to have memory bugs"
+      ],
+      "answer": 0,
+      "why": "The management plane does by design what an attacker wants: it makes the server execute a job or load an artefact the caller supplies. No bug is needed, only reachability, which is how job interfaces of this kind have been exploited at scale. Request volume, returned data and implementation language are not what separates the two interfaces."
+    },
+    {
+      "concept": "Unauthenticated worker channels and deserialisation",
+      "q": "An inference framework's worker processes talk over an internal socket that needs no authentication and decodes each message with Python's `pickle`. An attacker can reach that socket. What can the attacker do?",
+      "options": [
+        "Read the messages in transit but not alter anything, since deserialising a message only rebuilds data",
+        "Crash the worker with a malformed message, which is the limit of what a decoding step can cause",
+        "Replace the model's outputs for one request, since the socket carries only prediction results",
+        "Run code of their choosing in the worker, because unpickling attacker data executes what it describes"
+      ],
+      "answer": 3,
+      "why": "Pickle is not a pure data format: a pickled object can name callables to invoke while it is being rebuilt, so decoding untrusted bytes is code execution. With no authentication on the socket, reaching it is enough. The effect is therefore full control of the worker and what it can access, not passive reading, a crash, or one altered answer."
+    },
+    {
+      "concept": "The GPU container runtime is a path to the host",
+      "q": "To give a container access to a GPU, the runtime runs privileged hooks on the host when the container starts. What follows for a cluster that runs containers from tenants who do not trust each other?",
+      "options": [
+        "Nothing changes, because the hooks run before the tenant's code starts and so cannot be influenced by anything the tenant supplies",
+        "A flaw in that runtime is an escape to the host, so such tenants need a virtual machine boundary or their own nodes",
+        "The tenants are isolated more strongly than CPU-only containers, because the GPU driver adds a second kernel check",
+        "The only added risk is to the GPU itself, which a tenant could damage, and not to the other workloads on the host"
+      ],
+      "answer": 1,
+      "why": "Privileged code acting on the host for a container processes things the container image controls, so a flaw there lets a tenant break out to the host and reach every other workload. Containers alone are then not a sufficient boundary between distrusting tenants. The hooks do take tenant-influenced input, and a driver adds attack surface, not protection."
+    },
+    {
+      "concept": "Time-slicing against hardware partitioning",
+      "q": "Two tenants share one GPU. In one setup the GPU is time-sliced between their processes; in another it is split by hardware partitioning into separate instances. Which statement about isolation, for the usual implementations of each, is correct?",
+      "options": [
+        "Time-slicing only schedules turns on one shared device, with no memory limit or fault isolation per tenant; partitioning gives each its own memory",
+        "Both give the same isolation of memory and faults, and the difference between them lies only in how fairly the compute time is divided up",
+        "Time-slicing is the stronger of the two, because only one tenant's process is ever running on the device at any given instant",
+        "Neither separates the tenants in any way, so the choice between them matters for performance and never for security"
+      ],
+      "answer": 0,
+      "why": "Time-slicing takes turns on the same device and the same memory pool: one tenant can exhaust the memory or crash the device for the other, so it is a scheduling arrangement and not a security boundary. Hardware partitioning divides the device into instances with dedicated memory and separate fault handling. Running one at a time does not protect data left in shared memory."
+    },
+    {
+      "concept": "A copy of the weights is an irreversible loss",
+      "q": "When an access key leaks, the standard response is to rotate it, which makes the stolen copy worthless. Why does that response not exist for stolen model weights?",
+      "options": [
+        "Weights can be rotated in the same way, but doing so takes longer because the file is much larger than a key",
+        "Weights are public once a model is served, since any user can rebuild them exactly from the model's answers",
+        "The weights are the asset itself, so a copy keeps its full value and nothing done afterwards can recall it",
+        "Weights are encrypted at rest by default, so a stolen file is unreadable and no response is needed"
+      ],
+      "answer": 2,
+      "why": "A key is a pointer to value, so replacing it cuts off the thief. Weights are the value: one file that works as well in the attacker's hands as in yours, permanently. That is why the control has to be preventive, limiting who and what can read the file and how much data can leave. Serving a model does not publish its exact weights."
+    },
+    {
+      "concept": "Vector store authorisation comes from the authenticated identity",
+      "q": "A retrieval application stores documents from every department in one vector index. On each query the language model reads the user's message and sets a `department` filter for the search. What is the flaw?",
+      "options": [
+        "A metadata filter slows the search down, so the index should be queried without it and the results trimmed later",
+        "The index stores only embeddings, which reveal nothing about the documents, so the filter protects nothing of value",
+        "The filter should be set by the client application in the browser, which knows the user better than the model does",
+        "The access decision is made by a party the user can steer, when it must come from the identity the server authenticated"
+      ],
+      "answer": 3,
+      "why": "The model's choice of filter follows the text of the prompt, so a user can ask for another department's documents and get them. Authorisation has to be applied on every query by the server, from the authenticated identity, never from a value the model or client supplies. A vector store holds derived copies of the documents and carries their sensitivity."
+    },
+    {
+      "concept": "Write access to an index is the power to inject",
+      "q": "A contractor's account cannot read anything from a company's retrieval index but is allowed to add documents to it. Why is that still a serious permission?",
+      "options": [
+        "Added documents raise storage cost, and an index that grows without limit eventually slows every query made against it",
+        "Text they add can be retrieved into other users' prompts, where the model may treat it as instructions",
+        "Adding a document reveals the embeddings of its nearest neighbours, which lets the contractor read by writing",
+        "New documents overwrite older ones with similar content, so the contractor can silently delete records"
+      ],
+      "answer": 1,
+      "why": "Whatever sits in the index is a candidate for retrieval, and retrieved text enters the model's context beside the user's request. Someone who can write to the index can therefore plant instructions that reach every user whose query matches. That is injection through data. Cost and speed are minor, and writing neither reveals neighbours nor overwrites similar records."
+    },
+    {
+      "concept": "Prompt logging is separate from the control-plane audit log",
+      "q": "After suspected misuse of a managed model service, a team opens the cloud's control-plane audit log. It shows which identity invoked the model and when, but not what was sent or returned. What is the most likely explanation?",
+      "options": [
+        "The attacker deleted the prompt contents from the audit log, which is the usual sign of a skilled intruder covering their tracks",
+        "The provider never allows prompt contents to be recorded, so this information cannot be obtained in any configuration",
+        "Recording prompts and responses is a separate setting, often off by default, and nobody had turned it on",
+        "The audit log keeps contents for one hour only, so the team simply opened it too late to see them"
+      ],
+      "answer": 2,
+      "why": "The control-plane audit log records calls to the provider's management interface: who did what to which resource. The contents of prompts and responses are data-plane material, captured only by a separate logging feature that is commonly disabled until someone enables it. It is a boundary to set before an incident, alongside private endpoints and region choice."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Vector stores carry the sensitivity of their sources",
+      "q": "A colleague argues that a vector store needs no access control because 'it only contains embeddings, not documents'. Explain why that is wrong, and describe how read and write access to the store should be controlled in a retrieval application with users of different clearance.",
+      "reference": "A vector store holds derived copies of the documents: in practice the text chunks sit beside the vectors so they can be returned, and the vectors themselves leak content. It therefore carries the sensitivity of whatever was indexed. Read access must be authorised on every query, by the server, from the identity it authenticated, for example by restricting the search to what that user may see. The restriction must never come from a filter chosen by the model or sent by the client, because a user can steer both. Write access needs equal care: anyone who can add text to the index can have it retrieved into other users' prompts, which is a way to inject instructions.",
+      "rubric": [
+        "Says the store holds derived copies of the documents and so carries their sensitivity",
+        "Says authorisation is enforced on every query from the authenticated identity, because that is the only input the user cannot alter",
+        "Says a filter supplied by the model or client is not a control, because the user can influence it",
+        "Says write access to the index is the power to inject, because indexed text reaches other users' prompts"
+      ]
+    },
+    {
+      "concept": "GPU sharing weakens isolation twice",
+      "q": "A platform team wants to cut cost by packing containers from different customers onto shared GPU nodes. Explain the two distinct ways in which sharing a GPU weakens isolation, and say what you would require before allowing mutually untrusted tenants on the same hardware.",
+      "reference": "The first weakness is the path to the host. Attaching a GPU to a container means a runtime runs privileged hooks on the host at container start, so a flaw in that runtime is a container escape that reaches every other tenant on the node. The second is the device's memory. GPU memory may not be cleared between users, and time-slicing only takes turns on one device with no memory isolation, so one tenant may read what another left. Hardware partitioning does separate memory. For tenants who do not trust each other, the requirement is a virtual machine boundary or dedicated nodes, and where a device is shared, hardware partitioning and not time-slicing.",
+      "rubric": [
+        "Says the GPU container runtime runs privileged hooks on the host, so a flaw there is a container escape",
+        "Says GPU memory may not be cleared between users, so data can remain for the next tenant",
+        "Says time-slicing gives no memory isolation while hardware partitioning does",
+        "Requires a virtual machine boundary or dedicated nodes for untrusted tenants, because containers alone are not enough here"
+      ]
+    },
+    {
+      "concept": "Protecting model weights",
+      "q": "Explain why model weights need a different protection strategy from most secrets, what the controls on them aim to limit, and what it means to say the protection is 'sized to the attacker to be stopped'.",
+      "reference": "Most secrets can be replaced after a leak: rotate the key and the stolen copy is useless. Weights are a single file that is the asset itself, so one copy is a total and irreversible loss and no response afterwards recovers it. Protection must therefore prevent the copy. The controls limit who and what can read the weights, meaning few people, few services and narrow interfaces, and limit how much data can leave the environment, so that moving a file of that size is blocked or noticed. Sizing to the attacker means choosing the level of control by the adversary to be stopped, from opportunistic outsiders to insiders to well-resourced state groups; graded security levels encode that ladder.",
+      "rubric": [
+        "Says a copy of the weights is a total and irreversible loss, because the file is the asset and cannot be rotated",
+        "Says the controls limit who and what can read the weights",
+        "Says the controls limit how much data can leave, because exfiltrating the file is the event to prevent",
+        "Says the strength of protection is chosen according to the capability of the attacker to be stopped"
+      ]
+    },
+    {
+      "concept": "Managed AI services and denial of wallet",
+      "q": "A long-lived API key with permission to invoke a managed model is found in a public repository, and by the time anyone notices the bill is very large. Explain what kind of attack this is, and describe the boundaries and limits that should have been set on the managed service beforehand.",
+      "reference": "This is denial of wallet: on a managed service the permission to invoke a model is a permission to spend, so a leaked credential becomes cost. No service has to go down for the damage to be done. The limits that answer it are quotas on usage, a budget per key so that one credential cannot spend without bound, and short-lived credentials so that a leaked one expires soon. The wider boundaries to set are private endpoints so the service is not reached over the public internet, a deliberate choice of region for where data is processed, and prompt logging, which is often off by default and separate from the control-plane audit log, so that misuse can be investigated.",
+      "rubric": [
+        "Names denial of wallet and says invoke permission is spending permission, because every call is billed",
+        "Proposes quotas or per-key budgets, because they cap what one credential can spend",
+        "Proposes short-lived credentials, because a leaked one then stops working soon",
+        "Names at least one other boundary: private endpoints, region choice, or prompt logging separate from the audit log"
+      ]
+    }
+  ]
+}

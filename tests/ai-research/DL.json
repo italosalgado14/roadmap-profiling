@@ -1,0 +1,161 @@
+{
+  "course": "DL",
+  "label": "Deep learning & PyTorch",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Loss at initialisation",
+      "q": "A freshly initialised classifier for 100 balanced classes is trained with cross-entropy, measured with the natural logarithm. The loss printed for the very first batch is 9.4. What should you conclude?",
+      "options": [
+        "Nothing is wrong: an untrained network may start at any loss value, and only the trend matters",
+        "Something is wrong: the loss should start near `log(100)`, about 4.6, for near-uniform predictions",
+        "Nothing is wrong: 9.4 is about twice `log(100)`, as expected when the classes are balanced",
+        "Something is wrong: the loss of an untrained network should start near 0 and rise at first"
+      ],
+      "answer": 1,
+      "why": "A correctly initialised network outputs nearly uniform probabilities, so each example costs `-log(1/K) = log(K)`, here about 4.6. A first value far above that means the logits are already large and confidently wrong: a bad initial scale, unnormalised inputs or a mistake in the loss. The check costs one batch and catches bugs before any training time is spent."
+    },
+    {
+      "concept": "Initialisation as a variance argument",
+      "q": "A 50-layer fully connected ReLU network without normalisation or residual connections is initialised with weights whose variance is ten times smaller than `2 / fan_in`. What happens to the forward signal?",
+      "options": [
+        "Activation variance is ten times too small at every layer alike, which the learning rate can offset",
+        "Activation variance grows by a constant factor per layer, so deep activations overflow",
+        "Activation variance shrinks by a constant factor per layer, so deep activations are near zero",
+        "Activation variance is unaffected, since ReLU rescales its output to unit variance on its own"
+      ],
+      "answer": 2,
+      "why": "With ReLU, a weight variance of `2 / fan_in` keeps activation variance constant from layer to layer. A smaller variance multiplies the signal by a factor below one at every layer, so the shrinkage is geometric in depth, and gradients vanish in the same way. A wrong scale is not a uniform offset, and ReLU does no rescaling."
+    },
+    {
+      "concept": "Batch normalisation in training and evaluation",
+      "q": "A network with batch normalisation is deployed without being switched to evaluation mode. Users notice that the prediction for a given input changes depending on which other inputs are processed alongside it. Why?",
+      "options": [
+        "In training mode each channel is standardised with the statistics of the current batch, coupling its examples",
+        "In training mode the weights are still updated at every forward pass, so each batch changes the model",
+        "In training mode batch normalisation adds random noise to the activations, as dropout does",
+        "In training mode the running statistics are reset to zero at every batch, so outputs drift"
+      ],
+      "answer": 0,
+      "why": "During training, batch normalisation subtracts the batch mean and divides by the batch standard deviation of each channel, so one example's output depends on its companions. In evaluation mode it switches to running statistics gathered during training, and predictions become independent. A forward pass alone never updates weights, and the layer injects no explicit noise."
+    },
+    {
+      "concept": "Overfitting a single batch",
+      "q": "As a diagnostic, you train a new model repeatedly on one fixed batch of 32 examples with regularisation switched off. After several thousand steps the loss is still far from zero. What is the right conclusion?",
+      "options": [
+        "The model generalises well, since it resists memorising a handful of examples",
+        "The model needs more regularisation, since it is failing to fit even one batch",
+        "The dataset is too hard, and a larger architecture should be tried straight away",
+        "There is a bug or optimisation fault in the pipeline, to find before anything else"
+      ],
+      "answer": 3,
+      "why": "Any reasonable network can memorise 32 examples. If it cannot, the fault is in the mechanics: labels misaligned with inputs, a broken loss, gradients not reaching some layers, a wrong learning rate. This test comes before architecture changes because it separates a bug from a bad idea. Failure to fit is the opposite of the problem regularisation addresses."
+    },
+    {
+      "concept": "Residual connections",
+      "q": "A residual block computes `y = x + f(x)`. Why does stacking many such blocks keep gradients usable at great depth?",
+      "options": [
+        "The block's Jacobian is `df/dx` scaled by one half, which keeps the product of many Jacobians bounded",
+        "The addition normalises the activations to unit variance, which prevents gradients from exploding",
+        "The block's Jacobian is `I + df/dx`, so the gradient always has an identity path past each `f`",
+        "The addition doubles the gradient at each block, which offsets the shrinkage caused by `f`"
+      ],
+      "answer": 2,
+      "why": "Differentiating `x + f(x)` gives `I + df/dx`. In the backward pass the upstream gradient therefore passes through unchanged along the skip path, plus a contribution through `f`, so even if every `df/dx` is small the signal reaches the early layers. Addition does not normalise anything and does not scale the gradient by a fixed factor."
+    },
+    {
+      "concept": "Convolution output size",
+      "q": "A convolution with kernel size 5, stride 2 and padding 2 is applied to an input of width 32. What is the output width?",
+      "options": [
+        "15",
+        "16",
+        "14",
+        "32"
+      ],
+      "answer": 1,
+      "why": "The width is `floor((n + 2 p - k) / s) + 1 = floor((32 + 4 - 5) / 2) + 1 = floor(15.5) + 1 = 16`. 15 forgets the final `+ 1`, 14 forgets the padding, and 32 would need stride 1. Getting this arithmetic wrong is a common source of shape errors when a network is assembled layer by layer."
+    },
+    {
+      "concept": "Convolution parameter count",
+      "q": "A 2-D convolution has a `3 x 3` kernel, 64 input channels, 128 output channels and a bias. How many parameters does it hold?",
+      "options": [
+        "8,320",
+        "73,728",
+        "147,584",
+        "73,856"
+      ],
+      "answer": 3,
+      "why": "The count is `k * k * c_in * c_out + c_out = 9 * 64 * 128 + 128 = 73,728 + 128 = 73,856`. It does not depend on the image size, because the same weights are shared across all positions. 73,728 omits the biases, 8,320 omits the kernel area, and 147,584 uses 128 input channels."
+    },
+    {
+      "concept": "Gradient accumulation in PyTorch",
+      "q": "A PyTorch training loop calls `loss.backward()` and `optimizer.step()` on every batch but never zeroes the gradients. What does the optimiser use at step 10?",
+      "options": [
+        "The sum of the gradients of all ten batches so far, since `.grad` accumulates until cleared",
+        "The gradient of the tenth batch alone, since `backward()` overwrites `.grad` each time",
+        "The average of the gradients of the ten batches, since PyTorch keeps a running mean",
+        "No gradient at all, since `step()` clears `.grad` and a second `backward()` is then ignored"
+      ],
+      "answer": 0,
+      "why": "`backward()` adds into `.grad`; it does not replace it. Without zeroing, each step uses the sum of every gradient computed so far, including stale ones from earlier weights, so the effective step grows and training becomes unstable. Accumulation is deliberate, since it allows several batches to be combined on purpose, but the loop has to clear it."
+    },
+    {
+      "concept": "Evaluation mode against disabling gradients",
+      "q": "A validation loop wraps the model call in `torch.no_grad()` but never calls `model.eval()`. The model contains dropout and batch normalisation. What is wrong with the validation numbers?",
+      "options": [
+        "Nothing: `torch.no_grad()` puts every layer into its evaluation behaviour as a side effect",
+        "They are unaffected, but the loop wastes memory, since a graph is recorded for each batch",
+        "Dropout still drops units and batch normalisation still uses batch statistics, so they are off",
+        "They cannot be computed at all, since layers in training mode refuse to run with gradients disabled"
+      ],
+      "answer": 2,
+      "why": "The two calls do different jobs. `torch.no_grad()` only stops the recording of the computation graph, saving memory and time. `model.eval()` changes layer behaviour: dropout stops dropping and batch normalisation switches to running statistics. Without it, validation is noisy, depends on batch composition, and even updates the running statistics with validation data."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The order of debugging",
+      "q": "A new model trains but its validation accuracy is disappointing. Before changing the architecture, what checks would you run, in what order, and what does each one tell you?",
+      "reference": "First check the loss at initialisation: a `K`-class classifier should start near `log(K)`, and another value points to a bad initial scale, unnormalised inputs or a wrong loss. Second, overfit a single batch with regularisation off: the loss should go to nearly zero, and failure means a bug in the data, loss, gradient flow or optimiser settings. Third, compare with a trivial baseline, such as predicting the majority class or a linear model, to see whether the network has learned anything. Only then look inside: per-layer gradient norms reveal vanishing or exploding gradients, and the fraction of dead ReLU units reveals layers that have stopped responding. The order goes from cheap and decisive to expensive, and separates a bug from a bad idea.",
+      "rubric": [
+        "Checks the initial loss against `log(K)` because a different value signals a bug before training starts",
+        "Overfits one batch to near zero because failure shows a fault in the pipeline and not a need for a better architecture",
+        "Compares with a trivial baseline because it shows whether anything has been learned",
+        "Inspects per-layer gradient norms and dead ReLU units after the cheaper checks, before touching the architecture"
+      ]
+    },
+    {
+      "concept": "Backpropagation",
+      "q": "Describe what backpropagation computes at each layer and in what order, what must be kept from the forward pass and why, and why it is worth implementing by hand once before relying on autograd.",
+      "reference": "The forward pass evaluates the layers in order and stores each layer's inputs or activations. The backward pass starts from the gradient of the loss with respect to the output and visits the layers in reverse. At each layer it applies one vector-Jacobian product: it takes the gradient with respect to the layer's output and returns the gradient with respect to its input, to pass further back, and the gradient with respect to its parameters. Those products need the stored forward values, for instance the input of a linear layer or the sign pattern of a ReLU, which is why activations are kept. Writing it by hand once shows what autograd does, makes its memory cost and its failure modes understandable, and gives a reference to check against.",
+      "rubric": [
+        "Says the backward pass visits layers in reverse order starting from the loss",
+        "Says each layer applies a vector-Jacobian product, giving gradients for its input and its parameters",
+        "Says forward activations are stored because the backward computation of each layer needs them",
+        "Gives a reason to implement it by hand, such as understanding or checking what autograd does"
+      ]
+    },
+    {
+      "concept": "Initialisation",
+      "q": "Explain weight initialisation as an argument about variance. Why is `2 / fan_in` the right weight variance for ReLU layers, and what happens to activations and gradients in a deep network without normalisation when the scale is too small or too large?",
+      "reference": "Each unit sums `fan_in` inputs multiplied by independent weights, so the variance of its pre-activation is `fan_in` times the weight variance times the mean square of the inputs. To keep the signal's scale constant from layer to layer that factor must equal one. ReLU zeroes about half of its inputs, halving the mean square that reaches the next layer, so the weight variance must be `2 / fan_in` to compensate. If the variance is smaller, the scale is multiplied by a factor below one at each layer and activations and gradients shrink geometrically with depth; if larger, they grow geometrically. In either case the deep layers saturate or receive no usable gradient, and training stalls or diverges from the first step.",
+      "rubric": [
+        "Says the variance of a pre-activation scales with `fan_in` times the weight variance",
+        "Says the factor 2 compensates for ReLU zeroing about half of the inputs",
+        "Says a wrong scale compounds layer by layer, so the effect is geometric in depth",
+        "Says too small a scale makes activations and gradients vanish and too large a scale makes them explode"
+      ]
+    },
+    {
+      "concept": "Batch normalisation against layer normalisation",
+      "q": "Compare batch normalisation and layer normalisation: over what each computes its statistics, and what practical consequences follow for training and evaluation.",
+      "reference": "Batch normalisation standardises each channel using the mean and variance computed over the examples of the batch. Two consequences follow. It couples the examples: one example's output depends on the others, and with small batches the statistics are noisy. And it behaves differently in training and evaluation, because at evaluation it switches to running statistics accumulated during training; forgetting to switch modes, or a mismatch between batch and running statistics, gives wrong predictions. Layer normalisation standardises each example over its own features, using nothing from the rest of the batch. It therefore has neither property: it works at any batch size and computes the same function in training and evaluation.",
+      "rubric": [
+        "Says batch normalisation computes statistics per channel across the batch",
+        "Says this couples the examples in a batch, which also makes small batches noisy",
+        "Says batch normalisation uses running statistics at evaluation, so its behaviour differs between modes",
+        "Says layer normalisation standardises each example over its features and so has neither the coupling nor the mode difference"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "IAC",
+  "label": "IaC & policy as code",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "State maps declared resources to real ones",
+      "q": "An infrastructure-as-code tool keeps a state record. Someone deletes that record while the cloud resources it described keep running, and the code is unchanged. What does the tool propose on its next run?",
+      "options": [
+        "Nothing, because it compares the code against the cloud directly and finds that the two already match",
+        "To destroy the running resources, because resources with no state record are treated as unwanted",
+        "To create every declared resource again, because it no longer knows that the running ones are the ones it declared",
+        "To rebuild the state record silently by matching resource names, then continue as before"
+      ],
+      "answer": 2,
+      "why": "The state is the mapping from each declared resource to a real one. Without it the tool sees declarations with no counterpart and plans to create them, giving duplicates or name collisions. It does not discover ownership by looking at the cloud, and it never touches resources it has no record of, which is also why it will not destroy them."
+    },
+    {
+      "concept": "State holds secrets in plain text",
+      "q": "A database password is passed to an infrastructure-as-code tool as a variable marked sensitive, so the tool masks it in its console output. Where can the password still be read?",
+      "options": [
+        "In the state record, which stores resource attributes including this one in plain text",
+        "Nowhere, because marking a variable as sensitive encrypts it wherever the tool writes it down",
+        "Only in the cloud provider's own console, since the tool forwards it and keeps no copy",
+        "Only in the plan output, and only until the change has been applied"
+      ],
+      "answer": 0,
+      "why": "Masking affects what is printed, not what is recorded. The tool needs the attribute values of every resource to compute later differences, so they are written to state as they are, secrets included. Anyone who can read the state can read the password, which is the reason the state backend is protected like a credential store."
+    },
+    {
+      "concept": "The state backend needs the protection of a credential store",
+      "q": "A team keeps its infrastructure state in a storage bucket that every engineer and every pipeline job can read, on the grounds that state is only bookkeeping. What is the most accurate assessment?",
+      "options": [
+        "Acceptable, because state lists resource identifiers and those are not sensitive without cloud credentials to use them",
+        "Acceptable as long as the bucket is not public, because internal readers are already trusted with the code",
+        "Wrong mainly because concurrent readers can corrupt the record while a change is being applied",
+        "Wrong, because the state exposes every secret attribute in it to all of those readers"
+      ],
+      "answer": 3,
+      "why": "State contains generated passwords, keys and connection strings in plain text, so read access to the bucket is read access to those secrets. It needs encryption, narrow access and logging, as a credential store would. Trust in someone to read code is not trust to read production credentials. Reading does not corrupt state; concurrent writes are a locking matter."
+    },
+    {
+      "concept": "The plan is the computed difference",
+      "q": "A reviewer approves a small code change that renames the identifier of a database resource inside the infrastructure code. The plan for that change shows one database destroyed and one created. What does this illustrate?",
+      "options": [
+        "The plan is unreliable, because a rename in the code cannot alter any real infrastructure",
+        "The plan shows the effect on real infrastructure, which the code diff alone did not reveal",
+        "The state record is corrupt, because a healthy state would have followed the rename automatically",
+        "The reviewer should have read the provider documentation, since plans list worst cases that rarely happen"
+      ],
+      "answer": 1,
+      "why": "The tool matches declarations to real resources through state by identifier. A renamed identifier looks like one declaration removed and another added, so the honest difference is destroy and create. The code diff looked harmless; the plan showed the consequence. That is why the plan, produced before anything changes, is the place to inspect and to refuse."
+    },
+    {
+      "concept": "Policy is a query over the plan",
+      "q": "A rule forbids storage buckets that are publicly readable. Why is it more reliable to evaluate that rule against the plan than against the text of the source files?",
+      "options": [
+        "Because source files are written by people, while a plan is generated by a tool and therefore has no errors in it",
+        "Because the plan is produced after the change is applied, so it reflects what really happened",
+        "Because the plan holds the resolved values, after variables, modules and defaults, of what will actually change",
+        "Because a plan is shorter than the source, so a rule over it has fewer cases to consider"
+      ],
+      "answer": 2,
+      "why": "In source, a bucket's visibility may come from a variable, a module default or a value computed elsewhere, so a text rule can miss it. The plan contains the concrete attributes the tool is about to set. The plan is computed before the change, not after, and its value is that it is resolved, not that it is short or machine-made."
+    },
+    {
+      "concept": "Policy as code fails the change",
+      "q": "One organisation checks for security groups open to the whole internet in a quarterly audit. Another evaluates the same rule automatically on every plan and fails the pipeline. For changes made through the pipeline, what is the essential difference in outcome?",
+      "options": [
+        "The pipeline rule is stricter, since auditors accept exceptions and an automated rule can never be given one",
+        "The second refuses the change before it is applied; in the first the group can be exposed for months",
+        "None in security terms; the pipeline version only saves the auditors' time",
+        "The audit is more thorough, because people recognise misconfigurations that no rule can express"
+      ],
+      "answer": 1,
+      "why": "A rule in the pipeline refuses the change before the resource is created, so for changes that pass through it the exposure window is zero. An audit finds a misconfiguration that has already been live, possibly since the previous audit. Automated policy can carry recorded exceptions, so strictness is not the difference. Changes made outside the pipeline are a separate problem, handled by drift detection."
+    },
+    {
+      "concept": "Writing your own organisation's rules",
+      "q": "A team adopts a scanner with several hundred built-in rules and receives 900 findings. According to the reasoning of policy as code, where does the most valuable skill lie?",
+      "options": [
+        "In enabling every built-in rule as blocking, because more rules always means fewer misconfigurations get through",
+        "In memorising the built-in rules, so that code is written to pass them the first time",
+        "In choosing the scanner with the largest rule set, since coverage is what counts",
+        "In writing the few rules that encode the organisation's own constraints, which no generic rule set knows"
+      ],
+      "answer": 3,
+      "why": "Generic rules cover common mistakes, and anyone can switch them on. What they cannot know is that this organisation's data must stay in two regions, or that only one team may attach a certain role. Those constraints carry the real risk and must be written by hand. Blocking on everything floods teams with findings and teaches them to bypass the check."
+    },
+    {
+      "concept": "Recording justified exceptions",
+      "q": "A rule fails any plan containing a publicly readable bucket. The public website's asset bucket legitimately has to be public. What is the sound way to handle it?",
+      "options": [
+        "Record an exception for that one bucket, with its justification and owner, that the policy itself reads",
+        "Change the rule from blocking to advisory, so that it warns everywhere and stops nothing, the asset bucket included",
+        "Create the bucket by hand in the console, so the pipeline never evaluates it",
+        "Disable the rule for the website team's repository, since that team understands the risk"
+      ],
+      "answer": 0,
+      "why": "A scoped, recorded exception keeps the rule in force everywhere else and leaves a reviewable trace of why this resource differs. Making the rule advisory or disabling it for a repository removes protection from every other bucket. Creating the bucket by hand is drift: it escapes both the policy and the record."
+    },
+    {
+      "concept": "Drift",
+      "q": "During an incident an engineer opens a firewall port by hand in the cloud console and forgets it. The infrastructure code is unchanged and its policy checks all pass. Why is this a security failure even though every pipeline check is green?",
+      "options": [
+        "It is not one, because the tool reverts manual changes continuously, within minutes of them being made",
+        "Because manual changes always carry more privileges than changes that are made through code",
+        "Because the checks evaluated the code, and what exists now differs from the code and was never evaluated",
+        "Because the console records no trace of who made a change, unlike a pipeline"
+      ],
+      "answer": 2,
+      "why": "Review and policy apply to what the code declares. A change made outside the code is drift: reality has moved and the controls did not see it, so a green pipeline says nothing about the open port. Most tools do not run continuously; drift is found when someone compares real infrastructure against the declaration. Cloud consoles do log who acted."
+    }
+  ],
+  "open": [
+    {
+      "concept": "State and its protection",
+      "q": "Explain what the state of an infrastructure-as-code tool is and what it is used for, and why its backend needs the protection of a credential store. Name the controls you would put on it.",
+      "reference": "The state is the tool's record mapping each declared resource to the real resource it created, together with that resource's attributes. Every later plan is computed from it, so it is the source of truth for changes: lose or corrupt it and the tool no longer knows what it owns. Because it records attributes as they are, it contains secrets in plain text, such as database passwords and generated keys, even when the tool masks them in output. Anyone who can read the state can read those secrets, and anyone who can write it can mislead the next change. The backend therefore needs encryption, access limited to the pipeline and a few people, audit logging, locking and versioned backups.",
+      "rubric": [
+        "Says state maps declared resources to real ones and is the basis for computing every later change",
+        "Says state contains resource attributes including secrets in plain text, because masking affects output only",
+        "Says read access to the backend is therefore access to those secrets, so it must be treated like a credential store",
+        "Names concrete controls with their purpose, such as encryption, narrow access, logging, locking or backups"
+      ]
+    },
+    {
+      "concept": "The plan as the control point",
+      "q": "A team reviews infrastructure changes by reading the code diff in a pull request. Explain what a plan is and why the plan, and not the code diff, is the natural place to inspect a change and to refuse it.",
+      "reference": "A plan is the difference the tool computes between the declared infrastructure and the actual infrastructure, produced before anything is changed: which resources will be created, modified in place, or destroyed and replaced, and with which attribute values. A code diff shows what text changed, not what that does. A one-line edit can force a database to be replaced, and a harmless-looking variable can make a bucket public through a module. The plan shows resolved values and real effects, and it exists before the change, so a human or an automated policy can refuse it at no cost. The plan that was reviewed should be the one applied, or the review does not cover what happens.",
+      "rubric": [
+        "Says a plan is the computed difference between declared and actual infrastructure, produced before anything changes",
+        "Says a code diff does not show the effect, because small edits can destroy or replace resources or resolve to unsafe values",
+        "Says the plan is the place to refuse because it holds resolved values and nothing has been changed yet",
+        "Says the reviewed plan must be the one that is applied, or gives an equivalent point about automated checks running on the plan"
+      ]
+    },
+    {
+      "concept": "Policy as code and exceptions",
+      "q": "Your organisation requires that no database is reachable from the public internet. Describe how this becomes policy as code, how it differs in effect from finding violations in an audit, and how you would handle a database that has an approved reason to be public.",
+      "reference": "The requirement is written once as a rule evaluated over the plan: for every database resource to be created or changed, fail if its resolved attributes make it publicly reachable. The pipeline runs the rule on every plan and a violation fails the change, so the misconfigured database is never created. An audit finds the same violation after it has existed, perhaps for months, and depends on someone looking. A legitimate exception is recorded, not improvised: an entry naming that one resource, the justification, an owner and ideally an expiry, stored where the policy reads it and reviewed like code. The rule stays blocking for everything else, and the exception list is itself an auditable record.",
+      "rubric": [
+        "Says the rule is written as an automatic check over the plan's resolved resources, evaluated on every change",
+        "Says a violation fails the change before the resource exists, whereas an audit finds it after a period of exposure",
+        "Says the exception is scoped to the one resource and recorded with a justification and owner, because the rule must stay in force elsewhere",
+        "Says disabling the rule, making it advisory or creating the resource by hand is the wrong way, with the reason"
+      ]
+    },
+    {
+      "concept": "Drift",
+      "q": "Define drift in infrastructure as code. Explain why it undermines the security value of review and policy checks, how it is detected, and what you would do to keep it from happening.",
+      "reference": "Drift is a difference between real infrastructure and what the code declares, caused by changes made by hand outside the code, typically in a console during an incident. Review and policy as code only evaluate what goes through the pipeline, so a drifted resource was never checked and the code no longer describes what exists: a green pipeline proves nothing about it. Drift is detected by running the plan regularly against real infrastructure and treating any unexpected difference as a finding. It is prevented by limiting write access so that people cannot change production by hand in normal operation, with a logged emergency path, and by folding any emergency change back into code afterwards or reverting it.",
+      "rubric": [
+        "Says drift is real infrastructure differing from the code because of changes made by hand outside it",
+        "Says drifted changes bypass review and policy checks, so passing checks no longer describe reality",
+        "Says detection is by comparing real infrastructure with the declaration regularly, for example a scheduled plan",
+        "Says prevention is restricting manual write access and bringing emergency changes back into code or reverting them"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "NET",
+  "label": "Networking & protocols",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "IP proves nothing about who sent a packet",
+      "q": "A monitoring agent accepts configuration commands over UDP and allows them only when the packet's source address is the management server's. Why is this check weak?",
+      "options": [
+        "UDP packets do not carry a source address, so the agent is comparing against a value it made up",
+        "The source address is a field the sender fills in, and nothing in IP or UDP verifies it",
+        "Routers rewrite the source address at every hop, so it never matches the original sender anyway",
+        "The source address is encrypted in transit, so the agent cannot actually read it to compare"
+      ],
+      "answer": 1,
+      "why": "The source address is written by whoever builds the packet, and neither IP nor UDP checks it. An attacker who can get a packet to the agent can claim any source, and with UDP a single packet is enough to deliver a command. Ordinary routers leave the source untouched, and IP headers are not encrypted."
+    },
+    {
+      "concept": "TCP orders packets but does not authenticate",
+      "q": "A service treats the completion of the TCP three-way handshake from address A as proof that it is talking to the real owner of A. What does the handshake actually establish?",
+      "options": [
+        "That the peer holds a secret key registered for A, because sequence numbers are derived from that key",
+        "That the peer is the owner of A, because the handshake cannot complete through any intermediate device",
+        "Nothing whatsoever, because any host on the internet can complete a handshake from any address it likes",
+        "Only that the peer can see packets sent to A, which is true of A's owner and of anyone on the path"
+      ],
+      "answer": 3,
+      "why": "To finish the handshake the peer must echo the server's initial sequence number, which was sent to A. That shows the peer receives or observes traffic to A, so an on-path attacker qualifies as well as the owner. No key is involved. An off-path host cannot easily do it, so 'nothing whatsoever' overstates the weakness."
+    },
+    {
+      "concept": "On-path tampering is the default condition",
+      "q": "A page is loaded over plain HTTP through a Wi-Fi access point that an attacker controls. TCP checksums and sequence numbers are in use. Can the attacker alter the page without the browser noticing?",
+      "options": [
+        "Yes, because the checksum uses no secret, so the attacker recomputes it after changing the content",
+        "No, because the checksum will no longer match the changed content and the browser discards the segment",
+        "No, because sequence numbers are unpredictable and any inserted bytes would fall outside the window",
+        "Yes, but only for the first packet, because later packets are protected by the completed handshake"
+      ],
+      "answer": 0,
+      "why": "TCP checksums and sequence numbers guard against accidents: corruption, loss and reordering. They involve no secret, and a device on the path sees every value, so it can modify data and fix up the checksum. Integrity against an adversary needs a keyed mechanism, which is what TLS adds. The handshake protects nothing afterwards."
+    },
+    {
+      "concept": "DNS was designed without authentication",
+      "q": "A resolver sends a plain UDP query for `shop.example`, with no DNSSEC validation. Before the real answer arrives, an attacker's forged reply arrives with the matching query ID and port. What does the resolver do?",
+      "options": [
+        "It rejects the forgery, because replies are accepted only over the connection the query was sent on",
+        "It waits for a second reply and, if the two disagree, discards both and asks a different server",
+        "It accepts and caches the forged answer, since a reply that matches the query is all it can check",
+        "It accepts the forged answer for that one lookup but never caches a reply received over UDP"
+      ],
+      "answer": 2,
+      "why": "Plain DNS has no proof of origin. A reply whose ID, port and question match the pending query is taken as the answer, and the later genuine reply is ignored. The false record is cached and served to every client until it expires, which is cache poisoning. UDP has no connection, and resolvers do not wait to compare answers."
+    },
+    {
+      "concept": "DNSSEC and encrypted resolvers protect different things",
+      "q": "A laptop sends all DNS queries to its resolver over an encrypted channel, and nobody validates DNSSEC. Which risk remains?",
+      "options": [
+        "An eavesdropper on the laptop's local network can read which names the laptop is looking up",
+        "A device on the laptop's local network can alter the replies while they travel from the resolver",
+        "The resolver, or whoever fed it a false record, can return a wrong address and the laptop will believe it",
+        "No risk remains, because an encrypted channel to the resolver authenticates the records themselves"
+      ],
+      "answer": 2,
+      "why": "Encrypting the hop to the resolver gives confidentiality and integrity on that hop only. The laptop still trusts whatever the resolver says, and the resolver may be dishonest or poisoned upstream. DNSSEC is the piece that signs the records themselves so their origin can be checked. The two local-network attacks are exactly what the encrypted channel stops."
+    },
+    {
+      "concept": "The certificate binds the keys to a name",
+      "q": "In a TLS handshake, what does the server's certificate contribute that the key agreement alone does not?",
+      "options": [
+        "A binding, vouched for by an authority the client trusts, between the server's key and the name requested",
+        "The symmetric key that encrypts the session, which the client extracts from the certificate",
+        "A guarantee that the server's software has not been compromised since the certificate was issued",
+        "Concealment of the server's name, since the certificate replaces the name in the first hello"
+      ],
+      "answer": 0,
+      "why": "Key agreement gives two parties a shared secret but says nothing about who the other party is, so an interceptor could agree keys with each side. The certificate, signed by a trusted authority and checked against the requested name, ties the handshake to that name's holder. It carries no session key and says nothing about the server's health."
+    },
+    {
+      "concept": "What TLS 1.3 encrypts",
+      "q": "A passive observer on the path watches a TLS 1.3 connection that does not use Encrypted Client Hello. What can the observer learn?",
+      "options": [
+        "The server name and the full certificate in clear text, as in older versions, but not the HTTP exchange itself",
+        "Only the two IP addresses and nothing else, since the first hello is itself encrypted in this protocol version",
+        "The URL path and the request headers but not the bodies, since only message bodies are ever encrypted",
+        "The addresses, the server name in the first hello, and sizes and timing; the certificate and HTTP are hidden"
+      ],
+      "answer": 3,
+      "why": "In TLS 1.3 everything after the two hello messages is encrypted, including the server's certificate, which older versions sent in clear. The first hello must be readable before keys exist, and it carries the requested server name unless Encrypted Client Hello is used. Addresses, sizes and timing are always visible. Paths and headers are inside the encrypted stream."
+    },
+    {
+      "concept": "A server rarely sees the client it believes it sees",
+      "q": "A load balancer appends the address it saw to whatever `X-Forwarded-For` header arrives with a request. The application behind it rate-limits logins by the leftmost address in that header. Why does this fail against an attacker?",
+      "options": [
+        "The load balancer encrypts that header, so the application reads random bytes in place of an address",
+        "The client can send that header itself with any value, so each request can claim a fresh address",
+        "The header always holds the load balancer's own address, so every user falls under one shared limit",
+        "The header is removed by the first proxy on the path, so the application never receives it at all"
+      ],
+      "answer": 1,
+      "why": "A proxy that appends keeps whatever header arrived, so the leftmost entries are supplied by the client. Only the entry added by your own trusted proxy is reliable, and the application must count from that end. Used naively, the header lets an attacker rotate fake addresses and escape the limit, or frame someone else's address."
+    },
+    {
+      "concept": "Reading a packet capture",
+      "q": "In a capture, your SYN to a server's port 8443 is answered at once by a packet with the RST flag. A SYN to port 9443 on the same server gets no answer at all. No firewall on the path is configured to send resets. What is the best reading?",
+      "options": [
+        "On 8443 a service accepted the connection and then closed it; on 9443 a service is listening silently",
+        "Both ports are open, since a server only ever answers or stays silent for ports that have a listener",
+        "On 8443 the host was reached and refused the connection; on 9443 the packets are dropped somewhere",
+        "The server is down, since a healthy host answers every SYN with a SYN-ACK whatever the port"
+      ],
+      "answer": 2,
+      "why": "With no device answering on the host's behalf, a RST in reply to a SYN means the packet reached the host and no listener accepted it. Silence means the SYN or its reply was discarded, typically by a filtering firewall. An accepting service answers SYN-ACK first. The difference between refused and dropped is a basic fact a capture gives you about the path."
+    }
+  ],
+  "open": [
+    {
+      "concept": "IP and TCP deliver and order packets but prove nothing",
+      "q": "Explain why spoofing and on-path tampering are the default condition on an IP network and not exotic attacks. Say what IP and TCP do provide, and what a party on the path can do to a plain TCP connection.",
+      "reference": "IP delivers packets toward a destination address and TCP adds ordering, retransmission and checksums against accidental damage. None of this involves a secret. The source address is whatever the sender wrote, and the sequence numbers and checksums are visible to and computable by anyone who sees the packets. So a party on the path, such as an access point, a router or a compromised switch, can read everything, change bytes and repair the checksum, inject data, or reset the connection, and can answer in place of the real peer. Authentication, integrity and confidentiality exist only if a higher layer such as TLS adds them.",
+      "rubric": [
+        "Says IP and TCP provide delivery, ordering and error detection, not authentication",
+        "Says the source address is set by the sender and nothing verifies it",
+        "Says an on-path party can read, modify or impersonate because checksums and sequence numbers use no secret",
+        "Says the missing properties must come from a layer above, such as TLS"
+      ]
+    },
+    {
+      "concept": "DNS: the first plausible answer is believed",
+      "q": "Describe how a DNS cache poisoning attack works against a resolver using plain DNS, what the consequence is for clients, and what DNSSEC and an encrypted channel to the resolver each do and do not fix.",
+      "reference": "A resolver accepts the first reply that matches its pending query, since plain DNS carries no proof of origin. An attacker who gets a forged matching reply in first has it accepted and cached, and every client of that resolver is then sent to the attacker's address until the record expires. DNSSEC signs the records, so a validating resolver can reject data that did not come from the zone's owner; it gives no confidentiality. An encrypted channel between client and resolver hides queries and stops tampering on that hop, but the client still believes whatever the resolver returns, so it does not stop a poisoned or dishonest resolver.",
+      "rubric": [
+        "Says the resolver accepts a forged reply because it only checks that the reply matches the query",
+        "Says the false record is cached, so all clients of the resolver are misdirected until it expires",
+        "Says DNSSEC authenticates the records by signature but does not hide queries",
+        "Says an encrypted resolver channel protects only the client-to-resolver hop and still trusts the resolver"
+      ]
+    },
+    {
+      "concept": "What TLS adds",
+      "q": "Explain how TLS supplies the properties the lower layers lack. Cover what the handshake does, what the certificate does, why both are needed, and what an observer of a TLS 1.3 connection can still see.",
+      "reference": "The handshake lets client and server agree fresh keys over an open network, and those keys then encrypt and integrity-protect the data, so an on-path party can neither read nor silently change it. Key agreement alone does not say who the peer is: an interceptor could agree keys with each side. The certificate closes that gap by binding the server's key to a name, signed by an authority the client trusts, and the client checks the name it asked for. In TLS 1.3 nearly everything after the hello messages is encrypted, including the certificate. An observer still sees addresses, the server name in the first hello unless it is encrypted, and sizes and timing.",
+      "rubric": [
+        "Says the handshake agrees keys that give confidentiality and integrity for the data",
+        "Says the certificate binds the server's key to a name through a trusted authority's signature",
+        "Says both are needed because key agreement without authentication allows an interceptor in the middle",
+        "Says an observer still sees addresses, the server name in the first hello, or sizes and timing"
+      ]
+    },
+    {
+      "concept": "Proxies, load balancers and NAT sit in the middle",
+      "q": "A team wants to block abusive clients by IP address at the application. The application sits behind a load balancer, and many users reach it from behind corporate NAT. Explain what address the application sees, how it should obtain the client's address, and why an address is a weak identity.",
+      "reference": "The TCP connection the application sees comes from the load balancer, so the peer address is the balancer's for every request. The client's address has to be passed along by the balancer, for example in a forwarding header, and the application must use only the entry its own trusted proxy added, because anything further left in that header was supplied by the client and can be forged. Even the true address is not a person: NAT puts a whole office or mobile network behind one address, so blocking it blocks everyone there, while an attacker changes address cheaply. An address is a hint for rate limiting, not an identity.",
+      "rubric": [
+        "Says the application's peer address is the load balancer's because the balancer opens the connection",
+        "Says the client address must come from a forwarding header written by the trusted proxy",
+        "Says client-supplied header entries are forgeable, so only the trusted proxy's entry counts",
+        "Says NAT shares one address among many users or attackers change addresses, so address is not identity"
+      ]
+    }
+  ]
+}

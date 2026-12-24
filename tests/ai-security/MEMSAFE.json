@@ -1,0 +1,161 @@
+{
+  "course": "MEMSAFE",
+  "label": "Memory safety & native code security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Spatial and temporal errors",
+      "q": "A C program frees a 64-byte buffer and later writes 8 bytes through the old pointer at offset 16. Which kind of memory error is this, and would a bounds check on the offset have caught it?",
+      "options": [
+        "Spatial; yes, because any write through a stale pointer falls outside the bounds of every object that is still live",
+        "Temporal; yes, because bounds checks also record whether the object is still alive",
+        "Temporal; no, because the offset is within the object's original bounds and the fault is that its lifetime has ended",
+        "Spatial; no, because bounds checks are applied to reads and are never applied to writes"
+      ],
+      "answer": 2,
+      "why": "A spatial error accesses memory outside an object's bounds; a temporal error accesses an object after its lifetime. Here offset 16 of 64 is in bounds, so a bounds check passes. The fault is use after free: the memory may now belong to another object. The two kinds need different defences, which is why the distinction is worth making."
+    },
+    {
+      "concept": "Integer overflow leads to a spatial error",
+      "q": "A parser reads a 32-bit unsigned `len` from the input, calls `malloc(len + 16)` and copies `len` bytes into the result. An attacker sends `len` equal to the largest 32-bit value minus 7, and the addition is done in 32 bits. What happens?",
+      "options": [
+        "The allocation fails cleanly, because no allocator will satisfy a request of that size",
+        "The sum wraps to 8, a tiny buffer is allocated, and the copy writes far past its end",
+        "The copy is truncated to the allocated size, because the copy routine knows the size of the buffer",
+        "The sum saturates at the largest 32-bit value, so the buffer is large enough for the copy"
+      ],
+      "answer": 1,
+      "why": "Unsigned 32-bit arithmetic wraps: `(2^32 - 8) + 16` is `2^32 + 8`, which is 8 modulo `2^32`. The allocation of 8 bytes succeeds and the copy of about four gigabytes overruns it. The arithmetic bug is not itself a memory error; it produces a wrong length that makes the later access invalid, which is how integer overflow leads to spatial corruption."
+    },
+    {
+      "concept": "What a stack canary detects",
+      "q": "A function contains `buf[i] = v`, where `buf` is a local array and an attacker controls both `i` and `v`. The attacker chooses `i` so that the write lands exactly on the saved return address. The function is compiled with a stack canary. Is the attack detected?",
+      "options": [
+        "No, because the canary sits between the array and the return address and this write skips over it",
+        "Yes, because the canary is checked whenever any memory in the stack frame is written",
+        "Yes, because the canary is a copy of the return address that is compared on return",
+        "No, because canaries protect heap allocations and not the stack"
+      ],
+      "answer": 0,
+      "why": "A canary is a secret value placed between local buffers and the return address and checked before the function returns. A contiguous overflow must run through it to reach the return address, and is caught. A write that jumps directly to the target leaves the canary intact, and so passes. It detects one pattern of corruption and nothing else."
+    },
+    {
+      "concept": "Non-executable memory is answered by code reuse",
+      "q": "A process marks its stack and heap as non-executable. An attacker can still overwrite a return address. How do they get behaviour of their choosing?",
+      "options": [
+        "They cannot, because without executable data pages no attacker-chosen computation is possible",
+        "They change the page permissions by writing to the stack, which is itself a permitted write",
+        "They place machine code in a read-only data section, which is not covered by the protection",
+        "They chain together fragments of code already present in the program and its libraries"
+      ],
+      "answer": 3,
+      "why": "Non-executable memory stops the attacker running bytes they injected. It does not stop them redirecting control into code that is legitimately executable. By chaining existing fragments, each ending in a return or an indirect branch, they compose the behaviour they want. This is why the mitigation removed one technique and left the bug class exploitable."
+    },
+    {
+      "concept": "Address randomisation is a secret",
+      "q": "A server is built with address space randomisation. A separate bug lets a remote attacker read one function pointer belonging to the main program. What has the attacker gained?",
+      "options": [
+        "Nothing useful, because each function in a module is placed at its own independently random address at load time",
+        "Only that one address, which becomes stale as soon as the attacker's next request arrives",
+        "The location of everything in that module, since its contents sit at fixed offsets from each other",
+        "The ability to execute code, because knowing an address makes the page containing it executable"
+      ],
+      "answer": 2,
+      "why": "Randomisation moves each module as a block, so its internal layout is unchanged. One leaked pointer into a module reveals the module's base, and from it the address of every function and code fragment inside. The protection is a secret, and one leak discloses it for the life of the process. This is why exploit chains usually begin with an information leak."
+    },
+    {
+      "concept": "Control-flow integrity does not stop data-only attacks",
+      "q": "A struct holds a 32-byte name buffer followed by an `is_admin` flag. An overflow of the name sets the flag, and the program then takes its normal branch for administrators. The binary has control-flow integrity and a shadow stack. Do they stop this?",
+      "options": [
+        "Yes, because control-flow integrity verifies every conditional branch against the permitted outcomes",
+        "No, because no code pointer or return address was altered; execution follows a legitimate path",
+        "Yes, because the shadow stack keeps a protected copy of local variables and struct fields",
+        "No, because these mitigations only work when the stack is also executable"
+      ],
+      "answer": 1,
+      "why": "Control-flow integrity restricts indirect branches to permitted targets, and a shadow stack protects return addresses. A data-only attack corrupts a value that a decision depends on, and the program then runs valid code along a valid path with the wrong data. Nothing these mitigations check has been violated, so the attack passes through them untouched."
+    },
+    {
+      "concept": "Memory tagging is probabilistic",
+      "q": "With memory tagging, each allocation and each pointer to it carry a 4-bit tag, and an access traps when the two differ. A freed block is reallocated with a tag drawn uniformly at random from all 16 values, and a stale pointer is then used. What is the chance that the access is not caught?",
+      "options": [
+        "Zero, because a stale pointer can never carry the same tag as the new allocation does",
+        "About 1 in 256, because both the pointer and the allocation carry a tag",
+        "About 1 in 4, because the tag has four bits and one of them has to match",
+        "About 1 in 16, because the new tag matches the old one by chance that often"
+      ],
+      "answer": 3,
+      "why": "Four bits give 16 possible tags. The stale pointer keeps its old tag, and the new allocation's tag equals it with probability 1 in 16, in which case the access looks valid. Detection is therefore probabilistic, about 94 percent per attempt under this assumption. It is not 1 in 256, because only one random draw has to match a fixed value."
+    },
+    {
+      "concept": "Sanitizers are test instruments",
+      "q": "A C++ library's test suite runs clean under AddressSanitizer. What does that establish, and why is the sanitizer usually paired with a fuzzer?",
+      "options": [
+        "No memory errors occurred on the paths the tests executed; a fuzzer drives execution into many more paths",
+        "The library is free of memory errors; a fuzzer is added only to measure the library's performance under load",
+        "The library is free of memory errors in release builds; a fuzzer checks debug builds",
+        "No memory errors can be exploited; a fuzzer confirms that the mitigations are active"
+      ],
+      "answer": 0,
+      "why": "AddressSanitizer instruments accesses and reports an error at the moment one happens, so it sees only code that actually ran with the inputs it was given. A clean run is a statement about those paths. A fuzzer generates inputs that reach unusual paths, and the sanitizer turns silent corruption there into a report. At roughly twice the run time it is a test tool, not a production mitigation."
+    },
+    {
+      "concept": "Rust checks bounds at run time",
+      "q": "In safe Rust, a function indexes a vector of length 10 with an index of 12 that is only known at run time. What happens?",
+      "options": [
+        "The program fails to compile, because Rust proves every index to be within bounds at compile time",
+        "The read returns whatever is in memory after the vector, as it would in C",
+        "The program panics at that access, because the bounds are checked when the code runs",
+        "The index is silently clamped to the last valid element of the vector"
+      ],
+      "answer": 2,
+      "why": "Ownership and borrowing are enforced at compile time and remove temporal errors, but an index that depends on run-time data cannot be proven in general. Rust inserts a bounds check, and a violation stops the operation with a panic instead of reading adjacent memory. The spatial error becomes a controlled failure, which may still be a denial of service but is not memory corruption."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The exploit chain and what each mitigation breaks",
+      "q": "Describe the chain by which a memory corruption bug becomes an exploit. Then, for stack canaries, non-executable memory, address randomisation and control-flow integrity, say which link each one breaks and how an attacker answers it.",
+      "reference": "The chain is a corruption primitive, usually an information leak, and then either a hijacked code pointer or a data-only attack that changes a decision without touching control flow. A stack canary detects a contiguous overwrite that reaches the return address; a write that skips it or targets other data is not detected. Non-executable memory stops injected code and is answered by reusing code already present. Address randomisation hides where that code is, and since it is a secret, one leak defeats it. Control-flow integrity limits indirect branches to permitted targets, with shadow stacks or pointer authentication protecting returns, and it does not stop data-only attacks. Each mitigation breaks one link and leaves the bug in place, so they raise cost without removing the vulnerability.",
+      "rubric": [
+        "Describes the chain: a corruption primitive, usually a leak, then a hijacked code pointer or a data-only attack",
+        "Says a canary catches only a contiguous overwrite reaching the return address, and non-executable memory is answered by code reuse",
+        "Says address randomisation is defeated by one information leak because it is a secret",
+        "Says control-flow integrity restricts indirect branches or returns but not data-only attacks, and that mitigations leave the bug in place"
+      ]
+    },
+    {
+      "concept": "Sanitizers against mitigations",
+      "q": "A team proposes shipping its production binaries with AddressSanitizer enabled as a security measure, and treating a clean sanitizer run of the unit tests as proof of memory safety. Explain what is wrong with both ideas and how sanitizers should be used.",
+      "reference": "Sanitizers are test instruments, not mitigations. AddressSanitizer roughly doubles run time and adds memory overhead, and it was designed to report bugs, not to resist an attacker, so it is not a production defence; hardened allocators, control-flow protections and memory tagging are the tools for that. A clean run proves little, because the sanitizer only finds errors on paths that actually execute, and unit tests execute a small, friendly set of them. The right use is in testing, paired with a fuzzer that drives the program into unusual paths while the sanitizer turns silent corruption into an immediate report. Different sanitizers find different things: UBSan reports undefined behaviour and MSan reports reads of uninitialised memory.",
+      "rubric": [
+        "Says a sanitizer is a test instrument and not a mitigation, because of its run-time cost or because it is not designed to resist attack",
+        "Says a clean run only covers the paths that executed, so it is not proof of memory safety",
+        "Says the sanitizer should be paired with a fuzzer, because the fuzzer reaches paths the tests do not",
+        "Mentions that other sanitizers cover other classes, such as undefined behaviour or uninitialised reads"
+      ]
+    },
+    {
+      "concept": "What Rust removes and where the audit surface is",
+      "q": "Explain how Rust prevents the two kinds of memory error without a garbage collector, and where memory safety bugs can still arise in a Rust codebase.",
+      "reference": "Temporal errors are removed at compile time through ownership: every value has one owner, it is freed when the owner goes out of scope, and references are checked not to outlive what they point to, so use after free and double free do not compile. The rule of one mutable reference or many shared ones stops a value being changed while something else is looking at it. Spatial errors are handled by bounds checks at run time, which turn an out-of-range access into a panic. Inside `unsafe` the compiler stops checking and the proof falls to the programmer, as it does across foreign-function boundaries into C. Those blocks and boundaries are therefore the audit surface: a bug there can break the guarantees of the safe code around it.",
+      "rubric": [
+        "Says ownership and lifetime checks at compile time remove temporal errors such as use after free and double free",
+        "States the rule of one mutable reference or many shared ones and what it prevents",
+        "Says spatial errors are caught by bounds checks at run time, giving a panic and not corruption",
+        "Says `unsafe` blocks and foreign-function boundaries are where the programmer carries the proof, so they are the audit surface"
+      ]
+    },
+    {
+      "concept": "New code in a safe language, without a rewrite",
+      "q": "An organisation owns two million lines of C++ and cannot afford to rewrite it. Argue for a strategy that reduces memory safety vulnerabilities over the coming years, and say what you would do about the existing code.",
+      "reference": "Memory safety vulnerabilities concentrate in new and recently changed code; old code that has been tested and attacked for years has had most of its bugs found, so its vulnerability rate decays. That makes a rewrite unnecessary: writing only new code in a memory-safe language such as Rust stops adding to the supply of bugs, and the share of vulnerabilities from memory errors falls as the unsafe code ages. The boundary between the languages is a foreign-function interface and needs careful review, since it is part of the audit surface. For the existing C++, keep the mitigations on, including canaries, control-flow protections and a hardened allocator, and keep finding bugs with fuzzing under sanitizers, concentrating on code that parses untrusted input.",
+      "rubric": [
+        "Says vulnerabilities concentrate in new code, so old code becomes safer as it ages",
+        "Says writing only new code in a memory-safe language therefore works without rewriting the old code",
+        "Says the boundary between safe and unsafe code needs review because it is part of the audit surface",
+        "Says existing code is handled with mitigations and with fuzzing under sanitizers, with the reason that these raise attack cost or find remaining bugs"
+      ]
+    }
+  ]
+}

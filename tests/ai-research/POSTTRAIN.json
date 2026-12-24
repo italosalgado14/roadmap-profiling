@@ -1,0 +1,161 @@
+{
+  "course": "POSTTRAIN",
+  "label": "Fine-tuning & post-training",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "LoRA starts at the pretrained model",
+      "q": "LoRA freezes `W` and learns `W + (alpha / r) * B A`. Why is `B` initialised to zero while `A` is initialised randomly?",
+      "options": [
+        "So that weight decay has nothing to shrink in the first steps, which keeps the early updates stable",
+        "So that the rank of the update begins at zero and then grows by one with every optimizer step",
+        "So that `B A` is zero at the start and training begins exactly at the pretrained model",
+        "So that the update can be merged into `W` later, which requires one of the factors to start at zero"
+      ],
+      "answer": 2,
+      "why": "With `B = 0` the product is zero, so the first forward pass is the pretrained model's and tuning starts from its behaviour instead of a random perturbation of it. `A` must be nonzero or `B` would receive no gradient. Merging is possible for any values of the factors, and the rank is bounded by `r` throughout."
+    },
+    {
+      "concept": "LoRA parameter count",
+      "q": "LoRA with rank `r = 8` is applied to one weight matrix of shape 4096 x 4096, with `B` of shape `d x r` and `A` of shape `r x k`. How many trainable parameters does it add for this matrix?",
+      "options": [
+        "65,536",
+        "32,768",
+        "16,777,216",
+        "64"
+      ],
+      "answer": 0,
+      "why": "`B` has `4096 * 8` entries and `A` has `8 * 4096`, together 65,536, against 16,777,216 in the full matrix: about 0.4%. The value 32,768 counts one factor only, and 64 is `r` squared. Since only these are trained, optimizer state is needed only for them, which is where the memory saving comes from."
+    },
+    {
+      "concept": "LoRA against adapters at inference",
+      "q": "After training, how do LoRA and bottleneck adapters differ at inference time?",
+      "options": [
+        "Both add extra layers to the forward path, so both slow inference down by a similar amount",
+        "Adapters can be merged into the frozen weights, while the LoRA factors must stay as extra layers",
+        "Neither affects inference, since both are discarded as soon as the fine-tuning run has finished",
+        "The LoRA product can be merged into `W` at no extra cost, while adapters stay in the forward path"
+      ],
+      "answer": 3,
+      "why": "`B A` has the same shape as `W` and is added to it, so the sum can be stored as one matrix and inference is unchanged. An adapter is an extra bottleneck layer with its own nonlinearity placed after existing layers; it cannot be folded into a linear weight, so every forward pass pays for it."
+    },
+    {
+      "concept": "Chat template mismatch",
+      "q": "A model is instruction-tuned with one chat template and then served with prompts formatted with different role markers. It raises no error and writes fluent text, but its answers are clearly worse than in testing. What is the most likely cause?",
+      "options": [
+        "Catastrophic forgetting, since the model lost its pretraining abilities in the tuning run",
+        "Template mismatch, since the model meets a format it was never trained to respond to",
+        "A LoRA rank set too low, since a small rank cannot hold an instruction-following skill",
+        "Reward-model exploitation, since the policy has learned to game its training signal"
+      ],
+      "answer": 1,
+      "why": "Instruction tuning ties the response behaviour to the exact token sequence of the template. A different format is out of distribution, and the model still produces fluent text, so nothing flags the fault. Forgetting or a low rank would have shown up in testing with the right template, which is where the model did well."
+    },
+    {
+      "concept": "The KL penalty in RLHF",
+      "q": "In RLHF the policy is trained to maximise a learned reward model, with a KL penalty toward the reference policy. What goes wrong if the penalty is removed?",
+      "options": [
+        "The reward model can no longer be evaluated, since it takes the reference policy's outputs as an input",
+        "The policy stops changing, since the penalty is the only term in the objective that supplies a gradient",
+        "The policy drifts to outputs the reward model scores highly in error, outside the data it was fitted on",
+        "The policy returns to the reference model, since nothing is left to pull it away from where it started"
+      ],
+      "answer": 2,
+      "why": "The reward model is a fitted approximation, accurate only near the kind of text it was trained on. An unconstrained maximiser finds its errors: strange outputs that score highly without being preferred by anyone. The KL penalty keeps the policy near the reference, where the reward model can be trusted. Without it the reward term still supplies gradient."
+    },
+    {
+      "concept": "DPO",
+      "q": "What does direct preference optimisation (DPO) change relative to the RLHF pipeline?",
+      "options": [
+        "It trains the policy on preference pairs against a frozen reference, with no reward model fitted",
+        "It replaces preference pairs with demonstrations, so the policy is trained by supervised learning",
+        "It keeps the reward model and drops the reference policy, so no penalty term has to be tuned",
+        "It trains the reward model and the policy jointly, using one loss and a shared set of weights"
+      ],
+      "answer": 0,
+      "why": "DPO's loss pushes up the policy-over-reference log-ratio of the preferred answer relative to that of the rejected answer, so the comparison data act on the policy directly and no separate reward model is trained. It still learns from comparisons, not demonstrations, and the reference policy remains in the loss, playing the anchoring role of the KL penalty."
+    },
+    {
+      "concept": "Distillation temperature",
+      "q": "In distillation the student is trained on the teacher's distribution softened with temperature `T`, alongside a hard-label loss. Why is the soft loss multiplied by `T^2`?",
+      "options": [
+        "Because the teacher's probabilities are raised to the power `T`, and the factor undoes that",
+        "Because the student has fewer parameters than the teacher, by a factor of roughly `T^2`",
+        "Because a higher temperature makes the targets noisier, and the factor averages out the noise",
+        "Because softening shrinks the gradients by about `1/T^2`, and the factor restores their scale"
+      ],
+      "answer": 3,
+      "why": "Dividing logits by `T` flattens both distributions, and the gradient of the soft loss with respect to the student's logits scales as `1/T^2`. Without the correction, raising `T` would silently reduce the weight of the soft term against the hard-label term. Multiplying by `T^2` keeps the balance between the two losses the same as `T` changes."
+    },
+    {
+      "concept": "Measuring catastrophic forgetting",
+      "q": "A general model is fine-tuned on legal documents. Which measurement shows how much catastrophic forgetting occurred?",
+      "options": [
+        "The training loss on the legal data at the start of tuning against the loss at the end of it",
+        "The tuned model against the base model on held-out tasks outside the tuning data, same prompts",
+        "The tuned model's score on a held-out split of the legal data against its training score",
+        "The norm of the change in the weights against the norm of the pretrained weights themselves"
+      ],
+      "answer": 1,
+      "why": "Forgetting is the loss of abilities the base model had, so it can only be seen on data from outside the tuning set, and only relative to the base model under identical prompts. Loss on the legal data, held out or not, measures the target task. A weight norm says how far the model moved, not what it lost."
+    },
+    {
+      "concept": "What drives forgetting",
+      "q": "A fine-tuned model reaches its target score but has lost much of its general ability. Which change to the tuning run is most likely to reduce that loss?",
+      "options": [
+        "Raising the learning rate, so the model gets to the target task in fewer updates",
+        "Training for more steps, so the pretrained abilities are given time to recover",
+        "Moving fewer parameters, with a lower learning rate, over fewer steps",
+        "Unfreezing every layer, so the change is spread thinly across all weights"
+      ],
+      "answer": 2,
+      "why": "Forgetting grows with the learning rate, the number of steps and the number of parameters moved, because each lets the weights travel further from the pretrained solution. Reducing all three keeps the model closer to it. More steps on the tuning data move the model further away, and nothing in that data restores what was lost."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Full fine-tuning, LoRA and adapters",
+      "q": "Compare full fine-tuning, LoRA and adapters. For LoRA, give the form of the update, the shapes of its factors and the reason for its initialisation. Say what each method costs during training and at inference.",
+      "reference": "Full fine-tuning updates every weight, so it needs gradients and optimizer state for all of them, and it produces a full copy of the model per task. LoRA freezes `W` and learns `W + (alpha / r) * B A`, with `B` of shape `d x r` and `A` of shape `r x k`, so only `r * (d + k)` parameters are trained and carry optimizer state. `B` starts at zero so that the product is zero and training begins exactly at the pretrained model. After training the product is added into `W`, so inference costs nothing extra. Adapters insert small bottleneck layers between existing ones; they are also cheap to train, but they remain in the forward path and add latency to every call.",
+      "rubric": [
+        "Says full fine-tuning updates all weights and needs optimizer state for all of them",
+        "Gives LoRA's update as a low-rank product `B A` added to a frozen `W`, with `B` of shape `d x r` and `A` of shape `r x k`",
+        "Says `B` starts at zero so training begins exactly at the pretrained model",
+        "Says LoRA merges into `W` with no inference cost, while adapters stay in the forward path"
+      ]
+    },
+    {
+      "concept": "Instruction tuning",
+      "q": "Describe how instruction tuning is set up as a training problem, why the loss is masked, and why a chat template mismatch is described as a silent failure.",
+      "reference": "Instruction tuning is supervised learning on pairs of prompt and response. Each pair is rendered into one token sequence with a fixed chat template, which marks roles and turn boundaries with special tokens. The model is trained with the usual next-token loss, but the loss is masked so that only the response tokens count: the aim is to learn how to answer, not to learn to generate user prompts, and loss on the prompt would spend capacity on text the model will never need to produce. The template becomes part of what the model has learned. If prompts at use are formatted differently, the input is out of distribution and quality falls, yet the model still returns fluent text and no error, so the fault goes unnoticed.",
+      "rubric": [
+        "Says it is supervised next-token training on prompt and response pairs rendered in a fixed chat template",
+        "Says the loss is computed on response tokens only, because the goal is to learn to answer and not to produce prompts",
+        "Says a template that differs between training and use puts the input out of distribution and lowers quality",
+        "Says the failure is silent because the model still produces fluent output with no error"
+      ]
+    },
+    {
+      "concept": "Preference optimisation: RLHF and DPO",
+      "q": "Explain how RLHF learns from pairwise preferences, what the KL penalty is for, and what DPO does differently.",
+      "reference": "Preference optimisation learns from comparisons between two answers, not from demonstrations of a correct one. RLHF first fits a reward model to the pairwise choices under a Bradley-Terry model, in which the probability that one answer is preferred is a sigmoid of the difference of the two rewards. It then trains the policy to maximise that reward, with a KL penalty toward the reference policy. The penalty is essential: the reward model is accurate only near the data it saw, and an unconstrained policy would move to outputs that exploit its errors. DPO removes the reward model. Its loss is `-log sigmoid(beta * (difference of log-ratios))`, the log-ratio of policy over reference for the preferred answer minus that for the rejected one, applied to the policy directly.",
+      "rubric": [
+        "Says RLHF fits a reward model to pairwise choices, with preference probability depending on the reward difference",
+        "Says the policy then maximises reward with a KL penalty toward the reference policy",
+        "Says the penalty stops the policy exploiting reward-model errors away from its training data",
+        "Says DPO has no reward model and trains the policy on preference pairs through policy-over-reference log-ratios"
+      ]
+    },
+    {
+      "concept": "Evaluating a tuned model",
+      "q": "A team reports that their fine-tuned model improved by 12 points on the target task and proposes to ship it. Explain what is missing from this evaluation, how you would measure it, and which settings of the tuning run you would examine if the result is bad.",
+      "reference": "The report has one column, and evaluation after tuning needs two: the target task, and what the model could do before. Catastrophic forgetting is the loss of pretraining abilities during tuning, and it is invisible on the target task. It is measured on held-out data from outside the tuning set, covering the general abilities users rely on, with the tuned model compared against the base model under the same prompts and decoding settings, so that any difference comes from the tuning. If the second column has dropped, examine the three things that drive forgetting: the learning rate, the number of steps and the number of parameters moved. Lowering them, or moving to a low-rank method, trades some target gain for retained ability.",
+      "rubric": [
+        "Says the evaluation lacks a second column for abilities the base model had, because forgetting does not show on the target task",
+        "Says forgetting is measured on held-out data from outside the tuning set",
+        "Says the comparison is against the base model under the same prompts",
+        "Names learning rate, steps or number of parameters moved as what to reduce"
+      ]
+    }
+  ]
+}

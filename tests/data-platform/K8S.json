@@ -1,0 +1,161 @@
+{
+  "course": "K8S",
+  "label": "Kubernetes for ML",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The reconciliation loop",
+      "q": "A Deployment declares three replicas. You delete one of its pods by hand. What happens next, and why?",
+      "options": [
+        "Two pods keep running until someone scales the Deployment back up, because a delete is an explicit command",
+        "The Deployment is marked as failed and stops, because its pods no longer match the declared template",
+        "A replacement pod is created, because a controller sees two pods where three are declared and closes the gap",
+        "The deleted pod is restarted with the same name and address, because pods are permanent and only paused"
+      ],
+      "answer": 2,
+      "why": "Kubernetes holds a desired state and controllers continuously compare it with what exists. Your delete changed reality, not the declaration, so the controller creates a pod to restore three. The replacement is a new pod, not the old one revived. To have two, you change the declared replica count."
+    },
+    {
+      "concept": "The reconciliation loop",
+      "q": "A node fails at night, taking four pods of a Deployment with it. Nobody is on call. What best describes how the system responds?",
+      "options": [
+        "The pods stay lost until an operator reruns the original deployment command against the cluster in the morning",
+        "The failed node's pods are frozen and resume from where they stopped once the node has been repaired",
+        "The cluster copies the memory of the lost pods to another node, so they continue without restarting",
+        "Controllers notice fewer pods than declared and new ones are scheduled on the remaining healthy nodes"
+      ],
+      "answer": 3,
+      "why": "No command needs to be reissued, because the desired state is stored and reconciled continuously. Missing pods are a gap between declared and actual, so replacements are created and the scheduler places them where there is capacity. They are fresh pods: nothing is frozen, resumed or migrated in memory."
+    },
+    {
+      "concept": "Workload types",
+      "q": "A nightly transformation reads yesterday's files, writes a table and exits. Which workload type matches its shape?",
+      "options": [
+        "A Job, because it manages pods that are expected to run to completion and then stop",
+        "A Deployment, because it keeps a fixed number of interchangeable pods running indefinitely",
+        "A StatefulSet, because the transformation reads and writes data that has to be kept",
+        "A bare pod, because a workload type is only needed when more than one replica runs"
+      ],
+      "answer": 0,
+      "why": "A Job runs pods until they succeed, retries on failure and then is done, which is the shape of most data processing. A Deployment would restart the pod forever after it exits. A StatefulSet is for long-running members with identity, not for anything that touches data. A bare pod is not retried if its node fails."
+    },
+    {
+      "concept": "Deployment against StatefulSet",
+      "q": "Why are the brokers of a system such as Kafka run as a StatefulSet and not as a Deployment?",
+      "options": [
+        "Because a StatefulSet can run more replicas than a Deployment on the same number of nodes",
+        "Because each broker needs a stable identity and its own storage that follows it across restarts",
+        "Because a StatefulSet restarts failed pods, while a Deployment leaves them stopped until told",
+        "Because a StatefulSet is given priority by the scheduler when the cluster is short of memory"
+      ],
+      "answer": 1,
+      "why": "Deployment pods are interchangeable: any replica can be replaced by any other with a new name and empty disk. A broker owns specific partitions on its disk and is known to the others by name, so a restart must bring back the same member with the same volume. Both types restart pods, and neither changes scheduling priority."
+    },
+    {
+      "concept": "Requests drive scheduling",
+      "q": "A pod requests 8 GB of memory. Every node shows low actual memory use, but on each node the requests of the pods already placed leave less than 8 GB unreserved. What happens to the pod?",
+      "options": [
+        "It is placed on the node with the lowest actual usage, since that node has the memory to spare in practice",
+        "It is placed on any node and another pod is killed immediately to free the memory that it asked for",
+        "It is placed with its request automatically lowered to the largest amount that some node can still offer",
+        "It stays pending, because the scheduler places by requests and no node has 8 GB left to reserve"
+      ],
+      "answer": 3,
+      "why": "The scheduler reasons about reserved capacity, the sum of requests, not about what containers happen to be using. A node whose requests are nearly full cannot accept the pod however idle it looks. The pod waits as pending. Requests are never lowered automatically, and ordinary scheduling does not kill running pods of equal priority to make room."
+    },
+    {
+      "concept": "Memory limits",
+      "q": "A Spark job on Kubernetes loses executors partway through large shuffle stages. The pods vanish and are replaced, and the application log shows no exception. What is the usual explanation?",
+      "options": [
+        "The executor's container exceeded its memory limit and was killed",
+        "The executors finished their tasks early and were scaled down to save cost",
+        "The scheduler moved the executors to other nodes to balance the load",
+        "The executor's container exceeded its CPU limit and was killed"
+      ],
+      "answer": 0,
+      "why": "A container that goes over its memory limit is killed from outside, so the process gets no chance to log an exception; the pod just disappears. Shuffle stages are where executor memory peaks. Exceeding a CPU limit causes throttling, not a kill, and the scheduler does not move running pods around to balance load."
+    },
+    {
+      "concept": "CPU and memory behave differently",
+      "q": "One container tries to use more CPU than its limit, another more memory than its limit. What happens to each?",
+      "options": [
+        "Both are killed, since a limit is a hard ceiling for every resource",
+        "Both are throttled, since the kernel slows any container at its limit",
+        "The CPU one is killed and the memory one is throttled by swapping",
+        "The CPU one is throttled and runs slower; the memory one is killed"
+      ],
+      "answer": 3,
+      "why": "CPU is compressible: a container can be given less of it and simply run slower. Memory is not: once allocated it cannot be taken back, so the only enforcement is to kill the container. This is why a tight memory limit shows as vanished pods and a tight CPU limit shows as slowness."
+    },
+    {
+      "concept": "Operators",
+      "q": "A StatefulSet already restarts a failed broker with the same identity and disk. What does an operator for that broker system add?",
+      "options": [
+        "A faster container runtime, so the brokers start and recover more quickly after a node failure",
+        "A controller that encodes the system's operational knowledge, such as ordered upgrades and rebalancing",
+        "A guarantee that the brokers never lose data, which removes the need for replication between them",
+        "A replacement for the scheduler, so that brokers can be placed without declaring requests and limits"
+      ],
+      "answer": 1,
+      "why": "Restarting is generic. Running a stateful system also needs steps specific to it: upgrade one member at a time and wait until it is in sync, move data when members are added, recover in the right order. An operator is a controller that reconciles toward a declared cluster using that knowledge. It does not replace replication or the scheduler."
+    },
+    {
+      "concept": "GPUs as extended resources",
+      "q": "A training pod requests one GPU on a cluster whose GPUs are exposed as whole devices with no sharing configured. All GPUs are allocated to other pods. What happens?",
+      "options": [
+        "The pod starts on a GPU node and shares a device with another pod, each getting half of its time",
+        "The pod starts on a node without a GPU and runs the training on CPU until a device becomes free",
+        "The pod stays pending until a whole GPU is free, because GPUs are counted in whole units",
+        "The pod starts at once and the oldest GPU pod is evicted, because GPU requests are served newest first"
+      ],
+      "answer": 2,
+      "why": "A GPU is a scarce extended resource: a pod asks for a whole number of devices and the scheduler places it only on a node with that many unallocated. Unlike CPU it is not sliced or overcommitted in this setup. The pod waits. It is never silently moved to CPU, and nothing is evicted by default."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The reconciliation loop",
+      "q": "A colleague describes Kubernetes as a tool that runs the commands you send it. Explain why that picture is misleading, using what happens when a pod is deleted and when a node fails, and say how you actually stop a workload from running.",
+      "reference": "Kubernetes stores a desired state, for example three replicas of a container, and controllers run a continuous loop that compares it with what exists and acts to close any gap. A command does not cause an action once; it changes the declaration, and the loop does the rest for as long as the declaration stands. So a deleted pod is replaced, because two is fewer than the declared three, and pods lost with a failed node are recreated on other nodes with nobody issuing a command. To stop a workload you change the desired state: scale it to zero or delete the object that declares it.",
+      "rubric": [
+        "Says you declare a desired state and controllers continuously compare it with reality and act on the difference",
+        "Says a deleted pod reappears because the declared count is unchanged",
+        "Says a node failure is repaired without a human because the same loop recreates the pods elsewhere",
+        "Says stopping a workload means changing the declaration, not deleting pods"
+      ]
+    },
+    {
+      "concept": "Requests and limits",
+      "q": "A Spark job on Kubernetes has two problems: some executor pods stay pending for a long time, and executors that do run sometimes disappear mid-stage with nothing in the application log. Explain both using requests and limits, and say what you would check or change.",
+      "reference": "The scheduler places a pod by its request: it needs a node with that much CPU and memory not yet reserved by other pods' requests, regardless of actual usage. Pending executors mean no node has room for the request, so check the request size against node capacity and what is already reserved, then lower the request or add nodes. A limit is enforced at run time, and a container that exceeds its memory limit is killed without warning, which is why the executor vanishes without logging. Check the pod's termination reason, then raise executor memory and its overhead allowance, or reduce memory per task with more partitions.",
+      "rubric": [
+        "Says pods are scheduled by request, so pending means no node has enough unreserved capacity",
+        "Says a container over its memory limit is killed, which explains executors vanishing without a log",
+        "Proposes checking the termination reason or the requests against node capacity",
+        "Proposes a fix on each side, such as resizing requests or nodes and raising memory or cutting per-task memory"
+      ]
+    },
+    {
+      "concept": "Stateful workloads and operators",
+      "q": "Explain why a message broker cluster is harder to run on Kubernetes than a stateless web service, which workload type each uses and why, and what an operator contributes.",
+      "reference": "Replicas of a stateless service are interchangeable, so a Deployment can replace, add or remove any of them in any order. A broker is not interchangeable: it holds specific data on its own disk and the other members know it by name, so it runs in a StatefulSet, which gives each member a stable identity and a volume that follows it across restarts. Even that is not enough, because operating the system needs knowledge of the system: upgrading one broker at a time and waiting for it to catch up, rebalancing data when brokers are added, recovering in a safe order. An operator is a controller that encodes that knowledge and reconciles a declared cluster.",
+      "rubric": [
+        "Says stateless replicas are interchangeable, so a Deployment fits",
+        "Says brokers need stable identity and their own storage, so a StatefulSet fits",
+        "Says restarts alone are not enough because upgrades, rebalancing and recovery must be ordered",
+        "Says an operator is a controller that encodes that system-specific operational knowledge"
+      ]
+    },
+    {
+      "concept": "Managed service against self-run",
+      "q": "A team of three data engineers needs a broker cluster and a stream processor. One proposes running both on the company's Kubernetes cluster with operators because it is cheaper than the managed services. Give a balanced judgement.",
+      "reference": "Operators make running stateful systems on Kubernetes feasible, but they do not remove the work. Someone still owns upgrades of the operator and the system, storage sizing, rebalancing, monitoring, failure recovery and being on call, and stateful failures are harder than restarting a web service. The infrastructure bill may be lower, but the comparison must include engineer time and the risk of an outage or data loss. For three engineers a managed service is often the better choice, since their time goes to pipelines. Running it themselves becomes reasonable with a platform team, large scale where the managed price dominates, or requirements a managed service cannot meet.",
+      "rubric": [
+        "Says running stateful systems on Kubernetes is real operational work even with an operator, and names examples",
+        "Says the cost comparison must include engineer time and failure risk, not only the infrastructure bill",
+        "Says a managed service is often the better choice for a small team",
+        "Names a condition under which self-running is justified, such as scale, a platform team or special requirements"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "course": "FEAT",
+  "label": "Feature store & training data",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Training and serving skew",
+      "q": "A model uses the feature `avg_order_value_30d`. For training it is computed by a batch SQL job; for serving, a backend engineer reimplemented it in application code. Offline evaluation is good, but live predictions are poor and no pipeline metric shows a fault. Which cause should be suspected first?",
+      "options": [
+        "The model has too many parameters for the amount of training data and is overfitting the training set",
+        "The two implementations compute different values, so the model is served inputs unlike its training data",
+        "The serving path answers too slowly, so the model receives its feature values after the prediction is made",
+        "The batch job runs on a larger cluster than the application, which changes the precision of the arithmetic"
+      ],
+      "answer": 1,
+      "why": "Two implementations of one feature drift apart in details such as window boundaries, null handling or time zones. The model then sees a different input distribution in production than in training. This is training and serving skew, and it is invisible to pipeline metrics because both jobs run correctly. Overfitting would show in the offline evaluation, which is good here."
+    },
+    {
+      "concept": "A single feature definition",
+      "q": "What is the structural way a feature store removes training and serving skew?",
+      "options": [
+        "It retrains the model automatically whenever the serving values drift away from the training values",
+        "It stores the trained model next to its features, so both are always deployed in the same release",
+        "It compares training and serving values every night and alerts the team when they differ too much",
+        "It holds one definition of each feature and produces training and serving values from it"
+      ],
+      "answer": 3,
+      "why": "Skew comes from having two implementations. The feature store's answer is to have one definition and materialize it for both paths, so there is nothing to diverge. Monitoring and retraining react to skew after it exists and do not remove its cause. A feature store does not hold or deploy models."
+    },
+    {
+      "concept": "Point-in-time correctness",
+      "q": "A label for customer 42 has event timestamp March 10. The feature `open_tickets` for that customer was recorded as 3 on March 1, 5 on March 8 and 9 on March 12. With no limit on how old a value may be, which value does a point-in-time correct join attach to the label?",
+      "options": [
+        "5",
+        "9",
+        "3",
+        "7"
+      ],
+      "answer": 0,
+      "why": "The join returns the most recent value known at or before the label's timestamp, which is the March 8 value, 5. The value 9 was recorded on March 12, after the label, so using it leaks the future. The value 3 is valid but stale, since a newer one existed by March 10. Interpolating to 7 invents a value nobody observed."
+    },
+    {
+      "concept": "Leakage from a naive join",
+      "q": "A training set is built by joining each historical label to the current row of a feature table that is overwritten daily. What is the expected result?",
+      "options": [
+        "The join fails, because the labels are older than the feature rows and the timestamps cannot be matched to each other",
+        "Training is slower but the model is unaffected, since current values are simply a more accurate version of the old ones",
+        "Offline metrics look excellent and production performance is poor, because features hold information from after each label",
+        "Offline metrics look poor and production performance is good, because the model was trained on fresher data than it will serve"
+      ],
+      "answer": 2,
+      "why": "Current values were shaped by events that happened after the label, often by the labelled outcome itself. The model learns from information it will never have at prediction time, so it tests brilliantly and fails live. The join runs without any error, which is what makes the fault dangerous. Current values are not a better version of past values for a past label."
+    },
+    {
+      "concept": "Recognising leakage",
+      "q": "A churn model reaches an AUC of 0.99 on its held-out set, far above earlier attempts. The most important feature is `days_since_last_login`, read from a table that holds the value as of today. Which reading of this result is sound?",
+      "options": [
+        "The feature is very predictive, so the model is ready and should be promoted before the result is lost",
+        "The held-out set is too small, so the model should be evaluated again on a larger random sample of the same table",
+        "The result is suspicious: churned customers stopped logging in after the label date, so the feature leaks it",
+        "The result shows overfitting, which a stronger regularisation term applied to that single feature would correct"
+      ],
+      "answer": 2,
+      "why": "A customer who churned has not logged in since, so today's value of the feature is a consequence of the label. An implausibly good score dominated by one feature read as of today is the signature of leakage. A larger sample from the same table leaks in the same way, and regularisation does not remove future information from an input."
+    },
+    {
+      "concept": "Online and offline stores",
+      "q": "In the online and offline split of a feature store, what does each store hold?",
+      "options": [
+        "The online store holds the latest value per entity for fast lookups; the offline store holds timestamped history for building training sets",
+        "The online store holds features computed by streaming jobs; the offline store holds a different set of features computed by batch jobs",
+        "The online store holds the features of the model in production; the offline store holds the features of models that are still in development",
+        "The online store holds raw events as they arrive; the offline store holds the same events after they have been cleaned and aggregated"
+      ],
+      "answer": 0,
+      "why": "Serving needs one current value per entity within milliseconds; training needs every past value with its timestamp so that a point-in-time join is possible. The same definition is materialized into both. The split is about access pattern, not about which engine computed the feature, which model uses it or how clean the data is."
+    },
+    {
+      "concept": "Online and offline stores",
+      "q": "An engineer proposes building training sets by reading features from the online store, to guarantee they match what is served. Why does this not work for labels from last year?",
+      "options": [
+        "The online store is too slow to scan, so the training job would take far longer than a read from the warehouse",
+        "The online store keeps only the latest value per entity, so the values as of each past label can no longer be recovered",
+        "The online store uses a different feature definition from the offline store, so the values would not be comparable",
+        "The online store encrypts its values for serving, so a training job has no permission to read them in bulk"
+      ],
+      "answer": 1,
+      "why": "The online store is a key to latest-value lookup. Joining last year's labels to it attaches today's values, which is exactly the future leak that point-in-time correctness exists to prevent. Speed is a secondary matter. The definition is the same in both stores by design, and encryption is not what separates them."
+    },
+    {
+      "concept": "Feature freshness",
+      "q": "A fraud model uses `card_transactions_last_5_minutes`. The feature is materialized to the online store by a job that runs every night. What is wrong with this design?",
+      "options": [
+        "Nothing, as long as the nightly job uses the same definition that produced the training set",
+        "The nightly job will overload the online store, which is built for reads and cannot accept bulk writes",
+        "The feature is leaky, because a five minute window always includes transactions from after the prediction",
+        "The served value can be up to a day old, so it says nothing about the last five minutes"
+      ],
+      "answer": 3,
+      "why": "A feature is only useful if its served value is as fresh as its meaning requires. A five minute window refreshed nightly is a stale number with a misleading name. A single definition prevents logic skew but not staleness. The window ends at prediction time, so it is not leaky, and online stores accept bulk loads."
+    },
+    {
+      "concept": "The cost of freshness",
+      "q": "A team asks for every feature to be computed by streaming jobs so that all of them are seconds old. One of the features is `customer_signup_country`. What is the sound judgement?",
+      "options": [
+        "Agree, because mixing batch and streaming features in one model is what causes training and serving skew",
+        "Refuse streaming for every feature, because streaming features cannot be joined point-in-time correctly",
+        "Keep slow-changing features on a batch schedule, because streaming is an always-on cost that buys nothing for them",
+        "Agree, because a streaming job costs less than a batch job once it has been running for a few weeks"
+      ],
+      "answer": 2,
+      "why": "Freshness has a price: a streaming path runs continuously and is harder to operate than a nightly job. It is worth paying only where the feature's value changes quickly and the model depends on it. A signup country never changes. Skew comes from duplicate definitions, not from mixed cadences, and streaming features carry timestamps like any other."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Training and serving skew",
+      "q": "Explain what training and serving skew is, why it is hard to detect, and how a feature store is designed to prevent it.",
+      "reference": "Skew arises when a feature is computed by one implementation for training, typically a batch job, and by another for serving, typically application code. Small differences in windows, null handling or rounding make the served values differ from the trained ones, so the model works on inputs it never learned from. It is hard to detect because both pipelines succeed, offline evaluation is good and no metric points at the cause; the model simply performs worse live. A feature store prevents it by holding a single definition of each feature and materializing that definition into both the training data and the serving store.",
+      "rubric": [
+        "Says skew is a difference between training and serving values of the same feature because it is implemented twice",
+        "Says it is hard to detect because both paths run without error and offline evaluation looks good",
+        "Says the feature store prevents it because one definition feeds both training and serving"
+      ]
+    },
+    {
+      "concept": "Point-in-time correctness",
+      "q": "You are building a training set for a model that predicts, at the moment a loan is requested, whether it will default. Explain what a point-in-time correct join is, what goes wrong with a naive join to the current feature values, and how the fault shows itself.",
+      "reference": "Each label must be joined to the feature values as they were at the moment the prediction would have been made, here the time of the loan request: for each feature, the latest value recorded at or before that timestamp. A naive join to the current value attaches information from after the request, such as missed payments that are themselves the default. The model learns from the future, which it will not have in production. The fault shows as offline metrics that are excellent, often implausibly so, followed by poor performance once the model is live, with no error raised anywhere.",
+      "rubric": [
+        "Says each label gets the latest feature value at or before its own timestamp because that is what was knowable then",
+        "Says a join to current values leaks information from after the label because features keep changing after the event",
+        "Says the symptom is very good offline results and poor production results",
+        "Gives a concrete leaking feature for the loan case, such as later payment behaviour"
+      ]
+    },
+    {
+      "concept": "Recognising leakage",
+      "q": "A colleague shows a model whose held-out score is far better than anyone expected. Describe how you would check whether the training set leaks future information, and what test you would add so the leak cannot return.",
+      "reference": "Treat the surprising score as a data problem first. Look at which features carry the model: one dominant feature that is a consequence of the outcome is the usual sign. Check how the training set was joined: each feature row needs its own timestamp, and it must be at or before the label's timestamp. Compare with an evaluation on features rebuilt strictly as of label time, or on a period scored live; a large drop confirms the leak. The lasting test asserts, for every row of the training set, that no joined feature timestamp is later than the label timestamp, and it runs whenever the set is built.",
+      "rubric": [
+        "Says an unexpectedly good score should be suspected as leakage because future information inflates offline metrics",
+        "Says to inspect the dominant features and the join, because a feature caused by the outcome or joined at current value is the source",
+        "Says the test asserts every feature timestamp is at or before the label timestamp",
+        "Says a rebuild as of label time or a live comparison confirms it because the score drops"
+      ]
+    },
+    {
+      "concept": "Freshness and the store split",
+      "q": "A recommendation model needs two features: `items_viewed_in_current_session` and `lifetime_purchase_count`. Decide how each should be computed and stored, and justify the cost of your choice.",
+      "reference": "The session feature changes with every click and loses its meaning within minutes, so it needs a streaming path that updates the online store within seconds. The lifetime count changes rarely and a value a day old is almost as good, so a nightly batch job is enough. Streaming runs continuously and is harder to operate, so it is paid for only where freshness changes the prediction. Both features still need a single definition, the latest value in the online store for serving and timestamped history in the offline store, so that training sets can be built point-in-time correctly for either.",
+      "rubric": [
+        "Says the session feature needs a streaming path because its value is useless when hours old",
+        "Says the lifetime count can be batch because it changes slowly and staleness costs little",
+        "Says streaming is an always-on cost and operational burden, so it is used only where needed",
+        "Says both features keep latest values online and history offline from one definition"
+      ]
+    }
+  ]
+}

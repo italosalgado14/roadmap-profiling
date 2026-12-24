@@ -1,0 +1,161 @@
+{
+  "course": "PRODAN",
+  "label": "Event tracking & product analytics",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The tracking plan",
+      "q": "An analyst tries to count checkouts and finds the events `checkout`, `Checkout Completed` and `purchase_done`, added by three teams at different times, with partly overlapping meanings. Which missing piece caused this?",
+      "options": [
+        "A faster pipeline, which would have delivered the three events soon enough for someone to notice the duplicates",
+        "A larger warehouse, which would have let the analyst union the three events into one table cheaply",
+        "A tracking plan stating which events exist, what each means, its properties and its owner",
+        "A dashboard tool with event aliases, which would have merged the three names at query time"
+      ],
+      "answer": 2,
+      "why": "Event quality is decided at instrumentation. Without a specification each team names and defines events on its own, and the same action ends up under several names that nobody can reconcile with confidence. A tracking plan is that specification. Pipelines, storage and query-time aliases work on data whose meaning is already muddled."
+    },
+    {
+      "concept": "Schema validation on arrival",
+      "q": "An app release sends `price` as the text `\"19,90\"` where the event's schema requires a number. The collector validates events against their schemas on arrival. What should happen to these events?",
+      "options": [
+        "They are rejected or quarantined apart from valid events, where the fault can be seen and fixed",
+        "They are loaded with `price` set to null, so that the rest of each event is still available to analysts",
+        "They are loaded as they are, and each analyst converts the text to a number in their own queries",
+        "They are dropped without a trace, so that the tables only ever contain events that passed validation"
+      ],
+      "answer": 0,
+      "why": "A versioned schema makes the plan enforceable: an event that does not match must not reach the modeled tables, and it must not vanish either. Quarantine keeps the fault visible, lets the release be fixed quickly and allows recovery. Nulling the field or loading it raw pushes a silent error into every revenue number."
+    },
+    {
+      "concept": "Schema versions",
+      "q": "A new required property is added to the `add_to_cart` event in today's mobile release. Why does the event schema need a new version, with the old one still accepted?",
+      "options": [
+        "Because a schema with more properties takes more storage, and versions keep the two sizes in separate tables",
+        "Because users on older app releases will keep sending the old shape for months, and those events are still valid",
+        "Because the warehouse cannot add a column to a table that already contains rows from earlier releases",
+        "Because analysts need the version number to decide which release of the app performed better in an experiment"
+      ],
+      "answer": 1,
+      "why": "Client code is not updated all at once: old app versions stay in use and emit the old shape. If the schema were simply changed, every event from those users would fail validation. Versions let both shapes be valid and identified. Storage layout and experiment analysis are not the reason, and warehouses can add columns."
+    },
+    {
+      "concept": "Identity stitching",
+      "q": "A visitor browses on a phone for ten minutes without an account, then signs up. The events before signup carry an anonymous device id and the events after carry a user id. Nothing links the two. What is the effect on the signup funnel?",
+      "options": [
+        "None, because a funnel counts events at each step and does not depend on which identity performed them",
+        "The funnel counts the visitor twice at every step, so each step is overstated by the same factor",
+        "The funnel is correct, but daily active users is understated, since anonymous traffic is not counted",
+        "The steps before signup belong to one identity and the steps after to another, breaking the journey"
+      ],
+      "answer": 3,
+      "why": "A funnel follows one person through ordered steps. Unstitched, the anonymous identity starts the funnel and never finishes, while the known user appears from nowhere at signup. Conversion per user, retention and every per-user figure depend on linking the device id to the user id. The distortion is not a uniform factor, and active users would be overstated, not understated."
+    },
+    {
+      "concept": "Client clocks",
+      "q": "A funnel orders each user's events by the timestamp set on the device. For some users the purchase appears before the product view. What is the most likely explanation?",
+      "options": [
+        "The warehouse sorts timestamps as text, which places some later times ahead of earlier ones",
+        "Those users really did purchase first, using a saved link that skips the product page",
+        "Device clocks are wrong or change, so client timestamps do not reliably give the true order",
+        "The purchase event is larger and is therefore delivered more slowly than the view event"
+      ],
+      "answer": 2,
+      "why": "Sessions and funnels are derived from event order, and the client clock that supplies the time is controlled by the device: it can be set wrong, drift or jump. That makes client-time ordering unreliable. Pipelines usually also record a server receipt time to detect and correct this. Delivery speed does not change a timestamp set at creation."
+    },
+    {
+      "concept": "Late-arriving events",
+      "q": "Sessions are computed once, each night, from the events that arrived for the previous day. Mobile apps buffer events while offline and send them when a connection returns, sometimes days later. What follows?",
+      "options": [
+        "Events that arrive after the nightly run are missing from their sessions unless recent days are recomputed",
+        "Late events are attached to the session of the day they arrive, which keeps the session counts correct",
+        "Nothing, because an event's session is fixed by the app at the moment the event is created",
+        "Late events are rejected by schema validation, since their timestamp is older than the allowed range"
+      ],
+      "answer": 0,
+      "why": "A session computed before all of its events arrived is incomplete: too short, split or missing its conversion. A one-pass nightly job never revisits it. The usual answer is to reprocess a trailing window of days. Attaching events to the arrival day corrupts both days, and in this setup sessions are derived in the warehouse, not by the app."
+    },
+    {
+      "concept": "Sample ratio mismatch",
+      "q": "An A/B test is designed to split users 50/50. After two weeks, control has 50,000 users and treatment has 46,000, and treatment shows a 3 percent lift in conversion. How should this be read?",
+      "options": [
+        "The lift is valid, since the difference in group sizes is corrected by comparing rates and not totals",
+        "The lift is valid but understated, since the treatment group had fewer users to convert",
+        "The lift should be rescaled by 50,000/46,000 to compensate for the smaller treatment group",
+        "The experiment is broken: a gap this large is not chance, so the lift must not be read"
+      ],
+      "answer": 3,
+      "why": "With 96,000 users a fair split would land within a few hundred of 48,000 each. A 4,000 gap is a sample ratio mismatch: something in assignment, exposure logging or filtering treats the groups differently, so the users who remain are not comparable. Comparing rates or rescaling does not repair a biased sample."
+    },
+    {
+      "concept": "Twyman's law",
+      "q": "A small change to button text shows a 45 percent increase in purchases in an experiment. Similar changes have never moved the metric by more than 1 percent. What is the right first reaction?",
+      "options": [
+        "Ship the change at once, since an effect that large cannot be explained by random noise",
+        "Suspect the data: check event logging, assignment and exposure before believing the number",
+        "Extend the experiment by a few weeks, so that the estimate of the lift becomes more precise",
+        "Rerun the analysis on a smaller random sample, to see whether the effect persists there"
+      ],
+      "answer": 1,
+      "why": "Twyman's law: a figure that looks surprisingly good is more likely an error than a discovery. Double-fired purchase events or a broken split are common causes. The checks come first. Running longer or resampling only measures the same faulty data more precisely, and shipping on it risks acting on an artefact."
+    },
+    {
+      "concept": "Peeking",
+      "q": "A team checks an experiment's significance test every morning and stops the first day the p-value drops below 0.05, without any correction for repeated looks. What does this do to the false positive rate?",
+      "options": [
+        "It stays at 5 percent, because each daily test taken alone has a 5 percent false positive rate",
+        "It drops below 5 percent, because looking more often means using more of the available data",
+        "It rises well above 5 percent, because every look gives noise another chance",
+        "It becomes exactly 0 percent once the test has been run on more than a week of data"
+      ],
+      "answer": 2,
+      "why": "The 5 percent figure holds for one test at a planned sample size. A p-value wanders as data arrives; checking repeatedly and stopping at the first crossing gives noise many chances to look like an effect. The remedy is to fix the sample size in advance or use a method designed for sequential looks."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Tracking plan and event schemas",
+      "q": "Explain what a tracking plan is and what it contains, what goes wrong without one, and how versioned event schemas turn the plan from a document into something enforced.",
+      "reference": "Product analytics data is created by instrumentation in the application, so its quality is decided there. A tracking plan is the specification of that instrumentation: which events exist, what user action each one means, which properties it carries with their types, and who owns it. Without it, teams log the same action under different names and different actions under the same name, and nothing can be counted with confidence. A schema per event, with versions, makes the plan machine-checkable. Events are validated when they arrive, and one that does not match is rejected or quarantined where the fault is visible. Versions let old app releases keep sending the earlier shape.",
+      "rubric": [
+        "Says a tracking plan specifies the events, their meaning, their properties and their owners",
+        "Says without it the same action gets several names or definitions, so counts cannot be trusted",
+        "Says schemas make the plan enforceable because non-matching events are rejected or quarantined on arrival",
+        "Says versions are needed because old clients keep sending old shapes, or because definitions evolve"
+      ]
+    },
+    {
+      "concept": "Identity, sessions and time",
+      "q": "A product manager asks for conversion from first visit to purchase per user, and the median session length. Explain the two data problems that make these numbers hard to get right, identity and time, and what the pipeline must do about each.",
+      "reference": "Identity: a person is an anonymous device or cookie id before login and a known user id after, and may use several devices. Unless the pipeline stitches the anonymous ids to the user id, typically from the event where both are present, and applies the link to earlier events, the first visit and the purchase belong to different identities and conversion per user is wrong. Time: sessions and funnels are built by ordering events, but client clocks can be wrong and mobile events can arrive hours or days late. The pipeline should record server receipt time alongside client time, correct or flag implausible timestamps, and recompute recent days so late events join their sessions.",
+      "rubric": [
+        "Says a user is anonymous before login and known after, so the ids must be stitched for per-user numbers",
+        "Says unstitched identities break the journey or miscount users",
+        "Says client clocks are unreliable for ordering, so server time or correction is needed",
+        "Says late-arriving events require reprocessing a recent window, or sessions are incomplete"
+      ]
+    },
+    {
+      "concept": "Assignment, exposure and sample ratio mismatch",
+      "q": "Describe the data engineer's responsibility in an A/B test, distinguishing assignment from exposure. Then explain what a sample ratio mismatch is, give two ways the pipeline could cause one, and say what to do when it appears.",
+      "reference": "Users are assigned at random to variants, and assignment must be recorded so that a user always gets the same variant. Exposure is the moment the user actually encounters the variant, and it must be logged too, identically for every variant, because analysis is done over exposed users. The engineer's job is that both records are correct and complete. A sample ratio mismatch is an observed split that differs from the designed one by more than chance allows. The pipeline can cause it when exposure is logged later or less reliably in one variant, when one variant crashes or loads slowly and loses events, or when bot filtering or identity stitching removes users unevenly. The result must not be read until the cause is fixed.",
+      "rubric": [
+        "Says assignment is the random allocation to a variant and exposure is actually encountering it, and both must be logged",
+        "Says a sample ratio mismatch is an observed split differing from the intended one beyond chance",
+        "Gives two plausible causes, such as uneven exposure logging, lost events in one variant, or uneven filtering",
+        "Says the experiment's result must not be interpreted, because the groups are no longer comparable"
+      ]
+    },
+    {
+      "concept": "Twyman's law and peeking",
+      "q": "An experiment dashboard shows a large, significant win on day 3 of a planned 14 day test, and the team wants to stop and ship. Give two independent reasons for caution and say what you would check or do.",
+      "reference": "First, Twyman's law: a result that looks surprisingly good is more likely a data fault than a real effect, so suspect the data before believing it. I would check for a sample ratio mismatch, duplicated or missing conversion events in one variant, exposure logged differently between variants, and whether the effect sits in one platform or release. Second, peeking: a significance test's false positive rate holds for one look at the planned sample size. Looking daily and stopping at the first significant value gives noise many chances to cross the threshold, so the real false positive rate is far above the nominal one. I would let the test run to its planned length or use a sequential method.",
+      "rubric": [
+        "Says a surprisingly good number should be suspected as a data error first",
+        "Names concrete checks, such as sample ratio, duplicate events or uneven exposure logging",
+        "Says repeated looks with early stopping inflate false positives because each look is another chance for noise",
+        "Says to run to the planned sample size or use a method built for sequential testing"
+      ]
+    }
+  ]
+}

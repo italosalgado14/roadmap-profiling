@@ -1,0 +1,161 @@
+{
+  "course": "CICD",
+  "label": "CI/CD security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Poisoned pipeline execution",
+      "q": "An attacker can push to a feature branch but cannot deploy. The pipeline runs the workflow definition found on whatever branch is pushed, and deployment credentials are available to its jobs. What can the attacker do?",
+      "options": [
+        "Nothing, since protection on the main branch also covers pipeline definitions elsewhere",
+        "Edit the workflow on their branch so that it runs commands reading the credentials",
+        "Only break their own build, since secrets are hidden from every step of a job",
+        "Only read the source code, which their repository access already let them do"
+      ],
+      "answer": 1,
+      "why": "Whoever controls what the pipeline executes runs code with the pipeline's privileges. If the definition is taken from the pushed branch, write access to any branch is enough to run arbitrary commands next to the credentials. Protecting the main branch does not protect other branches, and secrets are available to the steps that run, since masking only affects log output."
+    },
+    {
+      "concept": "Poisoned pipeline execution",
+      "q": "A team protects the workflow file so contributors cannot change it. The workflow runs `make test`, and the Makefile is an ordinary file in the repository. Is poisoned pipeline execution still possible?",
+      "options": [
+        "No, since protecting the pipeline definition fixes exactly what the pipeline will run",
+        "No, since build tools run in a sandbox that has no access to environment variables",
+        "Yes, but only when the attacker is also able to change the protected workflow file",
+        "Yes, since changing a script the pipeline invokes also runs code with its privileges"
+      ],
+      "answer": 3,
+      "why": "The pipeline executes more than its own definition: build scripts, test code and fetched dependencies all run inside the job. Changing any of them changes what the pipeline does, which is the indirect form of the attack. Build tools are ordinary processes with the job's environment, so protecting one file does not fix what is executed."
+    },
+    {
+      "concept": "Fork pull requests and secrets",
+      "q": "A workflow is configured so that pull requests from forks run with the base repository's secrets, and it checks out and builds the code from the pull request. What is the risk?",
+      "options": [
+        "Anyone who opens a pull request can run their code next to the secrets and send them out",
+        "The owner of the fork gains write access to the protected branches of the base repository",
+        "The secrets are copied into the fork's own settings and remain there after the run",
+        "The build becomes slow, as untrusted code has to be scanned before every step"
+      ],
+      "answer": 0,
+      "why": "A fork is controlled by an outsider, and building its code means executing it: build scripts, test hooks and install steps all run. If secrets are present in that job, the outsider's code can read and exfiltrate them without any review or merge. No access rights change and nothing is copied to the fork; the secrets are simply handed to code nobody trusted."
+    },
+    {
+      "concept": "Fork pull requests and secrets",
+      "q": "A project wants to build and test pull requests from forks automatically. Which design handles the untrusted code safely?",
+      "options": [
+        "Run it in the normal pipeline with secrets, relying on masking of their values in the logs",
+        "Run it in the normal pipeline with secrets, but only once an automated linter has passed",
+        "Run it in a job that holds no secrets and only a read-only token for the repository",
+        "Run it in a job without secrets, but with a write token so that it can post its results"
+      ],
+      "answer": 2,
+      "why": "Untrusted code must run where there is nothing worth stealing and no write access to abuse. Masking hides values in logs but code can send a secret anywhere on the network. A linter does not judge intent and may itself be steered by the untrusted files. A write token lets the fork's code change the repository, even with no other secret present."
+    },
+    {
+      "concept": "Long-lived pipeline secrets leak",
+      "q": "A cloud access key has been stored as a pipeline secret for two years. A compromised dependency in one build step sends the job's environment to an attacker. Why is this worse than if the job had used a short-lived credential?",
+      "options": [
+        "A short-lived credential cannot be read by a compromised step while the job runs",
+        "The stolen key works until someone rotates it, while a short-lived one soon expires",
+        "A long-lived key is transmitted to the cloud provider unencrypted on each and every request",
+        "A short-lived credential always carries fewer permissions than a stored key can"
+      ],
+      "answer": 1,
+      "why": "A compromised step can read either kind of credential. The difference is how long the theft stays useful: a static key is valid until a human notices and rotates it, which can be months, while a credential issued for one job expires in minutes or hours. Lifetime does not decide permissions, and neither kind is sent in the clear."
+    },
+    {
+      "concept": "Short-lived credentials through OIDC federation",
+      "q": "When a pipeline obtains cloud credentials through OIDC federation, what does the cloud provider rely on in place of a stored secret?",
+      "options": [
+        "A password for the cloud account that is kept in the CI system's secret store",
+        "The range of source IP addresses from which the CI runners send their requests",
+        "A long-lived signing key that the pipeline keeps in the repository's settings",
+        "A signed token from the CI provider stating which repository and job is asking"
+      ],
+      "answer": 3,
+      "why": "The CI provider issues each job a signed identity token whose claims describe the repository, branch and workflow. The cloud verifies the signature against the provider's public keys, checks the claims against a trust condition and returns temporary credentials. Nothing secret is stored in the repository, which is the point; a stored password or key would bring the old problem back."
+    },
+    {
+      "concept": "Scoping federated credentials to one job",
+      "q": "A cloud role is set up for OIDC federation from a hosted CI service used by many organisations. Its trust condition accepts any token issued by that CI provider, without checking which repository it names. What follows?",
+      "options": [
+        "Any repository on that CI service, including an attacker's, can obtain the role",
+        "Nothing, since the token's signature already proves it came from your organisation",
+        "Only repositories in your organisation can obtain it, since the issuer is checked",
+        "The role can be obtained only once, since every token is single use by design"
+      ],
+      "answer": 0,
+      "why": "The signature proves only that the CI provider issued the token. The provider serves every customer, so an attacker's own repository receives equally valid tokens. The trust condition must match the claims that identify your repository, and ideally the branch or environment. Checking the issuer alone identifies the service, not the tenant."
+    },
+    {
+      "concept": "Pin third-party actions to an immutable commit",
+      "q": "A workflow uses a third-party action referenced by the tag `v3`. The maintainer's account is compromised and the tag is moved to a malicious commit. What happens on the next run, and would a pin have helped?",
+      "options": [
+        "Nothing, since a tag can no longer be moved once a release has been published",
+        "The run fails, since the platform notices that the content behind the tag changed",
+        "The malicious code runs with the job's access; a full commit hash would not have moved",
+        "The malicious code runs, and a pin would not help, since hashes can be moved as well"
+      ],
+      "answer": 2,
+      "why": "A tag is a movable name, and the workflow fetches whatever it points at when the job starts. The action then executes inside the job with its token and secrets. A full commit hash identifies content and cannot be redirected, so the workflow keeps running the code that was reviewed. Platforms do not block a moved tag by default."
+    },
+    {
+      "concept": "Provenance: a signed statement of what was built from what",
+      "q": "A pipeline emits signed provenance with each artifact. What does this let a consumer verify?",
+      "options": [
+        "That the artifact has no dependencies with known vulnerabilities at release",
+        "That the artifact was built by the expected pipeline from the expected source",
+        "That the source code was reviewed by two maintainers before it was merged",
+        "That the artifact's contents are encrypted and unreadable to third parties"
+      ],
+      "answer": 1,
+      "why": "Provenance is a statement, signed by the build system, of which source revision and which build process produced an artifact. A consumer compares it with what they expect and rejects an artifact built elsewhere or from other source. It makes no claim about vulnerabilities or review quality, and it concerns origin, not confidentiality."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why the pipeline is a target, and poisoned pipeline execution",
+      "q": "Explain why a CI/CD system is one of the most valuable targets in an organisation, and describe poisoned pipeline execution in both its direct and indirect forms.",
+      "reference": "A pipeline runs code from every contributor, holds the credentials that deploy to production, and produces artifacts that everything downstream trusts, so compromising it gives an attacker both secrets and a way into every release. Poisoned pipeline execution means that whoever can change what the pipeline runs executes code with the pipeline's privileges. In the direct form the attacker edits the pipeline definition itself, for example a workflow file on a branch they can push to. In the indirect form the definition is untouched but something it invokes is changed: a build script, a test, a Makefile or a dependency it fetches. Defences are to control who can change those inputs and to keep secrets out of jobs that run untrusted changes.",
+      "rubric": [
+        "Says the pipeline is valuable because it runs contributor code, holds deployment credentials and is trusted downstream",
+        "Says poisoned pipeline execution works because changing what the pipeline runs gives code execution with its privileges",
+        "Describes the direct form as editing the pipeline definition",
+        "Describes the indirect form as changing a script, test or dependency the pipeline invokes"
+      ]
+    },
+    {
+      "concept": "Fork pull requests and secrets",
+      "q": "An open-source project wants every pull request from a fork to be built and tested automatically, and it also has a job that publishes releases with a registry token. Explain the danger and describe a safe arrangement.",
+      "reference": "A pull request from a fork contains code written by someone the project does not trust, and building or testing it executes that code: build scripts, install hooks and the tests themselves. If the job that does this also has the registry token or a writable repository token, the code can read them and send them out, with no merge or review needed. The safe arrangement separates the two. Fork code is built in a job with no secrets and a read-only token. Publishing runs only on code already merged into a protected branch after review, in a different job that holds the token. Any step needing privileges on a pull request must not check out or execute the pull request's code.",
+      "rubric": [
+        "Says building or testing a fork's pull request executes untrusted code because scripts and tests run",
+        "Says secrets present in that job can be exfiltrated without any merge",
+        "Says fork code should run with no secrets and a read-only token",
+        "Says privileged jobs such as publishing run only on reviewed, merged code and never execute the pull request's code"
+      ]
+    },
+    {
+      "concept": "Short-lived credentials through OIDC federation",
+      "q": "Compare a long-lived cloud key stored as a pipeline secret with short-lived credentials obtained by OIDC federation. Explain how federation works and what must still be configured carefully.",
+      "reference": "A stored key is valid until rotated, is visible to every step of every job that receives it, and can leak through logs or a compromised step; once stolen it works from anywhere for as long as nobody notices. With federation nothing secret is stored. The CI provider gives each job a signed token describing the repository, branch and workflow. The cloud verifies the signature, checks the claims against the role's trust condition and returns credentials that expire shortly after the job. A leak is then useful only briefly. What still needs care is the trust condition, which must name the specific repository and preferably the branch or environment, and the role's permissions, which should cover only what that one job needs.",
+      "rubric": [
+        "Says a stored key is dangerous because it stays valid until rotated and leaks through logs or compromised steps",
+        "Says federation exchanges a signed token describing the job for temporary credentials, so no secret is stored",
+        "Says short lifetime limits how long a stolen credential is useful",
+        "Says the trust condition must be restricted to the specific repository or branch, and the role scoped to the job"
+      ]
+    },
+    {
+      "concept": "Pinning third-party code and emitting provenance",
+      "q": "Explain why third-party actions or plugins are pinned to a commit and not to a tag, and what build provenance adds for the people who consume the pipeline's output. What does neither control guarantee?",
+      "reference": "A third-party action is code someone else wrote that runs inside your job with access to its token and secrets, so it sits inside your trust boundary. A tag is a movable name: if the maintainer or an attacker moves it, the next run executes different code without any change in your repository. A full commit hash identifies exact content, so what was reviewed is what runs, and an update becomes a visible change. Provenance works in the other direction: the pipeline signs a statement of which source and which build process produced an artifact, and consumers check it against what they expect. Neither shows that the pinned code or the built artifact is free of flaws; they establish identity and origin, not quality.",
+      "rubric": [
+        "Says third-party actions run inside the job with its privileges, so they are within the trust boundary",
+        "Says a tag can be moved to other code while a commit hash is immutable",
+        "Says provenance is a signed statement of source and build process that consumers verify",
+        "Says neither proves the code is benign or free of vulnerabilities, only what it is and where it came from"
+      ]
+    }
+  ]
+}

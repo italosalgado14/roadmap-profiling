@@ -1,0 +1,161 @@
+{
+  "course": "BRINGUP",
+  "label": "Board bring-up & debug",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The fixed order of bring-up",
+      "q": "A newly assembled board is powered for the first time, and the FPGA does not appear in the JTAG chain. What is the sound first step?",
+      "options": [
+        "Rebuild the bitstream with a lower clock constraint, in case the design failed timing on this board",
+        "Reinstall the programming cable's driver and try a different version of the vendor's software tools",
+        "Add an integrated logic analyser to the design in order to observe the configuration state machine",
+        "Measure every supply rail at the device and confirm each one is at its specified voltage"
+      ],
+      "answer": 3,
+      "why": "Nothing above power can be trusted until power is proven. A device with a missing or low rail will not answer JTAG, and no design or tool change can fix that. The bitstream is irrelevant because the device has not been reached, and an integrated analyser lives inside a design that cannot yet be loaded. The driver is worth checking only after the rails."
+    },
+    {
+      "concept": "The clock at the pin, not at the oscillator",
+      "q": "On a board whose supplies are correct, the design shows no activity at all. A scope on the oscillator's output shows a clean clock at the right frequency. What should be done next?",
+      "options": [
+        "Conclude that the clock is good and start debugging the reset logic inside the design itself",
+        "Probe the clock at the FPGA's input pin, since the path from the oscillator may not deliver it",
+        "Replace the oscillator with a faster part, since the design may need more margin on its clock",
+        "Probe the oscillator's supply pin, since a clean output shows that its supply must be at fault"
+      ],
+      "answer": 1,
+      "why": "What matters is the clock the device receives. Between the oscillator and the pin there can be an unfitted series resistor, a broken trace, a wrong termination or a buffer that is not enabled, and each leaves a perfect clock at the source and nothing at the destination. Debugging logic that may have no clock is the wasted hour the method exists to prevent."
+    },
+    {
+      "concept": "Power sequencing",
+      "q": "A board works when its rails are switched on one at a time, in the documented order, from bench supplies. Powered from its own regulators, which all start together, the FPGA gets hot and does not configure. What is the most likely explanation?",
+      "options": [
+        "The rails are rising in an order the device does not allow, leaving it latched in a high-current state",
+        "The on-board regulators have more output noise than bench supplies, which corrupts the bitstream",
+        "The bench supplies were delivering a higher voltage than the regulators, which the device prefers",
+        "The device needs a pause between rails to run its internal self-test, which the regulators skip"
+      ],
+      "answer": 0,
+      "why": "Many devices require their rails in a set order. If one comes up before another, internal structures can conduct in ways they were not meant to, and the device can latch into a state that draws heavy current or be damaged. The bench test differs from the failing case only in sequence, which points straight at it. Noise would not make the device hot."
+    },
+    {
+      "concept": "What a scope is for",
+      "q": "A 3.3 V clock is suspected of overshoot and ringing on its edges, which may be causing double clocking. Which instrument shows this?",
+      "options": [
+        "A multimeter, because it reports the average voltage on the line with the highest accuracy available",
+        "A logic analyser, because it captures many edges and records the time of each one very precisely",
+        "An oscilloscope with adequate bandwidth, because it shows the analogue shape of each edge",
+        "An integrated logic analyser, because it samples the signal after the device's input buffer"
+      ],
+      "answer": 2,
+      "why": "Overshoot and ringing are features of the waveform's shape, which only a scope displays, and only if its bandwidth and probing are adequate for the edge rate. A logic analyser, external or internal, reduces the signal to ones and zeros at a threshold, so the analogue cause is gone before it is recorded. A multimeter shows an average."
+    },
+    {
+      "concept": "What a logic analyser is for",
+      "q": "A device answers a 2,000-byte SPI transaction with one wrong byte somewhere in the middle. Signal levels and edges have already been checked and are clean. Which instrument is suited to finding the byte?",
+      "options": [
+        "An oscilloscope, because its analogue view will show which bit of the wrong byte is marginal",
+        "A logic analyser, because it captures all the lines over a long record and decodes the protocol",
+        "A multimeter, because the wrong byte will shift the average voltage that is seen on the data line",
+        "A spectrum analyser, because the wrong byte changes the frequency content of the data line"
+      ],
+      "answer": 1,
+      "why": "The question is now about protocol: which byte, on which clock edges, in a long exchange. A logic analyser records several digital lines together with deep memory and decodes them into bytes that can be searched and compared. A scope answers questions of shape and timing, which are already settled here, and its record is short and awkward to decode."
+    },
+    {
+      "concept": "What a multimeter cannot show",
+      "q": "A multimeter reads a steady 3.30 V on a rail, yet the device on that rail resets at random. What does the multimeter reading leave unanswered?",
+      "options": [
+        "Whether the rail's voltage would stay correct if the multimeter's leads were connected the other way",
+        "Whether the rail is connected to the device at all, since a multimeter measures only at the regulator",
+        "Whether the rail's regulator is the correct part number, which can only be checked by inspecting it",
+        "Whether the rail dips briefly under load, since a multimeter reports only a slow average"
+      ],
+      "answer": 3,
+      "why": "A multimeter establishes presence: that the rail is there and roughly right. It averages over a long time, so a dip of a few microseconds when a load switches is invisible to it, and such dips cause resets. A scope on the rail, triggered on the dip, shows shape and timing. A multimeter can measure at the device, so connection is not the gap."
+    },
+    {
+      "concept": "The integrated logic analyser",
+      "q": "A handshake between two modules inside the FPGA is suspected of stalling. Neither signal is routed to a pin. Which instrument can observe it?",
+      "options": [
+        "An integrated logic analyser built into the fabric, since the signals exist nowhere else",
+        "An external logic analyser on the nearest pins, since it can infer the internal signals",
+        "An oscilloscope on the core supply, since each handshake draws a recognisable current",
+        "A multimeter on the configuration pins, since they reflect the state of the internal logic"
+      ],
+      "answer": 0,
+      "why": "External instruments reach only what appears on pins or probe points. A signal that lives entirely inside the fabric can be captured only by logic placed next to it, which samples it into on-chip memory and reads it out through JTAG. Inference from neighbouring pins or supply current is guesswork, and configuration pins say nothing about user logic."
+    },
+    {
+      "concept": "The cost of observing inside the fabric",
+      "q": "An intermittent fault appears about once a minute. After an integrated logic analyser is added with probes on 200 signals, the fault no longer occurs. What is the most reasonable reading?",
+      "options": [
+        "The analyser's clock is cleaner than the design's own clock, which stabilised the failing logic",
+        "The probes repaired the fault by adding the missing synchronisers that the design had lacked",
+        "The probe logic changed placement, routing and timing, so this is no longer the same design",
+        "The fault was never real, and the earlier observations were produced by measurement error"
+      ],
+      "answer": 2,
+      "why": "The analyser consumes logic, memory and routing, and the tools place and route the design differently around it. A marginal timing path or clock-domain crossing can move from failing to passing. The fault is hidden, not fixed, and will return in the build without probes. This is the known cost of the instrument: what you observe is not quite what you ship."
+    },
+    {
+      "concept": "One change at a time, written down",
+      "q": "A board that did not work is made to work after an afternoon in which six changes were applied together: two resistor values, a regulator setting, a constraint, a firmware patch and a reflowed connector. What is the problem with this outcome?",
+      "options": [
+        "Six changes is too few to be confident, so further changes should be made to add more margin",
+        "It is unknown which change mattered, so the next board and the next revision gain nothing",
+        "The reflow invalidates the other five changes, so those five now have to be applied once again",
+        "Changes to hardware and to firmware may never be made on the same day on the same board"
+      ],
+      "answer": 1,
+      "why": "Bring-up is bisection, and bisection needs one variable per step. With six changes at once, the cause is unidentified, some changes may be unnecessary or harmful, and the fault may only be masked. The useful next step is to revert and reapply them one at a time, recording each observation, so the result can be transferred to other boards."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The order of bring-up and why it is fixed",
+      "q": "State the order in which a new board should be brought up and justify it. Include why power sequencing is checked and why the clock is checked at a particular place.",
+      "reference": "Bring-up is bisection on a physical system: establish what is known good and build upward. First the supplies: each rail at the right voltage at the device, and coming up in the required sequence, because rails in the wrong order can leave a device latched in a high-current state or damaged. Second the clock, present at the right frequency and measured at the device's pin, not at the oscillator, because a part or trace in between can lose it. Third configuration: JTAG reaches the device and it accepts a bitstream. Only then the design. The order is fixed because each layer depends on the ones below, and time spent debugging logic that has no power or no clock is wasted.",
+      "rubric": [
+        "Gives the order: supplies, then clock, then configuration and JTAG, then the design",
+        "Says each step depends on the earlier ones, so debugging the design before they are proven wastes effort",
+        "Says rail sequence is checked because a wrong order can latch or damage a device",
+        "Says the clock is checked at the device pin because the path from the oscillator can fail"
+      ]
+    },
+    {
+      "concept": "Choosing the instrument",
+      "q": "For each of these four instruments, say what question it answers and give one fault it would find that the others would not: a multimeter, an oscilloscope, a logic analyser, and an integrated logic analyser inside the fabric.",
+      "reference": "A multimeter answers whether something is present: a rail at about the right voltage, a short, continuity. It finds a missing rail quickly but averages, so it sees no fast events. An oscilloscope answers questions of shape and timing: ripple and dips on a rail, ringing or slow edges on a clock, the delay between two signals. A logic analyser answers protocol questions: it records many digital lines over a long time and decodes them, finding a wrong byte or a missing acknowledge in a long exchange, but it reduces signals to ones and zeros. An integrated logic analyser captures signals that exist only inside the fabric, such as an internal state machine that stalls, which no external probe can reach.",
+      "rubric": [
+        "Says a multimeter establishes presence, such as a rail or continuity, because it reports a slow average",
+        "Says an oscilloscope shows analogue shape and timing, such as ringing, ripple or dips",
+        "Says a logic analyser shows protocol across many lines over a long record but not analogue shape",
+        "Says an integrated logic analyser reaches signals that exist only inside the fabric"
+      ]
+    },
+    {
+      "concept": "What observing inside the fabric costs",
+      "q": "Explain how an integrated logic analyser works at the level needed to understand its costs, and describe how those costs can mislead a debugging session.",
+      "reference": "An integrated logic analyser is extra logic added to the design: it samples the chosen signals on a clock into on-chip memory when a trigger condition occurs, and the capture is read out over JTAG. It therefore uses logic, memory blocks and routing, and loads the nets it probes. The tools must place and route the design again around it, so timing changes. A marginal path may now fail, or a fault caused by a marginal path or an unsafe clock-domain crossing may disappear while the probes are present and come back when they are removed. It also sees only what its sampling clock can see. What is observed is not quite the design that ships, so conclusions should be confirmed on the build without probes.",
+      "rubric": [
+        "Says it is logic and memory added to the design that samples internal signals and reads them out over JTAG",
+        "Says it consumes resources and routing, so the design is placed and routed differently",
+        "Says the changed timing can hide or create a fault, so the observed design is not the shipped one",
+        "Says findings should be confirmed on the build without the probes, or probes kept few, for that reason"
+      ]
+    },
+    {
+      "concept": "Discipline: bisection, one change, a written record",
+      "q": "A colleague debugging a dead board tries several fixes at once each time, keeps no notes, and after two days the board works. Explain what is wrong with this as a method and describe the method that should replace it.",
+      "reference": "The board works, but nothing was learned: it is unknown which change fixed it, whether some changes were unnecessary or harmful, or whether the fault is only masked and will return. The next board with the same fault will take two days again. The method is bisection. Establish what is known good, in order, and narrow the fault to one layer. Then form one hypothesis, change one thing, observe, and write down the change and the observation before the next step. If a change does not help, revert it, so the board stays in a known state. One variable per step is what makes each observation mean something, and the written record is what makes the result reusable and stops the same test being repeated.",
+      "rubric": [
+        "Says simultaneous changes leave the cause unknown, so the result cannot be transferred or trusted",
+        "Says the method is bisection from what is known good, narrowing the fault step by step",
+        "Says one thing is changed at a time because only then does an observation identify a cause",
+        "Says observations are written down, and failed changes reverted, to keep a known state and avoid repeating tests"
+      ]
+    }
+  ]
+}

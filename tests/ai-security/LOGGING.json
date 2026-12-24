@@ -1,0 +1,161 @@
+{
+  "course": "LOGGING",
+  "label": "Logging, monitoring & SIEM",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Evidence must be recorded before it is needed",
+      "q": "Why do decisions about what to log have to be made before any incident occurs?",
+      "options": [
+        "Because the format of a log can no longer be changed once a system has gone into production",
+        "Because regulators must approve the list of log sources before a system is allowed to launch",
+        "Because a SIEM ignores events from any source that was enabled after an intrusion started",
+        "Because evidence of an event exists only if it was being recorded when the event happened"
+      ],
+      "answer": 3,
+      "why": "A log cannot be produced retroactively. If object reads or sign-in failures were not being recorded on the day of the intrusion, no later action recovers them, and both detection and investigation are blind to that activity. Formats can change, regulators do not approve source lists, and a SIEM takes whatever it is sent; the constraint is simply time."
+    },
+    {
+      "concept": "The control-plane audit log",
+      "q": "An investigator needs to know who deleted a firewall rule in a cloud account, and when. Which source answers this directly?",
+      "options": [
+        "The application's own logs of the security-relevant actions that its users performed",
+        "The cloud control-plane audit log, which records each API call and who made it",
+        "The identity provider's record of sign-ins, failures and multi-factor challenges",
+        "The network flow records, which list the connections made between addresses and ports"
+      ],
+      "answer": 1,
+      "why": "Deleting a firewall rule is a call to the cloud provider's management API, and the control-plane audit log records every such call with the identity that made it, the time and the source. Application logs cover actions inside the application. The identity provider shows that someone signed in, not what they then did. Flow records show traffic, not configuration changes."
+    },
+    {
+      "concept": "Default gaps in logging",
+      "q": "A cloud account has its audit log enabled with the provider's default settings. An intruder downloads thousands of objects from a storage bucket. What will the log most likely show about the downloads?",
+      "options": [
+        "Every object read with the caller's identity, since audit logs record all activity by default",
+        "Only the first read of each object, since repeated reads are removed as duplicates by default",
+        "Nothing about the reads, since data-level events are usually off until deliberately enabled",
+        "Only the total volume transferred, since object names are withheld from audit logs for privacy"
+      ],
+      "answer": 2,
+      "why": "By default, audit logs record management operations such as creating or reconfiguring a bucket. Data-level events, the reads and writes of individual objects, are numerous and costly, so they are normally off and have to be switched on for the stores that matter. An investigator who assumes they exist discovers the gap at the worst time. There is no deduplication or volume summary instead."
+    },
+    {
+      "concept": "Authentication events",
+      "q": "An attacker tries one common password against thousands of user accounts. Which log source reveals this pattern most directly?",
+      "options": [
+        "Authentication events from the identity provider, showing failures across many accounts",
+        "The cloud control-plane audit log, showing resource changes made by each of those accounts",
+        "Application logs of business actions, showing what each of those users did after signing in",
+        "Storage data-event logs, showing which objects each of those accounts attempted to read"
+      ],
+      "answer": 0,
+      "why": "Password spraying consists of sign-in attempts, and those are recorded where authentication happens: the identity provider. The pattern is many accounts, one or few sources, mostly failures. The other sources only record what an identity does once signed in, so they show nothing for the failed attempts and would show a successful one only after the damage has begun."
+    },
+    {
+      "concept": "Log integrity: separation",
+      "q": "A company stores its audit logs in the same cloud account as its workloads, where account administrators are able to delete them. What is the main weakness of this arrangement?",
+      "options": [
+        "Logs kept in the same account are written more slowly, so events arrive too late to be of use",
+        "Logs kept in the same account cannot be searched by a SIEM, which needs a dedicated account",
+        "An intruder who gains administrator rights there can erase or alter the record of the intrusion",
+        "An auditor will reject such logs, because they only count when a third party has stored them"
+      ],
+      "answer": 2,
+      "why": "An attacker with enough privilege will try to remove the trail. If the logs live where that privilege applies, compromise of the account is also compromise of the evidence. Shipping them promptly to a separate account with write-once storage puts them beyond the reach of anyone who controls only the workload account. Speed, searchability and third-party storage are not the issue."
+    },
+    {
+      "concept": "Log integrity: hash chains",
+      "q": "Log files are validated with a hash chain, in which each digest also covers the digest of the previous file. What does this provide?",
+      "options": [
+        "Evidence that a file was altered or removed, because the chain no longer verifies",
+        "Prevention of deletion, because a file in the chain cannot be removed from storage",
+        "Confidentiality of content, because a file in the chain can be read only with a key",
+        "Compression of the archive, because each file stores only its difference from the last"
+      ],
+      "answer": 0,
+      "why": "A hash chain makes tampering detectable: changing or deleting one file breaks the digest that the next one depends on, so verification fails from that point. It does not stop anyone deleting a file, which is the job of write-once storage and separate accounts, and it neither encrypts nor compresses. Detection and prevention are separate properties and both are needed."
+    },
+    {
+      "concept": "Normalisation",
+      "q": "A rule should link a suspicious sign-in to later cloud API calls from the same address. The identity provider records the address in a field named `client_ip`, and the cloud audit log names it `sourceIPAddress`. What has to happen before the rule can work reliably across sources?",
+      "options": [
+        "Both systems must be reconfigured so that they emit identical field names at the source",
+        "Both event types must be mapped to a common schema, so that one field means one thing",
+        "The rule must run once per source, and the two result lists must be compared by hand",
+        "The addresses must be hashed, since raw values from different systems cannot be compared"
+      ],
+      "answer": 1,
+      "why": "Different systems name and format the same thing differently, and correlation needs to treat them as one. Normalisation maps each source's events to a common schema on ingestion, so a rule refers to a single source-address field whatever the origin. Sources usually cannot be reconfigured, manual comparison does not scale, and hashing does nothing for naming."
+    },
+    {
+      "concept": "Retention",
+      "q": "A company keeps its security logs for 30 days. An intrusion is discovered five months after it began. What is the consequence, and what should have guided the retention period?",
+      "options": [
+        "No consequence, since the most recent 30 days always contain the evidence that matters the most",
+        "The logs are intact but unreadable, and retention should follow the storage format of the SIEM",
+        "The logs are inadmissible as evidence, and retention should be the longest period the law allows",
+        "The initial access is no longer recorded, and retention should reflect how long intrusions go unseen"
+      ],
+      "answer": 3,
+      "why": "With 30 days of logs and a five-month-old intrusion, the entry point and early movement have been deleted, so the investigation cannot establish how the attacker got in or what was touched first. Retention is a cost decision, and the quantity to weigh the cost against is how long intrusions typically go unnoticed, which is often months."
+    },
+    {
+      "concept": "Keeping secrets and personal data out of logs",
+      "q": "For debugging, an application logs every request body in full, including login requests. Why is this a security problem?",
+      "options": [
+        "Full bodies make each log line too long for a SIEM to parse, so the events are silently dropped",
+        "Full bodies slow the application so much that an attacker can time the delay to find valid users",
+        "Passwords and personal data now sit in a store that many people and systems are able to read",
+        "Full bodies break the hash chain, since content that varies cannot be covered by any digest"
+      ],
+      "answer": 2,
+      "why": "Logs are read by many engineers, copied to other systems and retained for a long time, usually with weaker protection than the primary data store. Writing passwords, tokens or personal data into them creates a second, poorly guarded copy of exactly what an attacker wants, and a privacy obligation as well. Parsing, timing and hash chains are unaffected."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The three core log sources",
+      "q": "Name the three log sources that carry most of the value for security in a cloud-hosted system. For each, say what it records and give one question only it can answer. Then describe a gap that exists by default and how it is closed.",
+      "reference": "The cloud control-plane audit log records every call to the provider's management API and who made it; it answers who changed a firewall rule or created an access key. Authentication events from the identity provider record sign-ins, failures and multi-factor challenges; they answer whether an account was attacked or taken over, and from where. Application logs of security-relevant actions record what users did inside the product, such as exporting data or changing permissions; no infrastructure log sees that. Each has gaps by default. The best known is that data-level events, for instance reads of individual stored objects, are usually off, so a theft of data leaves no trace. They must be enabled deliberately for the stores that hold sensitive data.",
+      "rubric": [
+        "Names the control-plane audit log, identity provider authentication events and application security logs",
+        "Says what each records and gives a question each one answers",
+        "Identifies a default gap such as data-level events being off",
+        "Says the gap is closed by enabling the events deliberately, because they cannot be recovered afterwards"
+      ]
+    },
+    {
+      "concept": "Log integrity",
+      "q": "Assume an intruder obtains administrator rights in the account where your workloads run. Explain what they will try to do to the logs, and describe a design that keeps the evidence trustworthy anyway.",
+      "reference": "An intruder with that privilege will try to delete or alter the trail, or switch logging off, so that the intrusion cannot be reconstructed. The design assumes this. Logs are shipped promptly out of the workload account, because whatever still sits locally when the attacker arrives can be erased. They go to a separate account that workload administrators cannot administer, into write-once storage where objects cannot be changed or deleted before their retention period ends. Integrity is validated with hash chains, so that a missing or modified file is detectable. Changes to the logging configuration itself should raise an alert, since turning the trail off is a strong signal. Access to the log account is given to very few people.",
+      "rubric": [
+        "Says the intruder will try to delete, alter or disable logging, because that hides the intrusion",
+        "Says logs are shipped promptly to a separate account, because the compromised account's privileges do not reach it",
+        "Says storage is write-once, because that prevents modification and deletion",
+        "Says hash chains validate integrity, because they make tampering detectable"
+      ]
+    },
+    {
+      "concept": "Normalisation and the SIEM",
+      "q": "Explain what a SIEM is for and why events have to be normalised before correlation works. Use an example involving two different log sources.",
+      "reference": "A SIEM is the place where the security event stream from many systems is stored, searched and turned into alerts. Its value comes from combining sources: a sign-in from an unusual country in the identity provider's log, followed minutes later by creation of an access key in the cloud audit log by the same user. To connect those, a rule must match the user and the address across both. But each system names and formats them differently: one writes an email address in a field called user, the other a resource identifier in a nested field, and timestamps differ in zone and format. Normalisation maps every source to a common schema when it is ingested, so one rule applies to all of them.",
+      "rubric": [
+        "Says a SIEM stores, searches and alerts on events gathered from many sources",
+        "Says different systems name or format the same thing differently, because each has its own schema",
+        "Says normalisation maps events to a common schema, which is what makes correlation possible",
+        "Gives an example that joins two sources on a shared entity such as user or address"
+      ]
+    },
+    {
+      "concept": "Retention and log content",
+      "q": "A finance manager asks why security logs must be kept for a year when storage is expensive, and a developer asks why they may not log full requests to make debugging easier. Answer both.",
+      "reference": "Retention is a cost decision, and the cost is weighed against how long intrusions usually go unnoticed. That is often months. If logs are kept for a few weeks, then by the time an intrusion is found the records of how it began are gone, and the organisation cannot say what was accessed or whether the attacker is still present. Cheaper storage tiers for older logs reduce the cost without losing the evidence. To the developer: logs are widely readable, copied into other systems and kept for a long time. Full requests contain passwords, tokens and personal data, so logging them creates a weakly protected copy of the most sensitive material. Log the security-relevant facts of the action instead.",
+      "rubric": [
+        "Says retention should be tied to how long intrusions go unnoticed, because earlier evidence is otherwise deleted before discovery",
+        "Acknowledges retention as a cost trade-off and not an absolute rule",
+        "Says full requests put secrets and personal data into logs",
+        "Says logs are broadly accessible or long-lived, which is why that content does not belong there"
+      ]
+    }
+  ]
+}

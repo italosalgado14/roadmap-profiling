@@ -1,0 +1,161 @@
+{
+  "course": "SDR",
+  "label": "Software-defined radio & RF",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Complex sampling tells above from below",
+      "q": "A receiver multiplies its input by a single real cosine at 100 MHz and low-pass filters the product. Two tones arrive, one at 100.01 MHz and one at 99.99 MHz. What does the output contain?",
+      "options": [
+        "A tone at +10 kHz and a separate tone at -10 kHz, which can be filtered apart afterwards",
+        "A tone at 10 kHz from the upper input only, since a cosine rejects inputs below its frequency",
+        "Both tones on top of each other at 10 kHz, with nothing left to tell which side each came from",
+        "Nothing at all in the passband, since the two tones cancel each other exactly after the mixing"
+      ],
+      "answer": 2,
+      "why": "A real output cannot represent the sign of a frequency, so offsets of +10 kHz and -10 kHz from the reference both become 10 kHz and overlap. A second mixer driven by a sine gives the quadrature component, and the pair forms a complex signal in which the two tones sit at +10 and -10 kHz and are distinct."
+    },
+    {
+      "concept": "Mixing shifts a spectrum",
+      "q": "A real tone at 100 MHz is multiplied by a real cosine at 90 MHz, with no filtering afterwards. At which frequencies does the product have components?",
+      "options": [
+        "At 10 MHz only",
+        "At 10 MHz and at 190 MHz",
+        "At 90 MHz and at 100 MHz",
+        "At 190 MHz only"
+      ],
+      "answer": 1,
+      "why": "Multiplying two cosines gives the sum and difference frequencies: 100 - 90 = 10 MHz and 100 + 90 = 190 MHz. The real cosine shifts the spectrum both up and down at once. Down-conversion keeps the difference with a low-pass filter. The original frequencies do not appear at the output of an ideal multiplier."
+    },
+    {
+      "concept": "The image frequency",
+      "q": "A receiver uses a real mixer with its oscillator at 90 MHz, followed by a filter centred at 10 MHz. The wanted signal is at 100 MHz. Which other input frequency is converted onto the same 10 MHz output?",
+      "options": [
+        "80 MHz",
+        "110 MHz",
+        "180 MHz",
+        "190 MHz"
+      ],
+      "answer": 0,
+      "why": "The mixer output is at the difference between input and oscillator, whichever is higher, so 90 - 80 = 10 MHz lands exactly where 100 - 90 = 10 MHz does. That mirror frequency on the other side of the oscillator is the image. It must be filtered out before the mixer or cancelled by a quadrature pair."
+    },
+    {
+      "concept": "Quadrature balance suppresses the image",
+      "q": "A quadrature receiver is fed a single clean tone 200 kHz above its oscillator. The complex baseband spectrum shows the tone at +200 kHz and a smaller one at -200 kHz. What produces the smaller tone?",
+      "options": [
+        "A DC offset in one of the two converters, which appears mirrored about the centre of the spectrum",
+        "Leakage of the oscillator into the input, which mixes with itself and lands at both of the offsets",
+        "Aliasing in the converters, which folds the tone about half of the sample rate onto the other side",
+        "A gain or phase mismatch between the I and Q paths, which leaves part of the image uncancelled"
+      ],
+      "answer": 3,
+      "why": "The image is cancelled only if the I and Q paths have equal gain and exactly 90 degrees between them. Any mismatch leaves a residue at the mirrored frequency, and its size measures the imbalance. A DC offset or oscillator self-mixing gives a spur at zero frequency, and aliasing folds about half the sample rate, not about zero."
+    },
+    {
+      "concept": "Frequency offset rotates the constellation",
+      "q": "After coarse correction a receiver is left with a carrier frequency offset of 100 Hz. The symbol rate is 10,000 symbols per second. By how much does the constellation rotate from one symbol to the next?",
+      "options": [
+        "0.036 degrees",
+        "3.6 degrees",
+        "36 degrees",
+        "100 degrees"
+      ],
+      "answer": 1,
+      "why": "The offset advances the phase by 360 x 100 degrees per second, and a symbol lasts 1/10,000 s, so the rotation is 360 x 100 / 10,000 = 3.6 degrees per symbol. It accumulates: after 25 symbols the constellation has turned 90 degrees and QPSK decisions are all wrong. Hence the offset must be tracked by a loop."
+    },
+    {
+      "concept": "Timing offset samples between symbols",
+      "q": "A receiver's carrier recovery is locked and the noise is low, yet each constellation cluster is smeared into a wide blob that is neither rotated nor spinning. What is the most likely cause?",
+      "options": [
+        "The symbols are sampled away from their centres, so each sample mixes in the neighbouring symbols",
+        "The carrier frequency is offset by a small amount, so each sample is turned a little further round",
+        "The carrier phase is offset by a constant angle, so each sample is turned by the same fixed amount",
+        "The receive gain is set slightly too high, so each sample lies farther from the origin than it should"
+      ],
+      "answer": 0,
+      "why": "The overall pulse is free of intersymbol interference only at the correct instants. Sampled between them, each value contains parts of adjacent symbols, which depend on the data and so look like scatter around each point. A frequency offset spins the constellation, a phase offset rotates it rigidly, and a gain error scales it without smearing."
+    },
+    {
+      "concept": "Offsets must be tracked by loops",
+      "q": "A receiver measures the carrier frequency offset once at power-up and applies that fixed correction for ever. It demodulates correctly for a while, then the constellation starts to rotate slowly. Why?",
+      "options": [
+        "A fixed correction can only remove a phase offset, so the frequency offset was never corrected at all",
+        "The correction wears off because numerically controlled oscillators lose their phase accuracy over time",
+        "The oscillators at the two ends drift, so the offset changes and a fixed correction leaves a residue",
+        "The transmitter changes its modulation as it warms up, and so the constellation changes its shape"
+      ],
+      "answer": 2,
+      "why": "The offset is the difference between two independent oscillators, which move with temperature and age, and with motion between the ends. Any residue is a phase that grows without limit, so even a tiny error eventually rotates the constellation. A tracking loop keeps measuring the error and correcting it. A digital oscillator does not lose accuracy by itself."
+    },
+    {
+      "concept": "Channelizer",
+      "q": "A wide band has to be split into 64 equal narrow channels. Why is a polyphase channelizer far cheaper than 64 separate down-converters, each with its own mixer and decimating filter?",
+      "options": [
+        "It processes only the one channel that is currently active, and switches to another channel on demand",
+        "It replaces the filters by an FFT alone, since an FFT already gives each channel perfect isolation",
+        "It lowers the input sample rate first, so that every later stage handles 64 times fewer samples",
+        "It shares one prototype filter across all channels at the low output rate, with one FFT doing the shifts"
+      ],
+      "answer": 3,
+      "why": "Because the outputs are decimated, the filtering can be rearranged to run at the output rate, and since all channels use the same filter shape, one prototype filter split into branches serves them all, followed by a single FFT that performs every frequency shift. An FFT alone has poor channel isolation, and decimating before filtering would alias the channels."
+    },
+    {
+      "concept": "Error vector magnitude",
+      "q": "For a received constellation, the RMS distance between received and ideal points is 0.05 when the ideal points have an RMS magnitude of 1.0. Taking the error vector magnitude in decibels as `20 * log10(error / reference)`, what is it?",
+      "options": [
+        "About -13 dB",
+        "About -26 dB",
+        "About -5 dB",
+        "About -20 dB"
+      ],
+      "answer": 1,
+      "why": "20 x log10(0.05) is about -26 dB, or 5 percent. Using 10 x log10 gives -13 dB, which is wrong here since the ratio is one of amplitudes. The figure sums every impairment, noise, phase error, imbalance and timing error, into one number, which is why specifications are written in it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Complex sampling",
+      "q": "Explain why receivers represent a signal by in-phase and quadrature components. Say what a single real mixer output cannot distinguish and how the pair resolves it.",
+      "reference": "Mixing a real signal with a single real cosine produces a real output, and a real signal's spectrum is symmetric: positive and negative frequencies are mirror images. A component just above the reference and one equally far below it therefore both appear at the same output frequency and cannot be separated afterwards. Mixing the same input with a sine as well, 90 degrees from the cosine, gives a second output. Treated together as the real and imaginary parts of one complex signal, the pair carries the sign of the frequency offset: a component above the reference rotates one way in the complex plane and one below rotates the other. That is why receivers are complex from the mixer onward.",
+      "rubric": [
+        "Says a single real output cannot tell a frequency above the reference from one equally far below it",
+        "Says this is because a real signal's spectrum is symmetric, or equivalently carries no sign of frequency",
+        "Says a second mixer in quadrature gives the Q component, and I and Q together form a complex signal",
+        "Says the complex signal distinguishes positive from negative frequency, for example by direction of rotation"
+      ]
+    },
+    {
+      "concept": "Mixing and the image",
+      "q": "Explain mixing as an operation on a spectrum, where the image comes from in a receiver, and the two ways of suppressing it.",
+      "reference": "Mixing is multiplication by a sinusoid, which shifts the spectrum of the input by the oscillator frequency. A real cosine contains a positive and a negative frequency, so it shifts the spectrum both up and down. In down-conversion the wanted band lands at the difference frequency, but so does the band equally far on the other side of the oscillator: that mirror band is the image, and once the two overlap they cannot be separated. One remedy is a filter before the mixer that removes the image band. The other is quadrature mixing, where I and Q paths together cancel the image; the cancellation depends on equal gains and an exact 90 degree phase difference, so imbalance limits it.",
+      "rubric": [
+        "Says mixing is multiplication that shifts the spectrum by the oscillator frequency",
+        "Says the image is the band on the other side of the oscillator that lands on the same output frequency",
+        "Names filtering ahead of the mixer as one suppression method",
+        "Names quadrature mixing as the other, limited by gain and phase balance between I and Q"
+      ]
+    },
+    {
+      "concept": "The receiver's real problems",
+      "q": "Modulation maps bits to points in the complex plane and demodulation decides which point was sent. Given that view, explain what carrier frequency offset, carrier phase offset and timing offset each do to the received points, and why they are handled by loops.",
+      "reference": "A carrier phase offset rotates the whole constellation by a fixed angle, so points fall near or across decision boundaries. A carrier frequency offset is a phase that keeps advancing, so the constellation spins and each symbol is rotated further than the one before. A timing offset means the receiver samples between the symbol centres, where the pulse carries contributions from neighbouring symbols, so each point is scattered by data-dependent interference. None of these can be assumed or set once: the oscillators at the two ends are independent and drift, and the sampling clocks differ. So the receiver runs feedback loops that measure the residual phase and timing error from the received symbols and correct it continuously.",
+      "rubric": [
+        "Says a phase offset rotates the constellation by a fixed angle",
+        "Says a frequency offset makes the constellation spin, because the phase keeps advancing",
+        "Says a timing offset samples between symbols and brings in intersymbol interference",
+        "Says loops are needed because the two ends have independent, drifting oscillators and clocks"
+      ]
+    },
+    {
+      "concept": "The specification lives in EVM and BER",
+      "q": "A developer demonstrates a demodulator by showing that it recovers recognisable data from a strong test signal. Explain why this does not show the receiver meets its specification, and what should be measured.",
+      "reference": "With a strong signal, a receiver with serious faults still produces plausible output, because the points remain on the right side of the decision boundaries. Plausible output says nothing about margin. The specification is written in the error vector magnitude and the bit error rate. Error vector magnitude is the RMS distance between received and ideal points relative to the constellation's size, and it sums all impairments: noise, phase error, I and Q imbalance, timing error and filtering. It shows degradation before any bit is wrong. Bit error rate, measured against known data at the specified signal level, shows whether the link meets its requirement. Both must be measured at the conditions the specification names, not at a comfortable level.",
+      "rubric": [
+        "Says plausible output at high signal level hides impairments, because decisions are still correct with margin to spare",
+        "Defines error vector magnitude as the distance between received and ideal points relative to the constellation",
+        "Says error vector magnitude reveals impairments before bit errors appear",
+        "Says bit error rate must be measured against known data at the specified signal conditions"
+      ]
+    }
+  ]
+}

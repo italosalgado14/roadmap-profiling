@@ -1,0 +1,161 @@
+{
+  "course": "MMFM",
+  "label": "Multimodal foundation models",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Image token count sets the cost",
+      "q": "A late-fusion model uses a ViT with patch size 14 and passes every patch embedding to the language model. An image is given at 448 by 448 pixels. How many image tokens enter the language model?",
+      "options": [
+        "32 tokens",
+        "576 tokens",
+        "2,304 tokens",
+        "1,024 tokens"
+      ],
+      "answer": 3,
+      "why": "There are 448 / 14 = 32 patches per side, so 32^2 = 1,024 tokens. Thirty-two counts one side only. 576 is the figure at 336 pixels, and 2,304 is four times that, the count at 672 pixels. Token count grows with the square of resolution, so doubling the resolution quadruples the image's share of the context."
+    },
+    {
+      "concept": "The projector in late fusion",
+      "q": "In a late-fusion design, what does the projector between the vision encoder and the language model do?",
+      "options": [
+        "It maps patch embeddings into the language model's embedding space, so the image arrives as a run of soft tokens",
+        "It converts each image patch into the nearest word of the text vocabulary, so the image arrives as ordinary text",
+        "It compresses the language model's hidden states so that they can be compared with those of the vision encoder by a contrastive loss",
+        "It decodes the language model's output tokens back into pixels when an image is requested"
+      ],
+      "answer": 0,
+      "why": "The vision encoder and the language model were trained separately and their vector spaces do not match. A small linear layer or MLP translates each patch embedding into a vector the language model can consume at an input position. These are continuous soft tokens, not vocabulary items, and a late-fusion model of this kind does not generate images."
+    },
+    {
+      "concept": "Resamplers",
+      "q": "Some designs put a resampler between the vision encoder and the language model: a fixed set of learned queries that cross-attend to the patch embeddings. What is the main reason for it?",
+      "options": [
+        "It lets the vision encoder be trained from scratch together with the language model",
+        "It hands the language model a fixed, small number of image tokens however many patches the encoder produced",
+        "It removes the need for a pretrained vision encoder, since the learned queries read the pixels directly and build their own features",
+        "It guarantees that no visual information is lost between the encoder and the language model"
+      ],
+      "answer": 1,
+      "why": "The number of output tokens equals the number of queries, so a high-resolution image that yields thousands of patches still costs the language model the same few dozen positions. That is compression, and compression can discard detail, so it trades fidelity for cost. The queries attend to encoder outputs, not pixels, and the encoder is still needed."
+    },
+    {
+      "concept": "Why training runs in stages",
+      "q": "A late-fusion model is usually trained first with only the projector unfrozen, on image-caption pairs, and only later is the language model tuned. What is the reason for the first stage?",
+      "options": [
+        "Image-caption pairs are too noisy to be allowed to update a language model at any point in training, so the language model has to be kept away from them",
+        "The vision encoder must first learn to recognise objects before a projector can be attached",
+        "A projector cannot be trained by backpropagation once the language model's weights are changing",
+        "A randomly initialised projector feeds the language model meaningless inputs, and the resulting large gradients would damage its pretrained weights"
+      ],
+      "answer": 3,
+      "why": "At the start the projector's outputs are noise to the language model, the loss is high, and gradients flowing into an unfrozen language model would be large and uninformative, degrading what it already knows. Training the projector alone first aligns the two spaces cheaply. Afterwards the language model can be tuned on instruction data with sensible inputs."
+    },
+    {
+      "concept": "Early fusion",
+      "q": "An early-fusion model uses a discrete image tokeniser whose codes share one vocabulary with text, and a single autoregressive transformer over the interleaved sequence. Compared with late fusion, what does this buy and what does it cost?",
+      "options": [
+        "It buys cheaper training, at the cost of being unable to accept more than one image",
+        "It buys exact pixel-level understanding, at the cost of being unable to produce any text about the images that it has been given",
+        "It buys the ability to emit images as well as read them, at the cost of whatever the tokeniser discards and a harder optimisation",
+        "It buys the reuse of a frozen pretrained language model, at the cost of a larger projector"
+      ],
+      "answer": 2,
+      "why": "With image codes in the vocabulary, the same next-token prediction that writes text can write an image, and inputs can interleave freely. But the model sees images only through the tokeniser, so detail lost in quantisation is gone, and one model must learn two very different distributions. Reusing a frozen language model with a projector describes late fusion."
+    },
+    {
+      "concept": "What a contrastive encoder is weak at",
+      "q": "A vision-language model built on a contrastively trained image encoder describes scenes well but often miscounts objects, confuses left with right and misreads small text. What is the most direct explanation?",
+      "options": [
+        "The contrastive objective aligned whole images with captions, which rewards the gist of a scene and not fine spatial or numerical detail",
+        "The language model has no concept of number or direction, so no encoder could help",
+        "The projector was trained for too long on captions, which erased the positional information that the encoder had correctly placed in the patch embeddings",
+        "The image was split into patches, and patches cannot represent anything smaller than one patch"
+      ],
+      "answer": 0,
+      "why": "Matching an image to its caption among many others rarely requires knowing exactly how many objects there are or where each is, so the encoder's features under-represent those properties. The language model then has too little evidence and fills the gap from its prior. Language models handle number and direction in text perfectly well."
+    },
+    {
+      "concept": "Hallucination and polling for absent objects",
+      "q": "A model is asked 'Is there a [object] in the image?' for 500 objects that are present and 500 that are absent. It answers yes to 99% of the first set and to 70% of the second. What does this show?",
+      "options": [
+        "Strong object recognition, since the overall accuracy is well above chance",
+        "A flaw in the benchmark, since questions about absent objects have no correct answer",
+        "Weak object recognition, since a good model would also answer no to some present objects",
+        "A bias towards answering yes: the model asserts objects that are not there, which is hallucination measured directly"
+      ],
+      "answer": 3,
+      "why": "On the absent set the right answer is always no, so a 70% yes rate means the model affirms most objects it cannot see. Its high score on present objects is then largely the same bias, not perception. Overall accuracy is about 64.5%, which hides the asymmetry; reporting the yes rate on absent objects exposes it."
+    },
+    {
+      "concept": "The blind baseline",
+      "q": "A model scores 71% on a visual question-answering benchmark. The same model with the image removed scores 62%. How should the 71% be read?",
+      "options": [
+        "As showing the model's visual ability is 71%, since the blind run is a separate experiment",
+        "As showing the benchmark mostly measures language priors, with the image contributing about 9 points",
+        "As showing the model hallucinated on 62% of the questions that it was given when the image was present",
+        "As showing the vision encoder is broken, since removing it changed the score so little"
+      ],
+      "answer": 1,
+      "why": "If most questions can be answered from the text and world knowledge alone, a high score says little about vision. The blind baseline measures that share, and only the margin above it can be credited to the image. The small gap indicts the benchmark first; the encoder may be fine, and answering correctly without the image is not hallucination."
+    },
+    {
+      "concept": "Grounding",
+      "q": "A model answers 'the red mug is on the left shelf' and also outputs the mug's bounding box as coordinates in the text. What does that grounding add?",
+      "options": [
+        "It raises the resolution at which the vision encoder processed the image",
+        "It proves that the answer was not influenced by the language model's prior about where mugs are usually found in pictures of a kitchen",
+        "It ties the statement to a specific image region, so the claim can be checked against the pixels",
+        "It removes the need for a projector, since coordinates are already text"
+      ],
+      "answer": 2,
+      "why": "Grounding links output to image regions, for example boxes written as coordinates. A reader or a metric can then verify whether the region contains what the text says, which separates a correct answer from a lucky one. It does not prove where the answer came from, and it changes neither the encoder's resolution nor the input pathway."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Late fusion against early fusion",
+      "q": "Compare late fusion and early fusion as ways to join images and text in one model: how the image enters, what each can do, and what each pays.",
+      "reference": "In late fusion a pretrained vision encoder turns the image into patch embeddings and a small projector, a linear layer or MLP, maps them into the language model's embedding space, where they arrive as a run of soft tokens. It reuses two strong pretrained models and trains cheaply, but the model only reads images, and it sees only what the encoder's features keep. In early fusion a discrete tokeniser turns the image into codes in the same vocabulary as text, and one autoregressive transformer handles the interleaved sequence. That model can also emit images. The price is the information the tokeniser discards and a harder optimisation, since one model learns both distributions.",
+      "rubric": [
+        "Says late fusion maps encoder patch embeddings through a projector into soft tokens for the language model",
+        "Says early fusion puts discrete image codes in a shared vocabulary for one autoregressive model",
+        "Says early fusion can generate images or interleave freely, while late fusion only reads them",
+        "Says early fusion pays in tokeniser information loss or harder optimisation"
+      ]
+    },
+    {
+      "concept": "Staged training",
+      "q": "Describe the two training stages of a late-fusion vision-language model, stating what is trained and on what data in each, and explain why the order matters.",
+      "reference": "In the first stage only the projector is trained, on image-caption pairs, with the vision encoder and the language model frozen. Its job is alignment: making the projected patch embeddings land where the language model can interpret them. In the second stage the language model is tuned, usually with the projector, on instruction data such as visual question answering and dialogue, so that it learns to use the image for tasks. The order matters because a randomly initialised projector produces inputs the language model cannot read; if the language model were unfrozen then, large gradients from that mismatch would flow into it and damage its pretrained abilities.",
+      "rubric": [
+        "Says stage one trains only the projector on image-caption pairs with both towers frozen",
+        "Says stage two tunes the language model on instruction data",
+        "Says a random projector would send large gradients into the language model",
+        "Says those gradients would damage the pretrained language model, which is why it stays frozen first"
+      ]
+    },
+    {
+      "concept": "Hallucination: cause and measurement",
+      "q": "Explain why a vision-language model built on a contrastively trained encoder hallucinates objects, and describe how to measure it, including the bias the measurement reveals.",
+      "reference": "A contrastive encoder is trained to match whole images with captions, so its features capture the gist of a scene and are weak on counting, spatial relations and small text. When the visual evidence is thin, the language model completes the answer from its prior: objects that usually accompany the scene get mentioned whether present or not. That is hallucination. It is measured by polling: ask yes or no questions about objects, half present and half absent, and look at the answers on the absent ones. A model biased towards answering yes scores well on present objects and badly on absent ones, so the yes rate must be reported, not accuracy alone.",
+      "rubric": [
+        "Says contrastive training aligns whole images with captions, so fine detail such as counts or positions is weakly encoded",
+        "Says the language model fills the gap from its prior, which is the hallucination",
+        "Says to poll with yes or no questions about absent objects",
+        "Says a yes bias shows up as a high yes rate on absent objects, so accuracy alone misleads"
+      ]
+    },
+    {
+      "concept": "Token cost and evaluation controls",
+      "q": "A team doubles the input resolution of its late-fusion model and reports a 2-point gain on a visual question-answering benchmark. Explain the cost of that change, one way to reduce it, and the control experiment the result needs before the gain is credited to better vision.",
+      "reference": "The number of image tokens is the square of the image side divided by the patch size, so doubling the resolution quadruples the tokens, and the language model's compute and context use grow accordingly. A resampler reduces this: a fixed set of learned queries cross-attends to the patch embeddings and passes on a fixed, small number of tokens, at the risk of discarding detail. Before crediting the gain to vision, the benchmark needs a blind baseline with the image removed, because many visual questions can be answered from the text alone. Only the margin above that baseline reflects use of the image, and a 2-point change should be compared with it and with run-to-run noise.",
+      "rubric": [
+        "Says doubling resolution quadruples the image tokens because the count is quadratic in image side",
+        "Names a resampler with a fixed set of learned queries as a way to cap the token count",
+        "Says a blind baseline with the image removed is needed",
+        "Says this is because many questions are answerable from text alone, so only the margin above it reflects vision"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "AICODE",
+  "label": "AI-assisted dev workflows",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An assistant knows only what is in its context",
+      "q": "Asked for \"monthly active users\", a coding assistant writes a tidy query that counts users with at least one login in the month. The team defines an active user as one who completed a transaction. The definition lives in a slide deck. Why did the assistant get it wrong?",
+      "options": [
+        "The model is too weak for analytical SQL, and a stronger one would have used the team's rule",
+        "The definition was nowhere it could read, so it supplied the most common meaning of the term",
+        "The request was too short, and a longer request always leads an assistant to the right metric",
+        "The assistant read the definition but preferred logins, since login tables are simpler to query"
+      ],
+      "answer": 1,
+      "why": "A team's metric definition is a local fact. An assistant sees only its context: the request and the files it is shown. Anything that lives in a slide deck or in people's heads is invisible, and it fills the gap with a plausible general answer. A stronger model or a longer request does not supply a fact that was never written down."
+    },
+    {
+      "concept": "A project instruction file beats a clever prompt",
+      "q": "A team wants its assistant to respect the grain of each table, the naming conventions and the metric definitions. Why is writing these into a project instruction file in the repository worth more than each person crafting a careful prompt?",
+      "options": [
+        "The file is read at every session by everyone's assistant, and it is reviewed like code",
+        "The file is trained into the model's weights, so the assistant permanently knows the team's rules",
+        "The file makes the assistant's output deterministic, so that two people always get identical SQL",
+        "The file removes the need to review generated code, since the conventions are enforced by it"
+      ],
+      "answer": 0,
+      "why": "A prompt is retyped, varies between people and is forgotten. Context written in the repository is loaded each time, shared by the whole team, and corrected through review when it turns out wrong. It does not change the model, it does not make output deterministic, and it lowers the error rate without removing the need to read what was written."
+    },
+    {
+      "concept": "An assistant needs a check it can run",
+      "q": "Two setups are compared. In the first, an assistant writes a SQL model and stops. In the second, it can also run the project's tests and execute queries against sample data. What is the essential difference?",
+      "options": [
+        "The second is slower and no more reliable, since an assistant cannot interpret the output of a test",
+        "The second removes the need for a human reviewer, since code that passes its tests has been proven correct",
+        "The second lets it observe failures and correct them, turning a plausible answer into a verified one",
+        "The second only matters for Python, since SQL either runs or raises an error and needs no further checking"
+      ],
+      "answer": 2,
+      "why": "Without a way to execute anything, an assistant can only produce text that looks right; it has no signal about whether it is right. Given tests and sample data, it sees a failing assertion or an unexpected row count and iterates. Passing tests still prove only what the tests check, and SQL that runs can be wrong."
+    },
+    {
+      "concept": "Characteristic failure: a join that fans out",
+      "q": "An assistant writes a revenue query that joins `orders` to `order_items` and sums `orders.total`. It runs without error and returns a number about 3 times too large. What was the assistant most likely missing?",
+      "options": [
+        "Knowledge of SQL syntax, since a fan-out can only arise from a malformed join condition",
+        "Access to more compute, since sums over joined tables overflow when the tables are large",
+        "A newer model version, since joining a header table to a detail table is a recent technique",
+        "The grain of each table: one row per order in one, one row per item in the other"
+      ],
+      "answer": 3,
+      "why": "The join is syntactically fine. It multiplies each order by its number of items, and the order total is summed once per item. Avoiding it requires knowing what one row of each table means, which is not visible from table names. This is why table grain belongs in the written context, and why joins are the first thing to read in review."
+    },
+    {
+      "concept": "Characteristic failure: a date filter off by one",
+      "q": "A generated query for March activity filters with `event_ts BETWEEN '2026-03-01' AND '2026-03-31'`. `event_ts` is a timestamp, and the database reads each date literal as midnight at the start of that day. What is wrong with the result?",
+      "options": [
+        "Events on 1 March are excluded, because `BETWEEN` leaves out its lower bound",
+        "Events on 31 March after midnight at the start of the day are missing",
+        "Events from 1 April are included, because `BETWEEN` rounds its upper bound up",
+        "Nothing is wrong, because a date literal covers the whole of its calendar day"
+      ],
+      "answer": 1,
+      "why": "`BETWEEN` includes both bounds, but the upper bound is the instant 31 March 00:00, so nearly all of the last day falls outside it. The query runs and returns a believable figure about 3% low. The safe form is a half-open range: on or after 1 March and strictly before 1 April. Date boundaries are worth reading in every generated query."
+    },
+    {
+      "concept": "Characteristic failure: a test that asserts nothing",
+      "q": "An assistant generates a model and a test for it. The test runs the model and asserts that the result is not empty. It passes. Which review question exposes the weakness?",
+      "options": [
+        "Does this test run quickly enough to be included in the suite for every push?",
+        "Does this test follow the naming conventions that the team has agreed for test files?",
+        "Would this test fail if the model's logic were wrong, for instance if it double counted?",
+        "Was this test written before or after the model that it is meant to be checking?"
+      ],
+      "answer": 2,
+      "why": "A test has value only if some wrong implementation would make it fail. A model that double counts, uses the wrong column or filters the wrong dates still returns rows, so this test passes for all of them. Generated tests often look like tests while claiming nothing; the check is to ask what defect each one could catch."
+    },
+    {
+      "concept": "Characteristic failure: a column that sounds right",
+      "q": "For \"revenue by signup month\", an assistant groups by `users.created_at`. In this warehouse that column is the time the row was loaded, and the signup time is in `registered_at`. Why is this kind of defect hard to catch by running the query?",
+      "options": [
+        "The query runs and returns plausible numbers; only knowledge of what the column means reveals it",
+        "The query fails intermittently, so that the error appears only on some of the runs of the test",
+        "The query is rejected by the planner, although its message does not name the wrong column",
+        "The query returns no rows at all, which a reviewer is likely to read as a month with no signups"
+      ],
+      "answer": 0,
+      "why": "Nothing is technically wrong: the column exists, has the right type and yields sensible-looking output. The error is semantic, and execution cannot see meaning. It is caught by column descriptions the assistant can read, and by a reviewer who checks each chosen column against its definition, exactly as they would in a colleague's pull request."
+    },
+    {
+      "concept": "Reviewing machine-written code",
+      "q": "An assistant delivers a 200-line SQL model together with tests it wrote, all passing. What is the appropriate way to treat it before merging?",
+      "options": [
+        "Merge it, since code that arrives together with passing tests has already been verified",
+        "Reject it, since machine-written data code cannot be trusted whatever checks are applied",
+        "Ask the assistant whether the model is correct, and merge it if it confirms that it is",
+        "Review it like a colleague's pull request, reading for its typical ways of failing"
+      ],
+      "answer": 3,
+      "why": "The tests were written by the same author as the code and share its misunderstandings, so their passing is weak evidence. The model needs the same reading a colleague's change would get, aimed at the characteristic defects: fan-out joins, date boundaries, empty assertions, misread columns. Asking the author to vouch for itself adds nothing, and blanket rejection wastes a useful tool."
+    },
+    {
+      "concept": "Scoped, read-only access by default",
+      "q": "A team is connecting an agent to its warehouse so it can explore schemas and test queries. Which access arrangement is the sound default?",
+      "options": [
+        "The administrator credential, so that the agent is never blocked in the middle of a task",
+        "The same credential as the production pipelines, so that it tests under real conditions",
+        "A read-only role limited to the data it needs, with changes going through reviewed code",
+        "Full write access during working hours only, when someone is present to watch what it does"
+      ],
+      "answer": 2,
+      "why": "An agent acts quickly and can misread an instruction, so the damage it can do is bounded by what its credential allows. Read-only, narrowly scoped access makes the worst case a wasted query. Changes to production data then go through the repository and review like anyone else's. Convenience, realism and supervision do not limit the harm of a wrong write."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Context and the project instruction file",
+      "q": "Explain why a project instruction file is worth more than a clever prompt when using a coding assistant on a data platform. Say what the assistant cannot see by itself, and list what you would write in the file for a warehouse project.",
+      "reference": "An assistant knows only what is in its context: the request and the files and tool results it is shown. The facts that decide whether data code is right are local and mostly unwritten: what one row of each table means, which keys are unique, what a column really holds, how the team defines each metric, and its conventions for naming, layering and testing. Lacking them, it produces the most plausible general answer, which runs and is wrong. A prompt carries those facts once, for one person. A file in the repository is loaded every session, shared by the team, versioned and reviewed. It should state the grain and keys of the main tables, metric definitions, misleading columns, conventions, and how to run the tests and query sample data.",
+      "rubric": [
+        "Says the assistant only knows what is in its context, so unwritten local facts are invisible to it",
+        "Names such facts: table grain, column meaning, metric definitions, team conventions",
+        "Says a file persists across sessions and people and is versioned, while a prompt is one-off",
+        "Lists sensible contents, including how to run checks, grain or keys, and metric definitions"
+      ]
+    },
+    {
+      "concept": "Verification: giving the assistant a check to run",
+      "q": "\"An assistant cannot tell whether it is right unless it has a check to run.\" Explain this statement and describe the checks you would make available to an assistant that writes SQL models. Say what those checks still cannot establish.",
+      "reference": "An assistant generates text that is likely given its context; by itself it gets no feedback on whether the query returns the right rows. A check it can execute supplies that feedback, so it can see a failure and correct it: a plausible answer becomes a verified one, as far as the check goes. For SQL, provide unit tests that run a model against small mocked inputs with expected outputs, the ability to run a query on sample data and look at row counts before and after joins, and uniqueness and not-null tests on keys. The checks establish only what they assert. Tests the assistant wrote itself may assert nothing or encode its own misunderstanding, and no test knows whether the right column or metric definition was used.",
+      "rubric": [
+        "Says without execution the assistant has no signal of correctness, only plausibility",
+        "Says a runnable check lets it detect and fix errors itself, making the result verified to that extent",
+        "Names concrete checks: tests on fixture or mocked data, running queries on sample data, row-count or key tests",
+        "Says checks prove only what they assert, so weak or self-written tests and semantic errors still need review"
+      ]
+    },
+    {
+      "concept": "Reading machine-written data code",
+      "q": "You are reviewing a pull request in which an assistant wrote a SQL model and its tests. Name the four characteristic ways such code fails, and for each say what you would look at to detect it.",
+      "reference": "First, a join that fans out: for every join, ask which side is unique on the key, and compare row counts before and after; a sum taken after a one-to-many join is suspect. Second, a date filter off by one day: read every boundary, check whether the end of the period is included, how timestamps compare with dates, and which time zone applies. Third, a test that asserts nothing: for each test, ask which wrong implementation would make it fail; checks for non-empty results or for no exception do not count. Fourth, a column that sounds right and means something else: check each column used against its documented meaning. None of these raises an error, so the review is by reading, as for a colleague's pull request.",
+      "rubric": [
+        "Names the fan-out join and a detection: key uniqueness or row counts before and after the join",
+        "Names the off-by-one date filter and a detection: inspecting boundaries, inclusivity or time zone",
+        "Names the empty test and a detection: asking what defect would make it fail",
+        "Names the misread column and a detection: checking the column against its definition"
+      ]
+    },
+    {
+      "concept": "Access for agents",
+      "q": "A colleague proposes giving an agent the production pipeline's credentials so that it can \"fix data issues directly\". Explain the risk and describe the access design you would propose in its place.",
+      "reference": "An agent acts fast, follows instructions literally and can misunderstand the task or the data, and it does not know the grain or meaning of tables unless told. With write access to production it can update or delete the wrong rows, or drop a table, in seconds, and the damage flows to every downstream consumer before anyone reads what it did. The limit on harm is the credential, not the agent's intentions. The default should be scoped, read-only tools: a role that can read the schemas and sample or development data it needs, and nothing else. Any change is proposed as code in a pull request, tested in CI and applied by the normal deployment after review. Writes, if ever needed, go to a development environment.",
+      "rubric": [
+        "Says an agent with production write access can do large damage quickly through a wrong action",
+        "Says the credential's permissions, not the agent's behaviour, bound the possible harm",
+        "Proposes read-only access scoped to what the task needs as the default",
+        "Says changes should go through reviewed code and the normal deployment, or be confined to a non-production environment"
+      ]
+    }
+  ]
+}

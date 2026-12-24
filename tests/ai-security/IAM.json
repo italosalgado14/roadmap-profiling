@@ -1,0 +1,161 @@
+{
+  "course": "IAM",
+  "label": "Cloud IAM & least privilege",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An explicit deny always wins",
+      "q": "In AWS-style policy evaluation, a user's identity policy allows every storage action on every bucket. An organisation-level policy that applies to the account explicitly denies deleting buckets. The user tries to delete a bucket. What is the result?",
+      "options": [
+        "Allowed, since the identity policy is attached closer to the user than the other",
+        "Allowed, since one allow and one deny cancel out and the owner's default applies",
+        "Denied, but only if the deny was written more recently than the allow statement",
+        "Denied, since an explicit deny in any applicable policy overrides every allow"
+      ],
+      "answer": 3,
+      "why": "Evaluation looks first for an explicit deny in any policy that applies to the request, and one is enough to end it. There is no ranking by closeness to the principal, no cancelling out and no ordering by time. That is what makes an explicit deny suitable as a guardrail that no later allow can undo."
+    },
+    {
+      "concept": "Default deny: something must explicitly allow",
+      "q": "In AWS-style policy evaluation, a newly created user has no policies of any kind attached and belongs to no group. It tries to list the virtual machines in its own account. What happens?",
+      "options": [
+        "Allowed, since principals can read everything inside their own account by default",
+        "Denied, since nothing explicitly allows the action and the default is to deny",
+        "Allowed, since only the actions that write data need an explicit allow statement",
+        "Denied, since new users carry an explicit deny that lasts until their first login"
+      ],
+      "answer": 1,
+      "why": "The starting point for every request is deny. Without a statement somewhere that allows the action, it is refused, with no need for an explicit deny. Belonging to the account grants nothing, and reads are not treated differently from writes. This implicit deny is distinct from an explicit one, which would override allows."
+    },
+    {
+      "concept": "Effective permission is an intersection of policy types",
+      "q": "In AWS-style evaluation, a role's identity policy allows all compute actions and all identity-management actions. A permissions boundary on the role allows only compute and storage actions. No other policy applies. What can the role do?",
+      "options": [
+        "Only the compute actions, since both the policy and the boundary must allow an action",
+        "Compute, identity and storage actions, since the boundary adds to what the policy grants",
+        "Compute and identity actions, since a boundary restricts resource policies only",
+        "Only the storage actions, since the boundary replaces the identity policy entirely"
+      ],
+      "answer": 0,
+      "why": "A boundary grants nothing; it caps what identity policies can grant. An action is effective only if both allow it, which here leaves compute. Identity management is cut by the boundary, and storage was never granted by the policy. This is why reading one policy alone misleads: the answer is the overlap of all that apply."
+    },
+    {
+      "concept": "A role is governed by its trust policy",
+      "q": "A role carries administrator permissions. What decides who is able to use that role?",
+      "options": [
+        "Its permissions policy, which lists the actions together with who may perform them",
+        "Knowledge of its name, since a role has no password or key that protects it",
+        "Its trust policy, which names the principals that are allowed to assume it",
+        "The account's password policy, which governs every identity in the account"
+      ],
+      "answer": 2,
+      "why": "A role has two separate policies. The permissions policy says what the role can do once assumed. The trust policy says which principals, such as a user, another role, a service or a federated identity, may assume it. A powerful role with a loose trust policy is the dangerous combination, so reviews must read both."
+    },
+    {
+      "concept": "A role has no long-lived credentials",
+      "q": "A principal that is allowed to assume a role does so. What does it receive?",
+      "options": [
+        "The role's permanent access key, copied to the caller to keep for later use",
+        "Temporary credentials carrying the role's permissions, which expire unaided",
+        "Its own permissions with the role's permissions added to them permanently",
+        "A password for the role, which the caller has to rotate after every session"
+      ],
+      "answer": 1,
+      "why": "A role has no standing secret. Assuming it returns short-lived credentials for a session that has the role's permissions, and when they expire the access ends without anyone revoking it. The caller's own identity is unchanged and nothing is merged. This is why roles are preferred to users with stored keys."
+    },
+    {
+      "concept": "Chains of assumed roles are the real paths",
+      "q": "A developer's only notable permission is to assume role A. Role A's only notable permission is to assume role B in the production account, and role B is an administrator. A review reads the developer's own policy and concludes they have no production access. Is that right?",
+      "options": [
+        "Yes, since permissions are never carried over through a role that was assumed",
+        "Yes, since a cross-account trust has to name the developer directly to work",
+        "No, since assuming role A merges the rights of role B into the developer's user",
+        "No, since the developer reaches administrator by assuming A and then B from it"
+      ],
+      "answer": 3,
+      "why": "Each hop is permitted, so the developer can become A and, acting as A, become B. Effective reach is the set of roles reachable through such chains, and it is invisible in any one policy. Nothing is merged into the user; each assumption is a new session. A cross-account trust only needs to name whoever makes the final hop."
+    },
+    {
+      "concept": "Privilege escalation by permission",
+      "q": "A principal is nearly read-only, but it may create a new version of a managed policy that is attached to itself and make that version the active one. Why is this administrator access in disguise?",
+      "options": [
+        "It can rewrite that policy to allow every action, and so grant itself everything",
+        "It can read the older versions, which normally hold other users' access keys",
+        "It can delete the policy, and that removes the account's default deny as well",
+        "It can roll the policy back, though earlier versions are always narrower in scope"
+      ],
+      "answer": 0,
+      "why": "The permission to edit a policy that applies to yourself is the permission to choose your own permissions. One new version with a wildcard allow makes the principal an administrator. Policies do not contain keys, and the default deny is part of evaluation and cannot be deleted. Such rights look harmless in a list and are not."
+    },
+    {
+      "concept": "Privilege escalation by permission",
+      "q": "A principal may launch compute resources and pass any existing role to them, but has no access to secrets itself. The account has an administrator role that compute services are trusted to assume. How can the principal escalate?",
+      "options": [
+        "It cannot, since passing a role never lets the principal use what the role permits",
+        "It cannot, since new compute starts with no credentials until a human approves it",
+        "By launching compute with the administrator role and running its own code there",
+        "By assuming the administrator role directly, since passing implies assuming it"
+      ],
+      "answer": 2,
+      "why": "Passing a role attaches it to a resource the principal controls. Code running on that resource receives the role's credentials, so the principal acts as administrator through it without ever being trusted to assume the role. Passing and assuming are different permissions, which is exactly why this path is overlooked in reviews."
+    },
+    {
+      "concept": "Least privilege is reached by measuring use",
+      "q": "A service role was created with wildcard permissions two years ago. What is the soundest way to bring it to least privilege?",
+      "options": [
+        "Remove every permission at once and add each one back when an outage is reported",
+        "Review which actions the role actually used over a period and remove the rest",
+        "Ask the service's developers to list from memory which calls the code may make",
+        "Keep the wildcard and add monitoring, since unused permissions carry no risk"
+      ],
+      "answer": 1,
+      "why": "What a role needs is an empirical question, answered by the record of what it has called. Removing the unused remainder narrows it without guesswork, and tooling can then confirm no escalation path remains. Memory is unreliable, trial by outage is costly, and unused permissions are precisely what an attacker with the role's credentials would use."
+    }
+  ],
+  "open": [
+    {
+      "concept": "How a request is evaluated",
+      "q": "Explain how an AWS-style cloud decides whether a request is allowed when several policy types apply, and why the effective permission of a principal is hard to see by reading a single policy.",
+      "reference": "Every request starts as denied. All policies that apply are gathered: identity policies on the principal, resource policies on the target, permissions boundaries and organisation-level policies. If any of them contains an explicit deny that matches, the request is refused, whatever else allows it. Otherwise something must explicitly allow the action, and the limiting policy types, such as boundaries and organisation policies, must also permit it, so within an account the result is roughly the intersection of what each layer allows. Reading one policy is therefore misleading in both directions: a broad allow may be cut by a boundary or a deny elsewhere, and a narrow identity policy may be widened by a resource policy or by a role the principal can assume.",
+      "rubric": [
+        "Says the default is deny, so an action needs an explicit allow",
+        "Says an explicit deny in any applicable policy overrides all allows",
+        "Says boundaries or organisation policies cap what identity policies grant, so the result is an intersection",
+        "Says one policy misleads because other policies or assumable roles can narrow or widen the real access"
+      ]
+    },
+    {
+      "concept": "Roles, trust policies and role chains",
+      "q": "Explain what a role is and the difference between its trust policy and its permissions policy. Then explain why an access review has to follow chains of assumed roles.",
+      "reference": "A role is an identity with no long-lived credentials of its own. A principal that is permitted assumes it and receives temporary credentials for a session with the role's permissions. Two policies govern it. The permissions policy states what the role can do. The trust policy states who may assume it: particular users or roles, a service, another account or a federated identity. A principal's real reach includes every role it can assume, and every role those roles can assume in turn, often across accounts. A user whose own policy looks harmless may reach an administrator in two hops. A review that reads only directly attached policies misses these paths, so the estate has to be analysed as a graph.",
+      "rubric": [
+        "Says a role has no standing credentials and is assumed for temporary ones",
+        "Says the permissions policy defines what the role can do and the trust policy defines who may assume it",
+        "Says a principal's effective access includes roles reachable through successive assumptions",
+        "Says reviews must trace chains because directly attached policies do not show them"
+      ]
+    },
+    {
+      "concept": "Privilege escalation by permission",
+      "q": "Explain what privilege escalation by permission means in a cloud account. Give two examples of permissions that allow it, say why each works, and describe how such paths are found and closed.",
+      "reference": "Some permissions let a principal change who can do what, so holding them is equivalent to holding much more. Creating a new version of a policy attached to yourself, or attaching an existing administrator policy to yourself, lets you rewrite your own permissions. Passing a role to a new compute resource together with the right to launch that resource lets you run your code under a more powerful role and collect its credentials, without being trusted to assume it. These rights look minor in a list, which is why they survive reviews. They are found by analysing the account with tooling that knows the known escalation methods and searches for chains to administrator, and closed by removing the permission or restricting the resources and roles it may be used on.",
+      "rubric": [
+        "Says certain permissions let a low-privilege principal grant itself more, so they are effectively administrator",
+        "Explains a policy-editing example, such as creating a policy version or attaching a policy, and why it works",
+        "Explains passing a role to new compute, because code there runs with the role's credentials",
+        "Says paths are found with analysis tooling and closed by removing or tightly scoping the permission"
+      ]
+    },
+    {
+      "concept": "Workload identities and reaching least privilege",
+      "q": "A company's services and deployment pipelines authenticate to the cloud with access keys stored in configuration files, attached to users with broad permissions. Describe what you would replace this with and how you would reach least privilege.",
+      "reference": "Stored keys are long-lived, get copied into repositories, images and logs, and work from anywhere once stolen. Workloads should instead have identities that need no stored secret: a role attached to the compute a service runs on, which delivers temporary credentials automatically, and federation for pipelines, where the pipeline presents a signed identity token and receives short-lived credentials for a role. Each workload gets its own role so that permissions can be scoped separately. Least privilege is then reached by measurement: observe which actions and resources each role actually uses over a representative period, remove everything else, and afterwards check with analysis tooling that no privilege-escalation path remains. The process is repeated, since usage changes.",
+      "rubric": [
+        "Says stored keys are risky because they are long-lived and leak through files, images or logs",
+        "Proposes roles for machines and federation for pipelines, because they give temporary credentials with no stored secret",
+        "Says least privilege comes from measuring actual use and removing unused permissions",
+        "Says tooling should then confirm that no escalation path is left"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "PREDATA",
+  "label": "Pretraining data: curation, tokenizers & mixtures",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "MinHash estimates Jaccard similarity",
+      "q": "Two documents have shingle sets with Jaccard similarity 0.6. You compute 50 MinHash values for each document with 50 independent random hash functions. About how many of the 50 values are expected to be equal between the two documents?",
+      "options": [
+        "About 18",
+        "About 30",
+        "About 50",
+        "About 20"
+      ],
+      "answer": 1,
+      "why": "For one random hash, the two sets share the same minimum with probability equal to their Jaccard similarity, since the minimum over the union is equally likely to be any element and matches only if it lies in the intersection. So 0.6 of 50, about 30, agree. The value 18 squares the similarity, and 20 is its complement."
+    },
+    {
+      "concept": "More deduplication is not always better",
+      "q": "A pipeline deduplicates globally across many crawl snapshots, so a page kept in one snapshot is deleted from every other. Compared with deduplicating inside each snapshot only, the resulting model is worse when both are trained on the same number of tokens. What is the most plausible explanation?",
+      "options": [
+        "Deduplication cannot affect quality, so the drop has to come from some other stage of the pipeline",
+        "Global deduplication leaves fewer tokens to train on, and the smaller training set explains the drop",
+        "Hashing alters the text of the pages that are kept, which damages them as training examples",
+        "Pages that persist across snapshots are often the good ones, so deleting them leaves a worse residue"
+      ],
+      "answer": 3,
+      "why": "Every stage reshapes the sampling distribution. Pages that survive from crawl to crawl tend to be maintained, useful ones, while what is unique to a snapshot is more often transient junk. Removing the repeats shifts the remaining mass toward the residue. The token count was held equal, so size is not the cause. Hashing only identifies documents; it changes nothing in the text that is kept."
+    },
+    {
+      "concept": "Quality filters import a bias",
+      "q": "A pipeline keeps only documents that have low perplexity under a reference language model trained on news articles. What is the predictable side effect?",
+      "options": [
+        "Text unlike the reference model's training data, such as code or dialect, is removed whatever its quality",
+        "Only poor documents are removed, since perplexity is an objective and neutral measure of text quality",
+        "Repetitive boilerplate is removed first, since repeated text always has the highest perplexity of all",
+        "The corpus becomes more diverse, since low-perplexity documents cover a wider range of topics"
+      ],
+      "answer": 0,
+      "why": "Perplexity measures how expected a text is to the reference model, so the filter defines quality as resemblance to news prose. Good code, poetry, dialect or other languages score as surprising and are dropped. Repetitive boilerplate is highly predictable and passes easily, which is the opposite of what the filter was meant to do."
+    },
+    {
+      "concept": "How BPE builds a vocabulary",
+      "q": "Which description matches how byte-pair encoding (BPE) builds its vocabulary from a training corpus?",
+      "options": [
+        "It starts from a large set of candidate pieces and prunes those whose removal costs the least likelihood",
+        "It starts from whole words and splits the rarest words in half again and again until the vocabulary is full",
+        "It starts from bytes and repeatedly merges the most frequent adjacent pair until the vocabulary is full",
+        "It starts from bytes and merges whichever pair most lowers a language model's loss on held-out text"
+      ],
+      "answer": 2,
+      "why": "BPE is bottom-up and greedy on counts: begin with single bytes, find the most frequent adjacent pair, make it a new symbol, and repeat until the target size is reached. Starting large and pruning by likelihood is the unigram method. No language model or held-out loss is involved; only pair frequencies are counted."
+    },
+    {
+      "concept": "The unigram method",
+      "q": "Which property distinguishes the unigram tokenizer method from BPE?",
+      "options": [
+        "It needs no training corpus, since its pieces are taken from a linguistic dictionary of word parts",
+        "It assigns probabilities to pieces, so a string has several segmentations that can be sampled",
+        "It always gives shorter token sequences than BPE at an equal vocabulary size, by its construction",
+        "It builds the vocabulary upward by merging the most frequent pairs, but over characters, not bytes"
+      ],
+      "answer": 1,
+      "why": "The unigram method treats a segmentation as a product of piece probabilities, starts from a large candidate set and prunes the pieces whose loss costs least likelihood. Because it is a probability model over segmentations, alternatives to the best one can be sampled, which BPE's deterministic merges do not offer. Both methods are trained on a corpus."
+    },
+    {
+      "concept": "Vocabulary size",
+      "q": "A team raises the tokenizer vocabulary from 32,000 to 256,000 pieces, trained on the same corpus. Which set of effects should they expect?",
+      "options": [
+        "Longer sequences, fewer embedding parameters, and more training examples for each token",
+        "Shorter sequences, fewer embedding parameters, and more training examples for each token",
+        "Longer sequences, more embedding parameters, and fewer training examples for the rare tokens",
+        "Shorter sequences, more embedding parameters, and fewer training examples for the rare tokens"
+      ],
+      "answer": 3,
+      "why": "More pieces means longer pieces, so the same text takes fewer tokens. The embedding table has one row per piece, so it grows eightfold. And the corpus is now spread over many more token types, so the rarest ones are seen too seldom to be learned well. Vocabulary size is a trade among these three."
+    },
+    {
+      "concept": "A mixture is a set of sampling weights",
+      "q": "A corpus holds 900 billion tokens of web text and 100 billion tokens of code. Training concatenates everything and shuffles. A colleague says that no mixture decision was made. Is that right?",
+      "options": [
+        "No: sampling by raw size is itself a choice of weights, here 0.9 and 0.1, and it could be tuned",
+        "Yes: using every token once is the neutral default, so no mixture hyperparameter is involved",
+        "Yes: mixture weights exist only when sources are sampled with replacement, which shuffling avoids",
+        "No: the mixture is set by the tokenizer, which decides how many tokens each source contributes"
+      ],
+      "answer": 0,
+      "why": "The model sees a sampling distribution over sources whether or not anyone chose it. Proportional-to-size is one setting of the weights, fixed by how much of each source happened to be collected, and there is no reason it is the best one. The weights are a hyperparameter with the same standing as the learning rate."
+    },
+    {
+      "concept": "Recursive synthetic data",
+      "q": "Each generation of a model is trained mostly on text sampled from the previous generation's model. Over several generations, what happens to the distribution of the training data?",
+      "options": [
+        "It widens, since every generation adds new errors that increase the variety of the text over time",
+        "It stays the same, since maximum likelihood training reproduces the training distribution exactly",
+        "It narrows toward the generator's most likely outputs, and rare content in the tails disappears",
+        "It drifts at random with no systematic direction, since sampling noise averages out to zero"
+      ],
+      "answer": 2,
+      "why": "A model under-represents the rare parts of its training distribution, and a finite sample from it under-represents them again. Fed back in a loop, each generation loses more of the tails and concentrates on the modes. The loss is systematic, not random drift. Synthetic data used once to extend coverage is a different case."
+    },
+    {
+      "concept": "The data ablation",
+      "q": "You want to know whether adding a filtered subset to the corpus improves the model. Which comparison isolates the effect of the data?",
+      "options": [
+        "Train the same model on the larger combined corpus for more steps and compare its loss with the old run",
+        "Train the same model for the same token budget on each data variant and compare on shared evaluations",
+        "Train a larger model on the new data, since a small model cannot show the benefit of better data",
+        "Compare the validation loss of each run, each measured on a held-out split of its own training data"
+      ],
+      "answer": 1,
+      "why": "A data ablation changes only the data: same architecture, same number of training tokens, same evaluations. Training longer on more data confounds the data with compute. A validation split drawn from each run's own corpus measures a different distribution in each run, so a filtered corpus looks better simply because it is easier to predict."
+    }
+  ],
+  "open": [
+    {
+      "concept": "MinHash for near-duplicate detection",
+      "q": "Explain the fact that MinHash rests on, why it holds, and how it lets a pipeline find near-duplicate documents in a corpus too large to compare pairwise.",
+      "reference": "Represent each document as a set of shingles, short overlapping runs of words or characters. Apply a random hash to every shingle and keep the minimum. For two documents, the minimum over the union of their sets is equally likely to be any element of the union, and the two minima coincide exactly when that element is in the intersection. So the probability of a match equals intersection over union, the Jaccard similarity. Repeating with a few dozen independent hashes gives a short signature per document, and the fraction of matching positions estimates the similarity. Signatures are computed once per document and can be bucketed, so similar documents are found without comparing every pair of full texts.",
+      "rubric": [
+        "Says documents are treated as sets of shingles and the minimum hash value of each set is kept",
+        "Says the probability that two sets share a minimum equals their Jaccard similarity",
+        "Gives the reason: the minimum of the union is a uniformly random element and matches only if it is in the intersection",
+        "Says a few dozen hashes form a signature whose match fraction estimates similarity, avoiding pairwise comparison of documents"
+      ]
+    },
+    {
+      "concept": "Bits per byte",
+      "q": "An evaluation text is 1,000,000 bytes long. Model A's tokenizer splits it into 250,000 tokens and A reaches 3.2 nats per token. Model B's tokenizer splits it into 200,000 tokens and B reaches 3.8 nats per token. Which model is better? Show the calculation in bits per byte, taking `ln 2` as 0.693, and explain why loss per token gives the wrong answer.",
+      "reference": "Bits per byte is total nats divided by the number of bytes times `ln 2`. Model A: `250,000 * 3.2 = 800,000` nats, and `800,000 / (1,000,000 * 0.693)` is about 1.15 bits per byte. Model B: `200,000 * 3.8 = 760,000` nats, about 1.10 bits per byte. B is better, although its loss per token is higher. Loss per token misleads because the unit differs: B's tokens average 5 bytes against 4 for A, so each of B's predictions covers more text and is harder. Only a unit defined on the text itself, such as the byte, is the same for both tokenizers.",
+      "rubric": [
+        "Computes total nats for each model: 800,000 for A and 760,000 for B",
+        "Converts to about 1.15 and 1.10 bits per byte using bytes times `ln 2`",
+        "Concludes B is better despite its higher loss per token",
+        "Says loss per token is not comparable because the tokens cover different amounts of text"
+      ]
+    },
+    {
+      "concept": "Memorisation and duplicates",
+      "q": "Explain why duplicated sequences in a pretraining corpus are more than wasted compute. State what drives memorisation and what risks follow.",
+      "reference": "A model reproduces training sequences verbatim more readily the more often a sequence was repeated in the data and the larger the model is. A document that appears hundreds of times across a crawl is therefore the one most likely to be emitted word for word. That makes duplicates a privacy risk, when the repeated text contains personal data, and a copyright risk, when it is protected text reproduced at length. The licensing of web text for training is legally unsettled and differs by jurisdiction, so the exposure cannot be dismissed. Duplicates also waste compute and distort the sampling distribution toward whatever was copied most. Deduplication reduces all of these at once.",
+      "rubric": [
+        "Says memorisation rises with how often a sequence is repeated in the data",
+        "Says memorisation rises with model size",
+        "Names privacy or copyright risk, because memorised text can be emitted verbatim",
+        "Says duplicates also waste compute or skew the sampling distribution, so deduplication serves several goals"
+      ]
+    },
+    {
+      "concept": "Quality filters and the data ablation",
+      "q": "A colleague proposes a classifier-based quality filter that would remove 40% of the corpus. Explain what a filter does to the corpus as a sampling distribution, what could go wrong, and the experiment that decides whether to adopt it.",
+      "reference": "A corpus is a sampling distribution and a filter reshapes it: whatever the classifier scores low is no longer sampled. The classifier carries the definition of quality in its training labels, so it imports that bias. If its positives were encyclopedic prose, it may remove dialogue, code, informal writing or other languages that the model needs, while keeping fluent but empty text. The claim that the filter helps is empirical and is settled by a data ablation: train the same model for the same token budget on the filtered and unfiltered corpus, changing nothing else, and compare on the same downstream evaluations, including ones covering the kinds of text the filter might remove.",
+      "rubric": [
+        "Says a filter changes the sampling distribution, because removed text is never seen in training",
+        "Says a filter imports the bias of its definition of quality, with an example of useful text it may remove",
+        "Says the decision is made by a data ablation with the same model and the same token budget",
+        "Says the variants are compared on shared evaluations and not on each run's own validation split or by intuition"
+      ]
+    }
+  ]
+}

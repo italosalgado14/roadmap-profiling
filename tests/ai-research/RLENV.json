@@ -1,0 +1,161 @@
+{
+  "course": "RLENV",
+  "label": "Environments & RL experimentation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Truncation still bootstraps",
+      "q": "An episode is cut by a time limit: the step returns reward 1 with `terminated = False` and `truncated = True`. With `gamma = 0.99` and a critic value for the next state of `V(s') = 10`, what is the correct one-step value target?",
+      "options": [
+        "1.0",
+        "11.0",
+        "10.9",
+        "9.9"
+      ],
+      "answer": 2,
+      "why": "Truncation means the clock stopped the episode, not that the MDP ended, so the future still has value: `1 + 0.99 * 10 = 10.9`. The target 1.0 is right only for true termination, where an absorbing state follows. 11.0 forgets the discount, and 9.9 drops the reward."
+    },
+    {
+      "concept": "Merging termination and truncation",
+      "q": "A locomotion task has no natural end and a time limit of 1,000 steps. The training code merges `terminated` and `truncated` into one `done` flag and stops bootstrapping whenever it is set. What is the effect?",
+      "options": [
+        "States reached near the limit are valued as if no reward followed, so values there are too low",
+        "States reached near the limit are counted twice, so the values there are about double the truth",
+        "Nothing changes, since both flags end the episode and the agent is reset in exactly the same way",
+        "Only exploration is affected, since the flag decides when the action noise process is restarted"
+      ],
+      "answer": 0,
+      "why": "Dropping the bootstrap at a time limit tells the critic that the future is worth nothing from that state, although the same state seen earlier in an episode has a large value. The critic receives conflicting targets for states it cannot tell apart, and values near every time limit are corrupted. The reset is the same in both cases; the learning target is not."
+    },
+    {
+      "concept": "Wrappers change the MDP",
+      "q": "Two papers report scores for the same algorithm on the same game. One uses a frame skip of 4 with reward clipping, and the other uses neither. Why are the two scores not comparable?",
+      "options": [
+        "Wrappers alter only the speed of training, so the scores must first be rescaled by the frame skip",
+        "Wrappers are cosmetic, so the gap must instead come from the two papers using different seeds",
+        "Wrappers add random noise to the returns, so many more seeds are needed before any comparison",
+        "Wrappers change the MDP that the agent faces, so the two papers are solving different problems"
+      ],
+      "answer": 3,
+      "why": "Frame skipping changes the action frequency and the effective horizon, and reward clipping changes the reward function, so the transition and reward structure the agent optimises are different. That is why wrappers belong to the definition of the benchmark and must be reported. Their effect is systematic, not noise, and it cannot be undone by rescaling a score afterwards."
+    },
+    {
+      "concept": "Automatic reset in vectorised environments",
+      "q": "A vectorised environment is configured to reset a sub-environment in the same step in which its episode ends, so the observation that step returns is the first of the new episode. An episode ends by truncation. What bug follows if the code bootstraps from the returned observation?",
+      "options": [
+        "The reward of the final step is lost, since the reset overwrites it before the agent can read it",
+        "The target uses the value of a new episode's first state instead of the true next state's value",
+        "The episode is counted twice in the statistics, since the same observation is returned once more",
+        "The other sub-environments are reset too, since the whole batch must share one episode boundary"
+      ],
+      "answer": 1,
+      "why": "On truncation the target must bootstrap from the state the episode would have continued from. With same-step reset the returned observation belongs to a fresh episode, so its value is unrelated to the transition being learned. The true final observation has to be read from where the environment stores it. The reward is still returned, and sub-environments reset independently."
+    },
+    {
+      "concept": "Wall-clock time and sample efficiency",
+      "q": "On a GPU simulator, method A reaches the target score in 10 minutes using 2 billion environment steps. Method B needs 5 hours and 5 million steps. Which statement is sound?",
+      "options": [
+        "A is the better method, since wall-clock time is the only real cost once simulation runs on a GPU",
+        "B is the better method, since sample efficiency is the true measure and time only reflects hardware",
+        "They are equal, since both reach the target score and that score is all a benchmark records",
+        "Each wins on a different axis, so both wall-clock time and the steps used should be reported"
+      ],
+      "answer": 3,
+      "why": "Thousands of parallel copies make simulated steps nearly free, so the bottleneck moves to learning and wall-clock time separates from sample efficiency. A wins where simulation is cheap; B wins where each step is costly, as on a real robot or a slow simulator. Neither axis is the universal one, so a result must state both."
+    },
+    {
+      "concept": "Potential-based shaping",
+      "q": "Reaching the goal ends the episode with reward 1, and `gamma = 0.99`. To speed up learning, a designer adds a bonus of 0.1 for every step the agent spends within one metre of the goal. What risk does this carry, and which form of shaping avoids it?",
+      "options": [
+        "It can make loitering by the goal optimal; `gamma * Phi(s') - Phi(s)` keeps the optimum fixed",
+        "It can make rewards too dense to learn from; a bonus paid only at the goal itself avoids that",
+        "It can slow the simulator down; a bonus computed from the observation alone removes the cost",
+        "It can make returns unbounded; clipping each shaped reward to between -1 and 1 prevents that"
+      ],
+      "answer": 0,
+      "why": "Staying near the goal earns 0.1 per step, a discounted sum approaching `0.1 / (1 - 0.99) = 10`, which beats the reward of 1 for finishing. The shaping term changed the optimal policy. Shaping that is a difference of potentials telescopes along any trajectory, so it cannot change which policy is best. Clipping and sparse bonuses do not give that guarantee."
+    },
+    {
+      "concept": "Interquartile mean",
+      "q": "With 5 runs on each of 20 tasks, why is the interquartile mean over all runs and tasks preferred to both the median and the plain mean?",
+      "options": [
+        "It keeps only the best quarter of the runs, so that it shows what a method achieves when it works well",
+        "It needs no confidence interval, since trimming the extremes removes the randomness between the runs",
+        "It trims the extreme quarters, so outliers count less than in a mean and more data is used than by a median",
+        "It is always higher than the median, so that the differences between methods become easier to detect"
+      ],
+      "answer": 2,
+      "why": "The interquartile mean averages the middle half of the scores. A plain mean can be dominated by a few tasks with huge scores, and a median depends on very few values and so has wide uncertainty. The interquartile mean sits between: robust to outliers yet statistically efficient. It still needs an interval, obtained by stratified bootstrap, and it is not systematically higher than the median."
+    },
+    {
+      "concept": "Tuning on the reported seeds",
+      "q": "A team tries 50 hyperparameter configurations, picks the one with the best average return over seeds 0 to 4, and reports that configuration's results on seeds 0 to 4. What is wrong?",
+      "options": [
+        "Nothing is wrong, as long as each configuration was given the same number of environment steps",
+        "The reported score was selected on the same noise it is measured on, so it is biased upwards",
+        "Five seeds are too many for tuning, since tuning should be carried out on one single fixed seed",
+        "The seeds are consecutive integers, so the runs are correlated and their variance is too small"
+      ],
+      "answer": 1,
+      "why": "Picking the best of 50 on five noisy seeds partly selects the configuration that was luckiest on those seeds. Reporting the same runs keeps that luck in the number, so it overstates what fresh seeds would give. The repair is to tune on one set of seeds and report on another. Equal step budgets do not address this, and consecutive seed values are not correlated runs."
+    },
+    {
+      "concept": "Domain randomisation",
+      "q": "A policy trained in simulation with friction randomised between 0.6 and 1.0 fails on a real robot whose surface friction is about 0.4. What does domain randomisation require that was missing here?",
+      "options": [
+        "A narrower range of friction, so the policy can specialise on the most likely value",
+        "A deterministic simulator, so the policy is not confused by the shifting parameters",
+        "A larger policy network, so the policy can memorise each friction value it has seen",
+        "A distribution of simulator parameters wide enough to contain the real-world value"
+      ],
+      "answer": 3,
+      "why": "Domain randomisation works by making reality one more sample from the training distribution. The policy learns to cope with every value in the range, and a real friction of 0.4 lies outside it, so nothing was learned for that case. Narrowing the range or removing randomness makes transfer worse, and network size does not supply data from conditions never simulated."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Termination against truncation",
+      "q": "Explain the difference between `terminated` and `truncated` in the environment interface, what the value target should be in each case, and what goes wrong when the two are merged.",
+      "reference": "Termination means the MDP reached an absorbing state: the task succeeded or failed and no further reward can follow, so the target is the reward alone. Truncation means something outside the MDP, usually a time limit, cut the episode while the task could have continued, so the target must still bootstrap: reward plus `gamma` times the value of the next state. If the two are merged into one flag that stops bootstrapping, every time-limit cut teaches the critic that the future from that state is worth nothing. The same state reached earlier has a high value, so the critic gets contradictory targets and values near every time limit are corrupted, which then distorts the policy.",
+      "rubric": [
+        "Says termination is an absorbing state of the MDP, so the target is the reward alone",
+        "Says truncation is a cut by a time limit and not an end of the task, so the target still bootstraps from the next value",
+        "Says merging them sets the future value to zero at time limits, because bootstrapping stops",
+        "Says this corrupts values near every time limit, because the same state receives conflicting targets"
+      ]
+    },
+    {
+      "concept": "Reward design is specification",
+      "q": "A sparse-reward navigation agent learns slowly, and a colleague proposes adding a reward for moving towards the goal. Explain the danger of adding shaping terms and the condition under which shaping is guaranteed safe.",
+      "reference": "A reward function is the specification of the task: the agent optimises what is written, not what was meant. An added shaping term changes the returns of trajectories and so can change which policy is optimal. A bonus for progress or for being near the goal can make it best to oscillate or loiter to collect the bonus without ever finishing. Only potential-based shaping is guaranteed to leave the optimal policy unchanged: `F(s, a, s') = gamma * Phi(s') - Phi(s)` for some function `Phi` of the state. Along any trajectory these terms telescope, so the shaped return differs from the original by a quantity that depends only on the start state, and the ranking of policies is preserved.",
+      "rubric": [
+        "Says the reward is the specification, so a shaping term can change the optimal policy",
+        "Gives a concrete failure, such as loitering or cycling to collect the bonus without reaching the goal",
+        "States the potential-based form `gamma * Phi(s') - Phi(s)` as the one guaranteed to preserve the optimal policy",
+        "Says it is safe because the terms telescope, leaving a difference that does not depend on the policy"
+      ]
+    },
+    {
+      "concept": "Reporting with few runs",
+      "q": "You can afford 5 runs on each of 10 tasks for your method and for a baseline. Describe how you would report the comparison so that it counts as evidence, and one way the protocol could leak.",
+      "reference": "With three to five runs per task, a mean or median with no interval is not evidence, because run-to-run variance is large. Scores are normalised per task and pooled, and the aggregate is the interquartile mean over all runs and tasks: the mean of the middle half, less dominated by outliers than the mean and more statistically efficient than the median. Uncertainty comes from stratified bootstrap confidence intervals, resampling runs within each task. A performance profile, the fraction of runs above each score threshold, shows the whole distribution. The protocol leaks if hyperparameters are tuned on the same seeds that are reported, since the selection exploits their noise; tuning and reporting need separate seeds, and the baseline the same tuning effort.",
+      "rubric": [
+        "Says a point estimate without an interval is not evidence with so few runs, because variance across runs is large",
+        "Says to report the interquartile mean over runs and tasks, because it resists outliers and is more efficient than the median",
+        "Says to give stratified bootstrap confidence intervals or a performance profile",
+        "Says tuning hyperparameters on the reported seeds leaks, because selection exploits their noise"
+      ]
+    },
+    {
+      "concept": "The environment is part of the experiment",
+      "q": "A paper states that its algorithm reaches a given score on a named benchmark. Explain why that sentence alone does not define a result, listing the environment and protocol details that must be fixed, and say what kind of benchmark is needed to claim generalisation.",
+      "reference": "A result holds for an algorithm on an exact environment configuration under an exact evaluation protocol. The configuration includes the wrappers, such as frame skipping, reward clipping and observation normalisation, since each changes the MDP; the time limit and whether truncation bootstraps; and for vectorised environments the automatic reset behaviour. The protocol includes the number of environment steps, the number of seeds, how scores are aggregated and how hyperparameters were tuned. Change any of these and the number changes, so they belong to the benchmark definition. A score on the environment the agent trained on measures only optimisation. Claiming generalisation needs a benchmark with separate training and test levels, where the reported score comes from levels never seen in training.",
+      "rubric": [
+        "Says a result is tied to an exact environment configuration and evaluation protocol",
+        "Names wrappers as part of the benchmark definition, because they change the MDP",
+        "Names at least one further detail: time limit and truncation handling, reset behaviour, step budget, seeds or tuning",
+        "Says generalisation needs separate training and test levels, because single-environment scores measure only optimisation"
+      ]
+    }
+  ]
+}

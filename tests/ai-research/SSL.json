@@ -1,0 +1,161 @@
+{
+  "course": "SSL",
+  "label": "Self-supervised & contrastive representation learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The pretext loss is not the result",
+      "q": "Two contrastive pretraining runs use different batch sizes and temperatures. Run A ends with a lower InfoNCE loss than run B. What can be concluded about which encoder is better?",
+      "options": [
+        "A is better, since a lower contrastive loss means that its representation holds more information",
+        "B is better, since a higher loss shows that it was trained against harder negative examples",
+        "They are equal, since the pretext loss does not depend on the batch size or on the temperature",
+        "Nothing yet: the two losses are not comparable, and quality is judged by probing frozen features"
+      ],
+      "answer": 3,
+      "why": "The InfoNCE value depends on the number of negatives and on the temperature, so losses from different settings sit on different scales. More basically, the pretext task is only a means: the result is how well frozen features serve other tasks, measured by a linear probe, a k-NN classifier or zero-shot transfer. Neither a lower nor a higher pretext loss settles that."
+    },
+    {
+      "concept": "InfoNCE bound and batch size",
+      "q": "A contrastive model is trained with `N = 1024` candidates per anchor and reaches an InfoNCE loss of `L = 2.0` nats. Using `I >= log N - L` with natural logarithms and `ln(1024)` about 6.93, what lower bound on mutual information results, and what is the most the bound could report at this `N`?",
+      "options": [
+        "About 4.93 nats, with no ceiling as the loss falls",
+        "About 4.93 nats, with a ceiling of about 6.93 nats",
+        "About 8.93 nats, with a ceiling of about 6.93 nats",
+        "About 2.0 nats, with a ceiling of about 4.93 nats"
+      ],
+      "answer": 1,
+      "why": "The bound is `6.93 - 2.0 = 4.93` nats. Since the loss cannot go below zero, the bound can never exceed `log N`, here 6.93 nats, however good the encoder is. Certifying more shared information needs more candidates, which is one reason contrastive methods want large batches. Adding the loss instead of subtracting it gives the impossible 8.93."
+    },
+    {
+      "concept": "Temperature",
+      "q": "With similarities held fixed, what is the effect of lowering the temperature `tau` in the InfoNCE loss?",
+      "options": [
+        "The negatives most similar to the anchor dominate the loss, so hard negatives weigh more",
+        "All negatives are weighted more evenly, so easy negatives count as much as the hard ones",
+        "The positive pair is ignored and only negatives are repelled, so alignment is switched off",
+        "The embeddings are no longer normalised, so their norms grow until the loss stops moving"
+      ],
+      "answer": 0,
+      "why": "Dividing similarities by a small `tau` stretches their differences before the softmax, so the few negatives closest to the anchor take almost all of the weight in the denominator and of the gradient. A high temperature does the opposite and treats negatives more evenly. The positive still appears in the numerator, and the temperature has no effect on normalisation."
+    },
+    {
+      "concept": "Augmentations decide what is discarded",
+      "q": "An encoder is pretrained contrastively with strong colour jitter. Frozen, it then does poorly at separating two flower species that differ mainly in petal colour. What explains this?",
+      "options": [
+        "Colour jitter damaged the training images so badly that the encoder learned nothing useful",
+        "Contrastive learning cannot represent colour, since it compares only shapes between two views",
+        "The two views of an image differed in colour, so the encoder learned to treat colour as noise",
+        "The linear probe was too weak, since colour can be read out only by a non-linear classifier"
+      ],
+      "answer": 2,
+      "why": "The loss pulls two views of one image together. Whatever differs between the views cannot help match them, so the encoder learns to be invariant to it, and here that is colour. Augmentations are therefore a statement about which information the downstream tasks will not need. The encoder learned plenty; it learned to drop exactly the cue this task depends on."
+    },
+    {
+      "concept": "Alignment and uniformity",
+      "q": "An encoder maps every image to nearly the same point on the unit sphere. In terms of the two parts into which the contrastive loss splits, what is the state of this solution?",
+      "options": [
+        "Alignment is perfect, since positives coincide, while uniformity is violated completely",
+        "Uniformity is perfect, since all points are treated alike, while alignment is violated",
+        "Both are satisfied, which is why a collapsed encoder is a minimum of the InfoNCE loss",
+        "Neither is satisfied, since each of the two terms needs distinct embeddings to be defined"
+      ],
+      "answer": 0,
+      "why": "Alignment asks that the two views of an image land close together, which a constant map achieves trivially. Uniformity asks that embeddings spread over the sphere, which a single point violates as badly as possible. The negatives in InfoNCE supply the uniformity pressure, so collapse is not a minimum of that loss. Methods without negatives lack this term and need another safeguard."
+    },
+    {
+      "concept": "Collapse and the need for asymmetry",
+      "q": "A method with no negatives trains two branches to give matching outputs for two views of an image. The stop-gradient on one branch is removed and both branches are trained symmetrically, with no other change. What is the expected outcome?",
+      "options": [
+        "Training gets faster, since gradients now flow through both branches and double the signal",
+        "The outputs collapse to a constant, since that satisfies the matching loss with no effort",
+        "The outputs spread evenly over the sphere, since the symmetry acts like a uniformity term",
+        "Nothing changes, since the stop-gradient is only a device for saving memory during training"
+      ],
+      "answer": 1,
+      "why": "A matching loss alone is minimised by any output that ignores the input, so the constant solution is always available. Negative-free methods avoid it only through an asymmetry between the branches: a stop-gradient, a momentum teacher, or in DINO centering and sharpening of the teacher output. Remove the asymmetry and optimisation finds the trivial solution. Nothing in a symmetric matching loss pushes outputs apart."
+    },
+    {
+      "concept": "Diagnosing dimensional collapse",
+      "q": "A negative-free method's loss decreases smoothly and its outputs are not constant, yet linear-probe accuracy is poor. Which check would reveal dimensional collapse?",
+      "options": [
+        "Plotting the training loss on a logarithmic axis and looking for a plateau late in the run",
+        "Measuring the average norm of the embeddings and checking that it remains close to one",
+        "Comparing the loss on training images with the loss on held-out images to find overfitting",
+        "Computing the singular values of a batch of embeddings and finding that most are near zero"
+      ],
+      "answer": 3,
+      "why": "In dimensional collapse the embeddings vary, but only within a low-dimensional subspace, so most directions carry nothing. The loss can look healthy throughout. The singular-value spectrum of the embeddings shows it directly: a few large values and a long tail near zero mean low effective rank. Norms and loss curves, on training or held-out data, do not expose the rank."
+    },
+    {
+      "concept": "Masked autoencoding",
+      "q": "A masked autoencoder that reconstructs pixels fine-tunes to high accuracy, yet a linear probe on its frozen features does worse than one on contrastive features. What is the usual explanation?",
+      "options": [
+        "Masking about 75 percent of the patches leaves too little input for semantic features to form",
+        "Vision transformers cannot be probed linearly, since their features are spread across patches",
+        "A pixel target spends capacity on low-level detail, so semantics are less linearly separable",
+        "The reconstruction loss collapses the features to a constant, which fine-tuning later repairs"
+      ],
+      "answer": 2,
+      "why": "To reconstruct pixels the encoder must keep texture and colour detail, and semantic content ends up entangled with it instead of laid out along linearly readable directions. Fine-tuning can reorganise the features, which is why it works well. Heavy masking is what makes the task demanding enough to be useful. Contrastive vision transformers probe well, so the architecture is not the cause."
+    },
+    {
+      "concept": "Zero-shot classification with image-text models",
+      "q": "How does a CLIP-style model classify an image into one of 100 classes for which it has no labelled examples?",
+      "options": [
+        "It embeds a text prompt for each class and picks the one most similar to the image embedding",
+        "It fits a linear layer on the image embeddings using a small handful of examples per class",
+        "It generates a caption for the image and then searches that caption for one of the class names",
+        "It finds the nearest training image and returns the label attached to that image's caption"
+      ],
+      "answer": 0,
+      "why": "Training with a symmetric InfoNCE loss over image-text pairs puts images and text in one embedding space. A class is then described by a prompt, embedded with the text encoder, and the image is assigned to the class whose prompt embedding is most similar. No classifier is trained, which is what zero-shot means. Fitting a linear layer is a probe, and the model generates no captions."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Augmentations and the projection head",
+      "q": "In contrastive learning, explain how the choice of augmentations determines what the encoder keeps, and why the loss is applied after a projection MLP while the features used downstream are taken before it.",
+      "reference": "The contrastive loss pulls two augmented views of one image together and pushes other images away. Anything the augmentations change between the views, such as crop position, colour or blur, cannot help identify the pair, so the encoder is driven to discard it; what the views share is kept. Choosing augmentations is therefore choosing the invariances, and a downstream task that needs a discarded cue will suffer. The loss is applied to the output of a projection MLP because the layer that feeds the loss is forced hardest towards those invariances. The projector absorbs that pressure, and the representation before it retains more information, including some that the augmentations varied, so it transfers better.",
+      "rubric": [
+        "Says the loss pulls two views of one image together and pushes other images apart",
+        "Says whatever the augmentations vary is discarded, because it cannot help match the views",
+        "Says the choice of augmentations can hurt a downstream task that needs the discarded information",
+        "Says features are taken before the projector, because the projector absorbs the invariances the loss forces"
+      ]
+    },
+    {
+      "concept": "Collapse in methods without negatives",
+      "q": "Explain why self-supervised methods without negatives can collapse, distinguish the two kinds of collapse, describe the mechanisms that prevent it, and say how you would detect it.",
+      "reference": "Without negatives the objective only asks two views to produce matching outputs, and an encoder that ignores its input satisfies that perfectly. Complete collapse is a constant output for every image. Dimensional collapse is subtler: the outputs vary, but only within a low-rank subspace, so most dimensions are unused. Prevention relies on an asymmetry between the two branches: a stop-gradient on one side, a momentum teacher whose weights are an exponential moving average of the student, and in DINO centering plus sharpening of the teacher's output. The loss does not reveal collapse, since it can fall smoothly throughout. The diagnosis is the singular-value spectrum of the embeddings: a few large values and the rest near zero indicate low effective rank.",
+      "rubric": [
+        "Says a matching objective without negatives is satisfied by an encoder that ignores the input",
+        "Distinguishes complete collapse, a constant output, from dimensional collapse, a low-rank embedding",
+        "Names an asymmetry that prevents it: stop-gradient, a momentum teacher, or centering with sharpening",
+        "Says collapse is diagnosed from the singular-value spectrum of the embeddings and not from the loss"
+      ]
+    },
+    {
+      "concept": "Masked autoencoding and vision transformers",
+      "q": "Describe masked autoencoding for a vision transformer and compare the features it produces with contrastive features. Explain also why a vision transformer depends on large data or self-supervision.",
+      "reference": "A vision transformer cuts the image into patches and treats them as tokens. Masked autoencoding hides about 75 percent of the patches, encodes the visible ones and trains the model to reconstruct the missing pixels. The high ratio makes the task hard enough that it cannot be solved by copying neighbours. The resulting features fine-tune well but score worse under a linear probe than contrastive features, because a pixel target spends capacity on low-level detail and leaves semantics less linearly accessible. A vision transformer has weak spatial priors: unlike a convolutional network it does not build in locality or translation equivariance, so it must learn them from data. That is why it needs very large labelled datasets or a self-supervised objective.",
+      "rubric": [
+        "Says about 75 percent of patches are hidden and the model reconstructs their pixels",
+        "Says the features fine-tune well but probe linearly worse than contrastive features",
+        "Says the cause is the pixel target, because it spends capacity on low-level detail",
+        "Says a vision transformer has weak spatial priors, so it depends on large data or self-supervision"
+      ]
+    },
+    {
+      "concept": "Measuring a representation",
+      "q": "A colleague reports that their new self-supervised method reaches a lower pretext loss than the baseline and concludes it learns better representations. Explain why the conclusion does not follow and describe how representation quality should be measured.",
+      "reference": "The pretext task is built from the data alone and exists only to shape the encoder; its loss is not the result. Its value depends on details such as the number of negatives, the temperature and the strength of the augmentations, so two methods' losses are not on a common scale, and a low loss can even come from a degenerate solution such as collapse. The result is how well the frozen features serve other tasks. A linear probe trains only a linear classifier on frozen features and tests whether information is linearly accessible. A k-NN classifier needs no training and tests the neighbourhood structure. Zero-shot transfer, for image-text models, tests classification through class prompts. The encoder is frozen so that the measurement reflects the representation and not later adaptation.",
+      "rubric": [
+        "Says the pretext loss is not the result, because it depends on settings and is not comparable across methods",
+        "Says quality is how well frozen features serve other tasks",
+        "Names at least two measures among linear probe, k-NN classification and zero-shot transfer, with what each does",
+        "Says the encoder is kept frozen so that the measurement reflects the representation itself"
+      ]
+    }
+  ]
+}

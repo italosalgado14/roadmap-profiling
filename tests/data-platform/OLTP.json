@@ -1,0 +1,161 @@
+{
+  "course": "OLTP",
+  "label": "Operational databases",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Read committed: one snapshot per statement",
+      "q": "In PostgreSQL at read committed, an extract reads `customers` with one statement and then `orders` with a second, inside one transaction. The result contains orders whose customer is missing from the customer rows. Why?",
+      "options": [
+        "Read committed lets a statement see uncommitted rows of other transactions, and those orders were rolled back later",
+        "The foreign key was not enforced while the extract was running, because open readers suspend constraint checks",
+        "The transaction took one snapshot at its first statement, and the second statement reused a stale copy of it",
+        "Each statement took its own snapshot, so customers and orders committed in between appear only in the second"
+      ],
+      "answer": 3,
+      "why": "Under read committed every statement sees what was committed when that statement began. A customer and an order committed between the two statements are invisible to the first and visible to the second. No uncommitted data is ever shown, constraints stay enforced, and one snapshot for the whole transaction is what repeatable read gives, which is exactly the fix."
+    },
+    {
+      "concept": "Write skew and serializable",
+      "q": "At repeatable read in PostgreSQL, two transactions each check that two doctors are on call, and each then takes a different doctor off call. Both commit, leaving nobody on call. Which anomaly is this, and what stops it?",
+      "options": [
+        "A dirty read; read committed stops it, because each transaction would then wait for the other to commit first",
+        "Write skew; serializable stops it by aborting one of the two transactions, which the application must retry",
+        "A lost update; repeatable read already stops it, so the outcome described cannot happen in PostgreSQL",
+        "A deadlock; the database stops it by making both transactions wait until a lock timeout releases one of them"
+      ],
+      "answer": 1,
+      "why": "Each transaction read a consistent snapshot and wrote a different row, so neither overwrote the other, yet together they broke a rule that each had checked. That is write skew, which snapshot isolation permits. Serializable detects the dangerous pattern and aborts one transaction, so the application needs retry logic. Nothing uncommitted was read and no row was updated twice."
+    },
+    {
+      "concept": "MVCC: an old snapshot holds back vacuum",
+      "q": "An extract transaction has been open for nine hours on a busy PostgreSQL primary. Tables it never queried have grown to several times their usual size. Why?",
+      "options": [
+        "Vacuum cannot remove dead row versions that the old snapshot might still see, so they pile up in every table",
+        "The extract holds a read lock on the whole database, so updates are queued inside the tables until it ends",
+        "Each read made by the extract writes a new row version, and those copies stay until the transaction commits",
+        "The write-ahead log is kept inside the tables while a transaction is open, and is only trimmed at its commit"
+      ],
+      "answer": 0,
+      "why": "Updates and deletes leave old row versions behind, and vacuum removes them once no snapshot can need them. A snapshot nine hours old might still need any version that died since, in any table, so vacuum must leave them all. Reads take no database-wide lock and create no row versions, and the log is stored separately from tables."
+    },
+    {
+      "concept": "MVCC: readers do not block writers",
+      "q": "In PostgreSQL at its default isolation level, a long report is reading a row when another transaction updates that same row. What happens?",
+      "options": [
+        "The update waits until the report has finished, because a row that is being read cannot be changed underneath it",
+        "The report fails with a conflict error, because a row that it had already read was changed before it could finish",
+        "The update writes a new row version and goes ahead, while the report still sees the version in its snapshot",
+        "The report sees the new value at once, because an update overwrites the row in place for every transaction"
+      ],
+      "answer": 2,
+      "why": "With multi-version concurrency control an update does not overwrite: it writes a new version beside the old one. The report's statement keeps reading the version that was committed when it began, and the writer never waits for it. Blocking the writer is how a lock-based design behaves, and overwriting in place would expose the reader to a half-finished change."
+    },
+    {
+      "concept": "The lock queue",
+      "q": "A report query has been reading the table `orders` for 40 minutes. Someone runs a statement that adds a column to `orders`. Within seconds every query on `orders` hangs, including simple reads. Why?",
+      "options": [
+        "The schema change rewrites the whole table at once, and that rewrite takes all the I/O away from other queries",
+        "The change waits for an exclusive lock behind the report, and all later queries queue behind that request",
+        "The report upgrades its row locks to a table lock when it detects a pending schema change on the same table",
+        "The schema change cancels the snapshots of all open queries, and each of them must restart from the beginning"
+      ],
+      "answer": 1,
+      "why": "A schema change needs an exclusive lock, which it cannot get while the report holds its ordinary read lock. It waits, and lock requests are served in order, so every later query conflicts with the waiting exclusive request and queues behind it. The change itself has not started doing any work, which is why a harmless SELECT can stall production."
+    },
+    {
+      "concept": "The write-ahead log makes a commit durable",
+      "q": "A commit returns success and the server loses power a millisecond later, before the changed table pages reached disk. Why is the transaction still present after restart?",
+      "options": [
+        "Table pages are always written to disk before the commit returns, so nothing is left to recover at restart",
+        "A replica holds the transaction in its memory and sends it back to the primary when the primary starts again",
+        "The latest backup is restored automatically at startup and contains every transaction committed before the crash",
+        "Its log record was flushed to the write-ahead log before the commit returned, and recovery replays that log"
+      ],
+      "answer": 3,
+      "why": "Durability comes from the log, not from the table files. The commit is acknowledged once its log record is safely on disk; the changed pages can be written later, and after a crash the server replays the log to rebuild them. Writing every page at commit would be far too slow, and neither replicas nor backups take part in crash recovery."
+    },
+    {
+      "concept": "Replication slots retain log",
+      "q": "A change data capture connector was switched off three weeks ago, but its replication slot was left in place. The primary's disk is now filling. Why?",
+      "options": [
+        "The slot makes the primary keep write-ahead log until its consumer confirms it, and nothing confirms any more",
+        "The slot keeps a full copy of every table that it publishes, and those copies grow with each new row written",
+        "The slot switches the primary to keeping every backup it has ever taken, and the old backups fill the disk",
+        "The slot buffers changes in the connector's own queue on the primary, which by design is never trimmed"
+      ],
+      "answer": 0,
+      "why": "A slot is a promise that the primary will not discard log its consumer has not yet confirmed, so a paused connector can resume without losing changes. With the consumer gone, the confirmed position never advances and log accumulates until the disk is full. The slot stores no table copies or backups; what grows is the retained log."
+    },
+    {
+      "concept": "Extracting from a replica",
+      "q": "An extract is moved from the primary to a streaming replica to spare production. Which two new problems must the pipeline be designed for?",
+      "options": [
+        "The replica accepts writes that conflict with the primary, and its indexes must be rebuilt after each extract",
+        "The replica holds a different schema from the primary, and its transactions run at a weaker isolation level",
+        "The replica lags behind the primary, and a long query can be cancelled when it conflicts with log replay",
+        "The replica slows each commit on the primary, and its queries take locks that block writers on the primary"
+      ],
+      "answer": 2,
+      "why": "A replica applies the primary's log after the fact, so its data is somewhat old, and the extract must know how old. Replay sometimes needs to remove rows that a running query still depends on, and the replica resolves that by cancelling the query. A physical replica is read-only and has the same schema, and its readers take no locks on the primary."
+    },
+    {
+      "concept": "Expand and contract schema changes",
+      "q": "The column `cust_name` must become `customer_name` in a table that three pipelines and a dashboard read. Which rollout is sound?",
+      "options": [
+        "Add the new column and fill both, move each reader over, then drop the old column once nothing reads it",
+        "Rename it in one transaction at night, since a rename is atomic and readers pick up the new name on reconnect",
+        "Rename it and record the old name in a column comment, so downstream tools can resolve the column either way",
+        "Drop the old column first so failures reveal every reader, then add the new column and repair them one by one"
+      ],
+      "answer": 0,
+      "why": "A rename is atomic inside the database but not across its readers: every query that names the old column fails the moment it commits. Expand and contract keeps both names valid while readers migrate at their own pace, and removes the old one only when it is unused. Comments are not resolved by queries, and breaking readers deliberately is an outage."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Isolation levels and a consistent extract",
+      "q": "An extract from PostgreSQL reads five related tables with five statements and loads them into a warehouse, where foreign keys sometimes fail to match. Explain the cause in terms of isolation levels, give the fix, and say what the stronger level you choose still does not guarantee for transactions that write.",
+      "reference": "At read committed, the default, each statement takes its own snapshot. The five statements therefore see five different moments, and rows committed between them appear in a later table without their counterpart in an earlier one. Running the extract in one transaction at repeatable read, which in PostgreSQL is snapshot isolation, gives all five statements a single snapshot, so the tables are mutually consistent. Snapshot isolation still permits write skew: two transactions each read a consistent state, write different rows, and together break a rule both had checked. Only serializable prevents that, by aborting one transaction, which must then be retried.",
+      "rubric": [
+        "Says read committed takes a snapshot per statement, so the tables are read at different moments",
+        "Says to run the extract in one repeatable read transaction because it gives every statement the same snapshot",
+        "Says repeatable read still permits write skew because two transactions can write different rows based on the same read",
+        "Says serializable removes it by aborting a transaction that must be retried"
+      ]
+    },
+    {
+      "concept": "The write-ahead log as one mechanism behind three things",
+      "q": "Explain how the write-ahead log serves durability, physical replication and change data capture, and why an abandoned replication slot is dangerous.",
+      "reference": "Every change is first written as a record in the write-ahead log. A commit is durable once its record has been flushed to disk, whether or not the table pages have been written, because recovery can replay the log. A physical replica receives the same log and replays it to stay a copy of the primary. Logical decoding reads the log and turns it into row-level inserts, updates and deletes, which is the stream that change data capture consumes. A replication slot makes the primary retain log until its consumer confirms it, so if the consumer disappears the log is never released and eventually fills the primary's disk.",
+      "rubric": [
+        "Says a commit is durable once its log record is flushed because recovery replays the log",
+        "Says a physical replica stays in step by replaying the same log",
+        "Says logical decoding turns the log into row changes, which is what change data capture reads",
+        "Says an abandoned slot fills the disk because the primary keeps log until the consumer confirms it"
+      ]
+    },
+    {
+      "concept": "How a long read harms a transactional database",
+      "q": "A colleague argues that a six-hour extract query on the primary is harmless because it only reads. Describe two distinct ways it can damage production, with the mechanism behind each.",
+      "reference": "First, bloat. Under multi-version concurrency control an update writes a new row version and leaves the old one for vacuum to remove. Vacuum cannot remove any version that an open snapshot might still see, so for six hours dead versions accumulate in every table of the database, not only the ones the extract reads, and tables and indexes grow and slow down. Second, the lock queue. The read holds an ordinary lock on its tables. A schema change needs an exclusive lock, waits behind the read, and every later query on that table then waits behind the schema change, so the application stalls.",
+      "rubric": [
+        "Says updates create new row versions and vacuum cannot remove dead ones an open snapshot might still see",
+        "Says the resulting bloat affects every table in the database, not only those the extract reads",
+        "Says a schema change needs an exclusive lock and waits behind the long read",
+        "Says later queries queue behind the waiting schema change, which stalls the application"
+      ]
+    },
+    {
+      "concept": "Costs an operational database pays: indexes, connections, backups",
+      "q": "A design review of a transactional database finds three proposals: add twelve indexes to speed up extract queries, let 2,000 pipeline workers each open their own connection, and rely on nightly backups that have never been restored. Assess each one.",
+      "reference": "Indexes are not free: every insert and update must maintain every index on the table, so twelve more slow the short transactions the database exists to serve. Add only those that pay for themselves, or run the extract somewhere else. Each connection is a server process with its own memory, so 2,000 of them exhaust the server long before the queries do; a connection pooler should share a small number of real connections among the workers. A backup proves nothing until it has been restored: the team must restore to a chosen point in time and measure how long it takes, or it does not know whether recovery works or how long an outage would last.",
+      "rubric": [
+        "Says each index is paid for on every write, so twelve more slow the transactional workload",
+        "Says each connection is a server process, so thousands exhaust the server and pooling is required",
+        "Says a backup is unproven until a restore to a chosen moment has been performed",
+        "Says the restore should be timed because that is how long recovery will take"
+      ]
+    }
+  ]
+}

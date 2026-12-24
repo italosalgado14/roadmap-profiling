@@ -1,0 +1,161 @@
+{
+  "course": "IDENTITY",
+  "label": "Identity federation (OAuth/OIDC/SAML)",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "OAuth 2.0 is delegation",
+      "q": "A photo-printing site wants to read a user's pictures held at a storage provider. With OAuth 2.0 used as intended, what does the printing site end up holding?",
+      "options": [
+        "The user's storage password, encrypted so that only the printing site's servers are able to use it",
+        "A signed statement from the provider that names the user and the time they logged in",
+        "An access token that lets it call the storage API within a granted scope, without the password",
+        "A copy of the user's session cookie for the storage provider's website"
+      ],
+      "answer": 2,
+      "why": "OAuth exists so that a client can act on a user's behalf at an API without ever seeing the user's credentials. The user approves at the provider and the client receives an access token limited in scope and time. A signed statement about the login is an ID token, which belongs to OpenID Connect, and passwords or cookies are what delegation avoids."
+    },
+    {
+      "concept": "An access token does not say who the user is",
+      "q": "A site implements login with plain OAuth 2.0: it accepts any access token valid at a provider's profile API, calls that API, and logs in whoever the returned profile names. Why is this unsound?",
+      "options": [
+        "An access token issued to any other application for that user would log its holder in here, since nothing ties it to this site",
+        "Access tokens expire quickly, so users would be logged out of the site more often than they find acceptable",
+        "The profile API can return different fields over time, which makes user records inconsistent",
+        "The provider would have to be asked on every page view, which is too slow for a login system"
+      ],
+      "answer": 0,
+      "why": "An access token proves that someone granted some client access to an API. It does not state that the user just authenticated to this site. A malicious application that collected the user's token can present it here and be logged in as them. OpenID Connect fixes this with an ID token whose audience is the specific client."
+    },
+    {
+      "concept": "ID token and access token have different audiences",
+      "q": "In OpenID Connect a client receives both an ID token and an access token. Who is each one meant to be consumed by?",
+      "options": [
+        "Both are for the API: the ID token says who is calling it and the access token says what they are allowed to do",
+        "Both are for the client, which reads the access token to learn which scopes the user approved",
+        "The ID token is for the API to validate, and the access token is for the client to read",
+        "The ID token is for the client, as proof of the authentication; the access token is for the API"
+      ],
+      "answer": 3,
+      "why": "The ID token is a signed statement from the identity provider about an authentication event, and its audience is the client that asked for the login. The access token is a credential for a resource server, and the client should treat it as opaque. Sending ID tokens to APIs, or logging users in from access tokens, is the classic confusion between the two."
+    },
+    {
+      "concept": "PKCE binds the code to the client that started the flow",
+      "q": "In the authorization-code flow with PKCE, the client sends a hash of a random value when it starts the flow and the value itself when it redeems the code. Which attack does this stop?",
+      "options": [
+        "Phishing of the user's password, because the password is hashed in the browser before it is sent to the authorization server",
+        "Redeeming a stolen authorization code, because the thief does not hold the original random value",
+        "Theft of an access token from the API's database, because the token is stored hashed",
+        "A forged ID token, because the random value becomes part of the token's signature"
+      ],
+      "answer": 1,
+      "why": "The authorization code travels through the browser and can be intercepted, for instance by a malicious application registered for the same redirect. With PKCE the token endpoint only exchanges the code for whoever presents the secret value whose hash was sent at the start, and only the legitimate client instance has it. It has nothing to do with passwords or with how tokens are signed or stored."
+    },
+    {
+      "concept": "The implicit grant is retired",
+      "q": "The implicit grant returned the access token directly in the redirect to the browser, with no code exchange. What is the main reason it has been retired in favour of the authorization-code flow with PKCE?",
+      "options": [
+        "It required the client to hold a secret, which browser applications are unable to keep",
+        "It issued tokens that could not be given an expiry time by the authorization server",
+        "It needed the user's password to be typed into the client application instead of the provider",
+        "It exposed the token in the URL, where browser history, scripts and referrers can leak it, with no binding to the client"
+      ],
+      "answer": 3,
+      "why": "A token delivered in the redirect URL is visible to the browser's history, to any script on the page and to anything the URL leaks to, and nothing ties it to the client that asked. The code flow returns only a one-time code and PKCE binds its redemption to the requester. The implicit grant needed no client secret, and typing passwords into the client describes the password grant."
+    },
+    {
+      "concept": "Redirect URI must be matched exactly",
+      "q": "A client registers the redirect URI `https://app.example.com/callback`. The authorization server accepts any redirect URI that starts with `https://app.example.com`. What can an attacker do?",
+      "options": [
+        "Nothing, because any URI with that prefix is necessarily served by the registered client",
+        "Read the user's password, because the provider's login page is now loaded from an address that the attacker controls",
+        "Have the code sent to `https://app.example.com.evil.net/`, which matches the prefix and is theirs",
+        "Forge ID tokens, because the redirect URI is the key used to sign them"
+      ],
+      "answer": 2,
+      "why": "The redirect URI decides where the authorization code is delivered. A prefix match accepts hosts that merely begin with the registered text, and also any page on the real host, including one with an open redirect. The attacker sends the victim a crafted link and receives the code. Exact string comparison against the registered value closes this. The login page and signing keys are unaffected."
+    },
+    {
+      "concept": "The state parameter",
+      "q": "A client's callback endpoint accepts any authorization code it is given, without a `state` value tied to the user's browser session. What does this allow?",
+      "options": [
+        "An attacker can make a victim's browser finish a flow with the attacker's code, tying the victim's session to the attacker's account",
+        "An attacker can decrypt the tokens that the client later receives, since it is the state value that protects them while they are in transit",
+        "An attacker can extend the lifetime of their own access token indefinitely by replaying the same callback",
+        "An attacker can read the client's secret out of the callback request, since the server echoes it there"
+      ],
+      "answer": 0,
+      "why": "Without `state`, the callback cannot tell a response to a flow this browser started from one planted by someone else. That is cross-site request forgery against the login: the victim ends up acting inside the attacker's account, or the attacker's identity is attached to the victim's. The client must generate `state`, bind it to the session and check it on return. It encrypts nothing."
+    },
+    {
+      "concept": "Audience validation",
+      "q": "An API for service B accepts a bearer token after checking that the signature is valid, the issuer is the company's identity provider and the token has not expired. The token's audience names service A. What is the risk?",
+      "options": [
+        "None, because a token correctly signed by the trusted issuer is valid for every service that trusts that issuer",
+        "Anyone holding a token meant for A, including A itself, can use it to call B as that user",
+        "The token will fail at service A afterwards, because a token can be used only once",
+        "Service B cannot read the user's identity, because the claims are encrypted for A"
+      ],
+      "answer": 1,
+      "why": "Signature, issuer and expiry say the token is real and current; the audience says whom it is for. If B ignores it, a token a user gave to A, perhaps a low-trust service, works at B, and A or anyone who steals from A can act as that user there. A token meant for one service accepted by another is among the commonest federation flaws."
+    },
+    {
+      "concept": "SAML and signed XML",
+      "q": "A SAML service provider checks that the response contains a validly signed assertion somewhere in the document, and then reads the user's identity from the first assertion it finds. What does this allow?",
+      "options": [
+        "Nothing, because a valid signature anywhere in the document covers every element that the document contains",
+        "Replay of an old response only, which a short validity period fully prevents",
+        "Decryption of the assertion by anyone who holds the identity provider's public key",
+        "Insertion of a forged unsigned assertion that is read, while the genuine signed one satisfies the check"
+      ],
+      "answer": 3,
+      "why": "An XML signature covers one referenced element, not the document. If the code that verifies and the code that reads the identity do not use the same element, an attacker who has one genuine response can add an assertion naming another user and place it where the reader looks. This signature-wrapping family is the parsing pitfall that makes SAML implementations hard to get right."
+    }
+  ],
+  "open": [
+    {
+      "concept": "OAuth against OpenID Connect",
+      "q": "Explain what OAuth 2.0 provides and what OpenID Connect adds to it. Describe the difference between an access token and an ID token, and one flaw that follows from confusing them.",
+      "reference": "OAuth 2.0 is delegation: a client obtains an access token that lets it call an API on a user's behalf, within a scope, without seeing the password. The token is meant for the API, and it says nothing reliable about who the user is or whether they just authenticated to this client. OpenID Connect adds identity: an ID token, a signed statement from the identity provider about an authentication event, naming the user, the issuer, the client as audience and the time. The ID token is for the client; the access token is for the resource server. Confusing them causes flaws: a site that logs users in from any valid access token will accept one issued to a different, malicious application.",
+      "rubric": [
+        "Says OAuth gives delegated access to an API through an access token, without sharing the password",
+        "Says an access token does not reliably establish who the user is, because it is a credential for the API",
+        "Says OpenID Connect adds an ID token, a signed statement by the identity provider about an authentication event, intended for the client",
+        "Gives a concrete flaw from confusing the two, such as logging in from an access token issued to another application"
+      ]
+    },
+    {
+      "concept": "Authorization-code flow with PKCE",
+      "q": "Describe the authorization-code flow with PKCE for a user signing in, step by step, and say what PKCE defends against. Then explain why the implicit grant and the password grant are retired.",
+      "reference": "The client creates a random verifier and sends its hash, the challenge, with the authorization request, redirecting the user to the authorization server. The user authenticates and consents there, and the server redirects back with a one-time code. The client redeems the code at the token endpoint, over a direct channel, presenting the verifier; the server checks it against the challenge and issues tokens. PKCE defends against a stolen code: an interceptor cannot redeem it without the verifier. The implicit grant returned tokens in the browser URL, exposed to history and scripts and bound to no client. The password grant made the user type their password into the client, which defeats delegation and prevents the provider applying a second factor or single sign-on.",
+      "rubric": [
+        "Says the user authenticates at the authorization server and the client receives a one-time code by redirect, which it exchanges for tokens",
+        "Says the client sends a hashed challenge at the start and the verifier at redemption, so a stolen code cannot be redeemed",
+        "Says the implicit grant is retired because tokens in the browser URL can leak and are not bound to the client",
+        "Says the password grant is retired because the client handles the user's password, which defeats delegation"
+      ]
+    },
+    {
+      "concept": "Token validation",
+      "q": "An API receives a signed bearer token. List the checks it must make before trusting the claims inside, and for each one say what an attacker can do if it is skipped.",
+      "reference": "First the signature, verified with the issuer's published key and an algorithm the API expects: without it anyone can write their own claims. Second the issuer: the token must come from the identity provider the API trusts, or a token correctly signed by some other provider is accepted. Third the audience: the token must name this API, otherwise a token the user gave to another service can be replayed here by that service or by whoever steals it. Fourth the expiry and validity times: without them a token stolen long ago works for ever. Only after all four should the API read the subject and scopes, and then apply its own authorisation to the action requested.",
+      "rubric": [
+        "Says the signature must be verified because otherwise the claims can be forged",
+        "Says the issuer must be the trusted provider because a valid token from another issuer would otherwise be accepted",
+        "Says the audience must name this API because a token meant for another service could otherwise be replayed here",
+        "Says expiry must be checked because a stolen token would otherwise remain usable indefinitely"
+      ]
+    },
+    {
+      "concept": "Validation shortcuts in the redirect",
+      "q": "A code review of a login integration finds three things: the authorization server matches redirect URIs by prefix, the client sends no `state` value, and the client does not check the `nonce` in the ID token. Explain the attack each one enables and the fix.",
+      "reference": "Prefix matching of the redirect URI lets an attacker choose a destination that merely begins with the registered text, such as a look-alike host or a page with an open redirect, so the authorization code is delivered to them. The fix is exact comparison with the registered URI. Without `state` the callback cannot tell whether the response belongs to a flow this browser started, so an attacker can inject their own code and bind the victim's session to the attacker's account, a forgery of the login. The fix is a random `state` tied to the session and checked on return. Without `nonce` an ID token captured from another login can be replayed; the client must send a nonce and check that the token carries it.",
+      "rubric": [
+        "Says loose redirect matching lets the code or token be delivered to an attacker-controlled location, and the fix is exact matching",
+        "Says a missing state lets an attacker inject a response into the victim's session, because the callback cannot link it to a flow the browser started",
+        "Says a missing nonce check allows an ID token from another login to be replayed, because nothing binds it to this request",
+        "Says the fix for state and nonce is a random value bound to the session and verified on return"
+      ]
+    }
+  ]
+}

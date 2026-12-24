@@ -1,0 +1,161 @@
+{
+  "course": "TSDB",
+  "label": "IoT & time-series data",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "At-least-once delivery means duplicates",
+      "q": "A sensor publishes readings over MQTT at the at-least-once level. On a weak link, the acknowledgement of one reading is lost. What does the consumer see, and what must it do?",
+      "options": [
+        "It never sees that reading, since a message without an acknowledgement is discarded by the broker",
+        "It sees the reading once, since the broker removes repeated messages before delivering them",
+        "It may see the reading twice, since the sender resends it, so it must tolerate duplicates",
+        "It sees a corrupted reading, since a lost acknowledgement means the payload was damaged"
+      ],
+      "answer": 2,
+      "why": "At-least-once works by resending until an acknowledgement arrives. When the message got through and only the acknowledgement was lost, the sender cannot know, and sends it again. Delivery is guaranteed, uniqueness is not, so the consumer must be idempotent, for example by writing with a key of device and measurement time. The level does not deduplicate."
+    },
+    {
+      "concept": "Why quality-of-service levels exist",
+      "q": "For which message is at-most-once delivery, with no acknowledgement and no retry, an acceptable choice?",
+      "options": [
+        "A command to close a valve, which the device must receive in order to act",
+        "An alarm that a tank has overflowed, sent once at the moment it happens",
+        "A meter's hourly consumption total, from which a customer is later billed",
+        "A temperature sample sent every second, where the next one replaces a lost one"
+      ],
+      "answer": 3,
+      "why": "The levels trade overhead against the cost of losing a message. A reading repeated every second loses almost nothing when one sample goes missing, so the cheapest level fits. A command, a one-off alarm and a billing total are each sent once and matter individually; losing one has consequences, so they need acknowledged delivery."
+    },
+    {
+      "concept": "The device must buffer locally",
+      "q": "A site's network link is down for six hours while its sensors keep measuring. What is needed for the readings of those hours to reach the database?",
+      "options": [
+        "The highest quality-of-service level alone, since the broker then keeps the readings that were never sent to it",
+        "A local store on the device or gateway that queues readings and replays them when the link returns",
+        "A retained message on each topic, since the broker keeps the whole history of a retained topic",
+        "A last-will message per device, since the broker replays the readings that the device had missed"
+      ],
+      "answer": 1,
+      "why": "A broker cannot hold what never reached it. During an outage the only place the data exists is at the edge, so the device or gateway must store readings durably and send them, with their original timestamps, after reconnecting. Delivery levels govern messages in transit, a retained message is only the last value, and a last will announces a disconnect."
+    },
+    {
+      "concept": "Retained messages",
+      "q": "A dashboard subscribes to the topic `plant/valve7/state`. The valve last changed state three days ago and has published nothing since. How can the dashboard learn the current state at once?",
+      "options": [
+        "The state was published as a retained message, so the broker delivers the last value on subscribing",
+        "The broker replays every message of the last three days to each subscriber that newly connects to it",
+        "The dashboard's subscription makes the broker ask the valve to publish its current state again",
+        "The dashboard waits, since a subscriber only ever receives messages published after it subscribed"
+      ],
+      "answer": 0,
+      "why": "A broker normally passes a message to current subscribers and forgets it. A retained message is kept, one per topic, and handed to any later subscriber immediately, so a newcomer learns the last known state without waiting for the next change. It is the last value only, not a history, and the broker does not poll devices."
+    },
+    {
+      "concept": "Last will",
+      "q": "A device loses power without warning and so cannot send any message. How do subscribers find out that it has vanished?",
+      "options": [
+        "They cannot, since a device that sends nothing looks the same as one that has nothing new to report",
+        "The retained message of the device expires, and the broker reports the expiry to subscribers",
+        "The broker publishes the will message the device registered on connecting, once the link is lost",
+        "The device's last reading is sent again by the broker with a flag that marks it as final"
+      ],
+      "answer": 2,
+      "why": "At connection time a client can leave a message with the broker to be published on its behalf if it disappears without disconnecting cleanly. The broker detects the dead connection and publishes it, typically an offline status. This is what separates a dead device from a quiet one. Retained messages do not expire into notifications, and old readings are not resent."
+    },
+    {
+      "concept": "OPC UA is an information model",
+      "q": "What makes OPC UA a different kind of protocol from a transport that only carries values from numbered registers?",
+      "options": [
+        "The server exposes a typed, self-describing address space that a client can browse and discover",
+        "The server sends its values faster, since they are packed into numbered registers without any metadata",
+        "The server needs no network connection, since clients read the values from a file that is exchanged",
+        "The server guarantees that each value is delivered exactly once, which a transport is unable to do"
+      ],
+      "answer": 0,
+      "why": "With a register protocol the client must be told, from a separate document, that register 40012 is a temperature in tenths of a degree. An OPC UA server publishes that knowledge itself: objects, variables, data types and relations, organised in an address space the client can explore. The difference is meaning carried with the data, not speed or delivery guarantees."
+    },
+    {
+      "concept": "The timestamp that matters is when the measurement was taken",
+      "q": "A gateway buffers readings through a six-hour outage and uploads them on reconnecting. The database stamps each row with its arrival time and the device's own timestamp is not stored. What does a chart of the day show?",
+      "options": [
+        "A correct curve, since rows are stored in the order in which they were measured",
+        "A correct curve with a note, since the database marks rows that arrived in a batch",
+        "A six-hour gap only, since rows that arrive late are rejected by a time-series store on arrival",
+        "A six-hour gap followed by all the buffered readings piled up at the moment of upload"
+      ],
+      "answer": 3,
+      "why": "Arrival time records when the network recovered, not when the process was measured. Six hours of readings receive nearly the same timestamp, so the chart shows an empty outage and then a spike of points at reconnection, and any rate or average over that period is wrong. The measurement time must travel with each reading and be the time axis."
+    },
+    {
+      "concept": "Device clocks drift",
+      "q": "One device's clock runs a constant 90 seconds fast and is never synchronised. Which analysis is most affected?",
+      "options": [
+        "The daily average of that device's own readings, computed over full days",
+        "The order of its events relative to another device's events a minute apart",
+        "The time differences between that device's own consecutive readings",
+        "The number of readings that the device produced during a whole month"
+      ],
+      "answer": 1,
+      "why": "A constant offset shifts all of the device's timestamps together, so intervals between its own readings are exact and long aggregates barely move. What breaks is comparison with another clock: an event that happened one minute after another device's event appears to precede it by thirty seconds. Cause-and-effect analysis across devices needs synchronised clocks or a common reference time."
+    },
+    {
+      "concept": "The value of time-series data decays with age",
+      "q": "A design keeps raw one-second readings for 30 days and per-minute aggregates for five years. What is the reasoning behind it?",
+      "options": [
+        "Fine detail serves recent diagnosis; old data serves trends, which aggregates answer far more cheaply",
+        "Aggregates are more accurate than raw readings, since averaging removes the sensor's noise and its drift",
+        "Raw readings cannot be queried once they are older than the broker's own retention window",
+        "A time-series database is unable to store more than about a month of data at one-second resolution"
+      ],
+      "answer": 0,
+      "why": "Second-level detail matters while a fault is being diagnosed and loses value quickly. Questions about last year concern trends, which per-minute values answer with one sixtieth of the rows. Retention and downsampling are therefore decisions about which questions must stay answerable. Aggregates are not more accurate, they discard information, and the limit is cost, not capability."
+    }
+  ],
+  "open": [
+    {
+      "concept": "An unreliable network, buffering and duplicates",
+      "q": "Sensors at a remote site send readings over a link that drops several times a day. Describe how the pipeline must be designed so that readings are neither lost nor counted twice, and explain why duplicates are unavoidable.",
+      "reference": "The network is assumed to fail. While the link is down the readings exist only at the edge, so the device or a local gateway must write them to durable local storage and replay them in order when the link returns, each with the time it was measured. In transit, an acknowledged delivery level is used: the sender keeps and resends a message until the receiver confirms it. That guarantees delivery but not uniqueness. If the message arrived and only the acknowledgement was lost, the sender resends, and a replay after a reconnect can repeat what was already delivered. Duplicates therefore follow from at-least-once delivery, and the consumer must tolerate them, for example by writing each reading idempotently under a key of device and measurement time.",
+      "rubric": [
+        "Says readings must be buffered durably at the device or gateway because during an outage they exist nowhere else",
+        "Says the buffer is replayed on reconnection with the original measurement timestamps",
+        "Says at-least-once delivery resends until acknowledged, so a lost acknowledgement or a replay yields a duplicate",
+        "Says the consumer must be idempotent or deduplicate, for example by a key of device and measurement time"
+      ]
+    },
+    {
+      "concept": "OPC UA against a plain transport",
+      "q": "MQTT and OPC UA are both used to get data out of machines. Explain in what sense OPC UA is a different kind of protocol, and what this changes for the engineer who integrates a new machine.",
+      "reference": "MQTT is a transport: it carries opaque payloads on named topics from publishers to subscribers through a broker and says nothing about what a payload means. The meaning of a topic and the layout of its payload must be agreed outside the protocol. OPC UA includes an information model. A server exposes an address space of typed nodes, objects, variables with data types, and the relations between them, and it describes itself. A client can connect, browse that space and discover what the machine is and which values it offers, then subscribe to the ones it needs. For integration this means less dependence on a separate register map or vendor document, and data that arrives with its type and context.",
+      "rubric": [
+        "Says MQTT only transports payloads on topics and does not define what they mean",
+        "Says OPC UA carries an information model: a typed, self-describing address space",
+        "Says a client can browse and discover what a device offers instead of being told which register to poll",
+        "Says integration then depends less on external documentation because type and context come with the data"
+      ]
+    },
+    {
+      "concept": "Time is the hard part",
+      "q": "Explain why time is the hard part of device data. Cover clock drift, late and out-of-order arrival, and which timestamp a pipeline should treat as the truth.",
+      "reference": "A reading has two times: when the measurement was taken and when it arrived. They differ by the delivery delay, which ranges from milliseconds to hours when a device buffers through an outage. Readings therefore arrive late and out of order, and buffered data from one device can arrive after newer data from another. The time that describes the physical process is the measurement time, so it must be recorded at the device, carried with the reading and used as the time axis; arrival time is kept only as an operational fact. But the device clock is itself imperfect: it drifts, so timestamps from different devices are not exactly comparable unless clocks are synchronised. Storage and aggregates must accept late rows and correct results already computed.",
+      "rubric": [
+        "Distinguishes measurement time from arrival time and says delivery delay separates them",
+        "Says readings arrive late and out of order, for example after buffering through an outage",
+        "Says the measurement time is the one that matters because it describes the physical process",
+        "Says device clocks drift, so cross-device comparison needs synchronisation or allowance for the offset"
+      ]
+    },
+    {
+      "concept": "Retention, downsampling and continuous aggregates",
+      "q": "A plant produces 5,000 readings per second. Someone proposes keeping every raw reading for ever \"in case we need it\". Explain why this is usually the wrong answer, and describe how retention, downsampling and continuous aggregates form a design.",
+      "reference": "The value of a reading decays with age. Recent data is used for diagnosis, where full resolution matters; old data is used for trends, where a per-minute or hourly summary is enough. Keeping every raw reading for ever makes storage grow without limit and long-range queries slow, to preserve detail nobody will look at. The design starts from the questions that must stay answerable at each age. Downsampling reduces raw readings to summaries such as average, minimum and maximum per interval. Continuous aggregates maintain those summaries incrementally as data arrives, including late data, so long-range queries read few rows. Retention policies then drop raw data after a set period while the aggregates are kept much longer. What is thrown away, and when, is decided deliberately.",
+      "rubric": [
+        "Says the value of readings decays with age, so old data rarely needs full resolution",
+        "Says keeping all raw data makes storage and query cost grow without bound for little benefit",
+        "Says downsampling or continuous aggregates keep summaries that are maintained incrementally as data arrives",
+        "Says retention drops raw data after a chosen period, and that the choice follows from the questions to be answered"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "DSP",
+  "label": "Digital signal processing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Aliasing folds components above half the sampling rate",
+      "q": "A converter samples at 48 kHz with no anti-alias filter in front of it. The input contains a tone at 30 kHz. Where does that tone appear in the sampled data?",
+      "options": [
+        "At 30 kHz, unchanged",
+        "At 6 kHz",
+        "At 18 kHz",
+        "Nowhere; it is removed"
+      ],
+      "answer": 2,
+      "why": "Half the sampling rate is 24 kHz. A component above it folds back around the sampling rate, appearing at 48 - 30 = 18 kHz. 6 kHz comes from subtracting 24 kHz, which is not how folding works. Sampling does not remove the tone, and the samples cannot represent 30 kHz at this rate."
+    },
+    {
+      "concept": "The anti-alias filter is analogue and comes before the converter",
+      "q": "A board was built without an analogue anti-alias filter. An engineer proposes fixing this with a very sharp digital low-pass filter immediately after the converter. Why does this fail?",
+      "options": [
+        "Once sampled, a folded component sits at a frequency inside the band and cannot be told from real signal",
+        "A digital filter cannot be made sharp enough, since its transition band is always limited by the sampling rate",
+        "The digital filter adds quantization noise that is larger than the aliased components it is removing",
+        "Digital filters only attenuate frequencies above half the sampling rate, where the aliases remain"
+      ],
+      "answer": 0,
+      "why": "Aliasing happens at the moment of sampling. The out-of-band component is then represented by exactly the same samples as an in-band tone at the folded frequency, so no later processing can separate the two without removing genuine signal as well. That is why the filter must be analogue and placed before the converter. Sharpness of the digital filter is beside the point."
+    },
+    {
+      "concept": "An FIR filter's length is multipliers and memory",
+      "q": "A fully parallel FIR filter uses one multiplier per tap and does not exploit coefficient symmetry. Its length is doubled from 64 to 128 taps to sharpen the response. What happens to the hardware cost?",
+      "options": [
+        "It stays about the same, since the extra taps reuse the multipliers already present",
+        "The multipliers stay the same and only the adder at the output grows wider",
+        "It grows by about four times, since each tap interacts with every other tap",
+        "The multipliers and the delay-line storage both roughly double"
+      ],
+      "answer": 3,
+      "why": "An FIR filter is a chain of multiply-accumulate operations: each tap holds one delayed sample and multiplies it by one coefficient. In a parallel structure, twice the taps means twice the multipliers and twice the delay registers, plus a larger adder tree. Cost is linear in length, not quadratic, and a parallel structure has no spare multipliers to reuse."
+    },
+    {
+      "concept": "An FIR filter is unconditionally stable",
+      "q": "The coefficients of an FIR filter are quantized coarsely to save multiplier width. Which outcome is possible, and which is not?",
+      "options": [
+        "The filter may become unstable and oscillate, although its frequency response is left unchanged",
+        "The frequency response may change, but the filter cannot become unstable because it has no feedback",
+        "Neither the response nor the stability can change, because FIR coefficients are always integers",
+        "The filter may become unstable, but only when its number of taps is an even number"
+      ],
+      "answer": 1,
+      "why": "An FIR output is a finite weighted sum of past inputs, so a bounded input always gives a bounded output whatever the coefficient values. Quantization changes the weights and therefore the response, for instance reducing stopband attenuation, but there is no feedback path through which an error could grow. Instability from coefficient precision is the hazard of IIR filters."
+    },
+    {
+      "concept": "FIR phase can be linear",
+      "q": "An FIR filter with symmetric coefficients has linear phase. What does that mean for a signal passing through it?",
+      "options": [
+        "Every frequency is shifted by the same phase angle, so the output is the input inverted",
+        "The filter adds no delay at all, so the output is aligned in time with the input",
+        "Every frequency is delayed by the same time, so a passband waveform keeps its shape",
+        "The gain rises linearly with frequency, so that high frequencies are emphasised"
+      ],
+      "answer": 2,
+      "why": "Linear phase means phase shift proportional to frequency, which is the same as a constant time delay for all frequencies. Components in the passband stay aligned with one another, so pulses and edges keep their shape and are only delayed. It is not a constant phase angle, there is a delay of about half the filter length, and gain is a separate matter."
+    },
+    {
+      "concept": "IIR stability depends on coefficient precision",
+      "q": "A narrow-band IIR low-pass filter works in floating point. After its coefficients are quantized to 8 bits for hardware, the output oscillates with no input applied. What is the most likely cause?",
+      "options": [
+        "Quantization moved a pole onto or outside the unit circle, and the feedback sustains the oscillation",
+        "Quantization introduced aliasing, which folds the passband back onto itself again and again without end",
+        "The filter has too few coefficients, so its impulse response was cut off too early",
+        "Quantization removed the filter's linear phase, which turns delay into oscillation"
+      ],
+      "answer": 0,
+      "why": "An IIR filter feeds its output back, and its stability requires every pole to lie inside the unit circle. A narrow-band design puts poles very close to that circle, so a coarse rounding of the feedback coefficients can push one onto or past it, and the loop then rings or grows by itself. Aliasing and phase linearity are unrelated to this failure."
+    },
+    {
+      "concept": "The filter comes before the decimator",
+      "q": "A signal sampled at 800 kHz is to be decimated by 8 to 100 kHz. Why must the low-pass filter be applied before the samples are discarded and not after?",
+      "options": [
+        "Filtering afterwards would take eight times as much arithmetic as filtering beforehand does",
+        "Discarding samples reduces the amplitude, and the filter is needed first to restore the gain",
+        "A filter cannot operate at 100 kHz on data that was originally captured at 800 kHz",
+        "Discarding samples folds content above 50 kHz into the band, where no later filter can remove it"
+      ],
+      "answer": 3,
+      "why": "Decimating is resampling at a lower rate, so the new limit is 50 kHz and anything above it aliases, exactly as with a converter. The filter must remove that content while the rate is still high enough to represent it. Afterwards the folded components are indistinguishable from signal. Filtering at the low rate would actually be cheaper, which is why the order is tempting and wrong."
+    },
+    {
+      "concept": "Filtering at a lower rate costs proportionally less",
+      "q": "A 100-tap FIR channel filter running at a sample rate of 10 MHz performs 1,000 million multiplications per second. If the signal is first decimated by 10 and the same 100-tap filter runs at 1 MHz, how many multiplications per second does this filter perform?",
+      "options": [
+        "10 million",
+        "100 million",
+        "316 million",
+        "1,000 million"
+      ],
+      "answer": 1,
+      "why": "The work of an FIR filter is taps times output rate: 100 * 1,000,000 = 100 million multiplications per second, one tenth of before. Cost scales in proportion to the rate, not with its square or square root. This is why decimating early, behind a cheap filter, is the main efficiency instrument in a hardware signal chain."
+    },
+    {
+      "concept": "The FFT's real hardware cost",
+      "q": "A pipelined hardware FFT, with one butterfly per stage and samples streaming through, is enlarged from 1,024 to 4,096 points. Which part of its hardware cost grows about fourfold?",
+      "options": [
+        "The multipliers, since the number of butterflies in the pipeline grows in proportion to N",
+        "The clock rate, since each stage of the pipeline must be run at N times the sample rate",
+        "Memory and data ordering: the delay lines that hold and reorder samples between stages",
+        "The output word width, since each added stage doubles the bits that every sample needs"
+      ],
+      "answer": 2,
+      "why": "The FFT restructures the transform so that the arithmetic is of order N log N, and a pipelined implementation needs only about one butterfly per stage: ten stages for 1,024 points, twelve for 4,096. What grows with N is storage: the delay between samples that must meet in each stage, and the reordering of data. Each stage adds about one bit of growth, not a doubling, and the clock stays at the sample rate."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Sampling and aliasing",
+      "q": "Explain what aliasing is, why it is described as the one error that cannot be undone, and what follows for where the anti-alias filter must be and what kind of filter it is.",
+      "reference": "Sampling at a given rate can represent frequencies only up to half that rate. A component above that limit does not disappear: it folds down and produces exactly the same sequence of samples as some frequency inside the band. After sampling, the two are indistinguishable, so the folded component is simply part of the data, added to whatever genuine signal is at that frequency. No digital filter can remove it without also removing real signal, because nothing in the samples marks it as an alias. The only defence is to remove the out-of-band content before sampling. The anti-alias filter is therefore an analogue circuit placed in front of the converter, and if it is missing, no later processing recovers the situation.",
+      "rubric": [
+        "Says components above half the sampling rate fold down to frequencies inside the band",
+        "Says a folded component is indistinguishable from a real in-band signal once sampled",
+        "Says no digital processing can undo it because the samples carry no way to separate the two",
+        "Says the filter must be analogue and placed before the converter"
+      ]
+    },
+    {
+      "concept": "FIR against IIR in hardware",
+      "q": "Compare FIR and IIR filters as hardware structures: what each costs, what each guarantees, and the specific risk fixed-point coefficients create for one of them.",
+      "reference": "An FIR filter computes each output as a weighted sum of a finite number of past inputs: a chain of multiply-accumulate operations. Its length translates directly into multipliers and delay storage, and a sharp response needs many taps. In return it has no feedback, so it is unconditionally stable, and with symmetric coefficients its phase is linear, delaying all frequencies equally. An IIR filter feeds past outputs back, which gives a much sharper response with far fewer coefficients and so far less hardware. The price is that stability depends on the poles staying inside the unit circle. In fixed point the feedback coefficients are quantized, and rounding a pole that lies close to the circle too coarsely can move it onto or outside it, making the filter oscillate.",
+      "rubric": [
+        "Says FIR cost grows with length because each tap is a multiply and a stored sample",
+        "Says FIR is always stable because it has no feedback, and can have linear phase",
+        "Says IIR reaches a sharper response with far fewer coefficients by using feedback",
+        "Says IIR stability depends on coefficient precision, since quantizing a pole too coarsely can make it oscillate"
+      ]
+    },
+    {
+      "concept": "Decimation and interpolation as the efficiency instrument",
+      "q": "Explain why changing the sample rate is the main efficiency instrument in a hardware signal chain, and why the filter in a decimator has to come before the samples are discarded.",
+      "reference": "The arithmetic a filter performs is proportional to the rate at which it runs: the same filter at one tenth of the sample rate does one tenth of the multiplications per second, and can share one multiplier across many taps. A signal that occupies a narrow band does not need a high sample rate, so reducing the rate as early as possible makes every later stage proportionally cheaper; interpolation does the reverse at the output, so the expensive work stays at the low rate. Decimation is a resampling, though, and has its own limit of half the new rate. Anything above that folds into the band when samples are dropped and cannot be separated afterwards. So the low-pass filter must remove that content first, while the rate is still high.",
+      "rubric": [
+        "Says filtering cost is proportional to the sample rate at which the filter runs",
+        "Says reducing the rate early makes all later processing proportionally cheaper",
+        "Says dropping samples lowers the usable band to half the new rate, so content above it aliases",
+        "Says the filter must come first because aliased content cannot be removed after decimation"
+      ]
+    },
+    {
+      "concept": "The FFT and its hardware cost",
+      "q": "Explain what the FFT achieves relative to computing the same transform directly, and why its real cost in hardware is described as memory and data ordering and not multipliers.",
+      "reference": "Computing an N-point discrete Fourier transform directly takes on the order of N squared multiplications, since each of N outputs is a sum over N inputs. The FFT computes the same result by reorganising the arithmetic into log N stages of simple two-input butterfly operations, for a total on the order of N log N. For 1,024 points that is roughly ten thousand operations where the direct form needs a million. In hardware the multipliers are then few: about one butterfly per stage in a pipelined design. What scales with N is storage and movement of data: the whole frame must be held, samples that meet in a butterfly are far apart in time and must be delayed, and the data needs reordering at the input or output.",
+      "rubric": [
+        "Says the direct transform costs on the order of N squared operations",
+        "Says the FFT restructures the same arithmetic into stages for a cost on the order of N log N",
+        "Says the number of multipliers in hardware is therefore small",
+        "Says the dominant cost is memory for the frame and delays, and the reordering of data"
+      ]
+    }
+  ]
+}

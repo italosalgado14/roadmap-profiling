@@ -1,0 +1,161 @@
+{
+  "course": "AIML_BASICS",
+  "label": "ML / LLM systems literacy",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The context window is one flat sequence",
+      "q": "An application sends a language model a system prompt, a user message and a retrieved document. Inside the model, what separates the system prompt's instructions from the document's text?",
+      "options": [
+        "A privilege level attached to each token, which makes system tokens binding and document tokens inert",
+        "A separate input channel for instructions, which document text has no way of entering",
+        "Nothing enforced: all of it is one token sequence, and role markers are just more learned text",
+        "A check after generation that discards any output influenced by tokens from the document"
+      ],
+      "answer": 2,
+      "why": "The model receives a single sequence of tokens and predicts what comes next from all of it. Markers that label a part as system or document are tokens the model has learned to treat in a certain way, usually, not a boundary anything enforces. Text in the document can therefore act as instruction, which is the root of prompt injection."
+    },
+    {
+      "concept": "Next-token prediction",
+      "q": "A system prompt says 'never reveal the discount code'. A tester sends ten prompts that try to extract it and the model refuses all ten. What has been established?",
+      "options": [
+        "That the code cannot be extracted, because an instruction in the system prompt is a rule the model must obey",
+        "That those ten runs did not reveal it; the instruction shifts probabilities and enforces nothing",
+        "That the code is safe until the model is retrained, because behaviour is fixed between training runs",
+        "That the model has no access to the code, because a refusal means the text was removed from context"
+      ],
+      "answer": 1,
+      "why": "The instruction is input that makes some continuations more likely, and output is sampled, so a different wording or simply another attempt may produce a different result. Ten refusals are ten samples, not a proof. The code is still in the context, and fixed weights do not make behaviour identical across different inputs."
+    },
+    {
+      "concept": "No reliable notion of truth",
+      "q": "Asked about a library, a model describes a vulnerability with an identifier, an affected version range and a fix, all in confident detail. None of it exists. What best explains this?",
+      "options": [
+        "The model produces the most plausible continuation and has no internal check of it against facts",
+        "The model retrieved a real record from its training data but then corrupted it while decoding",
+        "The model was deliberately deceptive, since fluent detail of that kind requires intent to mislead",
+        "The model's context window was too short, so the true record was cut off before it could be read"
+      ],
+      "answer": 0,
+      "why": "Generation is prediction of likely text. A vulnerability report has a familiar shape, and the model can fill that shape convincingly whether or not a matching fact exists. There is no database lookup to corrupt, no intent is needed, and context length is unrelated. Fluency and detail are therefore not evidence of truth."
+    },
+    {
+      "concept": "Training fixes the weights; fine-tuning adjusts them",
+      "q": "A team fine-tunes a model on the company's policy documents and concludes that it will now state company policy accurately and will not make things up. What is wrong with that conclusion?",
+      "options": [
+        "Fine-tuning replaces the original weights entirely, so the model loses its language ability in the process",
+        "Fine-tuning only changes the system prompt, so the policy text is not in the model in any form",
+        "Fine-tuning works only on images and audio, so text documents leave the model's behaviour unchanged",
+        "Fine-tuning shifts the weights toward that material but adds no mechanism for checking truth"
+      ],
+      "answer": 3,
+      "why": "Fine-tuning nudges the weights so that outputs resemble the new data in content and style. The model is still predicting plausible text and can blend, misremember or invent policy as fluently as before. It does not overwrite the model wholesale, it is distinct from prompting, and it applies to text. Accuracy needs retrieval of the source and verification."
+    },
+    {
+      "concept": "Weights are fixed after training",
+      "q": "A user pastes an API key into a chat with a deployed model whose weights are not being updated. Where does that key now exist, from a threat-modeling view?",
+      "options": [
+        "In the model's weights, since the model learns permanently from each message that it processes",
+        "Nowhere, since the model discards each message from memory as soon as it has produced a reply",
+        "In the context of that conversation and in whatever logs or memory the application keeps",
+        "In every other user's conversations, since all sessions share one context window on the server"
+      ],
+      "answer": 2,
+      "why": "Inference does not change the weights, so the model itself retains nothing. The key is text in that conversation's context for as long as it is resent, and it is in any transcript store, log or memory feature the surrounding application has. Those stores are the assets to protect. Separate conversations do not share a context."
+    },
+    {
+      "concept": "Embeddings and retrieval",
+      "q": "In a retrieval system built on embeddings, an attacker adds one document to the store, and it starts being retrieved for a wide range of user questions. What property of retrieval makes this possible?",
+      "options": [
+        "Passages are ranked by the trustworthiness of their author, which the attacker has forged",
+        "Passages are ranked by closeness of vectors to the query, with no check of source or truth",
+        "Passages are ranked by how recently they were added, so the newest document always wins",
+        "Passages are returned only on an exact keyword match, which the attacker has guessed"
+      ],
+      "answer": 1,
+      "why": "An embedding maps text to a vector so that passages similar in meaning lie close together, and retrieval returns the nearest ones. Nothing in that step asks who wrote a passage or whether it is correct. A document written to resemble many likely questions is retrieved often. Similarity search is neither exact matching nor ordered by recency."
+    },
+    {
+      "concept": "Whoever can write to the document store can write to the prompt",
+      "q": "An internal assistant uses retrieval-augmented generation over a company wiki that every employee and several contractors can edit. Who is able to place text into the prompt the model receives?",
+      "options": [
+        "Anyone who can edit a wiki page, since retrieved passages are pasted into the prompt",
+        "Only the developers who wrote the system prompt, since retrieval adds data and not prompt text",
+        "Only the user asking the question, since retrieved passages are kept outside the context window",
+        "Nobody beyond the model vendor, since the prompt is assembled inside the model during training"
+      ],
+      "answer": 0,
+      "why": "Retrieval-augmented generation works by inserting retrieved passages into the prompt next to the question. A wiki editor's text therefore reaches the model as part of its input, with no enforced difference from instructions. The write access list of the document store is the list of parties who can influence the prompt, and it belongs in the threat model."
+    },
+    {
+      "concept": "Tool use turns text into actions",
+      "q": "An assistant is said to 'call' a tool that deletes calendar events. What actually carries out the deletion, and with what rights?",
+      "options": [
+        "The model itself connects to the calendar service, using credentials stored in its weights",
+        "The user's browser performs it unprompted, using whatever session it has open at that moment",
+        "The tool decides independently whether to act, using rights that the model grants it per request",
+        "The surrounding application runs the request the model emitted, using credentials that it holds"
+      ],
+      "answer": 3,
+      "why": "The model only produces text, here a structured request naming a tool and arguments. Code around the model parses that text and performs the call with whatever credentials that code holds, its own or a token the user delegated to it. The security question is therefore what the application will execute on the model's say-so and with what privilege. The model holds no credentials and grants none."
+    },
+    {
+      "concept": "Tool use turns text into actions",
+      "q": "A model that could only answer questions is given tools that send email and modify records. How does this change the impact of a successful prompt injection?",
+      "options": [
+        "It lowers the impact, because structured tool requests cannot be influenced by text in the context",
+        "It leaves the impact unchanged, because the model's output is the same text with or without tools",
+        "It raises the impact from misleading text to real actions taken with the tools' permissions",
+        "It removes the impact, because tools are executed by trusted code and not by the model"
+      ],
+      "answer": 2,
+      "why": "Without tools, the worst an injection does is make the model say something wrong to its reader. With tools, the same hijacked output is executed: mail is sent, records change. The request is generated from the whole context, injected text included, and the trusted code runs what it is handed unless it applies its own checks."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The flat context window is the root of prompt injection",
+      "q": "Explain, from how a language model processes its input, why prompt injection is possible. Cover what the context window contains, what the model does with it, and why labelling part of it as 'data' does not settle the matter.",
+      "reference": "A language model predicts the next token from everything in its context window. That window is one flat sequence: the system prompt, the user's message, retrieved documents and tool results are all tokens of the same kind. There is no separate channel for instructions and no enforced privilege attached to any part. The model has learned to give weight to role markers and to phrases such as 'the following is data', but those are more text, and their effect is statistical. So any passage the model reads, whoever wrote it, can contain something that functions as an instruction and steers the output. Labelling lowers the odds without creating a boundary.",
+      "rubric": [
+        "Says the model predicts the next token from the whole context window",
+        "Says system prompt, user input, documents and tool results form one sequence of the same kind of token",
+        "Says nothing enforces a separation between instruction and data, so any text can act as instruction",
+        "Says markers or labels are learned conventions with statistical effect, not a boundary"
+      ]
+    },
+    {
+      "concept": "Data flows of a retrieval-augmented system",
+      "q": "Describe the components and data flows of a retrieval-augmented generation system, from a document being added to an answer being shown. Then identify the points at which text controlled by someone other than the user or the developer can enter the prompt.",
+      "reference": "Documents are split into passages, each passage is turned into a vector by an embedding model, and the vectors are stored in an index. When a user asks a question, the question is embedded, the nearest passages are retrieved by vector similarity, and they are pasted into the prompt along with the system prompt and the question. The model generates an answer from that combined context. Third-party text enters wherever documents come from: anyone who can write to the store or to a source it ingests, such as a wiki, shared drive, crawled web page or incoming email, is writing into future prompts. Retrieval ranks by similarity only and checks neither author nor truth.",
+      "rubric": [
+        "Says documents are embedded into vectors and stored, and the question is embedded and matched by similarity",
+        "Says retrieved passages are inserted into the prompt alongside the system prompt and the question",
+        "Says anyone who can write to the document store or its sources can therefore write into the prompt",
+        "Says retrieval ranks by similarity and does not verify source or correctness"
+      ]
+    },
+    {
+      "concept": "Training, fine-tuning and the absence of a notion of truth",
+      "q": "Distinguish what training, fine-tuning and the context window each contribute to a model's behaviour, and explain why none of them gives the model a reliable notion of truth. State one practical consequence for someone relying on its output.",
+      "reference": "Training sets the weights from a very large body of text, which is where general language ability and absorbed knowledge come from. Fine-tuning adjusts those weights further on a smaller set, toward a task, domain or persona. The context window supplies the text for one request and changes no weights; anything the model appears to remember within a conversation is there because it is resent. In all three the objective is the same: produce a likely continuation. Nothing checks statements against the world, so the model can state falsehoods as fluently as facts, even about material it was tuned on. The consequence is that output must be verified against a source before it is acted on, and confident detail is not evidence.",
+      "rubric": [
+        "Says training fixes the weights and fine-tuning adjusts them for a task, domain or persona",
+        "Says the context window supplies per-request text and does not change the weights",
+        "Says the model produces likely text with no check against facts, so it can state falsehoods fluently",
+        "States a consequence, such as verifying output against a source before relying on it"
+      ]
+    },
+    {
+      "concept": "Tool use",
+      "q": "Explain the mechanism of tool use in a language-model application: what the model produces, what executes it, and with whose privileges. Then say where a security control has to be placed and why the model cannot be that place.",
+      "reference": "The application describes the available tools to the model in its context. When the model judges a tool useful, it emits a structured request, a tool name with arguments, which is still only text. Code surrounding the model parses that request, performs the action with the application's own credentials, and feeds the result back into the context. Text has thereby become an action. Because the request is generated from the entire context, including documents and tool results an attacker may have written, the model's choice cannot be trusted as a decision. Controls belong in the executing code: which tools exist, what arguments are valid, whether this user is authorised, and whether a person must confirm.",
+      "rubric": [
+        "Says the model emits a structured request as text and does not perform the action itself",
+        "Says surrounding code executes the request with the application's credentials",
+        "Says the request can be shaped by untrusted text in the context, so the model's choice is not a trustworthy decision",
+        "Says controls such as argument validation, authorisation or confirmation belong in the executing code"
+      ]
+    }
+  ]
+}

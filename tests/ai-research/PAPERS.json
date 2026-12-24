@@ -1,0 +1,161 @@
+{
+  "course": "PAPERS",
+  "label": "Reading & reproducing papers",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A claim that a method works against a claim about why it works",
+      "q": "A paper adds a new attention variant and a new data augmentation to one model, reports a 2-point gain over the baseline, and says the gain comes from the attention variant. No further experiments are given. What does the evidence support?",
+      "options": [
+        "That the attention variant causes the gain, since it is the main architectural change and the gain is large",
+        "That the combined system beats the baseline; the attribution to the attention variant is untested",
+        "Nothing at all, because a result without an ablation cannot be trusted even as a statement that the system works",
+        "That the augmentation causes the gain, since data changes usually matter more than architecture changes"
+      ],
+      "answer": 1,
+      "why": "The paper makes two claims: the system works, and it works for the stated reason. One comparison supports only the first. Attributing the gain to one of two changes needs an ablation that removes each in turn. Lack of an ablation does not erase the headline result, and guessing the other component is the same unsupported move."
+    },
+    {
+      "concept": "Reading in passes",
+      "q": "You read a paper in three passes. What does the third pass, in which you re-derive the method from its stated assumptions, give you that the second pass does not?",
+      "options": [
+        "A decision on whether the paper is worth an hour of your time, based on its abstract and figures",
+        "A summary of the content good enough to explain the paper's contribution to a colleague",
+        "Confidence that the reported numbers are correct, since a derivation that checks out validates the experiments",
+        "The steps and assumptions the authors left unstated, which appear only when you must supply them"
+      ],
+      "answer": 3,
+      "why": "Re-deriving forces you to fill every gap yourself, so the places where the text is silent become visible. The first pass is the triage decision and the second extracts the content. A correct derivation says nothing about whether the experiments were run fairly, so it cannot validate the numbers."
+    },
+    {
+      "concept": "Baselines tuned with the same budget",
+      "q": "A paper tunes its new optimizer over 50 configurations and runs the baseline optimizer once, with settings copied from an older paper on a different dataset. The new method wins by 1.5 points. What is the main weakness of this evidence?",
+      "options": [
+        "The gap may measure tuning effort, since the two arms did not get the same search budget",
+        "Fifty configurations is too many, and a search that large always overfits the new method to the training set",
+        "Copied settings are the fairest possible baseline, so the only weakness is that a gain of 1.5 points is small",
+        "The baseline should have been dropped, because a comparison with an older method says nothing about a new one"
+      ],
+      "answer": 0,
+      "why": "A method searched over 50 configurations is compared with one that was never tuned for this dataset, so the difference can come entirely from the search. The size of a search is not a fault in itself if both arms get it. Untuned copied settings are not fair, and removing the baseline removes the claim."
+    },
+    {
+      "concept": "A gain must exceed run-to-run variance",
+      "q": "A paper reports 76.4% for its method and 76.0% for the baseline, one run each. Your five reruns of the baseline with different seeds range from 75.6% to 76.5%. How should the claimed gain be read?",
+      "options": [
+        "As real, because both numbers come from the same test set and therefore share the same noise",
+        "As real but small, since any positive difference measured on a fixed test set is a true improvement",
+        "As not established, because the gap is smaller than the spread between seeds of one method",
+        "As disproved, because the baseline reached 76.5% in one rerun and is therefore the better method"
+      ],
+      "answer": 2,
+      "why": "The baseline alone moves by 0.9 points across seeds, so a 0.4-point gap from single runs cannot be told apart from seed noise. A shared test set does not remove the variance from initialisation and data order. One lucky baseline run does not disprove the method either; the claim is simply unsupported."
+    },
+    {
+      "concept": "Reproducing, replicating and robustness",
+      "q": "Use the convention that separates reproducing, replicating and robustness checks. You take the authors' released data and re-run the study with a different but reasonable outlier rule and evaluation metric. What have you done?",
+      "options": [
+        "A reproduction, because the data are exactly the ones the authors used in the paper",
+        "A robustness check, because the data are the same and the analysis has been changed",
+        "A replication, because you obtained the result independently of the authors' own runs",
+        "A reproduction and a replication at once, because both the data and the code were reused"
+      ],
+      "answer": 1,
+      "why": "The three words are indexed by what changes. Same data and same analysis is a reproduction; new data is a replication; the same data under a changed analysis is a robustness check. Independence of the person running it is not what defines replication, and changing the analysis rules out reproduction."
+    },
+    {
+      "concept": "Leakage through preprocessing and feature choice",
+      "q": "A tabular study standardises every feature with the mean and standard deviation of the full dataset, keeps the 20 features most correlated with the label on the full dataset, and only then splits into train and test. Test accuracy is high. What is wrong?",
+      "options": [
+        "Nothing, because the test rows were never used in a gradient update or in fitting the final model itself",
+        "Standardising shrinks the variance of the features, which makes any test score look higher than it should",
+        "Twenty features is too few, so the model underfits and the test score is in fact an underestimate",
+        "Test information reached training through the preprocessing, so the test score is optimistic"
+      ],
+      "answer": 3,
+      "why": "Feature selection looked at test labels and the scaling statistics included test rows, so the pipeline was fitted partly on the test set even though the model never trained on those rows. Leakage does not need a gradient step. Standardising is harmless when fitted on training data only, and the feature count is not the issue."
+    },
+    {
+      "concept": "Leakage through temporal order",
+      "q": "A model predicts whether a customer will cancel next month. Rows from two years are shuffled and split at random into train and test. Why is the test score likely to overstate performance once the model is used on new months?",
+      "options": [
+        "Training rows from later months carry information about what followed the earlier test rows",
+        "A random split always produces a test set easier than the training set, whatever the data are",
+        "Shuffling destroys the order the optimizer needs, so the model trains badly and the test is noisy",
+        "The test set ends up with a different class balance from training, which inflates the accuracy"
+      ],
+      "answer": 0,
+      "why": "In use the model sees only the past. A random split lets it train on rows that come after the test rows, including later records of the same customers, so the future leaks backwards. A split by time removes this. Random splits are not easier in general, and shuffling preserves class balance on average."
+    },
+    {
+      "concept": "The code and the paper are different artefacts",
+      "q": "Following the paper's text exactly, you land 3 points below the reported score. The authors' repository reaches the score, and you trace the difference to a label-smoothing step in the code that the paper never mentions. How should this be treated?",
+      "options": [
+        "As your own implementation error, since the official code defines the method and it reaches the reported score",
+        "As proof of misconduct, since the method as described does not produce the number that was reported",
+        "As a finding to report: the result depends on a component the paper does not describe",
+        "As an irrelevant detail, since the code reproduces the score and that settles the reproduction"
+      ],
+      "answer": 2,
+      "why": "The paper's claim is about the method it describes. If the number needs something the text omits, readers cannot rebuild the result from the paper, and that gap is itself a result worth stating. It is not your bug, since you followed the text. An omission is not evidence of misconduct, only of incomplete reporting."
+    },
+    {
+      "concept": "The ladder of reproduction checks",
+      "q": "You begin reproducing a classifier over 1,000 balanced classes. Before any training step your cross-entropy loss is 11.3 nats, while `ln(1000)` is about 6.9. What should you do next?",
+      "options": [
+        "Train to the end anyway and compare the final metric, since the final number is what the paper reports",
+        "Stop and look for a bug in initialisation or the loss, since a cheap check has already failed",
+        "Lower the learning rate, since a high starting loss means the optimizer is taking steps that are too large",
+        "Compare the full learning curve with the published one first, since a curve tells more than one value"
+      ],
+      "answer": 1,
+      "why": "A correctly initialised classifier predicts near-uniform probabilities, so its loss starts near `ln(1000)`. A mismatch here costs seconds to detect and makes every later comparison meaningless, which is why the ladder runs from cheap checks to expensive ones. No step has been taken yet, so the learning rate cannot be the cause."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Locating the claim and auditing the evidence",
+      "q": "A paper's abstract says its method substantially improves robustness. Describe what you would pin down to locate the claim precisely, and the questions you would put to the evidence before believing it.",
+      "reference": "First make the claim concrete: which number, on which dataset, against which baseline, and whether the paper claims only that the method works or also that it works for a stated reason. The second kind of claim needs ablations that isolate the proposed mechanism. Then audit the evidence. How many seeds were run, and is the gain larger than the spread between seeds? Was the baseline tuned with the same search budget as the new method? Was the test set used to pick hyperparameters, checkpoints or the stopping point? A gain that survives these questions is evidence; one that does not is a single favourable draw.",
+      "rubric": [
+        "Says the claim must be reduced to a number, a dataset and a baseline, because a vague claim cannot be checked",
+        "Says a claim about why the method works needs ablations, because one comparison only shows that the whole system works",
+        "Says to check seeds and run-to-run variance, because a gap inside the seed spread is not a gain",
+        "Says to check baseline tuning budget or test-set selection, because either can produce the gap alone"
+      ]
+    },
+    {
+      "concept": "What a methods section omits",
+      "q": "Name the kinds of detail a methods section usually leaves out, and explain why such omissions can make a faithful reimplementation miss the reported number.",
+      "reference": "Papers usually omit the learning-rate schedule and warmup, the initialisation, the data preprocessing and augmentation, the evaluation protocol, the early-stopping rule and the number of configurations tried. Each of these changes the result without being part of the method's idea. A different warmup or initialisation can shift the final metric by as much as the claimed gain; preprocessing and the evaluation protocol change what is being measured; early stopping and the size of the search decide how much the reported number was selected. A reimplementation that guesses these differently is running a different experiment, so a mismatch does not yet say the paper is wrong.",
+      "rubric": [
+        "Names at least three omitted items such as schedule and warmup, initialisation, preprocessing, evaluation protocol, early stopping or configurations tried",
+        "Says these details move the final metric by amounts comparable to the claimed gain, because training is sensitive to them",
+        "Says the number of configurations tried or the stopping rule matters because it determines how selected the reported number is",
+        "Says a mismatch may come from a guessed detail, because the reimplementation is then a different experiment"
+      ]
+    },
+    {
+      "concept": "The ladder of reproduction checks",
+      "q": "Describe the sequence of checks you climb when reproducing a result, and explain why they are done in that order instead of training to the end and comparing the final metric.",
+      "reference": "Match the parameter count first, which confirms the architecture is the one described. Then check the initial loss against its expected value, which tests initialisation and the loss computation. Then match a published learning curve, which tests the optimizer, schedule and data pipeline together. Only then compare the final metric. The order runs from cheap to expensive and from narrow to broad: each rung takes little compute and isolates a small set of possible errors, so a failure points to its cause. A final metric that is off after a full run could come from any of dozens of differences, and finding which one means repeating expensive runs.",
+      "rubric": [
+        "Lists the rungs in order: parameter count, initial loss, learning curve, final metric",
+        "Says each early rung isolates a specific part, such as architecture or initialisation, because it depends on few components",
+        "Says the order goes from cheap to expensive, because early failures are found before compute is spent",
+        "Says a wrong final metric alone is hard to diagnose, because many differences could explain it"
+      ]
+    },
+    {
+      "concept": "Reporting a failed reproduction",
+      "q": "After serious effort you cannot reproduce a paper's headline number. Explain what a responsible report of this failure contains and what you do before making it public.",
+      "reference": "A failed reproduction is a claim too and needs the same care as the original. The report states what was matched, for example the parameter count, the initial loss and the early learning curve, and exactly what could not be matched and by how much, with seeds and variance. It states the compute spent, so readers can judge how thorough the attempt was, and lists every detail that had to be guessed because the paper omitted it. If the authors' code needs an unreported trick, that is reported as a finding. Before publishing, contact the authors: they may supply the missing detail, and their reply or silence belongs in the report.",
+      "rubric": [
+        "Says the report states what was matched and what was not, because that locates where the disagreement begins",
+        "Says the report states the compute spent or the extent of the attempt, because readers must judge its thoroughness",
+        "Says the authors are contacted before publication, because they may hold an omitted detail that explains the gap",
+        "Says guessed details or unreported code tricks are listed, because they are possible causes and findings in themselves"
+      ]
+    }
+  ]
+}

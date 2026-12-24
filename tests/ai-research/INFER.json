@@ -1,0 +1,161 @@
+{
+  "course": "INFER",
+  "label": "Inference efficiency: quantization, distillation & sparsity",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Uniform quantisation: clipping",
+      "q": "A uniform quantiser computes `q = clamp(round(x / s) + z, q_min, q_max)` and reconstructs `x_hat = s * (q - z)`, with `s = 0.1`, `z = 0`, `q_min = -128` and `q_max = 127`. What is `x_hat` for `x = 20.0`?",
+      "options": [
+        "20.0",
+        "12.8",
+        "12.7",
+        "19.9"
+      ],
+      "answer": 2,
+      "why": "`x / s` is 200, which rounds to 200 and is then clamped to `q_max = 127`. Reconstructing gives 0.1 x 127 = 12.7. The representable range is only -12.8 to 12.7, so the error of 7.3 is clipping error, far larger than the rounding error of at most `s / 2 = 0.05` that applies inside the range."
+    },
+    {
+      "concept": "Rounding against clipping",
+      "q": "For a fixed number of bits, an engineer widens a layer's quantisation range so that it covers the largest activation ever observed. What is the effect on the two parts of the quantisation error?",
+      "options": [
+        "Clipping error falls, and rounding error rises because the scale `s` grows",
+        "Clipping error falls, and rounding error is unchanged because the bit width is the same",
+        "Both fall, because a wider range can represent every value more faithfully than before",
+        "Rounding error falls, and clipping error rises because more values lie near the edges"
+      ],
+      "answer": 0,
+      "why": "The same number of integer levels now spans a wider interval, so the step `s` between levels is larger and the rounding error, up to `s / 2`, grows for every value. In exchange fewer values fall outside the range. Choosing the range is a trade between the two, which is why a range set by one rare outlier is usually a poor choice."
+    },
+    {
+      "concept": "Post-training quantisation",
+      "q": "What does post-training quantisation need in order to set its ranges, compared with quantisation-aware training?",
+      "options": [
+        "The full labelled training set, since the ranges are found by minimising the task loss",
+        "No data at all, since the ranges of every activation follow directly from the weights of the layers",
+        "A small labelled set and a few epochs of gradient updates on the weights",
+        "A small calibration set of inputs without labels, run through the model to observe value ranges"
+      ],
+      "answer": 3,
+      "why": "Post-training quantisation only needs to see typical activations, so a few hundred unlabelled inputs suffice and no gradient step is taken. Weight ranges can be read from the weights, but activation ranges depend on the data. Quantisation-aware training is the method that needs the training pipeline, because it updates the weights with the quantiser simulated."
+    },
+    {
+      "concept": "The straight-through estimator in quantisation-aware training",
+      "q": "Quantisation-aware training places `round` in the forward pass. Why does it need a straight-through estimator on the backward pass?",
+      "options": [
+        "Because `round` is undefined for negative inputs, so the gradient must skip them",
+        "Because `round` has zero gradient almost everywhere, so no learning signal would reach the weights behind it",
+        "Because `round` has an unbounded gradient at every integer, which makes the weight updates explode after a few training steps",
+        "Because `round` is not deterministic, so its gradient has to be estimated by sampling"
+      ],
+      "answer": 1,
+      "why": "`round` is a staircase: flat between its jumps, so its derivative is zero except at isolated points where it is undefined. Backpropagating through it literally would stop all learning. The straight-through estimator passes the gradient as if rounding were the identity, while the forward pass still shows the network the quantised values it must tolerate."
+    },
+    {
+      "concept": "Per-channel scales",
+      "q": "A convolution layer has one output channel whose weights span -4 to 4 and many whose weights span -0.05 to 0.05. It is quantised to 8 bits with a single scale for the whole layer. What goes wrong?",
+      "options": [
+        "The wide channel is clipped, because a layer-wide scale is always set by the narrowest channel",
+        "Nothing, because the following normalisation layer rescales every channel after quantisation",
+        "The narrow channels are rounded to a handful of levels or to zero, because the step is set by the wide one",
+        "The layer runs slower, because a single shared scale prevents the use of integer arithmetic"
+      ],
+      "answer": 2,
+      "why": "A range of -4 to 4 over 256 levels gives a step near 0.03, so weights within 0.05 of zero land on only a handful of levels and lose almost all their information. Weight ranges differ across output channels, so a scale per channel gives each its own step. Normalisation after the fact cannot restore precision already rounded away."
+    },
+    {
+      "concept": "Unstructured against structured pruning",
+      "q": "A model is pruned by magnitude to 90% unstructured sparsity, with the zeros stored in ordinary dense matrices, and is run on a GPU with standard dense kernels. Accuracy holds. What happens to latency?",
+      "options": [
+        "It is essentially unchanged, because the dense kernels still multiply by every zero",
+        "It falls about tenfold, because nine tenths of the multiplications in each layer have been removed from the computation",
+        "It falls about threefold, the square root of the sparsity gain",
+        "It rises, because the hardware must check each weight for zero before multiplying"
+      ],
+      "answer": 0,
+      "why": "Unstructured pruning leaves matrices the same shape with zeros scattered through them, and dense hardware does the same work on a zero as on any other number. A speed-up needs sparse formats and kernels that exploit them, or structured pruning, which removes whole channels or heads and so shrinks the real matrices."
+    },
+    {
+      "concept": "The distillation loss and its T^2 factor",
+      "q": "The distillation loss is `T^2 * KL(softmax(z_t / T) || softmax(z_s / T))`, mixed with a hard-label loss. What is the `T^2` factor for?",
+      "options": [
+        "It sharpens the teacher's distribution so that the student sees confident targets",
+        "It converts the KL divergence from nats to bits so that it can be added to the cross-entropy",
+        "It makes the student's logits `T` times larger than the teacher's at convergence, which is what allows a smaller network to reach the same level of accuracy",
+        "It offsets the shrinking of the soft-loss gradient as `T` grows, keeping it on the scale of the hard-label gradient"
+      ],
+      "answer": 3,
+      "why": "Dividing logits by `T` scales the gradient of the soft term by about `1 / T^2`. Without compensation, raising the temperature would silently shrink that term relative to the hard-label loss and change the effective mix. Multiplying by `T^2` cancels this. The softening itself comes from `T` inside the softmax, and it flattens the distribution, not sharpens it."
+    },
+    {
+      "concept": "Speculative decoding: the acceptance rule",
+      "q": "In speculative decoding the draft model proposed a token `x` to which it assigned probability `q(x) = 0.5`, and the target model assigns it `p(x) = 0.2`. With what probability is the token accepted?",
+      "options": [
+        "0.2",
+        "0.4",
+        "0.5",
+        "1.0"
+      ],
+      "answer": 1,
+      "why": "The rule accepts with probability `min(1, p(x) / q(x))`, here 0.2 / 0.5 = 0.4. The draft over-proposed this token, so it is thinned by that ratio. Had the target's probability been at least the draft's, acceptance would be certain. On rejection a token is drawn from the normalised `max(0, p - q)`, which restores the target distribution exactly."
+    },
+    {
+      "concept": "Memory bandwidth limits decoding",
+      "q": "An autoregressive language model is quantised from 16-bit to 4-bit weights and generates tokens much faster on the same machine, although the number of arithmetic operations per token is unchanged. Why?",
+      "options": [
+        "Because 4-bit multiplications finish in a quarter of the clock cycles on any processor",
+        "Because the key-value cache is no longer needed once the weights have been made small enough to fit in memory several times over",
+        "Because each token requires reading all the weights from memory, and that transfer is the bottleneck",
+        "Because quantisation reduces the number of layers that have to be evaluated per token"
+      ],
+      "answer": 2,
+      "why": "Generating one token touches every weight, and with small batches the time is set by how fast the weights can be moved from memory to the processor, not by arithmetic. Fewer bytes per weight means less to move per token. The key-value cache is a separate trade, spending memory to avoid recomputing earlier positions, and the layer count is untouched."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Rounding and clipping error",
+      "q": "Describe the two sources of error in uniform quantisation, how the choice of range trades one against the other, and why per-channel scales are used for weights.",
+      "reference": "A uniform quantiser maps a real value to one of a fixed number of evenly spaced levels inside a range fixed by the scale `s` and zero point `z`. Inside the range the error is rounding, at most `s / 2`. Outside it the value is clamped to the nearest end, and the clipping error can be arbitrarily large. With the bit width fixed, a wider range clips less but has a larger step, so every value is rounded more coarsely; a narrower range does the reverse. Weight ranges differ greatly across output channels, so one scale per layer wastes levels on the narrow channels; a scale per channel gives each a suitable step.",
+      "rubric": [
+        "Says rounding error occurs inside the range and is at most half the step",
+        "Says clipping error occurs outside the range, where values are clamped",
+        "Says widening the range lowers clipping and raises rounding because the step grows",
+        "Says per-channel scales help because weight ranges differ across output channels"
+      ]
+    },
+    {
+      "concept": "Why speculative decoding is exact",
+      "q": "Explain how speculative decoding works and why its output has exactly the target model's distribution. What determines how much time it saves?",
+      "reference": "A cheap draft model proposes several tokens autoregressively. The target model then scores all of those positions in one parallel pass, which costs about the same as generating one token. Each proposed token is accepted with probability `min(1, p(x) / q(x))`, where `p` is the target's probability and `q` the draft's. At the first rejection, a replacement is sampled from the normalised `max(0, p - q)` and the remaining proposals are discarded. Acceptance keeps tokens at most as often as the target would produce them, and the residual distribution supplies exactly the missing mass, so the result is distributed as the target. The saving depends on how often the draft is accepted and on its cost.",
+      "rubric": [
+        "Says a draft model proposes tokens and the target checks them in a single parallel pass",
+        "Gives the acceptance probability as min(1, p/q)",
+        "Says a rejected token is resampled from the normalised positive part of p minus q, which makes the output exactly the target's",
+        "Says the speed-up depends on the acceptance rate, or on the draft's cost relative to the target"
+      ]
+    },
+    {
+      "concept": "Knowledge distillation",
+      "q": "Explain what a student gains from training on a teacher's softened distribution instead of on hard labels alone, the role of the temperature `T`, and why the loss carries a `T^2` factor.",
+      "reference": "Hard labels say only which class is correct. The teacher's full distribution also says how the wrong classes rank, which inputs are ambiguous and which classes resemble one another, so each example carries more information. At `T = 1` most of that sits in very small probabilities; dividing the logits by a temperature above one flattens the distribution so those relations contribute to the loss. The soft term is a KL divergence between teacher and student distributions at the same `T`, usually mixed with the hard-label loss. Its gradient shrinks as `1 / T^2`, so multiplying by `T^2` keeps the two terms on the same scale when `T` changes.",
+      "rubric": [
+        "Says the teacher's distribution carries information about the relative likelihood of wrong classes that hard labels lack",
+        "Says a higher temperature softens the distribution so small probabilities contribute",
+        "Says the soft loss is usually mixed with the hard-label loss",
+        "Says the T^2 factor compensates for soft-loss gradients shrinking as 1/T^2"
+      ]
+    },
+    {
+      "concept": "Measuring the trade fairly",
+      "q": "A team reports that 4-bit quantisation of their large model 'loses only 0.4 points on the benchmark'. Explain what is missing from that statement and what comparison would show whether quantising was the right decision.",
+      "reference": "Every technique here trades quality for cost, so both sides must be measured. The loss must be measured on the task the model is deployed for, not only on a proxy such as perplexity, and with a confidence interval: 0.4 points may be within noise or may hide a larger drop. The comparison that matters is at matched memory. The quantised large model should be set against a full-precision smaller model that fits in the same memory, because that is the alternative a deployer actually has. If the small model matches it, quantisation bought nothing. Tokens per second on the target hardware should be reported with it.",
+      "rubric": [
+        "Says quality loss must be measured on the actual task, not a proxy",
+        "Says a confidence interval is needed because a small difference may be noise",
+        "Says the comparison should be at matched memory, against a full-precision smaller model",
+        "Says this is the fair baseline because it is the real alternative at the same cost"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "course": "QCTRL",
+  "label": "Quantum control electronics",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Control is a latency budget",
+      "q": "A qubit holds its state for about 100 microseconds. An experiment must measure it and, depending on the result, apply a correcting pulse. Measurement results are sent to a host computer, which decides and replies in about 2 milliseconds. What is the outcome?",
+      "options": [
+        "The correction works, because the qubit's state is frozen by the measurement until the host has replied",
+        "The correction works, provided that the host's reply time is kept constant from one shot to the next",
+        "The correction arrives after the state has decayed, so the decision must be made in the fabric itself",
+        "The correction arrives late, which can be repaired by generating the pulse at a higher sample rate"
+      ],
+      "answer": 2,
+      "why": "Any operation that depends on a measurement must finish inside the time the qubits stay coherent. A round trip through a host is tens of times longer than that window, so the information is gone before the pulse lands. The decision has to be taken in logic next to the converters. Constant latency or a faster converter does not shorten the round trip."
+    },
+    {
+      "concept": "Why this is hardware work and not software work",
+      "q": "Open-loop experiments, where a fixed pulse sequence is played and results are collected afterwards, run well from a host with an arbitrary waveform generator. Which requirement changes this and forces the logic into an FPGA?",
+      "options": [
+        "Higher pulse frequencies, because a host cannot compute samples above a few hundred megahertz",
+        "Longer pulse sequences, because a host does not have enough memory to hold the full waveform",
+        "Finer amplitude resolution, because host arithmetic is limited to sixteen bits for each sample",
+        "Feedback, because a decision based on a measurement must land inside the coherence time"
+      ],
+      "answer": 3,
+      "why": "Playing a precomputed waveform has no deadline tied to a result, so a host can prepare it at leisure. Active reset and error-correction decisions depend on what was just measured and must be acted on before the qubits decohere. That closed loop, measured in hundreds of nanoseconds, is the constraint that makes this a fabric problem. Memory, resolution and sample computation are not the obstacle."
+    },
+    {
+      "concept": "The outgoing signal chain",
+      "q": "Which sequence describes how a control pulse reaches a superconducting qubit that responds at several gigahertz?",
+      "options": [
+        "A shaped baseband envelope is generated, shifted up to the qubit's frequency, and delivered down lines into the cryostat",
+        "A square pulse at the qubit's frequency is generated inside the cryostat and shaped by filters at room temperature",
+        "A digital bit pattern is sent down the lines unchanged, and the qubit itself converts it into a microwave pulse",
+        "A continuous tone is delivered to the qubit at all times, and a gate is applied by changing the readout frequency"
+      ],
+      "answer": 0,
+      "why": "The fabric produces the pulse envelope as samples, a converter turns it into an analogue signal, up-conversion places it at the qubit's transition frequency, and attenuated lines carry it to the cold stage. The envelope shape matters because it controls the spectrum of the pulse. Generation happens at room temperature, and the qubit receives microwaves, not logic levels."
+    },
+    {
+      "concept": "The readout chain ends in a discrimination decision",
+      "q": "In readout, the returning signal is amplified, down-converted and then integrated over a window before a threshold is applied. What does lengthening the integration window do?",
+      "options": [
+        "It improves the gate fidelity directly, with no effect on how long each measurement takes to complete",
+        "It improves the separation of the two outcomes from noise, at the cost of using more of the latency budget",
+        "It reduces the heat carried into the cryostat, at the cost of lower resolution in the digitized samples",
+        "It reduces the number of readout lines needed, at the cost of a wider bandwidth for each resonator"
+      ],
+      "answer": 1,
+      "why": "The returning signal is weak and noisy. Integration averages the noise, so the two qubit states map to better separated values and the threshold decision is more reliable. But every nanosecond of integration is time the qubits spend decohering and time taken from the feedback deadline. Readout is therefore a trade between discrimination error and latency. It does not affect heat load or line count."
+    },
+    {
+      "concept": "Amplitude accuracy becomes gate fidelity",
+      "q": "A gate is calibrated so that one pulse rotates the qubit by exactly half a turn. The output amplitude of the control chain then drifts 2 percent high. What is the effect?",
+      "options": [
+        "None, because the qubit responds only to the frequency of the pulse and is insensitive to its amplitude",
+        "The qubit's transition frequency rises by 2 percent, so later pulses become entirely off resonance",
+        "The qubit's coherence time falls by 2 percent, because a stronger pulse heats the device a little more",
+        "Every such gate over-rotates by about 2 percent, a systematic error that builds up across a sequence"
+      ],
+      "answer": 3,
+      "why": "The rotation angle is set by the pulse amplitude and duration together. A pulse that is 2 percent too strong rotates 2 percent too far, every time, and because the error has the same sign on every gate it accumulates over a sequence instead of averaging out. This is why analogue accuracy translates directly into fidelity and why amplitudes are recalibrated continuously."
+    },
+    {
+      "concept": "Timing accuracy becomes gate fidelity",
+      "q": "A control pulse is a 5 GHz tone synthesized directly by a converter. Its whole waveform is emitted 10 picoseconds late relative to the phase reference against which the qubit's rotations are defined. How large is the resulting phase error of the pulse?",
+      "options": [
+        "About 0.18 degrees",
+        "About 1.8 degrees",
+        "About 18 degrees",
+        "About 180 degrees"
+      ],
+      "answer": 2,
+      "why": "One period at 5 GHz is 200 ps. A delay of 10 ps is one twentieth of a period, and one twentieth of 360 degrees is 18 degrees. The phase of the pulse sets the axis about which the qubit rotates, so picoseconds of timing error are a large gate error. That is why clock distribution and channel alignment are central to this hardware."
+    },
+    {
+      "concept": "Calibration is continuous",
+      "q": "A control system is calibrated carefully on Monday and gate fidelity is excellent. By Thursday fidelity has fallen, with no change to the firmware or the pulse definitions. What is the right interpretation?",
+      "options": [
+        "The firmware has a latent bug, since a correct design gives identical gates for as long as its inputs are identical",
+        "The qubits have worn out, since each superconducting device tolerates only a limited number of gate operations",
+        "The analogue chain and the qubits drift, so pulse parameters have to be re-measured and corrected as routine",
+        "The calibration was wrong on Monday, since a correct calibration remains valid until the hardware is replaced"
+      ],
+      "answer": 2,
+      "why": "Amplifier gains, mixer offsets, cable delays and the qubits' own frequencies all move with temperature and time. Because gate fidelity depends directly on amplitude, phase and frequency accuracy, small drifts matter. Calibration is therefore a recurring background task that the control system must support, not a commissioning step. Identical digital samples do not give identical analogue pulses."
+    },
+    {
+      "concept": "The cryogenic constraint",
+      "q": "A processor is to grow from 50 to 500 qubits. The simplest plan gives every qubit its own control line and its own readout line into the refrigerator. What limits this plan?",
+      "options": [
+        "Each line carries heat to the cold stages, whose cooling power is small, so the number of lines is capped",
+        "Each line adds latency, and the sum over 1,000 lines would exceed the coherence time of the qubits",
+        "Each line needs its own FPGA, and no clock can be shared between that many separate devices",
+        "Each line must be longer than the previous one, so the signals of the later qubits arrive too weak"
+      ],
+      "answer": 0,
+      "why": "The coldest stages of a dilution refrigerator can remove very little heat. Every cable conducts heat from warmer stages and dissipates signal power in its attenuators, and it takes physical space. The line count is therefore an engineering boundary of the whole system. Lines run in parallel and do not add their latencies, and many channels can be driven from one device."
+    },
+    {
+      "concept": "Multiplexed readout",
+      "q": "In frequency-multiplexed readout, several qubits are measured through one output line. How is this arranged, and what does it ask of the fabric?",
+      "options": [
+        "Qubits are read one after another on the same frequency, and the fabric must store each result until the last arrives",
+        "Each qubit's resonator has its own frequency on a shared line, and the fabric must separate and integrate each tone",
+        "Qubits share one resonator, and the fabric must solve for the individual states from a single combined amplitude",
+        "Each qubit sends a digital result on a shared bus, and the fabric must arbitrate which qubit is allowed to transmit"
+      ],
+      "answer": 1,
+      "why": "Readout resonators are built at different frequencies and coupled to a common line, so one cable and one amplifier chain carry all their responses at once. The digitized signal then contains several tones, and the logic must down-convert and integrate each one in parallel to make a decision per qubit, inside the same deadline. This is how the line count is kept within the refrigerator's heat budget."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The latency budget for feedback",
+      "q": "Explain why quantum control is better described as a latency budget than as a signal-generation problem. Use active reset or an error-correction decision as the example, list what has to fit inside the budget, and say why that forces the decision into fabric.",
+      "reference": "A qubit keeps its state only for a limited coherence time. Generating accurate pulses is necessary, but the defining constraint appears when an operation depends on a measurement: in active reset the qubit is measured and flipped only if found in the excited state, and in error correction the next operations depend on the measured syndrome. The whole loop must fit well inside the coherence time: the readout pulse and its integration, the discrimination decision, the choice of the next pulse and its generation and delivery. A host adds transfers and operating-system delays far longer than that window. Logic in the FPGA next to the converters can decide in a fixed, known number of clock cycles.",
+      "rubric": [
+        "Says operations conditioned on a measurement must complete within the qubit's coherence time",
+        "Lists the loop contents: readout and integration, the decision, and generation of the conditional pulse",
+        "Says a host round trip is too slow or too variable compared with that window",
+        "Says fabric makes the decision in a short, deterministic time beside the converters"
+      ]
+    },
+    {
+      "concept": "The readout chain",
+      "q": "Describe the path of a readout signal from the refrigerator to a one-bit decision about a qubit's state, and explain the trade that sets how long the signal is integrated.",
+      "reference": "A readout pulse probes a resonator coupled to the qubit, and the returning signal carries the qubit's state in its amplitude and phase. It is very weak, so it is amplified, first at cryogenic stages and then at room temperature, then down-converted to a frequency the converter can digitize. In the fabric it is mixed to baseband and integrated over a window, giving one point in the in-phase and quadrature plane, which is compared with a threshold to produce a zero or a one. Longer integration averages more noise and reduces discrimination errors, but it consumes coherence time and the feedback latency budget, so the window is the shortest that gives acceptable error.",
+      "rubric": [
+        "Says the return signal is amplified and down-converted before being digitized because it is weak and at microwave frequency",
+        "Says the fabric integrates the signal to a single value and applies a threshold to decide the state",
+        "Says longer integration lowers discrimination error because noise is averaged",
+        "Says longer integration costs latency or coherence time, so the window is a trade"
+      ]
+    },
+    {
+      "concept": "Accuracy, fidelity and continuous calibration",
+      "q": "Explain why amplitude and timing accuracy in the control electronics translate directly into gate fidelity, and why this makes calibration a continuous activity and not a one-off step.",
+      "reference": "A gate is a rotation of the qubit's state, and the pulse defines it physically: amplitude and duration set the rotation angle, and the phase of the carrier sets the rotation axis. An amplitude error is therefore an angle error, and a timing error at gigahertz frequencies is a phase error, since a few picoseconds are a noticeable fraction of a period. These errors are systematic, so they add up over a sequence of gates. The analogue chain drifts with temperature and time: gains, offsets, delays, and the qubits' own frequencies. Since fidelity depends on quantities that drift, the parameters must be re-measured and corrected repeatedly, and the control system must make that routine.",
+      "rubric": [
+        "Says amplitude sets rotation angle, so an amplitude error is directly a gate error",
+        "Says timing error becomes phase error at gigahertz frequencies, which changes the rotation axis or angle",
+        "Says the analogue chain and qubit parameters drift with time and temperature",
+        "Says calibration must therefore be repeated continuously, because a one-off calibration goes stale"
+      ]
+    },
+    {
+      "concept": "The cryogenic boundary and multiplexing",
+      "q": "Explain why the number of lines entering a dilution refrigerator is a hard engineering limit, how multiplexed readout responds to it, and what the multiplexing costs the room-temperature electronics.",
+      "reference": "The cold stages of the refrigerator have very little cooling power. Every line conducts heat from warmer stages and dissipates signal power in the attenuators and filters that protect the qubits from noise, and each needs physical space, so only so many lines can be installed before the refrigerator can no longer hold its temperature. Multiplexed readout gives each qubit's resonator a distinct frequency and couples several to one line, so one cable and one amplifier chain serve several qubits. The cost moves to the electronics: the converter needs the bandwidth and dynamic range for all the tones at once, and the fabric must separate, down-convert and integrate every tone in parallel within the same latency budget.",
+      "rubric": [
+        "Says each line carries heat into stages with very limited cooling power, so the line count is capped",
+        "Says multiplexing puts several resonators at different frequencies on one line, reducing lines per qubit",
+        "Says the electronics must generate and digitize several tones at once and separate them per qubit in the fabric"
+      ]
+    }
+  ]
+}

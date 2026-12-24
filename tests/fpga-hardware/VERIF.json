@@ -1,0 +1,161 @@
+{
+  "course": "VERIF",
+  "label": "Functional verification",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Why directed tests run out",
+      "q": "A designer wrote sixty directed tests for a packet buffer and all pass. In the lab the block fails when back-pressure arrives on the same cycle as a flush. Why is this kind of escape typical of directed testing?",
+      "options": [
+        "Directed tests run for too few clock cycles, so slow faults do not have the time to appear in them",
+        "Directed tests cannot drive two inputs on one cycle, so coincidences are outside their reach",
+        "The tests cover the cases the designer thought of, which are the cases the design already handles",
+        "The tests were written before the RTL was finished, so they describe an older specification"
+      ],
+      "answer": 2,
+      "why": "The person who imagined a case when writing a test usually imagined it when writing the design, so directed tests confirm what is already handled. Bugs sit in combinations nobody thought of, such as two events coinciding. Directed tests can drive any cycle-level pattern and can be long; the limit is the author's imagination, not the mechanism."
+    },
+    {
+      "concept": "The constraint is the real design work",
+      "q": "A random generator drives a bus interface with no constraints at all: every signal takes a random value each cycle. What does most of the simulation time produce?",
+      "options": [
+        "Illegal traffic the design is not required to handle, giving failures that mean nothing",
+        "A uniform sample of the legal traffic, which is the best possible stimulus for finding bugs",
+        "The same few legal transactions repeated, since random values tend to cluster around zero",
+        "Nothing at all, because simulators reject input patterns that break the protocol's rules"
+      ],
+      "answer": 0,
+      "why": "Legal protocol behaviour is a tiny fraction of all signal combinations, so an unconstrained generator emits mostly sequences that violate the protocol. The design's response to them is undefined, so mismatches carry no information and legal corner cases are rarely reached. A simulator does not know the protocol and rejects nothing; the constraints are what encode legality."
+    },
+    {
+      "concept": "The constraint is the real design work",
+      "q": "To get a constrained-random environment passing quickly, an engineer constrains packets to one fixed length and forbids back-to-back packets. All stimulus is legal and every seed passes. What is the consequence?",
+      "options": [
+        "None, because any stimulus that is legal and random is as good as any other legal stimulus",
+        "The simulation becomes nondeterministic, so a failing seed cannot be reproduced later",
+        "The scoreboard starts to report false mismatches because its model expects varied lengths",
+        "Whole regions of legal behaviour are never generated, so bugs in them cannot be found"
+      ],
+      "answer": 3,
+      "why": "Constraints define the space the generator explores. Too loose and it produces illegal input; too tight and it excludes legal scenarios, here other lengths and adjacent packets, where bugs may live. Passing seeds then say little. Seeded random runs stay reproducible, and a correct reference model handles a narrow stimulus without complaint."
+    },
+    {
+      "concept": "Code coverage is necessary and nearly meaningless",
+      "q": "A regression reaches 100% line coverage of a block. What has been established?",
+      "options": [
+        "Every scenario in the verification plan has taken place at least once during the regression",
+        "Each line ran at least once; nothing about whether results were checked or scenarios met",
+        "Every output value was compared against the reference model on at least one clock cycle",
+        "Every reachable state of the block was visited, so that no functional bug can remain in it"
+      ],
+      "answer": 1,
+      "why": "Line coverage records execution only. A line can run with its result never checked, and two features can each run without ever interacting. Uncovered code is certainly untested, which is why the measure is necessary; full coverage says little, which is why it is nearly meaningless. Scenarios are measured by functional coverage and checking by the scoreboard."
+    },
+    {
+      "concept": "Functional coverage records intended scenarios",
+      "q": "Which of these is a functional coverage item, as opposed to a code coverage item?",
+      "options": [
+        "Both branches of the `if` that guards the write pointer were taken",
+        "Every bit of the read data bus toggled from 0 to 1 and back again",
+        "A read and a write occurred on the same cycle while the FIFO was full",
+        "Each of the statements in the pointer-update block was executed"
+      ],
+      "answer": 2,
+      "why": "Functional coverage is written by the verifier to record that a scenario from the plan happened, here a specific coincidence in a specific state. Branch, toggle and statement coverage are derived mechanically from the code and say only that structure was exercised. All three can be complete while the simultaneous read and write at full never occurs."
+    },
+    {
+      "concept": "Coverage makes progress visible",
+      "q": "After 10,000 random seeds, code coverage is 95% but the functional coverage bin for an interrupt arriving during a burst has zero hits. The constraints only allow interrupts while the bus is idle. What is the sound response?",
+      "options": [
+        "Change the constraints or add a sequence so the scenario can occur, then confirm the bin is hit",
+        "Run another 10,000 seeds, since a bin that is hard to reach always fills once enough seeds are run",
+        "Remove the bin from the coverage model, as its scenario cannot happen in this environment",
+        "Accept the result, because 95% code coverage shows the interrupt logic has been executed"
+      ],
+      "answer": 0,
+      "why": "The hole shows the stimulus cannot produce a legal scenario the plan asked for, and the cause is the constraint. More seeds explore the same restricted space and never reach it. Deleting the bin hides the gap. Code coverage shows the interrupt code ran, not that it ran during a burst, which is the case in question."
+    },
+    {
+      "concept": "The layered testbench structure",
+      "q": "In a layered testbench, the pin-level timing of a bus changes: a wait state is added to every transfer. The meaning of each transaction is unchanged. Which components need to change?",
+      "options": [
+        "The sequences, because they are the layer that decides what traffic is sent to the design",
+        "The scoreboard, because it compares the observed traffic with the reference model's output",
+        "Every component, because all four layers work directly with the bus signals of the design",
+        "The driver and the monitor, because they are the layers that know the pin-level protocol"
+      ],
+      "answer": 3,
+      "why": "The driver turns transactions into pin activity and the monitor turns pin activity back into transactions, so protocol timing lives only there. Sequences choose which transactions to send and the scoreboard compares transactions against the model; neither touches pins. That separation is what makes the environment reusable when one layer changes."
+    },
+    {
+      "concept": "The scoreboard compares against the model",
+      "q": "A constrained-random environment has sequences, a driver and a monitor, but no scoreboard and no assertions. A thousand seeds complete without any reported failure. What does that show?",
+      "options": [
+        "That the design is correct for those seeds, because the monitor validates what it observes",
+        "Only that the simulations ran to the end, since nothing compared the outputs with expected values",
+        "That the design is correct provided functional coverage also reached all of its targets",
+        "That the stimulus was legal throughout, which a driver is able to guarantee by construction"
+      ],
+      "answer": 1,
+      "why": "Stimulus without checking verifies nothing. The monitor only observes and reports transactions; the scoreboard is the component that compares them with the reference model's prediction. Without it or assertions, a wrong output is never noticed. Coverage tells what was exercised, not whether the response was right, so full coverage does not rescue the run."
+    },
+    {
+      "concept": "Formal property checking proves for all inputs",
+      "q": "A team wants certainty that a four-way round-robin arbiter never issues two grants at once. Which statement about formal property checking is correct?",
+      "options": [
+        "It samples many more random input sequences than simulation, which makes a miss far less likely",
+        "It proves the property only for the particular input sequences written in the testbench",
+        "It can prove the property for all input sequences here, though not on a whole large design",
+        "It can prove it at any design size, because a proof does not need to enumerate the states"
+      ],
+      "answer": 2,
+      "why": "Formal checking reasons about every reachable state and every input, so a proof holds for all sequences, not a sample. That is tractable on small control logic such as arbiters and handshakes. On a whole design the state space explodes and the tool cannot finish, which is why formal complements simulation and does not replace it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Directed tests against constrained-random stimulus",
+      "q": "Explain why directed tests run out as a verification method, how constrained-random stimulus answers that, and why writing the constraints is the real design work.",
+      "reference": "A directed test encodes a case its author thought of. The same person, or the same specification reading, produced the design, so those cases are the ones already handled, and the tests mostly confirm them. Real bugs live in combinations nobody imagined, such as two events coinciding. Constrained-random stimulus generates large numbers of legal inputs that no one wrote by hand, so it reaches those combinations. The constraints are what make it work: with none, almost everything generated is illegal and the results are meaningless; with constraints that are too tight, legal scenarios are excluded and their bugs stay hidden. Getting them to describe exactly the legal space is the engineering.",
+      "rubric": [
+        "Says directed tests cover the cases the designer thought of, which the design already handles",
+        "Says bugs live in unanticipated combinations, which random legal stimulus can reach",
+        "Says unconstrained generation is mostly illegal input, so its results mean nothing",
+        "Says over-tight constraints exclude legal scenarios, so the constraints must match the legal space"
+      ]
+    },
+    {
+      "concept": "Code coverage against functional coverage",
+      "q": "A manager asks whether verification is finished because code coverage is 100%. Explain what code coverage and functional coverage each measure and why the answer needs both.",
+      "reference": "Code coverage is derived automatically from the source: it records which lines, branches and signal toggles were exercised. It is necessary, because code that never ran was certainly never tested, but it is nearly meaningless as a finish line: every line can run without the important combinations of features ever occurring, and without any result being checked. Functional coverage is written by the verifier from the verification plan. It records that intended scenarios actually happened, for example a full FIFO written and read on the same cycle. Verification is plausibly finished when code coverage shows nothing is unexercised, functional coverage shows the planned scenarios occurred, and the checks passed while they did.",
+      "rubric": [
+        "Says code coverage records which lines, branches or toggles were executed",
+        "Says it is necessary because unexecuted code is untested, but full coverage does not show scenarios or checking",
+        "Says functional coverage records that scenarios the verifier intended actually occurred",
+        "Says completion needs both, together with passing checks"
+      ]
+    },
+    {
+      "concept": "The layered testbench structure",
+      "q": "Describe the roles of the sequences, the driver, the monitor and the scoreboard in a layered testbench, and explain why this division makes a verification environment reusable.",
+      "reference": "Sequences decide what to send: they produce transactions, usually under constraints, and know nothing about pins. The driver knows the protocol and turns each transaction into signal activity on the design's interface. The monitor passively observes an interface and reconstructs transactions from the pins, without driving anything. The scoreboard takes observed transactions and compares the design's outputs with what a reference model predicts, reporting mismatches. Because each layer holds one kind of knowledge, a change touches one place: new scenarios need only new sequences, a different interface timing changes the driver and monitor, and the same interface components can be reused in another project or at a higher level of integration.",
+      "rubric": [
+        "Says sequences choose the transactions to send and do not deal with pins",
+        "Says the driver converts transactions to pin activity and the monitor observes pins and rebuilds transactions",
+        "Says the scoreboard compares observed results against a reference model",
+        "Says reuse follows because each layer isolates one kind of knowledge, so a change is confined to one layer"
+      ]
+    },
+    {
+      "concept": "Formal property checking",
+      "q": "Explain how formal property checking differs from simulation as a kind of answer, on which blocks it is practical, and why it does not replace simulation for a whole design.",
+      "reference": "Simulation samples the input space: each test is one sequence, and a pass says the design behaved for the sequences that ran. Formal property checking takes a property, such as never two grants at once, and analyses every reachable state under every legal input, so it either proves the property for all inputs or produces a counterexample trace. That exhaustive analysis is tractable on small control-dominated blocks, such as arbiters, handshakes and small state machines, where the state space is modest and the properties are crisp. On a whole design the number of states grows exponentially with the state bits, and wide datapaths and memories make the proof intractable, so system behaviour still has to be sampled by simulation.",
+      "rubric": [
+        "Says simulation samples input sequences, so a pass covers only what was run",
+        "Says formal proves a property for all inputs, or returns a counterexample",
+        "Names small control blocks such as arbiters or handshakes as the practical targets, because their state space is small",
+        "Says it is intractable on a whole design because the state space explodes"
+      ]
+    }
+  ]
+}

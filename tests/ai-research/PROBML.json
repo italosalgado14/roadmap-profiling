@@ -1,0 +1,161 @@
+{
+  "course": "PROBML",
+  "label": "Probabilistic modeling & information theory",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Entropy as optimal code length",
+      "q": "A source emits three symbols with probabilities 1/2, 1/4 and 1/4. Using logarithms in base 2, what is its entropy, the expected length of the best code for it?",
+      "options": [
+        "1 bit per symbol",
+        "About 1.58 bits per symbol",
+        "1.5 bits per symbol",
+        "2 bits per symbol"
+      ],
+      "answer": 2,
+      "why": "`H = 0.5 * log2(2) + 0.25 * log2(4) + 0.25 * log2(4) = 0.5 + 0.5 + 0.5 = 1.5` bits. A code with lengths 1, 2 and 2 bits achieves it exactly. 1.58 bits is `log2(3)`, the entropy of three equally likely symbols, which is the maximum; any departure from uniform lowers the entropy, since likely symbols can be given shorter codewords."
+    },
+    {
+      "concept": "Cross-entropy and KL divergence",
+      "q": "Data comes from a distribution `p` with entropy 1.5 bits. A model `q` achieves a cross-entropy `H(p, q)` of 2.0 bits on it. What is `KL(p || q)`, and what does it represent?",
+      "options": [
+        "3.5 bits: the total cost of coding the data from `p` with the code built for `q`",
+        "0.5 bits: the extra cost per symbol of coding data from `p` with a code built for `q`",
+        "0.75: the fraction of the information in `p` that the model `q` has managed to capture",
+        "-0.5 bits: the saving per symbol that the model `q` achieves over the entropy of `p`"
+      ],
+      "answer": 1,
+      "why": "Cross-entropy is the code length paid when the code was designed for `q` but the data follows `p`, and the entropy is the best possible length. Their difference, `2.0 - 1.5 = 0.5` bits, is the KL divergence: the avoidable excess. It is never negative, so no model can score a cross-entropy below the entropy of the data."
+    },
+    {
+      "concept": "KL divergence is not symmetric",
+      "q": "Over four outcomes, `p = [0.4, 0.3, 0.2, 0.1]` and `q = [0.5, 0.3, 0.2, 0]`. What can be said about `KL(p || q)` and `KL(q || p)`?",
+      "options": [
+        "Both are finite and equal, since the divergence measures a distance between `p` and `q`",
+        "Both are infinite, since the two distributions do not have the same set of possible outcomes",
+        "`KL(q || p)` is infinite and `KL(p || q)` is finite, since `q` is zero on the last outcome",
+        "`KL(p || q)` is infinite and `KL(q || p)` is finite, since `p` has mass where `q` has none"
+      ],
+      "answer": 3,
+      "why": "`KL(p || q)` averages `log(p/q)` under `p`. The last outcome has `p = 0.1` and `q = 0`, so its term is infinite: `q` calls impossible something that happens. In `KL(q || p)` that outcome has weight `q = 0` and contributes nothing, and every other term is finite. The two directions penalise different errors, so the divergence is not a distance."
+    },
+    {
+      "concept": "Maximum likelihood minimises forward KL",
+      "q": "Why is training a model by minimising cross-entropy on data the same as minimising `KL(p_data || p_model)`?",
+      "options": [
+        "The two differ by the entropy of the data, which does not depend on the model's parameters",
+        "The two are equal in value, since the entropy of any empirical data distribution is zero",
+        "The two differ by the entropy of the model, which stays fixed while the model is trained",
+        "The two are unrelated in general and coincide only when the model is a Gaussian density"
+      ],
+      "answer": 0,
+      "why": "`KL(p_data || p_model) = H(p_data, p_model) - H(p_data)`. The second term is a property of the data alone, so it is a constant with respect to the parameters, and both objectives have the same minimiser and the same gradients. The data entropy is generally not zero, the model's entropy is not the term involved, and no Gaussian assumption enters."
+    },
+    {
+      "concept": "Forward against reverse KL",
+      "q": "The data distribution has two well-separated modes, and the model is a single Gaussian. It is fitted by maximum likelihood, that is, by minimising `KL(p_data || p_model)`. What does the fitted model look like?",
+      "options": [
+        "A narrow Gaussian on one of the two modes, since covering the gap between them costs likelihood",
+        "A broad Gaussian spread over both modes, placing substantial density in the gap between them",
+        "A narrow Gaussian centred in the gap, since the mean of the data is the most likely single point",
+        "A Gaussian with two peaks, since maximum likelihood adapts the model's shape to match the data"
+      ],
+      "answer": 1,
+      "why": "The forward KL averages under the data, so it punishes severely any data point the model gives little probability. The model must therefore cover both modes, and a single Gaussian can only do so by being broad, which puts density where there is no data. Locking onto one mode is the behaviour of the reverse direction, `KL(q || p)`. A Gaussian has one peak whatever the objective."
+    },
+    {
+      "concept": "Data-processing inequality",
+      "q": "`Y` is a raw input, `X` is its label, and `Z = f(Y)` is a representation computed from `Y` alone by a deterministic network. Which relation between mutual informations must hold?",
+      "options": [
+        "`I(X; Z) >= I(X; Y)`: a good representation holds more information about the label than the input",
+        "`I(X; Z) = I(X; Y)`: a deterministic function of `Y` always keeps everything `Y` says about `X`",
+        "`I(X; Z) = 0`: `Z` is computed from `Y` alone and never sees `X`, so the two are independent",
+        "`I(X; Z) <= I(X; Y)`: no computation on `Y` alone can create information about `X`"
+      ],
+      "answer": 3,
+      "why": "The data-processing inequality says that processing `Y` cannot increase its mutual information with `X`. A representation can make the information easier to use, for instance linearly separable, but cannot add to it. Equality holds only when `f` discards nothing relevant, which is not guaranteed. `Z` depends on `X` through `Y`, so the mutual information is not zero either."
+    },
+    {
+      "concept": "The ELBO and its gap",
+      "q": "For one data point `x`, the true log-evidence is `log p(x) = -100` nats and a variational distribution `q(z)` gives an ELBO of -105 nats. What does the difference of 5 nats equal?",
+      "options": [
+        "`KL(q(z) || p(z|x))`: how far `q` is from the true posterior over the latent variable",
+        "`KL(q(z) || p(z))`: how far `q` is from the prior that was chosen for the latent variable",
+        "The reconstruction error: the expected negative log-likelihood of `x` under samples from `q`",
+        "The Monte Carlo error from estimating the ELBO with a finite number of samples drawn from `q`"
+      ],
+      "answer": 0,
+      "why": "For any `q`, `log p(x) = ELBO(q) + KL(q(z) || p(z|x))`. The gap is exactly the divergence from `q` to the true posterior, which is non-negative, so the ELBO is a lower bound that becomes tight when `q` equals the posterior. The divergence from the prior is a term inside the ELBO, not the gap, and the identity is exact, with no sampling involved."
+    },
+    {
+      "concept": "Monte Carlo error",
+      "q": "An expectation over a 1,000-dimensional distribution is estimated by averaging a function over `N` independent samples. To make the standard error 10 times smaller, how must `N` change, and what role does the dimension play?",
+      "options": [
+        "`N` must grow 10 times; the dimension does not appear in the rate at which the error falls",
+        "`N` must grow 100 times, and by far more in high dimension, as the rate degrades with it",
+        "`N` must grow 100 times; the dimension does not appear in the rate at which the error falls",
+        "`N` must grow by `10^1000`, since the samples need to fill the whole 1,000-dimensional space"
+      ],
+      "answer": 2,
+      "why": "A Monte Carlo average of independent samples has standard error `sigma / sqrt(N)`, so ten times the precision costs a hundred times the samples. The rate is the same in any dimension, which is why sampling is used where grids are hopeless. Dimension can still hurt through `sigma` or through the difficulty of drawing the samples, but not through the exponent."
+    },
+    {
+      "concept": "Importance sampling and effective sample size",
+      "q": "An expectation under `p` is estimated with 10,000 samples drawn from a proposal `q`, each weighted by `p/q`. After normalisation, a single sample carries 98 percent of the total weight. What does this tell you?",
+      "options": [
+        "The effective sample size is close to 1, so the estimate rests on one draw and cannot be trusted",
+        "The proposal matches the target closely, since it has located the single most important region",
+        "The estimate is reliable, since 10,000 samples make the standard error small in any case",
+        "The weights were normalised incorrectly, since correct importance weights are all equal"
+      ],
+      "answer": 0,
+      "why": "When `q` puts little mass where `p` is large, a rare sample from that region gets an enormous weight and the weight distribution is heavy-tailed. The effective sample size, `(sum w)^2 / sum w^2`, is then near 1 whatever the nominal count, and the estimate has huge variance. A well-matched proposal gives nearly equal weights; unequal weights are expected, but not this unequal."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why models are trained with cross-entropy",
+      "q": "Define entropy, cross-entropy and KL divergence in terms of code lengths, state how the three are related, and use the relation to explain why training a classifier or language model with cross-entropy is maximum likelihood.",
+      "reference": "Entropy `H(p)` is the expected length of the best code for data drawn from `p`. Cross-entropy `H(p, q)` is the expected length when the data comes from `p` but the code was built for `q`. Their difference is the KL divergence, `KL(p || q) = H(p, q) - H(p)`, the extra length paid for using the wrong code; it is non-negative and zero only when `q = p`. Taking `p` as the data distribution and `q` as the model, the average negative log-probability the model assigns to the training data is the cross-entropy, so minimising it is maximising the likelihood. Since `H(p_data)` does not depend on the parameters, this is also minimising `KL(p_data || p_model)`.",
+      "rubric": [
+        "Defines entropy as the best expected code length and cross-entropy as the length paid with a code built for another distribution",
+        "States `KL(p || q) = H(p, q) - H(p)` and that it is non-negative, zero only when the two are equal",
+        "Says the cross-entropy loss is the average negative log-likelihood of the data under the model",
+        "Says minimising it minimises `KL(p_data || p_model)` because the data entropy does not depend on the parameters"
+      ]
+    },
+    {
+      "concept": "Variational inference and the ELBO",
+      "q": "In a latent-variable model, explain why the posterior `p(z|x)` is hard to compute, what identity relates `log p(x)` to the ELBO, and what maximising the ELBO with respect to `q` accomplishes.",
+      "reference": "The posterior is the likelihood times the prior divided by the evidence, `p(x) = integral p(x|z) p(z) dz`. That integral runs over every value of the latent variable and has no closed form for an expressive model, so neither the evidence nor the posterior can be computed directly. Variational inference introduces a tractable distribution `q(z)` and uses the identity `log p(x) = ELBO(q) + KL(q(z) || p(z|x))`, with `ELBO(q) = E_q[log p(x, z)] - E_q[log q(z)]`. The KL term is non-negative, so the ELBO is a lower bound on the log-evidence. Since `log p(x)` does not depend on `q`, raising the ELBO over `q` lowers the KL by the same amount: the bound tightens and `q` moves towards the true posterior. Inference has become optimisation.",
+      "rubric": [
+        "Says the posterior needs the evidence, an integral over the latent variable that is intractable",
+        "States the identity `log p(x) = ELBO(q) + KL(q(z) || p(z|x))`",
+        "Says the ELBO is a lower bound because the KL term is non-negative",
+        "Says maximising the ELBO over `q` pulls `q` towards the posterior because `log p(x)` is fixed with respect to `q`"
+      ]
+    },
+    {
+      "concept": "Sampling methods and their failure modes",
+      "q": "Compare three ways of estimating an expectation under a target distribution: plain Monte Carlo with independent samples, importance sampling, and MCMC. For each, say what it requires and what limits its accuracy.",
+      "reference": "Plain Monte Carlo averages a function over independent samples from the target. Its standard error is `sigma / sqrt(N)` whatever the dimension, but it requires being able to sample the target directly. Importance sampling draws from a proposal `q` instead and reweights each sample by `p/q`. It fails when `q` has little mass where `p` is large: the weights become heavy-tailed, a few samples dominate, and the effective sample size, which should be monitored, collapses. MCMC needs only the target density up to a constant: it builds a Markov chain whose stationary distribution is the target. Its samples are correlated, so they are worth fewer than independent ones, and the early part of the chain, the burn-in, must be discarded because the chain has not yet reached the target.",
+      "rubric": [
+        "Says plain Monte Carlo has error `sigma / sqrt(N)` independent of dimension but needs direct samples from the target",
+        "Says importance sampling reweights by `p/q` and fails when the weights are heavy-tailed",
+        "Says the effective sample size is the diagnostic to watch for importance sampling",
+        "Says MCMC samples a chain with the target as stationary distribution, with correlated samples and a burn-in"
+      ]
+    },
+    {
+      "concept": "Mutual information and data processing",
+      "q": "A paper claims that its learned representation 'contains more information about the label than the raw input does'. Define mutual information, state the result that bears on this claim, and say what the authors could correctly claim instead.",
+      "reference": "Mutual information is `I(X; Y) = H(X) - H(X|Y)`, the reduction in uncertainty about `X` from knowing `Y`; equivalently it is the KL divergence between the joint distribution and the product of the marginals, so it is zero exactly when the two are independent. The data-processing inequality says that if `Z` is computed from `Y` alone, then `I(X; Z) <= I(X; Y)`: no computation on the input can increase the information it carries about the label. Taken literally the claim is therefore impossible. What a representation can do is discard irrelevant variation and make the label information accessible, for example to a linear classifier or from fewer examples. The defensible claim is about usable information for a given class of predictors.",
+      "rubric": [
+        "Defines mutual information as `H(X) - H(X|Y)` or as the KL between the joint and the product of marginals",
+        "States the data-processing inequality: a function of the input cannot have more information about the label than the input",
+        "Concludes that the literal claim is impossible because the representation is computed from the input alone",
+        "Says the correct claim is that the information is more accessible or usable, not greater in amount"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "SQL",
+  "label": "SQL & data access",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Join fan-out inflates sums",
+      "q": "`orders` has one row per order: A with amount 100, B with amount 50, C with amount 30. `shipments` has one row per shipment: two for order A, one for B, three for C. A query inner-joins the two tables on the order id and computes `SUM(orders.amount)`. What does it return?",
+      "options": [
+        "180",
+        "280",
+        "340",
+        "360"
+      ],
+      "answer": 2,
+      "why": "The join returns one row per shipment, so each order's amount is repeated once per matching shipment: 100 twice, 50 once and 30 three times, which is 200 + 50 + 90 = 340. The true total is 180. No error is raised because the query is valid; the result simply has shipment grain while the sum assumed order grain."
+    },
+    {
+      "concept": "Common table expressions",
+      "q": "A 150-line query nests subqueries four levels deep. A colleague rewrites it as a chain of common table expressions that returns the same rows. What is the dependable gain from the rewrite?",
+      "options": [
+        "Each intermediate step has a name and is read from top to bottom, so a reviewer can check them one by one",
+        "Each named step is computed once and indexed by the database, so the query is certain to run faster",
+        "Each named step is stored in the schema, so that other queries and other sessions can select from it",
+        "Each named step is checked for duplicate rows, so a fan-out in a later join now raises an error"
+      ],
+      "answer": 0,
+      "why": "A common table expression names an intermediate result inside one query. Its dependable benefit is readability: each step can be read, and its grain checked, on its own. Whether it changes performance depends on the planner, it is not stored beyond the statement, and it does nothing to detect duplicated rows."
+    },
+    {
+      "concept": "Window functions keep the grain",
+      "q": "A report must show every order row together with that customer's running total of spend up to that order. Why is a window function the fitting tool and `GROUP BY customer_id` not?",
+      "options": [
+        "A window function is evaluated before the `WHERE` clause, so it sees the rows a grouped query would drop",
+        "A window function computes across the customer's rows while keeping one output row per order",
+        "A window function reads an index directly, while grouping always has to sort the entire table first",
+        "A window function removes duplicate orders as it goes, which a grouped query is unable to do"
+      ],
+      "answer": 1,
+      "why": "`GROUP BY` collapses the grain to one row per customer, so the individual orders disappear. A window function computes over a set of related rows, here the customer's orders in time order, and attaches the result to each row without collapsing anything. It runs after filtering, has no special access to indexes and does not deduplicate by itself."
+    },
+    {
+      "concept": "Deduplication with window functions",
+      "q": "A table holds several versions of each customer, differing in `email` and `updated_at`. You need exactly one row per customer: the latest version. Which approach does that reliably?",
+      "options": [
+        "`SELECT DISTINCT` over all the columns, since that leaves one row for each customer id",
+        "`GROUP BY customer_id` with `MAX(email)` and `MAX(updated_at)` taken as the latest values",
+        "A self-join on `customer_id`, keeping the rows that found at least one matching partner",
+        "Numbering each customer's rows by `updated_at` descending and keeping the row numbered 1"
+      ],
+      "answer": 3,
+      "why": "Row numbering within each customer, ordered newest first, picks one whole row per customer. `DISTINCT` removes only rows identical in every column, and these versions differ. Taking `MAX` per column can combine values from different versions into a row that never existed. A self-join multiplies the versions instead of reducing them."
+    },
+    {
+      "concept": "NULL and three-valued logic",
+      "q": "A table has 1,000 orders: 100 with status `'cancelled'`, 850 with other status values and 50 where status is NULL. How many rows does `WHERE status <> 'cancelled'` return?",
+      "options": [
+        "900, because a NULL status is not equal to `'cancelled'`",
+        "850, because the comparison is unknown for the NULL rows",
+        "950, because NULL rows pass every filter on that column",
+        "0, because one NULL in the column makes the filter unknown"
+      ],
+      "answer": 1,
+      "why": "Comparing NULL with anything gives unknown, not true, and `WHERE` keeps only rows where the condition is true. The 50 NULL rows are dropped along with the 100 cancelled ones, leaving 850. A reader expecting \"everything not cancelled\" loses 50 rows silently. A NULL affects only its own row, not the whole filter."
+    },
+    {
+      "concept": "NOT IN meets a NULL",
+      "q": "`SELECT * FROM customers WHERE id NOT IN (SELECT customer_id FROM blocked)` returned the expected rows for months. Today it returns no rows at all, and `blocked` has gained one row whose `customer_id` is NULL. Why?",
+      "options": [
+        "Comparing any id with the NULL is unknown, so `NOT IN` is never true for any customer",
+        "A NULL in a subquery makes the database treat the subquery as empty and skip the filter",
+        "A NULL matches every id, so each customer is now counted as present in the blocked list",
+        "The planner cannot use an index on a column holding NULL and returns nothing as a result"
+      ],
+      "answer": 0,
+      "why": "`NOT IN` means the id differs from every value in the list. The comparison with NULL is unknown, so the whole condition is at best unknown and never true, and the row is filtered out. NULL does not match everything and does not empty the subquery; if it did, all rows would come back. `NOT EXISTS` avoids the trap."
+    },
+    {
+      "concept": "A query is a request, not a procedure",
+      "q": "A query joins three tables in the order `a`, `b`, `c` as written. Which statement about how a relational database executes it is correct?",
+      "options": [
+        "It joins the tables in the written order, and the author tunes the query by reordering the `FROM` clause",
+        "It always uses every index that exists on the joined columns, whatever the sizes of the tables",
+        "It runs the same plan each time the query is submitted, so yesterday's timing predicts today's",
+        "It may join them in another order and pick each access method from its statistics about the data"
+      ],
+      "answer": 3,
+      "why": "SQL states what result is wanted. The planner estimates the cost of alternative join orders and access paths from table statistics and chooses one, which may differ from the written order and may change as the data grows. An index is used only when it is estimated to be cheaper, and plans are not fixed over time."
+    },
+    {
+      "concept": "An index helps only when the predicate can use it",
+      "q": "`events` has an ordinary B-tree index on the timestamp column `created_at` and no other index. The query `WHERE DATE(created_at) = '2026-01-05'` scans the whole table. Which change lets the planner use the index?",
+      "options": [
+        "Adding `ORDER BY created_at` to the query, so that the rows are requested in the order the index stores",
+        "Selecting only the `created_at` column, since an index is skipped when other columns are requested",
+        "Filtering on a range instead: `created_at` from the start of 5 January up to the start of 6 January",
+        "Rebuilding the index, since an index has to be refreshed before a function can be applied to it"
+      ],
+      "answer": 2,
+      "why": "The index is ordered by the raw values of `created_at`. Wrapping the column in a function asks about a computed value the index does not store, so it cannot be searched. A range on the bare column describes one contiguous stretch of the index. Ordering, a narrower select list or a rebuild do not make the predicate searchable."
+    },
+    {
+      "concept": "Reading a query plan",
+      "q": "A slow query's plan, run with actual execution figures, shows one step where the planner estimated 10 rows and 2,000,000 rows actually came out. What is the sound reading?",
+      "options": [
+        "The planner's picture of the data was wrong there, so the choices it built on that estimate are suspect",
+        "The step is healthy, since estimates are upper bounds that real row counts are expected to exceed",
+        "The table is missing a primary key, because that is what estimated row counts are derived from",
+        "The query returned wrong rows, because a plan with a bad estimate cannot produce a correct result"
+      ],
+      "answer": 0,
+      "why": "The planner chooses join methods and orders from its row estimates. A step that is wrong by five orders of magnitude means later choices, such as a nested loop meant for 10 rows, were made for a different situation. Estimates are guesses from statistics, not bounds, and a bad plan is slow, never incorrect in its result."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Grain and join fan-out",
+      "q": "A revenue dashboard shows a total about 40% higher than finance reports. The query joins `orders` to `order_items` and sums `orders.total`. Explain what went wrong in terms of grain, why the database raised no error, how you would confirm it, and one correct way to write the query.",
+      "reference": "`orders` has one row per order and `order_items` one row per item, so the order id is not unique on the items side. The join returns one row per item, and `orders.total` is repeated for every item of the order; summing it counts each order as many times as it has items. Nothing errors because the query is valid SQL: the result just has item grain. To confirm, compare the row count and the count of distinct order ids before and after the join, or check uniqueness of the join key on each side. Fix it by summing at the right grain: sum `orders.total` without the join, sum item amounts instead, or aggregate items to one row per order before joining.",
+      "rubric": [
+        "Says the join key is not unique on one side, so the result has item grain and order values repeat",
+        "Says no error occurs because the query is valid; only the meaning of a row changed",
+        "Gives a check: compare row counts or distinct keys before and after the join, or test key uniqueness",
+        "Gives a fix that restores grain: aggregate before joining, or sum a measure at the joined grain"
+      ]
+    },
+    {
+      "concept": "Aggregation against window functions",
+      "q": "Explain the difference between `GROUP BY` and a window function in terms of grain, and describe how a window function is used to build (a) a running total and (b) deduplication to the latest row per key.",
+      "reference": "`GROUP BY` collapses grain on purpose: many rows become one row per group, and the detail is gone. A window function computes over a set of rows related to the current row and returns the value on every row, so the grain is unchanged. For a running total, partition by the entity, order by time, and sum from the start of the partition to the current row; each row carries the total so far. For deduplication, partition by the key, order by the version timestamp descending, number the rows, and keep the row numbered 1 in an outer query or a common table expression. That returns one complete, real row per key, which per-column `MAX` cannot guarantee.",
+      "rubric": [
+        "Says `GROUP BY` reduces the result to one row per group while a window function keeps every row",
+        "Describes the running total as a sum over a partition ordered by time up to the current row",
+        "Describes deduplication as numbering rows per key by recency and keeping the first",
+        "Says the filter on the row number happens in an outer step, or that it keeps a whole real row"
+      ]
+    },
+    {
+      "concept": "NULL and three-valued logic",
+      "q": "Explain three-valued logic in SQL and how it makes a filter drop rows a reader would expect to keep. Use `WHERE region <> 'EU'` and a `NOT IN` over a subquery that can return NULL as your two cases, and say how to write each safely.",
+      "reference": "NULL means the value is unknown, so a comparison with NULL is neither true nor false: it is unknown. `WHERE` keeps a row only when the condition is true, so unknown behaves like false. With `region <> 'EU'`, rows whose region is NULL are dropped although they are not EU rows in any obvious sense; to keep them, add `OR region IS NULL`. With `NOT IN`, the condition requires the value to differ from every item in the list; one NULL in the list makes that comparison unknown for every row, so nothing is returned. Write it with `NOT EXISTS`, or exclude NULLs inside the subquery. Neither case raises an error.",
+      "rubric": [
+        "Says a comparison with NULL yields unknown and `WHERE` keeps only rows where the condition is true",
+        "Says `<>` drops the NULL rows and gives a fix such as adding `IS NULL` explicitly",
+        "Says one NULL in a `NOT IN` list makes the condition never true, returning no rows",
+        "Gives `NOT EXISTS` or filtering NULLs from the subquery as the safe form"
+      ]
+    },
+    {
+      "concept": "The planner, indexes and plans",
+      "q": "A query filters a large table on a column that has an index, yet it is slow. Explain why the existence of an index does not mean it is used, give two distinct reasons the planner might not use it, and describe how you would find out what actually happened.",
+      "reference": "A query describes a result; the planner decides how to get it from cost estimates. An index is one option and is chosen only if the predicate can search it and it is estimated to be cheaper than reading the table. Reasons it is not used: the column is wrapped in a function or cast, so the predicate is about a value the index does not store; the column is not the leading column of a composite index; the predicate matches a large share of the table, so a scan really is cheaper; or statistics are stale and the estimate is wrong. To find out, read the plan with actual execution figures: which access method was used at each step, and where estimated and actual rows diverge.",
+      "rubric": [
+        "Says the planner chooses the execution from cost estimates; the query does not dictate it",
+        "Gives one valid reason the index is unusable or not chosen (function on column, column order, low selectivity, stale statistics)",
+        "Gives a second, different valid reason from that list",
+        "Says to read the query plan, ideally comparing estimated with actual rows, to see the choice made"
+      ]
+    }
+  ]
+}

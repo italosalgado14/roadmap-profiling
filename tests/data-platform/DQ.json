@@ -1,0 +1,161 @@
+{
+  "course": "DQ",
+  "label": "Data quality & testing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Bad data fails silently",
+      "q": "An upstream system starts dropping leading zeros from a product code. A pipeline's inner join on that code now matches only 70% of sales rows, and the pipeline finishes successfully. What do consumers of the revenue report experience?",
+      "options": [
+        "A crash at the join, since a database raises an error whenever the rows of one side find no partner",
+        "A plausible but lower revenue figure, since unmatched rows vanish quietly and nothing raises an error",
+        "An empty dashboard, since a join that loses any of its rows returns no result at all to its consumers",
+        "A schema error downstream, since a join that drops rows also changes the types of its output columns"
+      ],
+      "answer": 1,
+      "why": "An inner join that finds no partner for a row simply leaves it out; that is correct behaviour, not an error. The job succeeds and the report shows a believable number that is 30% too low. This is the characteristic failure of data: plausible output with no exception, which is why it has to be tested with explicit checks instead of trusted."
+    },
+    {
+      "concept": "Distribution checks",
+      "q": "A `price` column that held euros starts arriving in cents. Every value is present, numeric and of the right type, the row count is normal and the file is on time. Which family of check catches it?",
+      "options": [
+        "A schema check, since the column now has a different meaning from the one consumers were expecting",
+        "A freshness check, since values in a new unit always arrive later than values in the original unit",
+        "A not-null and uniqueness check, since values that are a hundred times larger stop being unique",
+        "A distribution check, since the values are well-formed but their typical size moved a hundredfold"
+      ],
+      "answer": 3,
+      "why": "Nothing structural changed: same column, same type, no nulls, same number of rows, on time. What changed is the values themselves, whose mean and range jumped by a factor of a hundred, and only a check on the distribution of values looks at that. A schema check compares names and types, not meaning, so it passes."
+    },
+    {
+      "concept": "Freshness checks",
+      "q": "An upstream export job stopped silently three days ago. The target table still holds its older rows, all of them valid. Which check notices first?",
+      "options": [
+        "A schema check, since a table that receives no new rows gradually loses the columns its consumers expect",
+        "A uniqueness check on the key, since rows that are several days old begin to collide with one another",
+        "A freshness check, since the newest timestamp in the table stops advancing while all else looks valid",
+        "A referential integrity check, since older rows lose their matching parent rows as the days go by"
+      ],
+      "answer": 2,
+      "why": "Every row in the table is correct; the problem is what is absent. Freshness asks whether data arrived on time, typically by comparing the newest timestamp with the clock, and it fails as soon as the expected delivery is overdue. Schema, uniqueness and referential integrity all examine the rows that exist, and those rows are fine."
+    },
+    {
+      "concept": "Referential integrity",
+      "q": "Some rows in an orders table carry a `customer_id` that does not exist in the customers table. Which check finds this, and what happens downstream if it is absent?",
+      "options": [
+        "Referential integrity; without it an inner join to customers quietly drops those orders from each report",
+        "Uniqueness; without it those orders are counted twice in each report that groups them by their customer",
+        "Freshness; without it those orders appear in each report one day later than the customers they belong to",
+        "Schema; without it the customer identifier changes its type and each query against the table fails loudly"
+      ],
+      "answer": 0,
+      "why": "Referential integrity confirms that every order points at a customer that exists. Orphaned orders are valid rows in themselves, so nothing else flags them, and the first inner join to customers silently discards them, lowering totals. Double counting is the symptom of duplicate keys, not missing parents, and neither timing nor column types are involved."
+    },
+    {
+      "concept": "Uniqueness protects keys",
+      "q": "A customer dimension is supposed to have one row per customer, but 1% of customers have two. A fact table is joined to it on the customer key. What results, and which check would have caught it?",
+      "options": [
+        "Missing fact rows for those customers; a not-null check on the measures of the fact table catches it",
+        "Duplicated fact rows and inflated totals for those customers; a uniqueness check on the key catches it",
+        "A failed query with a duplicate key error; no check is needed, since the engine rejects such a join",
+        "Correct totals, since a join picks one matching row per key; a volume check is still worth having"
+      ],
+      "answer": 1,
+      "why": "A join returns one output row per matching pair. A customer with two dimension rows matches each of their facts twice, so those facts are duplicated and every sum over them is inflated. The engine sees nothing wrong, because a join does not assume uniqueness. A uniqueness test on the dimension's key is the direct guard."
+    },
+    {
+      "concept": "Where a check runs",
+      "q": "A source file arrives with half of its rows malformed. The only check in the pipeline sits on the final published table. What is the cost of that placement?",
+      "options": [
+        "None at all, since a check finds exactly the same problems wherever in the pipeline it happens to be placed",
+        "The check runs more slowly, since published tables are always larger than the raw files they came from",
+        "The bad rows have already spread through every intermediate table, and the alert is far from the cause",
+        "The check cannot see malformed rows, since transformations always repair such rows before publication"
+      ],
+      "answer": 2,
+      "why": "A check at publication protects consumers, but by then the bad rows have been joined, aggregated and written into every table on the way, all of which now need repair, and the alert describes a symptom several steps from its cause. A check at ingestion would have stopped the file before it spread. Each position guards something different."
+    },
+    {
+      "concept": "Choosing the consequence of a failed check",
+      "q": "A clickstream feed delivers 50 million rows a day. Today 200 of them carry a malformed country code. Dashboards built on the feed are needed by 07:00. Which consequence for the failed check fits?",
+      "options": [
+        "Block the whole pipeline until the rows are fixed upstream, since any invalid row makes all the data unusable",
+        "Do nothing and record nothing, since a problem that affects so few rows is not worth anybody's attention",
+        "Delete the rows quietly and continue, since consumers have no need to know that some records were removed",
+        "Quarantine those rows, publish the rest and tell the owner, since the defect is small and isolated"
+      ],
+      "answer": 3,
+      "why": "The defect touches a negligible, identifiable set of rows, and withholding 50 million good rows from every dashboard would be an outage out of proportion to it. Quarantine keeps the bad rows out, keeps them available for inspection and lets the rest through, while the owner is told. Blocking suits a defect that invalidates the whole load; silent deletion hides evidence."
+    },
+    {
+      "concept": "A check with no owner is noise",
+      "q": "A team sets every check to warn only and sends the warnings to a channel that receives 300 messages a day. A real breakage goes unnoticed for a week. What was missing?",
+      "options": [
+        "A decided consequence for each check and an owner who is told and can act, so that an alert means something",
+        "More checks on more columns, so that a real problem produces enough warnings to stand out from the others",
+        "Tighter thresholds on every check, so that the warnings fire earlier and more often than they do at present",
+        "A second channel mirroring the first, so that every warning is seen by twice as many people as before"
+      ],
+      "answer": 0,
+      "why": "Three hundred warnings that nobody must act on teach everyone to ignore the channel, so the real one is lost. Each check needs a consequence chosen on purpose, block, quarantine or warn, and a named person or team who receives it and has the means to fix it. More checks, tighter thresholds or a wider audience all add to the noise."
+    },
+    {
+      "concept": "Thresholds on volume are statistical",
+      "q": "A table's daily row count fluctuates around 1,000,000 with a standard deviation of 50,000 and no trend. A volume check alerts when today's count differs from yesterday's by more than 1%. What happens, and what is a better rule?",
+      "options": [
+        "It never fires, since day-to-day changes always stay below 1%; the threshold should be tightened further",
+        "It fires only on real incidents; a fixed 1% is the right threshold for a table of any size or variability",
+        "It fires on most normal days; the limit should come from the observed spread, such as three deviations",
+        "It fires on most normal days; volume cannot be checked at all for a table whose counts vary every day"
+      ],
+      "answer": 2,
+      "why": "One percent is 10,000 rows, while ordinary days differ from each other by tens of thousands, so the check alerts almost daily and is soon ignored. A threshold has to be set against the normal variation: flagging counts more than about three standard deviations from the mean, here outside 850,000 to 1,150,000, is quiet on normal days and still catches a real drop."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The families of checks",
+      "q": "You own a daily `orders` table fed from a source system and joined to a `customers` table. Choose four different families of data quality check you would put on it and say, for each, the specific failure it would catch that the others would miss.",
+      "reference": "Freshness: the newest order timestamp must be recent, which catches a source that stopped delivering while the old rows still look fine. Volume: today's row count must be near the expected number, which catches a partial file or a load that ran twice. Schema: columns and types must be what consumers expect, which catches a renamed or retyped column. Uniqueness and not-null on the order key catch duplicates and missing keys that would inflate or break joins. Referential integrity: every order's customer must exist, which catches orphans that an inner join would drop. Distribution: order amounts must stay in their usual range, which catches values that are present and well-formed but wrong, such as a changed currency unit.",
+      "rubric": [
+        "Names four distinct families among freshness, volume, schema, uniqueness or not-null, referential integrity and distribution",
+        "Ties freshness or volume to late, missing, partial or duplicated loads",
+        "Ties uniqueness, not-null or referential integrity to keys and joins that would duplicate or drop rows",
+        "Ties distribution to values that are well-formed but wrong, or schema to changed columns and types"
+      ]
+    },
+    {
+      "concept": "Where checks run",
+      "q": "Explain why where a check runs matters as much as what it checks. Describe the three positions in a pipeline where checks are placed and what each one protects.",
+      "reference": "The same defect costs very different amounts depending on when it is caught. At ingestion a check examines data as it arrives from the source and stops bad input before it spreads into anything else; the alert also points straight at the source. In the transformation layer checks verify the pipeline's own logic: that a join did not duplicate or drop rows, that keys are still unique, that derived values are sane. Before publication a check is the last gate protecting consumers, so that a wrong table is not shown on a dashboard or fed to a model. Checking only at the end means bad data has already contaminated every intermediate table and the cause is far from the alarm.",
+      "rubric": [
+        "Says a check at ingestion stops bad source data before it spreads",
+        "Says checks in the transformation layer verify the pipeline's own logic, such as joins and keys",
+        "Says a check before publication protects consumers from seeing wrong data",
+        "Says catching a defect late costs more because it has spread and the alert is far from the cause"
+      ]
+    },
+    {
+      "concept": "The consequence of a failing check and its owner",
+      "q": "A failing check can block the pipeline, quarantine the offending rows and continue, or only warn. Explain when each is the right consequence, what goes wrong when the choice is too strict or too lenient, and why every check needs an owner.",
+      "reference": "Block when the defect makes the whole output untrustworthy or dangerous to publish: a broken key, a missing day, a schema change. Quarantine when the defect is confined to identifiable rows and the rest is still valuable: set those rows aside for inspection and publish the remainder. Warn when the signal is uncertain or the impact small, and a person should look without stopping delivery. Choosing too strictly turns minor defects into outages, with consumers left without data. Choosing too leniently produces a stream of warnings that people learn to ignore, so the real one is missed. A check needs an owner because an alert that reaches nobody who can act is only noise.",
+      "rubric": [
+        "Says to block when the defect invalidates the whole output",
+        "Says to quarantine when the defect is confined to some rows and the rest can still be published",
+        "Says too strict a choice causes outages and too lenient a choice causes ignored alerts",
+        "Says each check needs someone who is told and can act, because otherwise the alert is noise"
+      ]
+    },
+    {
+      "concept": "Statistical thresholds on volume and distribution",
+      "q": "You must set the threshold for a check on the daily row count of a table whose volume varies from day to day and is lower at weekends. Explain why a fixed, arbitrary tolerance is a poor choice, how you would derive the threshold instead, and the trade-off you are making.",
+      "reference": "A row count is a noisy quantity, so the question is whether today's value is unusual given normal variation, which is a statistical question. A fixed tolerance such as 1% ignores that variation: if normal days differ by 5%, it fires constantly and gets ignored; if set very loose, it misses real losses. Derive the threshold from history: estimate the typical value and its spread, and alert when today falls outside a band such as three standard deviations. Compare like with like, weekdays with weekdays and weekends with weekends, since they have different normal levels. The trade-off is between false alarms and missed incidents: a tighter band catches smaller problems and raises more false alerts.",
+      "rubric": [
+        "Says a fixed tolerance ignores normal variation, so it either fires constantly or misses real problems",
+        "Says to derive the band from the historical typical value and spread of the count",
+        "Says to account for the weekly pattern by comparing a day with comparable days",
+        "Says a tighter threshold trades fewer missed incidents for more false alarms"
+      ]
+    }
+  ]
+}

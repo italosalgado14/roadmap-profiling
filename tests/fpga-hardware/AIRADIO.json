@@ -1,0 +1,161 @@
+{
+  "course": "AIRADIO",
+  "label": "AI-native radio & direct-RF sampling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What direct-RF sampling replaces",
+      "q": "A receiver is redesigned around a converter fast enough to sample the antenna band directly. Which parts of the classical receiver disappear, and what takes their place?",
+      "options": [
+        "The antenna filter and the low-noise amplifier, whose job passes to digital gain control and filtering in the fabric",
+        "The channel decoder and the demapper, whose job passes to a faster converter with more bits of resolution per sample",
+        "The baseband filters only, whose job passes to a second analogue mixer placed after the converter in the chain",
+        "The mixer, local oscillator and intermediate-frequency filters, whose job passes to an oscillator and filters in fabric"
+      ],
+      "answer": 3,
+      "why": "Sampling the band directly moves frequency translation and channel selection into arithmetic: a numerically controlled oscillator multiplies the samples to shift the wanted band to baseband, and decimation filters select it and reduce the rate. The analogue front end before the converter, an amplifier and a band filter, is still needed, and decoding is unaffected."
+    },
+    {
+      "concept": "Nyquist zones",
+      "q": "A converter samples at 4 GS/s. A band filter passes only a signal centred at 2.7 GHz. Where does that signal appear in the sampled spectrum between 0 and 2 GHz?",
+      "options": [
+        "At 0.7 GHz, with its spectrum in the original orientation",
+        "At 1.3 GHz, with its spectrum reversed in frequency",
+        "At 2.0 GHz, at the upper edge of the sampled spectrum",
+        "Nowhere, because it lies above half the sample rate"
+      ],
+      "answer": 1,
+      "why": "The first Nyquist zone is 0 to 2 GHz and the second is 2 to 4 GHz. A signal in the second zone folds about half the sample rate to `4 - 2.7 = 1.3 GHz`, and folding in an even zone reverses the spectrum. Subtracting 2 GHz gives the tempting wrong value 0.7. Signals above half the sample rate alias; they do not vanish, which is why the band filter matters."
+    },
+    {
+      "concept": "Where converter harmonics fold",
+      "q": "A converter sampling at 4 GS/s digitizes a strong tone at 1.5 GHz. Its nonlinearity produces a third harmonic. Where does that harmonic appear in the sampled spectrum?",
+      "options": [
+        "At 0.5 GHz, because 4.5 GHz folds back about the sample rate",
+        "At 1.5 GHz, because harmonics alias onto their own fundamental",
+        "At 2.0 GHz, because energy above the limit collects at the band edge",
+        "It does not appear, because 4.5 GHz is beyond what can be sampled"
+      ],
+      "answer": 0,
+      "why": "The third harmonic is at `3 * 1.5 = 4.5 GHz`. Sampling at 4 GS/s folds it to `4.5 - 4 = 0.5 GHz`, inside the first zone, where it may land on a wanted channel. The harmonic is created inside the converter, so no filter in front removes it. Frequency planning chooses the sample rate and the bands so that these folded spurs fall where they do no harm."
+    },
+    {
+      "concept": "Tuning and channel count become configuration",
+      "q": "An operator wants a deployed direct-RF radio to move from one band to another that also lies inside the converter's range and its front-end filter. What has to change?",
+      "options": [
+        "The local oscillator module and the intermediate-frequency filters must be replaced for the new band",
+        "The converter must be replaced, because each converter is manufactured for a single centre frequency",
+        "The oscillator frequency and filter settings in the fabric change; the hardware can stay as it is",
+        "Nothing at all changes, because a direct-RF receiver demodulates every band at the same time"
+      ],
+      "answer": 2,
+      "why": "With the band already sampled, selecting a channel is a matter of which frequency the numerically controlled oscillator is set to and how the decimation chain is configured. Tuning, the number of channels and multi-band operation become configuration, within the limits of the converter and analogue filter. There is no local oscillator or intermediate-frequency stage to replace, but a channel must still be selected."
+    },
+    {
+      "concept": "Gigasample rates force parallel datapaths",
+      "q": "A converter delivers 4 GS/s to fabric whose logic can be clocked reliably at about 500 MHz. What does this require of the first digital filter after the converter?",
+      "options": [
+        "It must be clocked at 4 GHz, using the dedicated high-speed clock network to exceed the usual limit",
+        "It must discard seven of every eight samples first, since the fabric cannot use the full rate",
+        "It must be moved into the analogue domain, since no digital filter can keep up with that rate",
+        "It must process eight samples on every clock in parallel, as a polyphase structure"
+      ],
+      "answer": 3,
+      "why": "The converter presents its samples several at a time on a slower clock: here eight per cycle. The filter, mixer and decimator must therefore be built as parallel branches that together compute what a single 4 GS/s chain would. Simply dropping samples without filtering aliases the whole band onto itself, and general fabric logic cannot be clocked at 4 GHz."
+    },
+    {
+      "concept": "The 7-2x split keeps signal processing in the radio unit",
+      "q": "In the open radio access network's 7-2x split, the FFT, cyclic prefix handling and beamforming stay in the radio unit at the antenna site. What follows for the people who build radio units?",
+      "options": [
+        "Radio units need only analogue expertise, since all the digital processing has moved to the central servers",
+        "Radio units carry real-time sample-rate processing, so they are FPGA and ASIC designs, not software on a server",
+        "Radio units run the whole protocol stack, so they are built mainly from general-purpose processors",
+        "Radio units contain no programmable logic, since the split makes them pass antenna samples through unchanged"
+      ],
+      "answer": 1,
+      "why": "The split leaves the lowest physical-layer functions, those that run on every sample for every antenna, in the radio unit. That work has hard real-time rates and tight power limits, which is the territory of fabric and custom silicon. The higher layers run on servers elsewhere. The radio unit is neither a purely analogue box nor a full base station."
+    },
+    {
+      "concept": "What a neural receiver replaces",
+      "q": "A neural receiver is proposed for the physical layer. Which classical blocks does it replace with a single network?",
+      "options": [
+        "Channel estimation, equalization and demapping, which turn received symbols into soft bits",
+        "The analogue-to-digital converter and the decimation filters that follow it in the receive chain",
+        "The scheduler and retransmission logic, which decide when each user is allowed to transmit",
+        "The channel decoder and the FFT, which together recover the transmitted block from soft bits"
+      ],
+      "answer": 0,
+      "why": "The learned receiver takes the received resource grid and produces soft bit estimates, a job classically done by estimating the channel from pilots, equalizing and demapping. The FFT before it and the channel decoder after it remain conventional. The converter and the scheduling layers are outside its scope. Knowing the boundary matters when judging what gain is being claimed."
+    },
+    {
+      "concept": "The slot deadline shapes the hardware",
+      "q": "A slot lasts 1 ms at the narrowest subcarrier spacing and 125 microseconds at the widest in use. A neural receiver has been shown to process a slot in just under 1 ms on a datacentre GPU in floating point. What does this imply for putting it in a radio's fabric?",
+      "options": [
+        "It meets every case once ported, since moving a floating-point model from a GPU into fabric makes it several times faster",
+        "It meets the deadline in practice, since slots that overrun can be queued and caught up while the link is lightly loaded",
+        "It meets only the loosest case; fabric needs it quantized to a few bits, pipelined and near the classical receiver's power",
+        "It meets only the loosest case; fabric should keep floating point and add parallel copies, since radio power is ample"
+      ],
+      "answer": 2,
+      "why": "Under 1 ms covers only the longest slot, on hardware whose power is far beyond a radio's budget. The shortest slot is eight times tighter. To fit, the network's arithmetic must shrink to a few bits per value, the datapath must be pipelined to keep up with the sample stream, and the power must stay near that of the classical receiver. Porting alone gives no speedup, and slots arrive continuously, so a queue only grows."
+    },
+    {
+      "concept": "Models are left outside the standard",
+      "q": "In the 6G work so far, the standard specifies the workflow around learned models but not the models themselves. Two vendors therefore ship different neural receivers. What does this make necessary for the approach to be deployable?",
+      "options": [
+        "Both vendors must publish their network weights, so that an operator can inspect them and merge the two models",
+        "Both vendors must train on identical data, so that their two networks converge to the same set of weights",
+        "Both receivers must be retrained by the operator after installation, which removes any difference between vendors",
+        "Both receivers must be testable against one common requirement, since their internals cannot be compared"
+      ],
+      "answer": 3,
+      "why": "When the model is not specified, conformance cannot be checked by inspecting it. What can be checked is behaviour: each receiver, whatever is inside, must meet the same performance requirement under the same test conditions. Whether such a test can be defined for learned receivers is one of the conditions for the bet to pay. Sharing weights or data is neither required nor sufficient."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Direct-RF sampling as an architecture",
+      "q": "Compare a classical receiver that mixes down to an intermediate frequency with a direct-RF sampling receiver. Say what is removed, what replaces it, what still has to be analogue, and what the change makes possible.",
+      "reference": "A classical receiver uses an analogue mixer and local oscillator to move the wanted band to an intermediate frequency, filters it there, and digitizes a narrow signal. A direct-RF receiver uses a converter fast enough to sample the antenna band itself. The mixer, local oscillator and intermediate-frequency filters are replaced by a numerically controlled oscillator and decimation filters in fabric, which translate and select the channel in arithmetic. An amplifier and a band filter before the converter remain analogue, because the filter decides which Nyquist zone reaches the converter. Since selection is now digital, tuning, the number of channels and multi-band operation become configuration, at the price of processing gigasamples per second in parallel datapaths.",
+      "rubric": [
+        "Says the mixer, local oscillator and intermediate-frequency filters are removed because the converter samples the band directly",
+        "Says a numerically controlled oscillator and decimation filters in fabric do the translation and selection",
+        "Says a band filter before the converter is still required because it selects the Nyquist zone",
+        "Says tuning, channel count or multi-band operation become configuration"
+      ]
+    },
+    {
+      "concept": "Frequency planning with Nyquist zones and harmonics",
+      "q": "Explain why frequency planning for a direct-RF converter is a question of Nyquist zones and of where converter harmonics fold. Illustrate with a converter at 4 GS/s receiving a band centred at 2.7 GHz.",
+      "reference": "A converter sampling at 4 GS/s represents only 0 to 2 GHz unambiguously; every higher band folds into that range. The spectrum is divided into Nyquist zones of 2 GHz, and an analogue filter must pass exactly one zone, or bands from different zones land on top of each other. The band at 2.7 GHz lies in the second zone and appears at `4 - 2.7 = 1.3 GHz` with its spectrum reversed, which the digital mixer must account for. The converter also generates harmonics of strong signals internally, and these fold too: no input filter removes them. Planning means choosing sample rate and band placement so that the wanted band sits inside one zone and folded harmonics miss it.",
+      "rubric": [
+        "Says bands above half the sample rate fold into the first zone, so an analogue filter must select a single zone",
+        "Places 2.7 GHz in the second zone and computes its image at 1.3 GHz",
+        "Says the spectrum in the second zone is reversed",
+        "Says converter harmonics also fold and cannot be filtered at the input, so the plan must keep them off the wanted band"
+      ]
+    },
+    {
+      "concept": "A learned receiver in fabric",
+      "q": "A neural receiver matches or beats a classical receiver in floating point on a datacentre GPU. Explain what stands between that result and a block running in a radio unit's fabric, and why each constraint exists.",
+      "reference": "The receiver must finish each slot before the next arrives, and a slot lasts between 1 ms and 125 microseconds depending on subcarrier spacing, so a result near 1 ms on a GPU covers only the loosest case. In fabric, floating-point arithmetic of that size is unaffordable, so weights and activations must be quantized to a few bits, and the claimed gain must survive that quantization. The network must be pipelined so that it processes the sample stream continuously with fixed latency. And a radio unit has a tight power budget set by its enclosure, so the block must stay near the power of the classical receiver it replaces, or the comparison is not like for like.",
+      "rubric": [
+        "Says the slot duration, down to 125 microseconds, is a hard deadline that a result near 1 ms does not meet in general",
+        "Says the network must be quantized to a few bits because full-precision arithmetic is too costly in fabric",
+        "Says the datapath must be pipelined to keep pace with the incoming slots",
+        "Says power must stay near the classical receiver's because the radio unit's budget is fixed"
+      ]
+    },
+    {
+      "concept": "Established against open, and the conditions of the bet",
+      "q": "This field is partly established engineering and partly forecast. State which parts are established and which are open, and give the three conditions that must hold for the learned physical layer to pay off.",
+      "reference": "Established: direct-RF sampling with devices that exist today, the resulting parallel gigasample datapaths in fabric, and the open radio access network's split that leaves the FFT, cyclic prefix and beamforming in the radio unit, which keeps radio units as FPGA and ASIC work. Open: the learned physical layer, in which a neural receiver replaces channel estimation, equalization and demapping; the standard is still under study and leaves the models themselves unspecified. For the bet to pay, the gain must survive quantization to the few bits fabric can afford; receivers from different vendors must be testable against one requirement, since their models differ; and the gain must exceed what a better classical receiver would buy for the same power.",
+      "rubric": [
+        "Names direct-RF sampling and the radio-unit split as established, and the learned physical layer as open",
+        "Says the gain must survive quantization because fabric cannot run the full-precision network in time",
+        "Says different vendors' receivers must be testable against one requirement because the models are not standardized",
+        "Says the gain must beat a better classical receiver at the same power, not only the baseline it was compared with"
+      ]
+    }
+  ]
+}

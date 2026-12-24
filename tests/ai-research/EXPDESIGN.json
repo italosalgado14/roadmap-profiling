@@ -1,0 +1,161 @@
+{
+  "course": "EXPDESIGN",
+  "label": "Experiment design & statistics for ML",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Sources of variance",
+      "q": "A paper claims that method A beats method B on a task in general. Its error bars come from five runs that vary only the initialisation seed, with the data order, the train and test split and the chosen hyperparameters all held fixed. What do the error bars represent?",
+      "options": [
+        "The full uncertainty of the claim, since the seed is the only random element in a training run",
+        "An overestimate of the uncertainty, since holding the other factors fixed adds noise to the runs",
+        "Only part of the uncertainty, so the interval is too narrow for the general claim being made",
+        "Nothing useful, since error bars are meaningful only when at least thirty runs are available"
+      ],
+      "answer": 2,
+      "why": "Data order, the split and the hyperparameter search are also random draws. Fixing them removes their contribution from the spread, so the interval describes one split and one configuration, not the method in general. Fixing factors never adds noise, and small samples give wide but valid intervals when the right `t` value is used."
+    },
+    {
+      "concept": "Standard error and the t interval",
+      "q": "Three runs give a mean accuracy of 71.0 with sample standard deviation `s = 0.6`. The `t` value for a two-sided 95% interval at 2 degrees of freedom is 4.30. Which is the 95% interval for the mean?",
+      "options": [
+        "71.0 +/- 0.68",
+        "71.0 +/- 1.49",
+        "71.0 +/- 2.58",
+        "71.0 +/- 0.35"
+      ],
+      "answer": 1,
+      "why": "The standard error is `0.6 / sqrt(3)`, about 0.346, and the half-width is `4.30 * 0.346`, about 1.49. Using 1.96 gives 0.68, which assumes many runs. Multiplying 4.30 by `s` itself gives 2.58 and forgets the `sqrt(n)`. The value 0.35 is the standard error alone, not a 95% interval."
+    },
+    {
+      "concept": "Bootstrap",
+      "q": "You have 20 runs per method and want a 95% interval for the median final score, a statistic with no simple standard-error formula. What does the bootstrap do to produce one?",
+      "options": [
+        "It launches new training runs with fresh seeds until the median stops changing between batches",
+        "It fits a normal distribution to the 20 scores and reads the interval from its mean and deviation",
+        "It splits the 20 runs into disjoint halves many times and reports the range of the half medians",
+        "It resamples the 20 runs with replacement many times and reads the interval off the resampled medians"
+      ],
+      "answer": 3,
+      "why": "The bootstrap treats the observed runs as a stand-in for the distribution: draw 20 with replacement, compute the median, repeat, and take percentiles of those medians. It needs no new training and no formula. Fitting a normal assumes the shape it was meant to avoid, and disjoint halves measure a different sample size."
+    },
+    {
+      "concept": "Pairing",
+      "q": "Methods A and B are run on the same 10 seeds. Across seeds, `Var(A) = 4.0`, `Var(B) = 4.0` and `Cov(A, B) = 3.5`. What is the variance of the per-seed difference `A - B`?",
+      "options": [
+        "1.0",
+        "8.0",
+        "4.5",
+        "0.5"
+      ],
+      "answer": 0,
+      "why": "`Var(A - B) = Var(A) + Var(B) - 2 Cov(A, B) = 4 + 4 - 7 = 1`. The value 8 is what you get by ignoring the covariance, which is the unpaired analysis and throws away the cancellation of shared noise. The others subtract the covariance once or mix it up with a variance."
+    },
+    {
+      "concept": "Multiple comparisons",
+      "q": "A paper tests its method against the baseline on 20 independent benchmarks, each at level 0.05, and the method has no real effect on any of them. What is the probability that at least one comparison comes out significant?",
+      "options": [
+        "About 0.05",
+        "About 0.64",
+        "About 1.00",
+        "About 0.36"
+      ],
+      "answer": 1,
+      "why": "Each test avoids a false positive with probability 0.95, so all twenty do with probability `0.95^20`, about 0.36, and at least one fails with probability about 0.64. The level 0.05 applies to a single test only. The value 0.36 is the chance of no false positive, the complement of what was asked."
+    },
+    {
+      "concept": "Bonferroni and Holm",
+      "q": "You must control the chance of any false positive across `m` comparisons at level `alpha`. How does Holm's procedure relate to the Bonferroni correction?",
+      "options": [
+        "Holm controls a weaker error rate than Bonferroni, which is the price it pays for rejecting more hypotheses",
+        "Holm and Bonferroni always reject exactly the same hypotheses and differ only in how they are computed",
+        "Holm gives the same guarantee and rejects everything Bonferroni rejects, sometimes more",
+        "Holm is valid only when the comparisons are independent, while Bonferroni holds under any dependence"
+      ],
+      "answer": 2,
+      "why": "Bonferroni tests every hypothesis at `alpha/m`. Holm orders the p-values and relaxes the threshold step by step, starting at `alpha/m`, so it never rejects less and can reject more, with the same family-wise guarantee. Neither needs independence. Because nothing is given up, there is no reason to prefer plain Bonferroni."
+    },
+    {
+      "concept": "Forking paths",
+      "q": "After the runs finish, a researcher finds no overall gain, then notices the method helps on long inputs when scored at the checkpoint from step 40,000, and reports that result with a p-value of 0.03. Only one test was computed. Why is the p-value misleading?",
+      "options": [
+        "The subset and the checkpoint were chosen after seeing results, so many unrecorded comparisons were implicitly made",
+        "A p-value is only valid when the sample has at least a few hundred examples, and a subset is too small",
+        "Results on subsets are never informative, since a method must help on the whole test set to count",
+        "The test should have been one-sided, since the researcher only cared about an improvement"
+      ],
+      "answer": 0,
+      "why": "The researcher would have reported whichever subset and stopping point looked good, so the single test stands for a whole family of possible ones and its nominal level no longer holds. The defence is an analysis plan written before the runs. Subset results can be real findings when they are specified in advance."
+    },
+    {
+      "concept": "Ablation",
+      "q": "A new training recipe changes four things at once and gains 3 points. Which design shows which of the four components the gain depends on?",
+      "options": [
+        "Run the full recipe on four more datasets and check whether the 3-point gain appears on each of them",
+        "Run the full recipe with ten seeds and report a confidence interval on the 3-point gain",
+        "Tune the baseline with the same search budget and compare the two best configurations found",
+        "Run the full recipe with each component removed in turn and compare each with the full recipe"
+      ],
+      "answer": 3,
+      "why": "An ablation removes one component at a time, so each drop from the full recipe shows how much the gain depends on that component. If components interact, the drops need not add up to 3 points, but they still say which ones matter. More datasets test generality, more seeds test whether the gain is real, and a tuned baseline tests fairness. None of them separates the four changes."
+    },
+    {
+      "concept": "Power",
+      "q": "A pilot gives a run-to-run standard deviation `s`, and you computed that 8 seeds per arm detect a 1.0-point difference with adequate power. You now decide the smallest effect worth detecting is 0.5 points, with `s` unchanged. Roughly how many seeds per arm are needed?",
+      "options": [
+        "About 16, since the required number of seeds is proportional to one over the effect size",
+        "About 11, since the required number of seeds grows with the square root of one over the effect",
+        "About 32, since the required number of seeds grows with the square of one over the effect",
+        "About 8, since the number of seeds depends on the standard deviation and not on the effect size"
+      ],
+      "answer": 2,
+      "why": "The standard error falls as `s/sqrt(n)`, so detecting an effect half as large needs a standard error half as large, which takes four times the runs: 32. Linear and square-root scalings both underestimate. This is why the smallest effect of interest must be fixed before the runs: it sets the budget."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why three seeds support almost nothing",
+      "q": "A paper reports mean and standard deviation over three seeds and treats non-overlapping `mean +/- s` bars as proof of improvement. Explain what interval three runs actually support and why.",
+      "reference": "With `n` runs the mean has standard error `s/sqrt(n)`, and the 95% interval is `mean +/- t * s/sqrt(n)` with `t` at `n - 1` degrees of freedom. For three runs `t` is 4.30, not the 1.96 that applies to large samples, because `s` itself is estimated from only three values and is very uncertain. The half-width is then about `2.5 * s`, far wider than the `+/- s` bars shown, so bars that fail to overlap can still correspond to heavily overlapping intervals. Three seeds also sample only seed variance if the split and hyperparameters were fixed. More runs, or a paired analysis, are needed.",
+      "rubric": [
+        "Says the interval is `mean +/- t * s/sqrt(n)`, because the mean's uncertainty is the standard error and not `s`",
+        "Says `t` is 4.30 at 2 degrees of freedom and not 1.96, because `s` is poorly estimated from three runs",
+        "Says the resulting interval is much wider than `+/- s`, so non-overlapping bars do not establish a difference",
+        "Says more seeds or pairing are the remedy, because either one shrinks the uncertainty of the difference"
+      ]
+    },
+    {
+      "concept": "Pairing",
+      "q": "Two methods are each evaluated on the same seeds and the same test examples. Explain why the analysis should use per-pair differences, and what is lost by comparing the two means as if they were independent.",
+      "reference": "When both methods share seeds, splits or test examples, part of the noise is common to both: a hard split or an unlucky data order lowers both scores together. That shows up as positive covariance, and since `Var(A - B) = Var(A) + Var(B) - 2 Cov(A, B)`, the variance of the difference is smaller than the sum of the two variances. Analysing per-pair differences uses this: compute `A - B` for each pair and build the interval from the spread of those differences. Treating the means as independent ignores the covariance term, overstates the uncertainty and can hide a real, consistent effect that a paired test would detect with the same runs.",
+      "rubric": [
+        "Says shared seeds, splits or examples make the two scores positively correlated, because common noise moves both",
+        "States or uses `Var(A - B) = Var(A) + Var(B) - 2 Cov(A, B)` to show the difference has lower variance",
+        "Says the paired analysis computes the interval from per-pair differences",
+        "Says the unpaired analysis loses power, because it counts shared noise as if it were uncertainty in the difference"
+      ]
+    },
+    {
+      "concept": "Forking paths and the analysis plan",
+      "q": "Explain what the forking-paths problem is in an ML experiment, give two examples of choices that create it, and describe the defence.",
+      "reference": "A reported comparison is honest only if it is the one that would have been reported whatever the data showed. When the metric, the subset of the test data, the checkpoint or the stopping point is chosen after looking at results, the researcher has in effect run every alternative and kept the best, even if only one test was formally computed. Those hidden comparisons inflate the false-positive rate just as explicit multiple testing does, but no correction can be applied because they were never counted. The defence is an analysis plan fixed in writing before the runs: the metric, the subsets, the stopping rule, the number of seeds and the test. Anything found outside the plan is reported as exploratory.",
+      "rubric": [
+        "Says choices made after seeing results act as hidden comparisons, because the best-looking option would have been reported",
+        "Gives two valid examples such as metric, subset, checkpoint or stopping point",
+        "Says the nominal error rate no longer holds, because the implicit comparisons are uncounted",
+        "Says the defence is an analysis plan fixed in writing before the runs, with other findings marked exploratory"
+      ]
+    },
+    {
+      "concept": "Fair baselines, power and negative results",
+      "q": "You are planning a comparison between a new method and an established baseline. Describe how you would make the comparison fair, how you would decide the number of seeds, and how you would treat the outcome if no difference is found.",
+      "reference": "Fairness means both arms receive the same hyperparameter search budget, with the same search space effort and the same number of trials, and the result is reported as a function of that budget, since a method that wins only after heavy tuning is a different claim. The number of seeds is computed before the runs: decide the smallest effect worth detecting, estimate the run-to-run standard deviation from a pilot, and choose `n` so the standard error is small enough to detect that effect. If no difference is found and the interval is tight around zero, that is a finding: effects of the size that mattered are ruled out. A wide interval is only inconclusive.",
+      "rubric": [
+        "Says both arms get the same search budget, because otherwise the gap can measure tuning effort",
+        "Says results are reported as a function of the budget or that the budget is stated",
+        "Says the seed count comes from a smallest effect of interest and a pilot estimate of `s`, fixed before the runs",
+        "Says a null result with a tight interval is a finding while a wide interval is inconclusive"
+      ]
+    }
+  ]
+}

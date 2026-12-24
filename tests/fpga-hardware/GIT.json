@@ -1,0 +1,161 @@
+{
+  "course": "GIT",
+  "label": "Git & version control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A commit is a snapshot plus pointers to its parents",
+      "q": "A wrong constraint was committed five commits ago. Why is it impossible to correct that commit without the five later commits getting new hashes?",
+      "options": [
+        "Git forbids any change to a commit older than the most recent one on the current branch",
+        "Each later commit stores a diff that must be recomputed by hand against the corrected file",
+        "The later commits were made by other authors, and a hash encodes who is allowed to edit it",
+        "Each commit's hash covers its parent's hash, so a new ancestor means new descendants"
+      ],
+      "answer": 3,
+      "why": "A commit's identity is computed from its snapshot, its message and the hashes of its parents. Replacing an old commit gives it a new hash, its child must then point at a different parent and so becomes a new commit, and this repeats to the tip. Git does not forbid the change; it just cannot be done in place."
+    },
+    {
+      "concept": "A branch is a movable label",
+      "q": "A feature branch has been merged into `main` with a merge commit, and the branch is then deleted. What happens to the commits that were made on it?",
+      "options": [
+        "They are removed from the repository at once, since the branch that contained them is gone",
+        "They stay in the history, since they are still reachable from `main` and only the label is gone",
+        "They are squashed into the merge commit, which from then on holds their combined changes",
+        "They are moved to the reflog, from which they have to be restored before they are used again"
+      ],
+      "answer": 1,
+      "why": "A branch is a name that points at one commit; it contains nothing. The feature commits are ancestors of the merge commit, which `main` points to, so they remain part of the history. Deleting the branch removes one label. Nothing is squashed or moved, and nothing is unreachable."
+    },
+    {
+      "concept": "The index is a deliberate staging area",
+      "q": "An engineer edits `top.sv`, runs `git add top.sv`, edits the file again, and then runs `git commit` with no other options. Which version of the file does the commit contain?",
+      "options": [
+        "The version as it was when `git add` ran, since the commit records what the index holds",
+        "The version now in the working directory, since a commit records the files as they are on disk",
+        "Both versions, stored in the same commit as two successive changes to the same file",
+        "Neither version, since Git refuses to commit a file that was modified after it was staged"
+      ],
+      "answer": 0,
+      "why": "`git add` copies the file's content at that moment into the index, and a plain commit records the index, not the working directory. The second edit stays as an unstaged change. That separation is what allows a commit to hold a chosen part of the work. Git commits without complaint and stores one version per file."
+    },
+    {
+      "concept": "Merge and rebase are two outcomes",
+      "q": "A feature branch's exact commits were each built and tested on hardware. `main` has gained other commits since the branch was created. The team wants the history of `main` to keep those tested commits unchanged when the work is integrated. Which fits, and why?",
+      "options": [
+        "A rebase, because it copies the commits onto `main` while keeping each hash as it was before",
+        "A rebase, because replayed commits are guaranteed to produce the same build as the originals",
+        "A merge, because it adds one commit with two parents and leaves the existing commits as they are",
+        "A merge, because it rewrites the feature commits so that they follow the latest commit on `main`"
+      ],
+      "answer": 2,
+      "why": "A merge records the join in a new two-parent commit and touches nothing else, so the commits that were tested remain in the history with their hashes. A rebase replays the work on a new base, creating new commits with different parents and hashes; each is a state that was never built or tested as such."
+    },
+    {
+      "concept": "A tag pins a release to an exact state",
+      "q": "A bitstream is shipped as release 1.3. Why is the source for it marked with a tag and not with a branch named `release-1.3`?",
+      "options": [
+        "A tag stores a complete copy of every file, while a branch stores only the differences from `main`",
+        "A tag is visible to every clone of the repository, while a branch exists only on one machine",
+        "A tag prevents the tagged files from being edited in any later commit on any branch",
+        "A tag stays on the commit it names, while a branch moves whenever a commit is added to it"
+      ],
+      "answer": 3,
+      "why": "Both are names for a commit, but a branch is meant to advance with each new commit made on it, so its name stops identifying the shipped state as soon as someone commits. A tag is meant to stay fixed, which is what tying a delivered bitstream to its exact source and constraints requires. Neither stores files differently, and a tag locks nothing."
+    },
+    {
+      "concept": "Binary artifacts cannot be merged",
+      "q": "Two engineers each change a vendor IP configuration that the tool stores as a binary file, on separate branches. What happens when the branches are merged?",
+      "options": [
+        "Git merges the two versions byte by byte, and the result opens normally in the vendor tool",
+        "Git reports a conflict it cannot resolve by content, so one version is kept and the other redone",
+        "Git keeps both versions side by side in the same file, separated by conflict marker lines",
+        "Git picks the version with the later commit date and completes the merge without any notice"
+      ],
+      "answer": 1,
+      "why": "Git merges text by comparing lines. For a binary file it can only say that both sides changed it and stop. Someone must choose one whole version and repeat the other engineer's change in the tool by hand. Conflict markers are written only into text, and Git never silently picks a side when both changed."
+    },
+    {
+      "concept": "Derived artifacts make the repository too large",
+      "q": "A 60 MB bitstream is committed after each of 50 builds. Someone then deletes the file in a new commit to save space. What is the effect on the size of a full clone?",
+      "options": [
+        "It stays roughly as large, since every earlier snapshot is still part of the history",
+        "It shrinks by the size of all 50 versions, since the file is no longer in the project",
+        "It shrinks by the size of one version, since Git stores only the latest copy of a file",
+        "It grows by a further 60 MB, since a deletion is stored as one more full copy of the file"
+      ],
+      "answer": 0,
+      "why": "Each commit is a snapshot, and history is kept. Deleting the file affects only the new snapshot; all fifty earlier versions stay reachable and a full clone downloads them. A bitstream also compresses poorly against its previous version. Size put into history remains unless history is rewritten, which is why derived artifacts are kept out from the start."
+    },
+    {
+      "concept": "Commit sources, regenerate what is derivable",
+      "q": "A vendor tool keeps its project in a directory of generated files, caches and machine-specific paths that change whenever the project is opened. What is the soundest way to version the project?",
+      "options": [
+        "Commit the whole directory after each session, so that every engineer has the identical tool state",
+        "Commit the directory once at the start and never again, so that later changes cannot conflict",
+        "Commit a readable script that recreates the project from the sources and constraints, and ignore the directory",
+        "Commit only the newest bitstream and reports, since the design can be recovered from them at need"
+      ],
+      "answer": 2,
+      "why": "Project state is derivable, so it is regenerated, and the recipe for creating it is a text script that can be diffed, reviewed and merged. Committing the directory fills history with noise that cannot be reviewed and conflicts on every pull. A stale one-time copy describes no real state, and a bitstream cannot be turned back into a design."
+    },
+    {
+      "concept": "Record tool versions",
+      "q": "A tagged commit met timing a year ago. Checked out today on a new machine, with no source change, the build misses timing. What is the most likely explanation, and what should have been recorded?",
+      "options": [
+        "The tag has drifted to a newer commit over the year; the commit hash should have been recorded",
+        "The constraints expire with the vendor licence; the licence dates should have been recorded",
+        "The checkout dropped files from the old commit; an archive of the tree should have been recorded",
+        "A different tool release now builds the same source; the tool version should have been recorded"
+      ],
+      "answer": 3,
+      "why": "Synthesis and place and route are part of what defines the device. A different release makes different decisions from identical source, so timing, resource use and the bitstream all change. Reproducing a result needs the source, the constraints and the tool version together. A tag does not drift, and a checkout restores the committed tree exactly."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The data model",
+      "q": "A colleague believes that a branch is a copy of the project and that committing saves whatever files are on disk. Correct both beliefs by explaining what a commit, a branch and the index are.",
+      "reference": "A commit is an immutable snapshot of the whole tracked tree together with a message and pointers to its parent commits; its hash is computed from all of that, so it can never be altered, only replaced. A branch is not a copy of anything. It is a small movable label that points at one commit and is moved forward when a new commit is made on it, which is why creating or deleting a branch is instant and duplicates no files. The index is a staging area that sits between the files on disk and the history. A commit records the content of the index, so only what has been staged goes in, and changes made on disk after staging stay out until they are added.",
+      "rubric": [
+        "Says a commit is an immutable snapshot with pointers to its parents, because its hash covers its content and parents",
+        "Says a branch is a movable label on one commit and not a copy of the files",
+        "Says the index is a staging area between the working files and the history",
+        "Says a commit records what is staged and not whatever is on disk, so unstaged edits are left out"
+      ]
+    },
+    {
+      "concept": "Merge and rebase as two outcomes",
+      "q": "Describe what the commit graph looks like after integrating a feature branch by merge and after doing so by rebase. State what each outcome preserves and what it gives up, and one case where rebase should not be used.",
+      "reference": "After a merge the graph has a new commit with two parents, the tip of each line of work. Every existing commit is untouched and keeps its hash, and the history shows that the work happened in parallel and where it joined, at the cost of a graph that is not a straight line. After a rebase the feature commits have been replayed on top of the target: they are new commits with new hashes, the history is linear and easy to read, and the fact that the work was done from an older base is gone, along with the exact states that were built or tested. Rebase should not be used on commits others have already based work on, since their history still refers to the old commits.",
+      "rubric": [
+        "Says a merge adds a commit with two parents and leaves existing commits and hashes unchanged",
+        "Says a rebase creates new commits with new hashes on the new base, giving a linear history",
+        "Says what each gives up: merge a linear history, rebase the original commits or the record of what was actually built",
+        "Says rebase is wrong for commits already shared, because others' work refers to the old commits"
+      ]
+    },
+    {
+      "concept": "Why hardware artifacts do not belong in Git",
+      "q": "Hardware work produces vendor project files, IP configurations, synthesis output, bitstreams and calibration data. Explain the three distinct problems that arise when a repository versions all of them.",
+      "reference": "First, these files are binary or machine-written, so Git cannot show a meaningful difference between two versions. A reviewer sees only that the file changed, and review, which depends on reading what changed, stops working. Second, they cannot be merged. When two people change the same binary file, or a tool rewrites its project state on each side, Git can only report a conflict, and one person's work must be redone by hand. Third, size: every version of a large file is kept in history for good, such files compress poorly against each other, and the repository soon becomes slow or impractical to clone. Most of these files are also derived from the sources, so versioning them stores the same information twice with a chance of disagreement.",
+      "rubric": [
+        "Says Git cannot diff such files meaningfully, so changes to them cannot be reviewed",
+        "Says two people's changes to such a file cannot be merged, so one side's work is redone",
+        "Says every version stays in history, so the repository grows until it is impractical to clone",
+        "Says many of these files are derived from sources, so they can be regenerated and need not be stored"
+      ]
+    },
+    {
+      "concept": "Reproducing a shipped bitstream",
+      "q": "A fault is reported in a bitstream delivered eight months ago. Describe what the repository and the release process must have recorded for the team to rebuild that exact device, and explain why the source code alone is not enough.",
+      "reference": "The release must be tied to an exact commit by a tag, so there is no doubt which state was shipped; a branch name will not do, because it has moved since. That commit must hold everything the build takes as input: the HDL sources, the timing and pin constraints, the IP settings in a readable or scripted form, and the build scripts that turn them into a bitstream, with the vendor project recreated by script and not stored as tool state. The tool version must also be recorded, because synthesis and place and route decide the actual circuit; the same source through another release gives a different netlist, different timing and a different bitstream. Source alone leaves the constraints, the settings and the tool undetermined.",
+      "rubric": [
+        "Says a tag pins the release to one exact commit, because a tag stays put and a branch moves",
+        "Says the commit must include constraints and build scripts as well as HDL, because they are inputs to the result",
+        "Says vendor project or IP state is kept in a scripted or readable form and regenerated, not committed as tool output",
+        "Says the tool version must be recorded because the same source through a different release is a different device"
+      ]
+    }
+  ]
+}

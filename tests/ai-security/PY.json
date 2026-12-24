@@ -1,0 +1,161 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A timeout is not set by default",
+      "q": "A scanner written with the `requests` library, using its default settings, checks 5,000 hosts one after another. It stops making progress at host 312 and never finishes. What is the most likely cause?",
+      "options": [
+        "The library limits a program to a few hundred requests and then blocks until the process is restarted",
+        "Host 312 returned an error status, and by default an error status pauses the client until it is acknowledged",
+        "Host 312 accepted the connection and never answered, and with no timeout set the client waits forever",
+        "The operating system closed the scanner's socket after 311 uses, and a closed socket blocks on the next call"
+      ],
+      "answer": 2,
+      "why": "The `requests` library applies no timeout unless you pass one, so a peer that accepts the connection and then stays silent holds the call open indefinitely. Other clients differ, so the default must be known, and a scanner should set connect and read timeouts on every request. Error statuses return normally, and there is no built-in request quota or socket reuse limit of this kind."
+    },
+    {
+      "concept": "Redirects are followed silently",
+      "q": "A scanner written with the `requests` library, using its default settings, requests `/admin` on each host and flags any host that answers with status 200 as exposing an admin page. It flags every host. In fact each one answered 302 to a login page. What went wrong?",
+      "options": [
+        "The client followed the redirect on its own and reported the status of the final page, not of `/admin`",
+        "The client converts every status in the 300 range into 200, since a redirect counts as a successful answer",
+        "The hosts sent 200 to the scanner alone, because servers treat scripted clients as already logged in",
+        "The client cached the first response it received and returned that same response for every later host"
+      ],
+      "answer": 0,
+      "why": "By default `requests` follows redirects and hands back the last response, so the 200 belongs to the login page. The scanner tested something other than what it believed. The fix is to disable redirect following or to inspect the redirect history. Statuses are not rewritten, and nothing is cached across hosts by default."
+    },
+    {
+      "concept": "Certificate verification can be disabled by accident",
+      "q": "To get past errors on hosts with self-signed certificates, a developer turned certificate verification off for the whole scanner. The scanner logs in to each service with real credentials. What has changed about what it does?",
+      "options": [
+        "Nothing that matters, because the traffic is still encrypted and encryption alone keeps the credentials private",
+        "The connection now falls back to plain HTTP, so the credentials travel across the network unencrypted",
+        "The scanner now rejects every certificate, so in practice no login request is ever sent to any host",
+        "It will now complete a handshake with anyone, so a party on the path can pose as the service and take the credentials"
+      ],
+      "answer": 3,
+      "why": "Verification is what ties the encrypted channel to the intended server. Without it the client encrypts to whoever answers, including an interceptor, and then sends the credentials. The traffic is still TLS, so it is not plain HTTP, but encryption to an unknown party protects nothing. The setting also means the scanner can no longer report certificate problems."
+    },
+    {
+      "concept": "A session reuses connections and carries cookies",
+      "q": "A script logs in with one standalone request call, then fetches a protected page with a second standalone call, and receives the login page again. The same steps work in a browser. What explains it?",
+      "options": [
+        "The server blocks scripted clients after their first request, whatever cookies the later requests present",
+        "The cookie set at login was dropped, since separate calls share no state; a session object would carry it",
+        "The second call was sent before the first one had finished, because standalone calls run in the background",
+        "The login cookie is encrypted for the browser that received it and cannot be used by any other program"
+      ],
+      "answer": 1,
+      "why": "Each standalone call starts with an empty cookie jar and usually a new connection, so the session cookie from the login response is never sent back. A session object keeps cookies and reuses connections across requests, which is what a browser does. Calls are synchronous unless you make them otherwise, and cookies are not bound to a program."
+    },
+    {
+      "concept": "Regular expressions are the wrong tool for nested formats",
+      "q": "A filter removes every occurrence of `<script>` from submitted HTML with a single regular-expression pass. An attacker submits `<scr<script>ipt>`. What reaches the page, and what is the lesson?",
+      "options": [
+        "Nothing harmful, because the pattern also matches partial tags and so removes the whole submitted string",
+        "The string exactly as submitted, because a regular expression cannot match any text containing angle brackets",
+        "`<script>`, because removing the inner match joins the outer pieces; a flat pattern cannot handle nested structure",
+        "An empty tag `<>`, because the pass is repeated automatically until no part of the pattern is left anywhere"
+      ],
+      "answer": 2,
+      "why": "Deleting the inner `<script>` leaves `<scr` and `ipt>` adjacent, which forms the tag the filter meant to remove. A regular expression sees a flat string and has no notion of the structure a browser will build from it. Handling HTML safely means parsing it with a real parser or encoding it, not pattern-matching fragments."
+    },
+    {
+      "concept": "Parsers have external-entity behaviour",
+      "q": "A service parses XML uploaded by users with a parser that resolves external entities, and echoes one field of the parsed document in its reply. What does this let a hostile document do?",
+      "options": [
+        "Run Python code embedded in the document, because an entity is evaluated as an expression by the interpreter",
+        "Make the parser read a local file or fetch an internal URL and place the content into the echoed field",
+        "Replace the parser library on disk, because an external entity is installed as a module before it is used",
+        "Nothing beyond causing a syntax error, because entities are only shorthand for single reserved characters"
+      ],
+      "answer": 1,
+      "why": "An external entity tells the parser to fetch a resource, a file path or a URL, and substitute its content into the document. With the result echoed back, the attacker reads server files or reaches internal services from the server's position. No code is evaluated and nothing is installed. The fix is to disable entity resolution for untrusted input."
+    },
+    {
+      "concept": "Deserializing a format that can carry code is the vulnerability",
+      "q": "A tool caches scan results with Python's `pickle` and loads cache files from a storage bucket that several teams can write to. Why is this a vulnerability in the tool itself?",
+      "options": [
+        "Loading a pickle can run code chosen by whoever wrote the file, so any bucket writer runs code in the tool",
+        "Pickle files are stored unencrypted, so anyone able to read the bucket can see the scan results inside them",
+        "Pickle output differs from one machine to the next, so a file written by another team simply fails to load",
+        "It is one only if the loaded objects are used unchecked; verifying their types after loading removes the risk"
+      ],
+      "answer": 0,
+      "why": "The pickle format describes how to rebuild objects, including which callables to invoke, so loading is execution. The code runs during the load, before any check on the result is possible, which is why validating afterwards is too late. Readable contents are a separate confidentiality matter. Untrusted data belongs in a data-only format such as JSON."
+    },
+    {
+      "concept": "Passing a command as a list rather than a string",
+      "q": "A script pings a host name supplied by a user, and the name given is `8.8.8.8; cat /etc/passwd`. One version passes the argument list `['ping', '-c', '1', host]` with no shell. What happens in that version?",
+      "options": [
+        "Both commands run, because the semicolon is interpreted by the operating system when it starts any process",
+        "Both commands run, because `ping` itself splits its arguments on semicolons and executes what follows",
+        "Neither runs, because Python inspects each argument and raises an error on any shell metacharacter",
+        "Only `ping` runs, receiving the whole text as one host name argument, and it fails to resolve that name"
+      ],
+      "answer": 3,
+      "why": "A semicolon separates commands only for a shell. With an argument list and no shell, the program is started directly and each list element arrives as one argument, so the text is just a strange host name. Building one string and running it through a shell is what hands the input to an interpreter. Python does no metacharacter inspection."
+    },
+    {
+      "concept": "Concurrency without becoming the outage",
+      "q": "You must check 20,000 internal hosts, most of which answer in under a second. Which design is sound?",
+      "options": [
+        "Start one thread per host at the same moment, since threads waiting on the network cost almost nothing",
+        "Check hosts strictly one at a time, since concurrent network requests cannot be made safe in Python",
+        "Use a bounded pool of workers with timeouts and a cap on the request rate sent to any one host or network",
+        "Start one process per host, since separate processes do not share the network stack and so cannot overload it"
+      ],
+      "answer": 2,
+      "why": "Unbounded fan-out exhausts your own sockets and floods shared firewalls, proxies and fragile targets, so the scan becomes the incident. A fixed pool with timeouts and rate limits keeps load known and bounded while still finishing quickly. Sequential scanning is needlessly slow and stalls on one bad host, and processes share the same network path."
+    }
+  ],
+  "open": [
+    {
+      "concept": "An HTTP client is a configurable object",
+      "q": "A colleague's scanner calls an HTTP library with default settings plus one change: certificate verification is off. Explain three behaviours of that client which can make the scanner report something other than what is true, with the wrong result each produces.",
+      "reference": "First, redirects are followed silently, so the status and body reported belong to the final page: a redirect to a login page reads as 200 on the protected path. Second, there is no default timeout, so one silent host hangs the run and the hosts after it are never tested, which reads as no findings. Third, with verification off the client talks to whoever answers, so it cannot detect bad certificates and may send credentials to an interceptor. Also, without a session object cookies are not carried between calls, so every request after login is tested unauthenticated and protected pages look safe.",
+      "rubric": [
+        "Says followed redirects make the reported status that of the final page, not the requested one",
+        "Says the missing default timeout lets one host hang the scan, so later hosts go untested",
+        "Says disabled verification means the peer is unproven, so certificate faults go unseen or credentials can be intercepted",
+        "Gives for at least two of these the concrete wrong conclusion the scanner would report"
+      ]
+    },
+    {
+      "concept": "Parsing is a trust boundary",
+      "q": "Explain why parsing untrusted input is a trust boundary. Use two cases: an XML document handed to a parser with default entity handling, and a serialized object file loaded with a format that can carry code.",
+      "reference": "A parser turns bytes from someone else into structures and actions in your process, so whatever the format can express, the sender can ask for. XML can declare entities: nested entities expand to enormous size and exhaust memory, and external entities make the parser read local files or fetch URLs from the server's position. A serialization format such as pickle describes how to rebuild objects, including calls to make, so loading it runs the sender's code before you can inspect anything. In both cases the defence is to restrict the format: disable entity resolution, and accept only data-only formats such as JSON from untrusted sources.",
+      "rubric": [
+        "Says a parser acts on instructions in the input, so the format's features are available to the sender",
+        "Says XML entities allow resource exhaustion by expansion or reading files and URLs through external entities",
+        "Says loading a code-carrying serialization format executes the sender's code during the load itself",
+        "Says the fix is to disable the features or use a data-only format, because checking after parsing is too late"
+      ]
+    },
+    {
+      "concept": "Passing a command as a list rather than a string",
+      "q": "A script builds the string `'nslookup ' + domain` and runs it through a shell. Explain what an attacker who controls `domain` can do, why passing a list of arguments without a shell changes this, and what risk remains with the list form.",
+      "reference": "With a shell, the whole string is parsed as shell language, so characters such as `;`, `|`, backticks or `$( )` in `domain` end the intended command and start the attacker's, running with the script's rights. With a list and no shell, the operating system starts the named program directly and each element is delivered as one argument; nothing interprets metacharacters, so the input stays data. What remains is that the value is still an argument to that program: a value beginning with a dash may be read as an option, so input still needs validating and options should be terminated before it.",
+      "rubric": [
+        "Says the shell parses the full string, so metacharacters in the input start additional commands",
+        "Says the list form starts the program directly and each element is a single argument, with no shell parsing",
+        "Says the injected commands would run with the rights of the script",
+        "Says a residual risk remains, such as input read as an option by the program, so validation is still needed"
+      ]
+    },
+    {
+      "concept": "Automating checks and scanning at scale",
+      "q": "You have checked by hand, twice, that no host in a fleet of 20,000 serves an expired certificate. Explain why this should become a script, and what the script must do so that running it against the whole fleet is safe and its results trustworthy.",
+      "reference": "A manual check depends on someone remembering to do it, so it silently stops when people get busy or leave; a scheduled script keeps happening and gives the same answer each time. To be safe at fleet scale it needs bounded concurrency, for example a fixed worker pool, a rate cap, and a timeout on every connection, so that it neither exhausts its own resources nor floods targets and shared network devices. To be trustworthy it must record hosts it could not reach as failures, separate from hosts that passed, so that a timeout or error is never counted as a clean result.",
+      "rubric": [
+        "Says a manual check silently stops happening, while an automated one keeps running and is repeatable",
+        "Says concurrency must be bounded or rate limited because unbounded scanning overloads targets or the network",
+        "Says every request needs a timeout because one unresponsive host otherwise stalls the run",
+        "Says unreachable or errored hosts must be reported separately because they are not passes"
+      ]
+    }
+  ]
+}

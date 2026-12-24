@@ -1,0 +1,161 @@
+{
+  "course": "CHERI",
+  "label": "Capability hardware & memory-safe silicon",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A capability carries bounds checked on every dereference",
+      "q": "On a capability processor, C code holds a capability to a 64-byte buffer and, through a bug, writes one byte at offset 64, just past the end. What happens?",
+      "options": [
+        "The write lands in whatever object follows the buffer, and the fault is noticed later if that object is used",
+        "The write is redirected to the last valid byte of the buffer, so the program continues with the wrong data",
+        "The write traps every time, because the address is outside the bounds carried by the capability itself",
+        "The write traps on some runs only, depending on whether the neighbouring object happens to be tagged alike"
+      ],
+      "answer": 2,
+      "why": "A capability carries the bounds of the object it refers to, and the processor compares every access against them. Offset 64 of a 64-byte object is outside, so the access faults, deterministically, at the faulting instruction. Silent corruption is what an ordinary pointer gives. The check does not clamp addresses, and it involves no element of chance."
+    },
+    {
+      "concept": "The tag makes a capability unforgeable",
+      "q": "An attacker has a bug that lets them overwrite arbitrary bytes of a stored capability with chosen data, using ordinary data writes. They set the address and bounds fields to cover the whole memory. What happens when the program next uses that value as a pointer?",
+      "options": [
+        "The use traps, because any ordinary data write to that word cleared its tag, so it is no longer a capability",
+        "The use succeeds, because the processor trusts whatever bounds it finds stored in the capability's fields",
+        "The use succeeds for reads only, because permissions are held apart from the bounds that were overwritten",
+        "The use traps only if the forged bounds exceed the installed memory, since the check is against that limit"
+      ],
+      "answer": 0,
+      "why": "Each capability-sized word of memory has one tag bit held out of band, where data writes cannot set it. Storing a valid capability sets the tag; any ordinary data write to the word clears it. Bytes that merely look like a capability are untagged and cannot be dereferenced. That is the mechanism that makes capabilities unforgeable, whatever values the attacker writes."
+    },
+    {
+      "concept": "Monotonic derivation",
+      "q": "A library function receives a capability to a 256-byte region. Which new capability can it legitimately derive from it?",
+      "options": [
+        "One covering the 256 bytes and the next 256, provided the function leaves the permissions unchanged",
+        "One covering the whole heap, provided the function is running at a sufficiently high privilege level",
+        "One with write permission added, provided the original capability granted at least permission to read",
+        "One covering the first 16 bytes with read permission only, a subset of what it was originally given"
+      ],
+      "answer": 3,
+      "why": "Derivation is monotonic: bounds can shrink and permissions can be removed, never the reverse. A capability to a small read-only slice of the region is a legal narrowing. Extending the range or adding a permission would manufacture authority the holder was never given, and no instruction does that. This rule is what lets a caller hand out exactly as much access as it intends."
+    },
+    {
+      "concept": "Sealing and compartments",
+      "q": "Two software components that do not trust each other run in the same address space. Component A passes B a sealed capability to A's private state. What can B do with it?",
+      "options": [
+        "Read the state but not write it, because sealing removes only the write permission from a capability",
+        "Hold it and pass it back, but not dereference or alter it until an authorised unseal or call takes place",
+        "Nothing whatsoever, because a sealed capability loses its tag when it leaves the component that sealed it",
+        "Use it freely, because sealing protects a capability only against code that runs in a different address space"
+      ],
+      "answer": 1,
+      "why": "Sealing makes a capability opaque: it stays a valid tagged token that can be stored and handed around, but it cannot be dereferenced or modified until it is unsealed by a holder of the matching authority or used in a controlled call. B can return it to A to identify the state without ever being able to touch the state. This is the basis of compartments within one address space."
+    },
+    {
+      "concept": "The software cost: pointers double in size",
+      "q": "A large C codebase is recompiled for a capability processor on which every pointer is a capability. Which kind of existing code is most likely to break?",
+      "options": [
+        "Code with deep recursion, because every function call on a capability processor consumes twice as many stack frames",
+        "Code that uses floating point, because the capability registers displace the floating-point register file",
+        "Code that stores a pointer in an integer of address width and later converts it back into a pointer",
+        "Code that indexes arrays with a signed integer, because capability bounds can only be compared unsigned"
+      ],
+      "answer": 2,
+      "why": "A capability is twice the address width and carries a tag. An integer of address width cannot hold it: the bounds, permissions and tag are lost, so the value that comes back is not a usable pointer. Code written on the assumption that a pointer fits an integer is the classic porting problem. Array indexing, recursion depth and floating point are unaffected in kind."
+    },
+    {
+      "concept": "The hardware cost of tagged memory",
+      "q": "A system has 64-bit addresses, capabilities twice the address width, and one tag bit for every capability-sized word of memory. What is the memory overhead of the tags alone?",
+      "options": [
+        "About 0.8 percent",
+        "About 1.6 percent",
+        "About 12.5 percent",
+        "About 100 percent"
+      ],
+      "answer": 0,
+      "why": "A capability is 128 bits, and each 128-bit word of memory carries one tag bit, so the overhead is 1 in 128, about 0.8 percent. One in 64 would be a tag per address-width word. The real cost of tags is not the storage but carrying them through caches and buses. The doubling in size applies to pointers, not to all memory."
+    },
+    {
+      "concept": "Spatial safety is deterministic, temporal safety needs revocation",
+      "q": "A program frees an object but keeps a copy of the capability to it. The allocator later hands the same memory to a new object. With bounds checking alone and no further mechanism, what happens when the stale capability is used?",
+      "options": [
+        "The access traps, because freeing an object automatically clears the tag of every capability that points to it",
+        "The access traps, because the bounds of the stale capability no longer match those of the new object exactly",
+        "The access is impossible, because a capability can be used a fixed number of times before it expires",
+        "The access succeeds, because the stale capability is still tagged and the address is inside its bounds"
+      ],
+      "answer": 3,
+      "why": "Bounds and tags answer whether an access is inside the object the capability was made for. They say nothing about whether that object still exists. A stale capability remains valid until something finds and invalidates every copy, which is revocation: sweeping memory for capabilities to freed regions. That is why spatial safety is deterministic and cheap while temporal safety is the costlier, less settled part."
+    },
+    {
+      "concept": "Memory tagging is cheap and probabilistic",
+      "q": "A memory tagging scheme gives each allocation a 4-bit tag, stores the same tag in the unused upper bits of pointers to it, and faults when the two differ. An attacker's out-of-bounds pointer reaches an allocation whose tag was chosen at random. How does this protection compare with capability bounds?",
+      "options": [
+        "It is equivalent, since any out-of-bounds access necessarily reaches memory that carries a different tag",
+        "It is probabilistic: about one access in sixteen matches by chance and passes, while bounds always trap",
+        "It is stronger, since tags are compared on every access while bounds are checked only on pointer creation",
+        "It is weaker only for reads, since writes are always checked against the allocation's full size as well"
+      ],
+      "answer": 1,
+      "why": "With 4 bits there are sixteen tag values, so a wrong pointer has roughly a one in sixteen chance of carrying the matching tag and going undetected. Tagging is cheap and already ships in phones, and it catches most accidental errors, but an attacker can retry. Capability bounds are checked on every dereference and fail every time. Tagging knows nothing about object size."
+    },
+    {
+      "concept": "Pointer authentication protects integrity, not bounds",
+      "q": "A system signs pointers with a cryptographic code kept in their upper bits and verifies it before use. A correctly signed pointer to an array is then indexed far past the array's end by a bug. What does pointer authentication do?",
+      "options": [
+        "It traps, since the signature covers the length of the array as well as the address the pointer holds",
+        "It traps, since any arithmetic on a signed pointer invalidates the signature until it is signed again",
+        "Nothing: it shows the pointer was not forged or corrupted, and says nothing about how far it may reach",
+        "Nothing on that access, but it marks the pointer so that the following dereference will be refused"
+      ],
+      "answer": 2,
+      "why": "Pointer authentication detects a pointer that has been overwritten or forged, which defeats attacks that replace return addresses or function pointers. It carries no bounds, so a genuine pointer used with a bad index passes every check. It protects a pointer's integrity and not the extent of the object. Bounds are what capabilities add."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why a capability cannot be forged or widened",
+      "q": "Explain what a capability is and the two mechanisms that stop software from forging one or enlarging the access it grants. Say what each mechanism prevents.",
+      "reference": "A capability replaces a pointer with a value twice the address width that carries, besides the address, the bounds of the object and the permissions granted. The processor checks every dereference against them and traps on a violation. Forgery is prevented by the tag: one bit per capability-sized word of memory, stored out of band, which is set only when a valid capability is written and cleared by any ordinary data write. Data that looks like a capability has no tag and cannot be used as one. Enlargement is prevented by monotonic derivation: instructions can narrow bounds and remove permissions but never widen or add them, so every capability descends from one with at least as much authority.",
+      "rubric": [
+        "Says a capability carries bounds and permissions with the address and is checked on every dereference",
+        "Says the out-of-band tag is cleared by any ordinary data write, so capabilities cannot be fabricated from data",
+        "Says derivation is monotonic: bounds and permissions can be narrowed and never widened",
+        "Says together these mean software holds only authority it was explicitly given"
+      ]
+    },
+    {
+      "concept": "The cost in hardware and software",
+      "q": "A team considers adding capability support to a small processor core and porting its C firmware. Describe the costs they should expect in the hardware and in the software.",
+      "reference": "In hardware, memory gains a tag bit per capability-sized word, and that tag must be carried through caches, buses and every path that moves data, and cleared on ordinary writes. Registers that hold pointers become twice as wide, and a bounds and permission check sits beside the address path of every memory access. For a minimal microcontroller core this can roughly double the gate count, comparable to adding a sizeable memory protection unit. In software, everything is recompiled with pointers twice as large, so pointer-heavy data grows and alignment changes, and code that assumes a pointer fits in an integer of address width breaks and has to be fixed by hand.",
+      "rubric": [
+        "Says tagged memory must be carried through caches and buses, not only stored",
+        "Says registers widen and a bounds check is added beside the address path",
+        "Says software must be recompiled with pointers doubled in size, enlarging pointer-heavy data",
+        "Says code assuming a pointer fits an integer breaks because the integer cannot hold bounds and tag"
+      ]
+    },
+    {
+      "concept": "Spatial and temporal safety",
+      "q": "Distinguish spatial from temporal memory safety. Explain why a capability processor enforces the first deterministically, why the second needs an extra mechanism, and why that mechanism is the costlier part.",
+      "reference": "Spatial safety means an access stays inside the object the pointer refers to; a buffer overflow violates it. Temporal safety means an access happens only while the object is alive; use after free violates it. A capability carries its object's bounds and every dereference is checked, so an out-of-bounds access always traps: spatial safety is deterministic. But a capability to freed memory is still tagged and its bounds are still satisfied, so nothing stops its use once the memory is reused. Temporal safety needs revocation: finding and invalidating every copy of a capability to freed memory, typically by sweeping memory with hardware help. That costs time and memory traffic and delays reuse, and the best design is not settled.",
+      "rubric": [
+        "Defines spatial safety as staying within an object's bounds and temporal safety as not using an object after it is freed",
+        "Says spatial safety is deterministic because bounds travel with the capability and are checked on every dereference",
+        "Says a stale capability still passes the checks because it remains tagged and in bounds",
+        "Says revocation must find and invalidate all copies, which is why it is the costlier and less settled part"
+      ]
+    },
+    {
+      "concept": "The alternatives to capabilities",
+      "q": "Compare capability hardware with three alternatives: memory tagging, pointer authentication and memory-safe languages. For each alternative say what it protects and where it falls short of capabilities.",
+      "reference": "Memory tagging gives each allocation a small tag and puts the same tag in pointers to it, faulting on mismatch. It is cheap and already ships in phones, but with only a few tag bits a wrong access matches by chance some of the time, so it is probabilistic where capability bounds are deterministic. Pointer authentication signs a pointer so that a corrupted or forged pointer is detected; it protects the pointer's integrity but carries no bounds, so a genuine pointer can still be used out of range. Memory-safe languages prevent these errors at the source, but only in code written in them, and the existing C and C++ will not be rewritten soon. Capabilities protect recompiled existing code.",
+      "rubric": [
+        "Says memory tagging is cheap but probabilistic because a few tag bits can match by chance",
+        "Says pointer authentication protects a pointer's integrity and not the bounds of what it points to",
+        "Says memory-safe languages fix only new code because existing C and C++ will not be rewritten soon",
+        "Says capabilities give deterministic bounds enforcement for existing code that is recompiled"
+      ]
+    }
+  ]
+}

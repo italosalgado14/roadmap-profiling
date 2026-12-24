@@ -1,0 +1,160 @@
+{
+  "course": "ASIC",
+  "label": "ASIC flow & open silicon",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Nothing can be fixed after manufacture",
+      "q": "A team with a strong FPGA record plans its first ASIC and budgets verification at the same share of effort it used on FPGA projects of similar size. Why is that budget likely to be badly wrong?",
+      "options": [
+        "ASIC simulators run far slower than FPGA simulators, so the same set of tests takes several times as long to finish",
+        "A bug found after manufacture cannot be patched and costs a respin, so far more must be proven before tapeout",
+        "ASIC designs contain more gates than FPGA designs of equal function, so there are more gates that need to be tested",
+        "Foundries require a fixed number of verification hours per gate before they will accept a design for manufacture"
+      ],
+      "answer": 1,
+      "why": "On an FPGA a late bug costs a rebuild and a reload. On an ASIC it costs new masks and months. Because the price of an escaped bug jumps by orders of magnitude, the rational effort spent preventing one rises sharply, not in proportion to design size. The RTL simulator is the same kind of tool in both flows, and no foundry mandates verification hours."
+    },
+    {
+      "concept": "What becomes yours when the fabric is not fixed",
+      "q": "An engineer moves from FPGA to ASIC design. Which responsibility, provided ready-made by the FPGA's fabric, now has to be designed and checked by the team?",
+      "options": [
+        "Writing synthesizable RTL and constraining its clocks",
+        "Synchronizing signals that cross between clock domains",
+        "Verifying the function of the design by simulation",
+        "Building the clock distribution and the power grid"
+      ],
+      "answer": 3,
+      "why": "An FPGA ships with dedicated low-skew clock networks and a power grid that someone else designed and characterised. On an ASIC the team synthesizes the clock tree, plans the power distribution and decides the physical arrangement. That freedom is the source of the gains in power and area and also of new ways to fail. RTL, clock-domain crossings and simulation are the designer's job in both worlds."
+    },
+    {
+      "concept": "The stages of the flow and their order",
+      "q": "In the physical flow, clock-tree synthesis is run after placement and before detailed routing. Why can it not sensibly be done before placement?",
+      "options": [
+        "The tree must be balanced to the actual positions of the flip-flops, which are unknown until placement",
+        "The tree uses the routing layers left over by the signal nets, which are only known once placement is done",
+        "The tree is built from the standard cells that synthesis rejected, which are only listed after placement",
+        "The tree is required only if placement fails to meet timing, so its need is not known until placement ends"
+      ],
+      "answer": 0,
+      "why": "A clock tree exists to deliver the clock to every flip-flop with controlled skew and delay. Its buffers and branches depend on where the flip-flops physically sit and how they cluster, which placement decides. Signal routing comes after the clock tree, not before it, and every synchronous design needs a clock tree whatever its timing."
+    },
+    {
+      "concept": "Design-rule checking asks whether the layout can be manufactured",
+      "q": "What question does design-rule checking answer about a finished layout?",
+      "options": [
+        "Whether the layout implements the same circuit as the netlist it was generated from",
+        "Whether the layout meets its timing constraints at the slowest operating corner",
+        "Whether the shapes obey the geometric limits the process needs to fabricate them",
+        "Whether the logic behaves the same as the RTL for every possible input sequence"
+      ],
+      "answer": 2,
+      "why": "Design rules are the foundry's geometric constraints: minimum widths, spacings, enclosures, densities. The check asks only whether these shapes can be manufactured reliably. It knows nothing about what the circuit is meant to be. Matching the netlist is layout-versus-schematic, timing is static timing analysis, and matching the RTL is equivalence checking."
+    },
+    {
+      "concept": "Layout-versus-schematic asks whether what you drew is what you designed",
+      "q": "A late manual edit adds a piece of metal that joins two different signal nets. The metal's width and spacing are legal. Which check catches the error, and why does the other one pass?",
+      "options": [
+        "Design-rule checking catches it, since two joined nets break a spacing rule; layout-versus-schematic sees no change",
+        "Neither catches it, since both checks examine the standard cells and not the metal routing drawn between them",
+        "Both catch it equally, since each of them compares the layout against the netlist that it was built from",
+        "Layout-versus-schematic catches it, since the extracted circuit differs from the netlist; the geometry is legal"
+      ],
+      "answer": 3,
+      "why": "Layout-versus-schematic extracts the circuit that the drawn shapes actually form and compares it with the intended netlist; a short merges two nets and the comparison fails. Design-rule checking only measures geometry, and a legal piece of metal in the wrong place is still legal. That is why both gates are required: each is blind to what the other sees."
+    },
+    {
+      "concept": "The physical checks are pass-or-fail gates",
+      "q": "Two days before a shuttle deadline, a layout with several million shapes has three remaining design-rule violations. A manager suggests submitting, since the layout is more than 99.99 percent clean. What is the correct response?",
+      "options": [
+        "Submit, because foundries accept a small number of violations in any design without asking about them",
+        "Do not submit as it stands: each violation is fixed or formally waived, since one alone can kill the chip",
+        "Submit, because design-rule violations affect only the yield and never whether a given die functions",
+        "Do not submit, because three violations show that the layout-versus-schematic check must be wrong too"
+      ],
+      "answer": 1,
+      "why": "The physical checks are binary. A single violation can be a short, an open or a structure that does not survive manufacture, and it does not matter how many other shapes are correct. A violation is either fixed or formally waived with the foundry's agreement; it is never averaged away. The two checks are independent, so one says nothing about the other."
+    },
+    {
+      "concept": "Timing must close across process, voltage and temperature corners",
+      "q": "A chip was timed only at the typical corner and passed. Silicon from a fast process lot, at high supply voltage, fails functionally, and lowering the clock frequency does not help. What is the most likely cause?",
+      "options": [
+        "A setup violation: the logic is too slow at this corner, so data reaches the flip-flops after the clock edge",
+        "A design-rule violation: fast lots have narrower metal, so the wires drawn at minimum width have opened",
+        "A hold violation: the logic is fast enough here that data changes before the capturing flip-flop has held it",
+        "A clock-domain crossing: fast lots shift the phase relationship between the two unrelated clock domains"
+      ],
+      "answer": 2,
+      "why": "Hold checks compare data and clock delays on the same edge, so they do not depend on the clock period and cannot be fixed by slowing the clock. They are worst when logic is fastest. Setup failures are worst at the slow corner and disappear at a lower frequency. This is why one corner is not enough: different failures live at different corners."
+    },
+    {
+      "concept": "Cost structure makes sign-off a formal process",
+      "q": "Why is ASIC sign-off run as a formal process with defined checks and recorded results, when an FPGA release is often decided by an experienced engineer's judgement?",
+      "options": [
+        "A wrong decision costs a new mask set and months of delay, so it cannot rest on anyone's impression",
+        "ASIC tools produce results that are less reliable, so each one must be confirmed by a second vendor",
+        "Regulators require a formal sign-off for any integrated circuit, whatever market it is to be sold in",
+        "ASIC teams are larger, so formality is needed mainly to coordinate the work of many more engineers"
+      ],
+      "answer": 0,
+      "why": "The cost structure drives the process. A missed problem is paid for with masks, a shuttle slot or wafer run, and a schedule slip measured in months. With stakes like that, release cannot depend on a feeling that the design is probably fine: each criterion is checked, and the evidence is recorded. Tool reliability, regulation and team size are not the reason."
+    },
+    {
+      "concept": "Open shuttle programmes",
+      "q": "What makes a shared shuttle run so much cheaper for a small design than a dedicated production run?",
+      "options": [
+        "Shuttle runs skip the design-rule and layout checks, which removes most of the engineering cost",
+        "Shuttle runs use reprogrammable fabric in place of masks, so no mask set has to be paid for",
+        "Shuttle runs are manufactured only at the typical corner, which avoids the cost of extra wafer lots",
+        "Many designs share one mask set and the same wafers, so the fixed cost is divided among them"
+      ],
+      "answer": 3,
+      "why": "Most of the cost of a small run is fixed: the masks and the wafer start. A shuttle places many independent designs on the same reticle, so each pays a fraction. The silicon is real, made with real masks, and the physical checks still apply in full. That is what makes a real tapeout affordable enough to learn from."
+    }
+  ],
+  "open": [
+    {
+      "concept": "ASIC against FPGA economics",
+      "q": "Explain what a team gains and what it loses by moving a design from an FPGA to an ASIC, and why the verification effort rises sharply and not in proportion to the size of the design.",
+      "reference": "On an ASIC the fabric is not fixed. The team chooses the clock tree, the power distribution and the physical arrangement, and builds only the logic it needs from standard cells. The result is far lower power and area per function than a programmable fabric, where most of the silicon is configuration and routing. What is lost is the ability to fix anything after manufacture: an FPGA bug is repaired with a new bitstream, an ASIC bug needs new masks and months. Because an escaped bug now costs a respin, the expected cost of each undiscovered bug is orders of magnitude higher, and the effort worth spending to find bugs before tapeout rises accordingly.",
+      "rubric": [
+        "Says the team gains control of clock tree, power distribution and physical arrangement, giving large savings in power and area",
+        "Says the team loses the ability to fix a bug after manufacture, because the logic is fixed in the masks",
+        "Says verification effort rises sharply because an escaped bug costs a respin in money and months, not a rebuild"
+      ]
+    },
+    {
+      "concept": "Design-rule checking and layout-versus-schematic",
+      "q": "State what design-rule checking and layout-versus-schematic each verify, give an example of an error that one catches and the other misses, and explain why both are treated as pass-or-fail gates.",
+      "reference": "Design-rule checking asks whether the layout can be manufactured: whether every shape obeys the process's geometric limits on width, spacing, enclosure and density. Layout-versus-schematic asks whether what was drawn is what was designed: it extracts the circuit formed by the shapes and compares it with the netlist. A legal piece of metal that shorts two nets passes design rules and fails layout-versus-schematic; two wires correctly connected but drawn too close together pass layout-versus-schematic and fail design rules. Both are pass-or-fail because a single violation can make the chip not work or not be manufacturable, and no amount of otherwise clean layout compensates for it.",
+      "rubric": [
+        "Says design-rule checking tests manufacturability against the process's geometric rules",
+        "Says layout-versus-schematic compares the circuit extracted from the layout with the intended netlist",
+        "Gives a valid example caught by only one check, such as a legal-geometry short or a correct connection with illegal spacing",
+        "Says both are binary because one violation can kill the chip, so there is no partial credit"
+      ]
+    },
+    {
+      "concept": "Closing timing across corners",
+      "q": "Explain why ASIC timing must be closed across process, voltage and temperature corners and not at one nominal condition. Include why a single worst-case corner is not enough for both setup and hold.",
+      "reference": "Transistor and wire delays vary with manufacturing variation, supply voltage and temperature, and every manufactured part must work across the whole specified range. A design timed only at nominal can pass there and fail at an extreme, and a part that fails cold is a dead part, with no chance to patch it. Setup timing is threatened when logic is slowest, since data must arrive before the next clock edge. Hold timing is threatened when logic is fastest, since data must not change too soon after the edge. These worst cases sit at opposite corners, so each check must be run where it is worst. A hold failure cannot be cured by lowering the clock frequency.",
+      "rubric": [
+        "Says delay varies with process, voltage and temperature and every shipped part must work across the range",
+        "Says setup is worst when logic is slow because data must arrive before the capturing edge",
+        "Says hold is worst when logic is fast because data must stay stable after the edge",
+        "Says the two worst cases are at different corners, so one corner cannot cover both"
+      ]
+    },
+    {
+      "concept": "Cost structure, sign-off and open shuttles",
+      "q": "Describe how the cost structure of chip manufacture shapes the way a tapeout decision is made, and explain what open shuttle programmes change for someone learning the flow and what they do not change.",
+      "reference": "A tapeout commits a mask set and a fabrication slot. If the chip is wrong, the fix is a respin: new masks, another run and months of delay, at serious cost. Because the decision is so expensive to reverse, sign-off is a formal process: a defined list of checks, such as timing at all corners, design rules and layout-versus-schematic, each of which must pass and be recorded, with any exception explicitly waived. It is not a judgement that the design looks ready. Shuttle programmes put many designs on one mask set, dividing the fixed cost, and open ones make a real tapeout affordable enough to learn from. They do not change the checks or the turnaround: the silicon still takes months and cannot be fixed.",
+      "rubric": [
+        "Says a respin costs new masks and months, so a wrong tapeout decision is very expensive to reverse",
+        "Says sign-off is therefore a formal list of checks that must each pass, not a judgement call",
+        "Says shuttles lower cost because many designs share one mask set and run",
+        "Says shuttles do not remove the physical checks or the long turnaround of real silicon"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "TIMING",
+  "label": "Timing closure & STA",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Static timing analysis checks nothing you did not declare",
+      "q": "A timing report for a new design shows zero violations. The project's constraint file is empty: no clock has been defined. What does the report tell you?",
+      "options": [
+        "That the design meets timing at the highest frequency the device family is able to support",
+        "Nothing about timing, because paths on an undefined clock were not analysed at all",
+        "That the tool derived the clock period from the HDL and found that every path meets it",
+        "That the design has no register-to-register paths, which is why none was reported"
+      ],
+      "answer": 1,
+      "why": "The analyser compares path delays with requirements, and requirements come only from constraints. With no clock defined there is no period to check against, so paths are unconstrained and silently absent from the violation list. The tool cannot learn a frequency from the HDL. The first question about any clean report is what it was asked to check."
+    },
+    {
+      "concept": "The arithmetic of a path",
+      "q": "A register-to-register path has a clock period of 10 ns, launch register clock-to-output delay of 0.5 ns, logic delay of 4.0 ns, routing delay of 3.2 ns and destination setup requirement of 0.3 ns. Clock skew is zero. What is the setup slack?",
+      "options": [
+        "2.3 ns",
+        "2.5 ns",
+        "5.2 ns",
+        "2.0 ns"
+      ],
+      "answer": 3,
+      "why": "The period must cover clock-to-output, logic, routing and setup: 0.5 + 4.0 + 3.2 + 0.3 = 8.0 ns. Slack is what is left, 10 - 8.0 = 2.0 ns. 2.3 ns forgets the setup requirement, 2.5 ns forgets the clock-to-output delay, and 5.2 ns forgets the routing, which on an FPGA is often the largest term."
+    },
+    {
+      "concept": "Clock skew in the path budget",
+      "q": "On a register-to-register path within one clock domain, the clock edge reaches the destination register 0.4 ns later than it reaches the launch register. Everything else being equal, how does this skew change the slacks?",
+      "options": [
+        "Setup slack grows by 0.4 ns and hold slack shrinks by 0.4 ns",
+        "Setup slack shrinks by 0.4 ns and hold slack grows by 0.4 ns",
+        "Setup and hold slack both shrink by 0.4 ns",
+        "Setup and hold slack are both left unchanged"
+      ],
+      "answer": 0,
+      "why": "A later capture edge gives the data 0.4 ns more time to arrive for the next edge, so setup slack improves. For hold, the destination is still capturing the old data 0.4 ns later, so the new data launched on the same edge has more chance of arriving too soon: hold slack worsens. Skew always trades one check against the other."
+    },
+    {
+      "concept": "Negative setup slack is a speed problem",
+      "q": "A path through a 32-bit adder followed by a comparator has a setup slack of -1.2 ns, mostly logic delay. The clock frequency is fixed by the system. Which is the appropriate fix?",
+      "options": [
+        "Insert delay buffers on the path so that the data arrives later at the destination",
+        "Declare the path a false path so that it no longer appears in the timing report",
+        "Put a pipeline register between the adder and the comparator, accepting one cycle of latency",
+        "Relax the clock period in the constraint file while leaving the board clock as it is"
+      ],
+      "answer": 2,
+      "why": "Negative setup slack means the path is too slow for the period, and the cure is to shorten it: a pipeline register splits the logic into two shorter paths. Adding delay makes it worse and is a hold remedy. A false path or a relaxed constraint only stops the tool reporting a failure that the hardware still has."
+    },
+    {
+      "concept": "Hold is independent of clock frequency",
+      "q": "A design has a hold violation between two registers on the same clock. To get it working, an engineer halves the clock frequency. What happens to the violation?",
+      "options": [
+        "It disappears, because the data now has twice as long to settle before it is captured",
+        "It remains, because the hold check concerns the same clock edge and not the period",
+        "It turns into a setup violation of the same size on that very path",
+        "It halves, because hold slack scales in proportion to the clock period"
+      ],
+      "answer": 1,
+      "why": "Hold asks whether data launched by an edge reaches the destination so quickly that it disturbs the value being captured on that same edge. The period does not enter the calculation, so no change of frequency helps. This is what makes hold failures different from setup failures and why a board with one cannot be rescued by slowing the clock."
+    },
+    {
+      "concept": "What a hold violation means",
+      "q": "Which description matches a hold violation on a path between two registers?",
+      "options": [
+        "The data arrives too late to meet the setup requirement of the following clock edge",
+        "The clock period is shorter than the minimum pulse width the destination register supports",
+        "The data changes more than once per period, so the register cannot track its final value",
+        "New data arrives so soon after the clock edge that it corrupts the value being captured"
+      ],
+      "answer": 3,
+      "why": "A register needs its input stable for a short time after the capturing edge. If the path from the launch register is very short, or the capture clock arrives late, new data races through and changes the input inside that window. It is a too-fast problem, usually a short path with skew or a badly handled crossing. Late arrival is the setup failure."
+    },
+    {
+      "concept": "Input and output delays describe the board",
+      "q": "What does an input delay constraint on an FPGA pin tell the timing analyser?",
+      "options": [
+        "How much of the clock period is used up outside the chip before the signal reaches the pin",
+        "How long the tool should delay the signal inside the chip before it reaches the first register",
+        "How much delay the input buffer adds, as measured by the vendor for that particular device",
+        "How many clock cycles the internal logic may take to respond to a change on that pin"
+      ],
+      "answer": 0,
+      "why": "The path into the first internal register starts at a register in another device. The input delay describes that external part, the other device's clock-to-output plus board trace delay, so the tool knows how much of the period remains for the pin-to-register path. It is a description of the outside world, not an instruction to add delay or a cycle count."
+    },
+    {
+      "concept": "A false path is an assertion the tool will believe",
+      "q": "To clear a failing report, an engineer declares a false path on a failing path between two registers in the same clock domain. The path is in fact used every cycle. What is the result?",
+      "options": [
+        "The tool detects that the path is functional and refuses to apply the exception to it",
+        "The tool optimises that path harder, because exceptions raise its priority in placement",
+        "The report becomes clean while the hardware can still capture wrong data on that path",
+        "The path is removed from the netlist, so the design loses that function entirely"
+      ],
+      "answer": 2,
+      "why": "A false path tells the analyser never to time the path, and the tool takes the designer's word. It cannot judge whether the path is functionally used. The violation is still present in silicon, so the design may fail intermittently with temperature, voltage or a new build, with a report that says everything is fine. The logic itself is untouched."
+    },
+    {
+      "concept": "A multicycle path has more than one period",
+      "q": "A slow divider's result register is loaded only when an enable pulses every fourth cycle, and the divider's inputs change only on those same cycles. The path fails single-cycle timing. Which constraint describes the design truthfully?",
+      "options": [
+        "A false path, since the result is not used on three cycles of every four",
+        "A multicycle path, stating that the data has four periods in which to arrive",
+        "A lower clock frequency for the whole design, set to a quarter of the real one",
+        "A larger input delay on the path, set to three clock periods of extra time"
+      ],
+      "answer": 1,
+      "why": "The design guarantees the data is sampled only four cycles after it changes, so the true requirement is four periods, which is what a multicycle exception states. A false path would remove all checking, though the data must still arrive within four periods. Slowing the whole design's constraint misdescribes every other path, and input delays describe the board, not internal paths."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Static timing analysis checks only what was declared",
+      "q": "A colleague shows you a timing report with no violations as proof that a design is ready. Explain what you need to know before believing it, and why a clean report can be meaningless.",
+      "reference": "Static timing analysis compares the delay of each path with a requirement, and every requirement comes from a constraint the designer wrote. A clock that was never defined gives its registers no period, so their paths are not analysed and cannot appear as violations. Missing input and output delays leave the paths through the pins unchecked, and every false path or multicycle exception removes or relaxes checks on the designer's word. So before trusting a clean report, ask what it was asked to check: are all clocks defined with the right periods, are the interfaces constrained, how many paths are reported as unconstrained, and are the exceptions justified? A design with no constraints reports no violations.",
+      "rubric": [
+        "Says the tool only checks paths against constraints the designer declared",
+        "Says an undefined clock means its paths are not analysed, so they cannot show violations",
+        "Says to check for unconstrained paths, clock definitions and input or output delays before trusting the report",
+        "Says exceptions remove or relax checks, so they must be justified too"
+      ]
+    },
+    {
+      "concept": "The arithmetic of a path and slack",
+      "q": "Describe what must fit inside the clock period on a register-to-register path, define slack, and explain how clock skew enters the calculation.",
+      "reference": "After the launching clock edge, the launch register takes its clock-to-output delay to present new data. The data then passes through the combinational logic and along the routing, and must arrive at the destination register at least its setup time before the next clock edge. So clock-to-output plus logic delay plus routing delay plus setup must be no more than the period. Slack is the time left over: the required arrival time minus the actual arrival time. Positive slack means the path meets timing, negative means it fails by that amount. Skew is the difference in clock arrival at the two registers: a later capture clock adds time for setup, an earlier one removes it, and the opposite holds for the hold check.",
+      "rubric": [
+        "Lists clock-to-output delay, logic delay, routing delay and setup requirement as the terms the period must cover",
+        "Defines slack as the margin between required and actual arrival, negative meaning failure",
+        "Says skew is the difference in clock arrival between launch and capture registers and shifts the available time",
+        "Says skew that helps setup hurts hold, or the reverse"
+      ]
+    },
+    {
+      "concept": "Setup violations against hold violations",
+      "q": "Compare a setup violation with a hold violation: what each means physically, how each depends on clock frequency, and how each is normally fixed.",
+      "reference": "A setup violation means data arrives too late: the path from launch register to destination is longer than the period allows. It goes away at a lower clock frequency, and at the required frequency it is fixed by shortening the path, through pipelining, retiming registers across the logic, or restructuring the logic to fewer levels. A hold violation means data arrives too early: new data launched on an edge reaches the destination before that register has finished capturing the old value on the same edge. It does not depend on the clock period, so slowing the clock does nothing. It usually means a very short path combined with clock skew, or a badly handled clock crossing, and is fixed by adding delay to the path or correcting the clocking.",
+      "rubric": [
+        "Says setup failure is data arriving too late for the next edge, a path that is too slow",
+        "Says setup is fixed by shortening the path, for example pipelining, retiming or restructuring, or would pass at lower frequency",
+        "Says hold failure is data changing too soon after the same edge, a path that is too short",
+        "Says hold is independent of clock frequency and is fixed by added delay or corrected clocking"
+      ]
+    },
+    {
+      "concept": "Timing exceptions",
+      "q": "Explain what a false path and a multicycle path each assert, give a legitimate use of each, and describe what goes wrong when one is applied to a path that does not deserve it.",
+      "reference": "A false path asserts that a path never needs to be timed, for example a static configuration register that is written once before the logic that reads it starts running. A multicycle path asserts that data has more than one clock period to travel, for example a slow arithmetic block whose result register is enabled only every few cycles, with inputs held stable in between. Both are statements about how the design behaves that the tool cannot verify; it simply believes them and stops checking, or relaxes the check. If the assertion is wrong, a path that really must meet single-cycle timing goes unanalysed, the report is clean, and the hardware fails, often intermittently and only on some builds or at some temperatures.",
+      "rubric": [
+        "Says a false path declares that a path is never timed, with a legitimate example",
+        "Says a multicycle path declares that data has several periods to arrive, with a legitimate example",
+        "Says the tool cannot verify these and takes them on trust",
+        "Says a wrong exception hides a real violation, giving a clean report and failing hardware"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "WORLDGEN",
+  "label": "Generative world models & interactive simulation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What a generative world model is",
+      "q": "What distinguishes a generative world model from a text-to-video generator that produces a whole clip from a prompt?",
+      "options": [
+        "It produces higher resolution, since it generates a single frame at a time, not a clip",
+        "It needs no training video, since the dynamics come from a physics engine inside it",
+        "It models the next frame given past frames and actions, and is sampled step by step",
+        "It outputs a 3D scene representation that a conventional renderer then turns into frames"
+      ],
+      "answer": 2,
+      "why": "The object is `p(x_{t+1} | x_{<=t}, a_{<=t})`: a causal sequence model in which a user or policy supplies an action at every step and the model returns the consequence. A clip generator has no action input and can use future frames when denoising. Resolution is not the distinction, and the dynamics are learned from video, not built in."
+    },
+    {
+      "concept": "Latent action models",
+      "q": "A world model is to be trained on internet gameplay video that has no record of which buttons were pressed. A latent action model is added. What does it do?",
+      "options": [
+        "It infers a small discrete action from each pair of consecutive frames, to stand in for the label",
+        "It predicts the reward of each frame, so that a policy can be trained without any actions",
+        "It compresses each frame into a latent vector, replacing the tokenizer in the pipeline",
+        "It removes camera motion from the video, so that the remaining change is the player's action"
+      ],
+      "answer": 0,
+      "why": "Given a frame and the next one, the latent action model must output a code that helps the dynamics model predict the change. Keeping the code small and discrete forces it to capture only what varies controllably between frames, which behaves like an action, and not a copy of the next frame. The dynamics model is then conditioned on these inferred actions."
+    },
+    {
+      "concept": "Why autoregressive rollouts drift",
+      "q": "A world model trained with real frames as context is rolled out for 2,000 steps. The image degrades progressively into blur and artefacts. What is the mechanism?",
+      "options": [
+        "The tokenizer's compression ratio grows as the rollout proceeds, losing more detail",
+        "The action embeddings saturate once the same action has been repeated many times",
+        "The sampler's random seed is reused at each step, so that the same noise accumulates",
+        "Each generated frame becomes input for the next, so errors compound"
+      ],
+      "answer": 3,
+      "why": "Every generated frame is slightly off the data distribution, and it is then fed back as context. The model was trained only on clean real context, so it handles the imperfect input a little worse, producing a frame further off, and the error feeds on itself. Nothing in the tokenizer or the action input changes over a rollout."
+    },
+    {
+      "concept": "Stabilising rollouts with noised context",
+      "q": "Which change to training is the established way to keep long autoregressive rollouts from degrading?",
+      "options": [
+        "Training only on the first frames of each clip, where the context is the shortest",
+        "Adding noise to the context frames, or giving every frame its own noise level",
+        "Removing the action conditioning, so the model depends on fewer of its inputs",
+        "Lowering the frame rate of the training video, so that fewer steps are needed"
+      ],
+      "answer": 1,
+      "why": "If the model sees corrupted context during training, imperfect context at rollout time is no longer out of distribution, and it learns to produce a clean next frame from a degraded history. Noising the context, or training with an independent noise level per frame, does this. Dropping actions removes the point of the model, and a lower frame rate only postpones the drift."
+    },
+    {
+      "concept": "Requirements of real-time interaction",
+      "q": "A diffusion world model is to respond to a player's input at 24 frames per second. Which pair of properties does that require?",
+      "options": [
+        "A bidirectional architecture and many sampling steps, for the best quality in each frame",
+        "A causal architecture and many sampling steps, as only the direction of attention matters",
+        "A causal architecture and few-step sampling, since each frame has a deadline",
+        "A bidirectional architecture and few-step sampling, as only the number of steps matters"
+      ],
+      "answer": 2,
+      "why": "The next frame cannot depend on future frames, because they depend on actions the player has not taken yet, so the model must be causal. And each frame has roughly 40 milliseconds, which rules out dozens of network evaluations per frame. Fast samplers are therefore a requirement here, not an optimisation. Either property alone is not enough."
+    },
+    {
+      "concept": "Memory beyond the context window",
+      "q": "In an interactive generated world, the player paints a mark on a wall, walks away for longer than the model's context window covers, and returns. The model has no memory mechanism besides that context window. What should be expected, and why?",
+      "options": [
+        "The mark may be gone or changed, since nothing outside the context window is stored",
+        "The mark is still there, since the tokenizer holds a persistent map of the whole scene",
+        "The mark is still there, since the action history is enough to reconstruct every frame",
+        "The world stops generating, since the model cannot run past its context length"
+      ],
+      "answer": 0,
+      "why": "The model's only state is the frames and actions in its context. Once the frames showing the mark have left the window, the model regenerates the wall from what it still sees, and has no record of the mark. Memory beyond the context window is an unsolved problem, and developers still list long-term scene permanence among the open issues."
+    },
+    {
+      "concept": "Frame quality is not a measure of a world model",
+      "q": "World model A has the better frame-quality score. In model B the frames are a little softer, but pressing left reliably moves the character left, while in A the character often ignores the input. What does this show about evaluation?",
+      "options": [
+        "Model A is the better world model, since frame quality is the agreed metric of the field",
+        "Model B must have been trained on more data, since controllability scales with the dataset",
+        "The frame-quality score must have been computed incorrectly for at least one of the models",
+        "Frame quality does not show whether actions have the right consequences"
+      ],
+      "answer": 3,
+      "why": "A world model exists to predict what an action does. Metrics borrowed from video generation score how frames look and say nothing about whether the response to an action is correct, so a model can lead on them and be useless for control. No metric of this is agreed in the field, which is one of the open problems."
+    },
+    {
+      "concept": "Policies exploit model errors",
+      "q": "A policy is trained by RL entirely inside a learned world model and reaches a very high return there. In the real environment it performs poorly. What is the most likely reason?",
+      "options": [
+        "The policy was too small, so it underfitted the world model's dynamics",
+        "The policy found actions that exploit the world model's errors, where returns are inflated",
+        "The real environment has a lower frame rate than the world model was trained on",
+        "The world model was too accurate, so the policy had nothing left to explore inside it"
+      ],
+      "answer": 1,
+      "why": "RL searches for whatever yields return, and a learned model is wrong somewhere: a wall that can be walked through, a reward that appears without cause. The policy is drawn to those regions because the model overstates the return there. High return inside the model is therefore not evidence of real performance, unless the policy ranking has been validated against the real environment."
+    },
+    {
+      "concept": "Reading claims at the frontier",
+      "q": "A developer announces a new world model with a blog post and selected videos, stating that it stays physically consistent for several minutes. No paper, benchmark or public access is offered. How should the statement be treated?",
+      "options": [
+        "As an established result, since the videos are direct evidence of the stated behaviour",
+        "As false, since a result that is not peer reviewed cannot be relied on in any way",
+        "As a claim, since selected videos cannot show how often or where it fails",
+        "As established for the training distribution, though unproven outside that distribution"
+      ],
+      "answer": 2,
+      "why": "Selected videos show that the behaviour can happen, not how often, under what inputs, or where it fails. Physical consistency in particular has been shown inside the training distribution and shown to fail outside it in controlled tests, which an announcement does not run. The statement is neither a result nor a falsehood: it is a claim awaiting a paper or independent testing."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The recipe",
+      "q": "Describe the components of a generative world model and what each one does. Explain how such a model can be trained on video that has no action labels.",
+      "reference": "The model represents `p(x_{t+1} | x_{<=t}, a_{<=t})` and has three parts. A tokenizer or latent autoencoder compresses frames so that the sequence model works on a small representation and not on pixels. A causal dynamics model, autoregressive or diffusion-based, predicts the next latent frame from past ones only. Action conditioning feeds the action at each step into the dynamics model, so different actions give different futures. Without action labels, a latent action model is trained alongside: it looks at consecutive frames and outputs a small discrete code that the dynamics model uses to predict the second frame from the first. Because the code is small, it can carry only the controllable change between frames, and it serves as the action.",
+      "rubric": [
+        "Names a tokenizer or latent that compresses frames, because modelling pixels directly is too costly",
+        "Names a causal dynamics model that predicts the next frame from past frames only",
+        "Names action conditioning, because the model must give different futures for different actions",
+        "Says a latent action model infers a small discrete action from consecutive frames when labels are missing"
+      ]
+    },
+    {
+      "concept": "Drift and how it is controlled",
+      "q": "Explain why an autoregressive world model degrades over a long rollout, and how training is changed to keep it stable. Say what this fix does not solve.",
+      "reference": "During a rollout each generated frame is appended to the context and used to generate the next. Generated frames carry small errors, and the model was trained with real, clean frames as context, so its own outputs are slightly out of distribution for it. It handles them a little worse, the next frame is further off, and the errors compound until the image falls apart. The fix is to train on corrupted context: add noise to the context frames, or train with an independent noise level per frame so that any mix of clean and noisy history is seen. The model then learns to produce a clean frame from an imperfect past. This stabilises image quality; it does not give memory of anything that has left the context window.",
+      "rubric": [
+        "Says generated frames become inputs, so errors compound over the rollout",
+        "Says the cause is a mismatch between clean context in training and imperfect context in generation",
+        "Says the fix is noise on the context frames or an independent noise level per frame in training",
+        "Says this does not solve memory beyond the context window, or another named open problem"
+      ]
+    },
+    {
+      "concept": "Evaluating a world model",
+      "q": "No metric for generative world models is agreed. Explain why frame-quality metrics are insufficient and propose what an evaluation should measure, including how you would probe physical consistency.",
+      "reference": "Frame-quality metrics compare the appearance of generated and real frames. A model can score well on them while ignoring its action input or producing consequences that are wrong, so they miss the purpose of the model. An evaluation should measure whether actions have the right consequences: for example, whether the action can be recovered from the generated transition, or how far a rollout departs from a real trajectory under the same actions. Physical consistency must be probed with controlled tests outside the training distribution, such as unseen combinations of objects and velocities, because it has been shown to hold in distribution and to fail outside it. For agent training, the test is whether policy rankings inside the model match the real ones.",
+      "rubric": [
+        "Says frame quality does not show whether actions have the right consequences",
+        "Proposes a measure of action consequences or of error growth over the rollout horizon",
+        "Says physical consistency must be tested out of distribution, because it has been shown in distribution and shown to fail outside",
+        "Proposes checking that the ranking of policies in the model matches their ranking in the real environment"
+      ]
+    },
+    {
+      "concept": "When training in a world model pays",
+      "q": "A team wants to train robot policies inside a generative world model instead of on the real robot. State the three conditions under which this bet pays, and explain the specific risk that RL introduces when the environment is a learned model.",
+      "reference": "First, the model's error must grow slowly over the horizon of a useful task: if rollouts are reliable for a few seconds and the task takes minutes, the training signal is mostly wrong. Second, the ranking of policies inside the model must predict their ranking in the real environment, since the model is used to choose and improve policies; absolute returns need not match, but the order must. Third, a simulated step must cost less than collecting a real one, or nothing is gained. The specific risk is exploitation: RL seeks return wherever it is found, and a learned model has errors that overstate return in some regions, so the policy is drawn to exactly the states where the model is wrong.",
+      "rubric": [
+        "Says error must grow slowly over the horizon of a useful task",
+        "Says the ranking of policies inside the model must predict their ranking in the real environment",
+        "Says a simulated step must cost less than a real one",
+        "Says an RL policy will exploit the model's errors, because optimisation is drawn to where the model overstates return"
+      ]
+    }
+  ]
+}

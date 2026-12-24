@@ -1,0 +1,161 @@
+{
+  "course": "HDL",
+  "label": "SystemVerilog & VHDL",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An incomplete assignment infers a latch",
+      "q": "In SystemVerilog, a combinational block sensitive to all its inputs contains only `if (en) q = d;`, with no `else` branch and no earlier assignment to `q`. What hardware does synthesis produce for `q`?",
+      "options": [
+        "A flip-flop clocked by `en`, since an assignment under a condition always creates a register",
+        "A multiplexer that selects `d` when `en` is high and drives zero when `en` is low",
+        "A level-sensitive latch, since `q` must keep its old value whenever `en` is low",
+        "A plain wire from `d` to `q`, since the tool discards a condition that has no `else`"
+      ],
+      "answer": 2,
+      "why": "The code says what `q` is when `en` is high and nothing for when it is low, which in the language means `q` keeps its value. Keeping a value without a clock edge requires storage that is transparent while `en` is high: a latch. The tool will not invent a zero for the missing case, and no clock edge is described."
+    },
+    {
+      "concept": "Removing an unintended latch",
+      "q": "A SystemVerilog combinational block assigns `y` in some branches of a `case` statement but not in others, and a latch is reported. Which change removes the latch and keeps the logic combinational?",
+      "options": [
+        "Assign `y` a default value at the top of the block, so every path through it assigns `y`",
+        "Change the assignments to `y` from blocking to non-blocking in each of the branches",
+        "Add a clock edge to the block's sensitivity list, so that `y` is updated only on the edge",
+        "List the missing input signals explicitly in the sensitivity list of the block instead"
+      ],
+      "answer": 0,
+      "why": "A latch is inferred because some path through the block leaves `y` unassigned and therefore held. A default assignment first, or a complete `else` and `default`, gives `y` a value on every path, so it is a pure function of the inputs. Changing the assignment operator or the sensitivity list leaves the unassigned path in place, and adding a clock makes a register."
+    },
+    {
+      "concept": "Register inference",
+      "q": "All signals are 8 bits wide. A SystemVerilog block clocked on the rising edge contains two non-blocking assignments: `sum <= a + b;` and `y <= sum;`. How many flip-flops are inferred, and how many clock edges pass before a change on `a` reaches `y`?",
+      "options": [
+        "8 flip-flops, and 1 clock edge",
+        "16 flip-flops, and 2 clock edges",
+        "16 flip-flops, and 1 clock edge",
+        "8 flip-flops, and 2 clock edges"
+      ],
+      "answer": 1,
+      "why": "Every signal assigned in a clocked block becomes a register of its own width: `sum` and `y` are 8 flip-flops each. With non-blocking assignment `y` takes the value `sum` had before the edge, so the two form a chain: the sum is captured on one edge and copied to `y` on the next. The adder between them is combinational."
+    },
+    {
+      "concept": "Blocking assignment inside a clocked block",
+      "q": "A single SystemVerilog clocked block contains, in this order, the blocking assignments `q1 = d;` and `q2 = q1;`. The author intended a two-stage shift register. What does `q2` do?",
+      "options": [
+        "It follows `d` after two clock edges, since each assignment still creates its own register stage",
+        "It follows `d` with no clock delay, since blocking assignments turn the block into combinational logic",
+        "It follows `d` unpredictably, since the order of two blocking assignments in one block is undefined",
+        "It follows `d` after one clock edge, since `q1` is updated before `q2` reads it within the same edge"
+      ],
+      "answer": 3,
+      "why": "A blocking assignment takes effect immediately, so by the time `q2 = q1` executes, `q1` already holds the new `d`. Both registers load `d` on the same edge and the intended second stage is gone. The block is still clocked, so nothing is combinational, and statements within one block run in a defined order. Non-blocking assignments give the shift register."
+    },
+    {
+      "concept": "Non-blocking assignment keeps simulation and synthesis agreeing",
+      "q": "Two separate SystemVerilog blocks are clocked by the same edge. One contains the blocking assignment `b = a;` and the other `c = b;`. Synthesis builds two flip-flops in series. What can simulation show?",
+      "options": [
+        "`c` taking either the old or the new `b`, depending on which block the simulator runs first",
+        "`c` always taking the old `b`, exactly as the hardware does, since the blocks are separate",
+        "`c` always taking the new `b`, since blocking assignments in all blocks complete in source order",
+        "`c` becoming unknown on every edge, since two blocks may not share the same clock signal"
+      ],
+      "answer": 0,
+      "why": "The language does not define the order in which blocks triggered by the same event run. With blocking assignments the result depends on that order, so one simulator may show a two-stage shift and another a single stage, while the hardware is always two stages. Non-blocking assignments sample every right-hand side before any update, which removes the dependence on order."
+    },
+    {
+      "concept": "Simulation and synthesis can disagree",
+      "q": "A Verilog block is written as `always @(a) y = a & b;`, with `b` missing from the sensitivity list. How do simulation and the synthesized hardware behave when only `b` changes?",
+      "options": [
+        "Both update `y`, since a sensitivity list is a comment that neither tool takes into account",
+        "Neither updates `y`, since synthesis builds a latch that is opened only by a change on `a`",
+        "Simulation leaves `y` unchanged, while the hardware is an AND gate whose output changes",
+        "Simulation updates `y`, while synthesis fails with an error and no hardware is produced"
+      ],
+      "answer": 2,
+      "why": "The simulator evaluates the block only when a listed signal changes, so a change on `b` alone leaves `y` stale. Synthesis looks at the function described and builds an AND gate, which responds to both inputs. The simulated design and the real one now differ, which is the worst kind of error. Sensitivity to all inputs avoids it."
+    },
+    {
+      "concept": "Describing structure, not behaviour over time",
+      "q": "A designer writes RTL that sets a signal high, waits with `#10`, and sets it low, to produce a pulse 10 ns wide. It simulates as intended. What happens when the design is synthesized for an FPGA?",
+      "options": [
+        "The tool inserts a chain of buffers whose total delay is trimmed to the 10 ns requested",
+        "The tool derives a clock of the right period and uses it to time the pulse automatically",
+        "The tool builds the pulse correctly, but only if the device's clock is at least 100 MHz",
+        "The delay has no hardware meaning and is ignored or rejected, so no such pulse is built"
+      ],
+      "answer": 3,
+      "why": "A delay statement tells a simulator how to advance its notion of time. It describes no register, memory or gate, so it lies outside the synthesizable subset: the tool ignores it or reports an error. In hardware, a duration is produced by counting clock cycles in a register. Synthesis does not build calibrated delay lines or invent clocks."
+    },
+    {
+      "concept": "How a memory is inferred",
+      "q": "A 4096-word, 32-bit memory is described as an array, with a reset branch that clears every word in a single clock cycle. The synthesis report shows 131,072 flip-flops and no block RAM. Why?",
+      "options": [
+        "The array is too large for the tool to recognise, since inference only works for small memories",
+        "A block RAM cannot clear all its words at once, so the description matches no RAM primitive",
+        "A block RAM cannot hold 32-bit words, so the tool has to build wide memories from flip-flops",
+        "The reset branch is correct, but the tool needs the memory declared in a separate module"
+      ],
+      "answer": 1,
+      "why": "A block RAM offers a few ports, each reading or writing one address per clock. Clearing 4096 words in one cycle needs simultaneous access to all of them, which only individual flip-flops provide, so the tool builds 4096 times 32 of them. Memory is inferred when the code matches what the primitive can do. Size and word width are not the obstacle."
+    },
+    {
+      "concept": "Parameterization",
+      "q": "A module has a parameter `WIDTH`. It is instantiated once with `WIDTH` of 8 and once with `WIDTH` of 32. What is true of the resulting hardware?",
+      "options": [
+        "There is one shared circuit of 32 bits, and the 8-bit instance uses only its lower bits",
+        "There is one circuit whose width is selected at run time by a `WIDTH` input port",
+        "There are two circuits of 32 bits, since the tool always builds the largest width used",
+        "There are two separate circuits, of 8 and 32 bits, each fixed when the design is built"
+      ],
+      "answer": 3,
+      "why": "A parameter is a constant resolved when the design is elaborated, before any hardware exists. Each instance becomes its own circuit with the widths its parameter gave it, and nothing about it can change while the device runs. A parameter is not a port and is not a signal. That is how one carefully written module serves many widths."
+    }
+  ],
+  "open": [
+    {
+      "concept": "HDL describes structure",
+      "q": "Explain what it means to say that synthesizable HDL describes structure and not behaviour over time, and why treating it as a programming language leads to bugs. Give one example of a construct that simulates but has no hardware meaning or a different one.",
+      "reference": "A program is a sequence of steps executed one after another. Synthesizable HDL is a description of a circuit: registers, memories and the combinational logic between them, all of which exist and operate at the same time. Only a subset of the language maps onto those elements. Code outside the subset either fails to synthesize or, worse, is accepted and produces hardware that behaves differently from the simulation. Examples are a delay such as `#10`, which a simulator obeys and synthesis ignores; an incomplete sensitivity list, where the simulator skips updates that the real gate performs; and a loop, which is not executed over time but unrolled into parallel hardware. The discipline is to picture the registers and gates first and then write the code that describes them.",
+      "rubric": [
+        "Says HDL describes a circuit of registers, memories and combinational logic that all operate concurrently, not a sequence of steps",
+        "Says only a subset of the language maps to hardware, and code outside it fails or makes simulation differ from the hardware",
+        "Gives a valid example such as a delay statement, an incomplete sensitivity list or a loop being unrolled",
+        "Says the remedy is to know the intended hardware before writing, because the code is a description of it"
+      ]
+    },
+    {
+      "concept": "Register and latch inference",
+      "q": "Explain how the way an assignment is written decides whether synthesis produces a flip-flop, a latch or purely combinational logic. Then explain how an unintended latch arises, why it is unwanted and how it is avoided.",
+      "reference": "A signal assigned in a block triggered by a clock edge becomes a flip-flop: it changes only at the edge and holds in between. A signal assigned in a block that reacts to its inputs, and that receives a value on every possible path through the block, becomes combinational logic. If on some path the signal is not assigned, the language says it keeps its previous value, and keeping a value without a clock edge needs a level-sensitive latch. This arises from an `if` without an `else` or a `case` that does not cover every value. A latch is unwanted because it is transparent for a whole level, which complicates timing. It is avoided by a default assignment at the top of the block or by complete branches.",
+      "rubric": [
+        "Says an assignment in a clock-edge-triggered block infers a flip-flop",
+        "Says a combinational block that assigns the signal on every path gives combinational logic",
+        "Says a path with no assignment means the value is held, which infers a latch, for example an `if` without `else` or an incomplete `case`",
+        "Says the latch is avoided with a default assignment or complete branches, or says it is unwanted because it complicates timing or passes glitches"
+      ]
+    },
+    {
+      "concept": "Blocking against non-blocking assignment",
+      "q": "State the rule for where blocking and non-blocking assignments are used, and explain, with the example of two registers in series, why following it is what keeps simulation and synthesized hardware in agreement.",
+      "reference": "The rule: non-blocking assignments in clocked blocks, blocking assignments in combinational blocks. A blocking assignment updates its target at once, so later statements see the new value. A non-blocking assignment evaluates its right-hand side immediately but updates the target only after every block triggered by the same event has been evaluated. Real flip-flops on one clock all sample their inputs at the edge and then change together, and that is exactly what non-blocking models. Take `b` loaded from `a` and `c` loaded from `b`. With blocking assignments, `c` may receive the new `b` or the old one depending on statement or block order, which across blocks the simulator may choose freely, while the hardware always gives the old one. With non-blocking, `c` always gets the old `b`.",
+      "rubric": [
+        "States the rule: non-blocking in clocked blocks, blocking in combinational blocks",
+        "Says blocking updates immediately while non-blocking samples the right-hand side and updates after all blocks are evaluated",
+        "Says non-blocking matches real flip-flops, which all sample at the edge before any output changes",
+        "Says with blocking the two-register example depends on execution order in simulation, so it can differ from the hardware"
+      ]
+    },
+    {
+      "concept": "Memory inference and parameterization",
+      "q": "Explain what a description of a memory must look like for a synthesis tool to map it to block RAM, and name two ways of writing it that force thousands of flip-flops instead. Then explain what a parameter is and when its value is fixed.",
+      "reference": "A block RAM is a fixed primitive: an array of words reached through a small number of ports, each of which reads or writes one address per clock edge. The tool maps an array to it only if the code asks for nothing more: a write to one indexed word under a write enable in a clocked block, and a read of one indexed word, usually registered. A reset that clears the whole array, a read without a clock on a device whose block RAM reads synchronously, or access to many words in the same cycle cannot be done by the primitive, so the tool builds the array from flip-flops and multiplexers. A parameter is a constant fixed at elaboration; each instance is built with its own value.",
+      "rubric": [
+        "Says block RAM is a primitive with few ports, each accessing one address per clock, so the code must fit that pattern",
+        "Says a matching description writes one indexed word in a clocked block and reads one indexed word, usually registered",
+        "Names two mismatches such as resetting all contents, asynchronous read or accessing many words in one cycle",
+        "Says a parameter is a constant resolved when the design is built, so each instance gets its own fixed width or depth"
+      ]
+    }
+  ]
+}

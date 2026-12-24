@@ -1,0 +1,161 @@
+{
+  "course": "STREAMLAKE",
+  "label": "Streaming lakehouse & diskless logs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What a classic broker costs in the cloud",
+      "q": "A classic Kafka cluster runs in a cloud with brokers in three zones and three replicas of each partition. Which cost follows directly from that design?",
+      "options": [
+        "Object storage request charges, since each record is written as a separate object",
+        "Coordinator fees, since offsets are assigned by a metadata service outside the brokers",
+        "Traffic between zones, since each record is copied to follower brokers in other zones",
+        "Compaction compute, since the replicas must be merged into one file every few minutes"
+      ],
+      "answer": 2,
+      "why": "A classic broker keeps each partition on its own disk and replicates it to followers in other zones, so every byte produced crosses zone boundaries and is billed as inter-zone traffic. Object storage and an offset coordinator belong to the diskless design, and replicas are independent copies that are never merged."
+    },
+    {
+      "concept": "Why a classic cluster scales slowly",
+      "q": "Why is adding brokers to a loaded classic Kafka cluster a slow way to gain capacity?",
+      "options": [
+        "Load only shifts when partitions move, and moving a partition means copying its data across",
+        "A new broker must replay every topic from its first offset before it may accept any client requests",
+        "The consumer groups have to be deleted and recreated whenever the number of brokers changes",
+        "Object storage limits how fast a new broker can list the objects that hold its partitions"
+      ],
+      "answer": 0,
+      "why": "In the classic design a partition's data lives on particular brokers' disks. A new broker carries no load until partitions are reassigned to it, and reassignment copies their retained data over the network. Nothing is replayed from offset zero for clients, consumer groups survive, and object storage is not involved."
+    },
+    {
+      "concept": "Tiered storage is the partial step",
+      "q": "A classic cluster enables tiered storage. What changes and what stays?",
+      "options": [
+        "Both the disk cost and the replication traffic disappear, since the brokers become stateless",
+        "Replication traffic disappears but disk cost stays, since closed segments remain on brokers",
+        "Produce latency drops, since writes now go straight to object storage and skip the local disk",
+        "Closed segments get cheaper to store, but the active segment is still on disk and replicated"
+      ],
+      "answer": 3,
+      "why": "Tiered storage moves closed segments to object storage, so long retention no longer needs large disks. The active segment is still written to local disk and copied to followers, so replication traffic between zones remains and brokers still hold state. The write path is unchanged, so produce latency does not improve."
+    },
+    {
+      "concept": "The diskless log: when a write is acknowledged",
+      "q": "In a diskless log design, when does a broker acknowledge a produce request?",
+      "options": [
+        "As soon as the record is in the broker's memory, since the object is written some time later",
+        "After the object holding the batch is durable and a coordinator has assigned its offsets",
+        "After two follower brokers in other zones have each copied the record to their local disks",
+        "After the lakehouse table commit that covers the record has been made visible to its readers"
+      ],
+      "answer": 1,
+      "why": "The broker batches records from many partitions into one object and acknowledges only once that object is durable in object storage and a coordinator has given the records their offsets. Acknowledging from memory would lose data on a crash, since the broker holds no durable state, and there are no follower disks in this design."
+    },
+    {
+      "concept": "The price: produce latency",
+      "q": "Which workload is a poor fit for a diskless log?",
+      "options": [
+        "A clickstream feed into a lakehouse, read by jobs that run every few minutes",
+        "Log aggregation with a week of retention, where cost is the main constraint",
+        "An order-matching path that needs acknowledgements within a few milliseconds",
+        "A change stream copied to an analytical table that is refreshed once each minute"
+      ],
+      "answer": 2,
+      "why": "Waiting for an object to become durable raises produce latency from milliseconds to hundreds of milliseconds. Workloads read minutes later never notice that, and they gain the lower cost. A path that needs acknowledgements in a few milliseconds cannot absorb it, which is why the bet pays only if most workloads tolerate the latency."
+    },
+    {
+      "concept": "The price: the coordinator",
+      "q": "In a diskless log the brokers hold no durable state. Which component's loss now stops all writes?",
+      "options": [
+        "The coordinator that assigns offsets, since no produce can be acknowledged without it",
+        "The broker that leads a given partition, since only it may accept that partition's writes",
+        "The local disk of a broker, since records wait there until followers have fetched them",
+        "The brokers in the consumer's zone, since writes are routed through the readers' zone"
+      ],
+      "answer": 0,
+      "why": "Since any broker can take a write, ordering must come from one place: the coordinator that assigns offsets. If it is unavailable no write can be acknowledged, so it becomes the critical component. Per-partition leaders and local disks with followers describe the classic design that the diskless log replaces."
+    },
+    {
+      "concept": "Topic to table: atomic offsets",
+      "q": "A job copies a topic into a lakehouse table. It commits the new data files to the table and then, as a separate step, stores the offsets it has consumed. It crashes between the two steps. What happens on restart?",
+      "options": [
+        "Rows are lost, since the job resumes after the offsets of records that it never wrote",
+        "Nothing, since a table format detects and rejects any rows that it already contains",
+        "The table is corrupted, since a commit that has no stored offsets cannot be read back",
+        "Rows are duplicated, since the job resumes from the old offsets and writes them again"
+      ],
+      "answer": 3,
+      "why": "The table already contains the rows but the stored position still points before them, so the restarted job reads and commits the same records a second time. Table formats do not deduplicate appends. The fix is to record the covered offsets inside the table commit itself, so data and position change atomically."
+    },
+    {
+      "concept": "Topic to table: small files and snapshots",
+      "q": "To keep a table fresh, a topic-to-table job commits every five seconds. What follows?",
+      "options": [
+        "Readers get faster, since many small files can be scanned in parallel at no extra cost",
+        "Small files and snapshots pile up, so compaction and snapshot expiry become mandatory",
+        "Nothing changes, since a table format merges the files of each commit as it is written",
+        "Schema evolution stops working, since each snapshot freezes the schema for later commits"
+      ],
+      "answer": 1,
+      "why": "Each commit adds at least one file and one snapshot, so frequent commits produce thousands of small files and a long snapshot history. Scans slow down because every file costs a request and metadata work. Table formats do not merge files unless a compaction job runs, so that job is part of the design."
+    },
+    {
+      "concept": "One copy or two",
+      "q": "Why is it hard to serve a streaming consumer and an analytical engine from one stored copy of a topic's data?",
+      "options": [
+        "Object storage cannot be read by two kinds of client at once, so one of the two has to wait",
+        "Reads in offset order and analytical scans want different file layouts, so no one layout suits both",
+        "Table formats forbid storing offsets, so a streaming consumer has no way to find its position",
+        "A single copy cannot be spread across zones, so it is less durable than two separate copies"
+      ],
+      "answer": 1,
+      "why": "A streaming reader wants records in offset order, cheap to tail. An analytical engine wants large columnar files sorted and partitioned for scans. Materializing the topic as a table avoids the conflict by keeping a second copy; sharing one copy forces a compromise layout. Object storage serves many concurrent readers and is durable across zones."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Classic, tiered and diskless logs",
+      "q": "Compare a classic Kafka broker, tiered storage and a diskless log: where the durable data lives in each, which cloud costs each removes, and what the diskless design pays for its savings. Say when the diskless bet pays.",
+      "reference": "A classic broker keeps each partition on local disk and replicates it to followers in other zones, so the bill carries inter-zone traffic and disks sized for peak retention, and scaling is slow because moving a partition copies its data. Tiered storage moves closed segments to object storage, which cuts storage cost, but the active segment is still on disk and replicated, so the traffic remains. A diskless log writes batches straight to object storage and acknowledges once the object is durable and a coordinator has assigned offsets; brokers are stateless and any broker in the client's zone can serve it. The price is produce latency of hundreds of milliseconds and a coordinator whose loss stops writes. It pays only if most workloads tolerate that latency.",
+      "rubric": [
+        "Says a classic broker stores partitions on local disk with cross-zone replicas, causing inter-zone traffic, large disks and slow scaling",
+        "Says tiered storage cuts storage cost only, because the active segment is still on disk and still replicated",
+        "Says a diskless log makes object storage the durable store, so brokers are stateless and replication traffic goes away",
+        "Names higher produce latency and dependence on the coordinator as the price, so it pays only where that latency is tolerated"
+      ]
+    },
+    {
+      "concept": "The three hard problems of topic-to-table",
+      "q": "A team says that turning a topic into a lakehouse table is just a sink connector. Describe the three hard problems they will meet and what each one breaks if ignored.",
+      "reference": "First, schemas: a topic's schema evolves under the rules of its registry, and some changes it permits are ones a table may reject, so a producer's legal change can stop the sink or need a mapping decision. Second, files: committing often for freshness creates many small files and snapshots, which slow every scan and bloat metadata, so compaction and snapshot expiry are mandatory and not optional tuning. Third, atomicity: the table commit must record the offsets it covers in the same atomic commit. If data and offsets are stored separately, a crash between them makes the job rewrite records and the table holds duplicates.",
+      "rubric": [
+        "Says topic schemas evolve under rules a table may reject, so a valid producer change can break the sink",
+        "Says frequent commits create small files and many snapshots, so compaction is mandatory to keep scans usable",
+        "Says the table commit must record the covered offsets atomically, because a crash between data and offsets duplicates rows",
+        "Concludes the work is more than a connector, because each problem needs a design decision and ongoing operation"
+      ]
+    },
+    {
+      "concept": "The latency floor",
+      "q": "A team wants sub-second freshness from a lakehouse table fed by a topic. Explain the latency floor of a table, why shortening the commit interval is not free, and the design that systems use to offer sub-second data anyway.",
+      "reference": "A row in a table is visible only after the commit that includes it, so a table is only as fresh as its commit interval: commit every minute and readers are up to a minute behind. Shortening the interval lowers the floor but each commit writes files and a snapshot, so very frequent commits produce small files and metadata growth that compaction must then repair, and commit overhead itself limits how low it can go. Systems that need sub-second data therefore keep a low-latency log in front of the table: recent records are served from the log, and the table holds the committed history. Apache Fluss is an example of this arrangement.",
+      "rubric": [
+        "Says a table is only as fresh as its commit interval, because rows are visible only after a commit",
+        "Says shorter intervals create small files and many snapshots, so the cost is compaction and metadata",
+        "Describes a sub-second log kept in front of the table, serving recent records while the table holds committed history",
+        "Says the reader of fresh data reads the log and not the table, because the table alone cannot go below its commit floor"
+      ]
+    },
+    {
+      "concept": "Incremental reads and changelogs",
+      "q": "Explain how a downstream job reads a lakehouse table incrementally between snapshots, and why a primary-key table that accepts upserts must pay an extra cost to emit a full changelog with the old and new value of each changed row.",
+      "reference": "Each commit produces a snapshot, and the table's metadata records what each snapshot added or removed. A downstream job remembers the last snapshot it processed and asks only for the changes between that snapshot and the current one, so it does not rescan the table. For an append-only table those changes are simply the new rows. In a primary-key table an upsert writes only the new value: the writer does not know whether the key existed or what it held. To emit a full changelog the system must find the previous row, either by looking it up at write time, which costs reads on every write, or by comparing versions during compaction, which delays the changelog and costs compute.",
+      "rubric": [
+        "Says the job remembers its last snapshot and reads only what changed up to the current one, because snapshots record their changes",
+        "Says an upsert writes only the new value, because the writer does not know the key's previous state",
+        "Says a full changelog needs the old value to be found, by a lookup at write time or during compaction",
+        "Says either route has a price, in read cost on writes or in compaction compute and delay"
+      ]
+    }
+  ]
+}

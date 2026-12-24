@@ -1,0 +1,161 @@
+{
+  "course": "PKI",
+  "label": "PKI, TLS & certificate management",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Certificates answer whose key this is",
+      "q": "A script connects to an internal API over TLS with certificate verification switched off. The author argues that the traffic is still encrypted. What protection is actually left?",
+      "options": [
+        "Full protection, because the encryption does not depend on the certificate that the server presents",
+        "Protection against active attackers only, since they cannot complete a handshake without a certificate",
+        "Encryption to whoever answered, which may be an attacker in the path relaying the traffic",
+        "No encryption at all, because TLS falls back to plain text when verification is off"
+      ],
+      "answer": 2,
+      "why": "TLS encrypts to the holder of the key used in the handshake. The certificate is what ties that key to the name the client meant to reach. With verification off, an attacker in the path can present their own key, read everything and relay it onward. The channel is still encrypted, but to the wrong party, and it is passive eavesdroppers, not active ones, that it still stops."
+    },
+    {
+      "concept": "A certificate binds a public key to a name",
+      "q": "A server's certificate is sent to every client that connects and is recorded in public logs. An attacker copies it. What can they do with the copy alone?",
+      "options": [
+        "Nothing that impersonates the server, because the handshake requires the matching private key",
+        "Impersonate the server to clients that do not check for revocation, since the certificate itself is valid",
+        "Decrypt recorded sessions, because the certificate contains the key that the traffic was encrypted with",
+        "Issue new certificates for other names under the same authority, since it is validly signed"
+      ],
+      "answer": 0,
+      "why": "A certificate is a public, signed statement that a public key belongs to a name. Presenting it proves nothing; the server must also prove possession of the private key during the handshake. The certificate holds no secret, so copying it gives neither impersonation nor decryption, and a leaf certificate is not an authority and cannot sign others."
+    },
+    {
+      "concept": "Validation builds a chain to a trusted root",
+      "q": "A web server is configured to send only its own certificate and not the intermediate that signed it. Some clients connect without complaint and others reject the certificate. What explains the difference?",
+      "options": [
+        "The failing clients have a wrong clock and therefore consider the certificate to be expired",
+        "Clients trust roots, so a client with no other copy of the intermediate cannot build the chain",
+        "The failing clients trust fewer root authorities than the clients that succeed",
+        "The certificate's name does not match the address the failing clients used"
+      ],
+      "answer": 1,
+      "why": "A client must link the server's certificate to a root in its trust store. The intermediate is the missing link, and the server is supposed to supply it. Clients that happen to have it cached, or that fetch it, succeed; the rest cannot build a chain. The same root is trusted by both groups, and dates and names are separate checks."
+    },
+    {
+      "concept": "The name check",
+      "q": "A client library verifies that the server's certificate chains to a trusted root and is within its dates, but does not compare the name in the certificate with the host it connected to. What does this permit?",
+      "options": [
+        "Nothing serious, because a certificate that chains to a trusted root can only have been issued to the genuine site",
+        "Only attacks by a certificate authority, since nobody else can obtain a certificate that chains correctly",
+        "Only downgrade to an older protocol version, which is a matter of configuration",
+        "Impersonation of any site by anyone who holds a valid certificate for some domain of their own"
+      ],
+      "answer": 3,
+      "why": "A chain to a trusted root proves that some authority vouched for some name. Anyone can get a valid certificate for a domain they control. Without the name check that certificate is accepted for every host, so an attacker in the path can impersonate any site. Each validation step closes a different gap, and skipping any one of them accepts impostors."
+    },
+    {
+      "concept": "Constraints: only an authority may sign",
+      "q": "An attacker holds an ordinary, valid certificate for `attacker.example` and its private key. They use that key to sign a new certificate for `bank.example` and present both to a client that is connecting to `bank.example`. Which validation step is meant to reject this?",
+      "options": [
+        "The date check, because a certificate signed by a leaf is always dated outside its validity period",
+        "The name check on the leaf, because `bank.example` does not match the name the client asked for",
+        "The constraint check, because the signing certificate is not marked as permitted to act as an authority",
+        "The signature check, because the signature made with the attacker's key is mathematically invalid"
+      ],
+      "answer": 2,
+      "why": "The signatures here are all valid and the name on the forged leaf matches the bank. What is wrong is that an end-entity certificate was used as an issuer. Certificates carry constraints saying whether the key may sign other certificates, and a client must check them on every link. A client that checks only signatures, names and dates would accept this chain."
+    },
+    {
+      "concept": "Certificate Transparency",
+      "q": "An organisation obtains all its certificates from one authority. Could a different publicly trusted authority issue a certificate for the organisation's domain that browsers accept, and how would the organisation learn of it?",
+      "options": [
+        "No, because browsers only accept a certificate from the authority that the domain's owner originally chose",
+        "Yes, and browsers would reject it once the organisation's real certificate was seen first",
+        "No, because Certificate Transparency blocks any issuance the domain owner has not approved",
+        "Yes, and Certificate Transparency logs are where the organisation would see it"
+      ],
+      "answer": 3,
+      "why": "Clients trust a few hundred roots and any of them can issue for any name, so the system is as strong as its weakest authority. Certificate Transparency does not prevent a mis-issuance; it requires certificates to be publicly logged so that domain owners and researchers can detect one and have it dealt with. Monitoring the logs for your own names is what makes it useful."
+    },
+    {
+      "concept": "Short lifetimes stand in for revocation",
+      "q": "A server's private key is stolen and its certificate is revoked the same day. Why does the industry rely on short certificate lifetimes to limit the damage, and not on the revocation?",
+      "options": [
+        "Because many clients never check revocation, or proceed when the check fails, while every client checks expiry",
+        "Because revoking a certificate also discloses its private key, which makes revoking it riskier than waiting for expiry",
+        "Because a revoked certificate can be un-revoked by whoever holds its private key",
+        "Because short-lived certificates use stronger keys than long-lived ones do"
+      ],
+      "answer": 0,
+      "why": "Revocation depends on the client fetching fresh status and refusing to proceed without it, and in practice many clients skip the check or fail open, and an attacker in the path can block it. Expiry needs no network call and is checked by every correct client. A short lifetime therefore bounds how long a stolen key is useful whatever clients do."
+    },
+    {
+      "concept": "Automation and expiry outages",
+      "q": "At midnight every client of an API starts failing with certificate errors. Nothing was deployed and the servers are healthy. Certificates are renewed by hand from a calendar reminder. What is the most likely cause, and what is the lasting fix?",
+      "options": [
+        "A root authority was distrusted; the fix is to pin the server's certificate in every client",
+        "The certificate expired; the fix is automated issuance and renewal, with monitoring of expiry dates",
+        "The private key was stolen; the fix is a longer key and a longer certificate lifetime",
+        "The clients' trust stores were corrupted; the fix is to disable verification until they are repaired"
+      ],
+      "answer": 1,
+      "why": "A failure for all clients at one instant with no change is the signature of an expiry, and most real certificate outages are exactly that. As lifetimes shrink towards weeks, renewing by hand cannot keep up, so issuance and renewal are automated through ACME and expiry is monitored independently. Pinning and longer lifetimes make rotation harder; disabling verification removes the protection."
+    },
+    {
+      "concept": "Mutual TLS with a private authority",
+      "q": "Internal services authenticate each other with mutual TLS. The servers are configured to accept any client certificate that chains to the public root store used by browsers. What is wrong with this?",
+      "options": [
+        "Public certificates cannot be used for client authentication, so no caller at all would be accepted",
+        "Mutual TLS needs both ends to share one certificate, which a public authority will not issue",
+        "Anyone who can get any public certificate would be accepted as an internal service",
+        "Nothing, because a certificate from a public authority is more trustworthy than one from a private authority"
+      ],
+      "answer": 2,
+      "why": "Trusting a root means accepting everything it issues. The public roots issue to anyone who controls a domain, so chaining to them says nothing about being one of your services. Internal mutual TLS uses a private authority that the organisation controls and that issues only to its own workloads, and servers trust that root alone and then authorise by the identity in the certificate."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What certificate validation consists of",
+      "q": "Describe what a TLS client must check before it accepts a server's certificate. For each check, say what an attacker gains if the client skips it.",
+      "reference": "The client builds a chain from the server's certificate through any intermediates to a root in its trust store, verifying each signature; without this anyone can present a self-made certificate. It checks that the name in the certificate matches the host it intended to reach; without this, a valid certificate for any domain the attacker owns impersonates every site. It checks validity dates; without this an old certificate whose key was since stolen or retired still works. It checks constraints, above all that each issuer in the chain is permitted to act as an authority, or an ordinary certificate holder could sign certificates for other names. Each step closes a different gap, so skipping any one accepts impostors.",
+      "rubric": [
+        "Says the chain must be built and its signatures verified up to a root in the trust store, because otherwise a self-made certificate is accepted",
+        "Says the name must match the intended host, because otherwise any valid certificate for another domain can impersonate the site",
+        "Says the dates must be checked, because otherwise expired certificates with possibly compromised keys remain usable",
+        "Says constraints must be checked, because otherwise a non-authority certificate could issue for other names"
+      ]
+    },
+    {
+      "concept": "Why Certificate Transparency exists",
+      "q": "Explain the weakness in the public certificate system that Certificate Transparency addresses, what it does about it, and what it does not do. Say what a domain owner must do to benefit.",
+      "reference": "The public web relies on a few hundred root authorities, and any of them, or their intermediates, can issue a certificate for any name. A mistake or compromise at an authority you have never used can produce a certificate for your domain that every client accepts. Certificate Transparency requires certificates to be recorded in public, append-only logs, and browsers expect proof of logging, so a certificate cannot be both accepted and secret. It does not prevent issuance: it makes mis-issuance detectable after the fact. The benefit therefore depends on someone looking. A domain owner must monitor the logs for certificates naming their domains and act on any they did not request, by having it revoked and the authority investigated.",
+      "rubric": [
+        "Says any trusted authority can issue for any name, so one failing authority endangers every domain",
+        "Says Certificate Transparency makes issued certificates publicly visible in logs",
+        "Says it detects mis-issuance and does not prevent it",
+        "Says the domain owner must monitor the logs for their names and respond to unexpected certificates"
+      ]
+    },
+    {
+      "concept": "Revocation, short lifetimes and automation",
+      "q": "Explain why certificate revocation works poorly in practice, how short lifetimes answer that, and what short lifetimes demand of the team that operates the certificates.",
+      "reference": "Revocation needs every client to obtain current status for a certificate and to refuse the connection when it cannot. In practice many clients do not check, or carry on when the check fails, because a hard failure would break connections whenever the status service is unreachable, and an attacker in the path can block the check. A stolen key therefore stays useful until the certificate expires. Short lifetimes bound that window without any client cooperation, since expiry is always checked. The cost is operational: with lifetimes of weeks, issuance and renewal cannot be manual. They are automated through ACME, where the authority verifies control of the name and issues without a human, and expiry is monitored separately, because most real outages are expiries nobody was watching.",
+      "rubric": [
+        "Says revocation fails because clients often do not check status or proceed when the check fails",
+        "Says a short lifetime limits how long a compromised key is useful, because expiry is checked by every client",
+        "Says short lifetimes make manual renewal unworkable, so issuance and renewal must be automated, as with ACME",
+        "Says expiry must be monitored because unnoticed expiries are the common cause of outages"
+      ]
+    },
+    {
+      "concept": "Mutual TLS inside an organisation",
+      "q": "An organisation wants its internal services to authenticate each other with mutual TLS. Explain how this differs from the TLS a browser uses, what role a private authority plays, and what operating it requires.",
+      "reference": "In browser TLS only the server presents a certificate, so the client knows whom it reached and the server learns nothing about the caller. In mutual TLS both ends present certificates and prove possession of their keys, so each service knows the identity of the other and can decide whether to accept it. The certificates come from a private authority run by the organisation: it issues only to the organisation's own workloads, under names that identify services, and services trust that root alone, not the public roots, which issue to anyone. Operating it means protecting the authority's key, issuing and renewing short-lived certificates automatically, distributing the root, and still applying authorisation, since a valid certificate says who is calling, not what they may do.",
+      "rubric": [
+        "Says in mutual TLS both ends present certificates, so the server also learns the caller's identity",
+        "Says a private authority issues only to the organisation's workloads and services trust only that root, because public roots issue to anyone",
+        "Says operation requires protecting the authority key and automating issuance and renewal of short-lived certificates",
+        "Says authentication by certificate is not authorisation, so services must still decide which identities are allowed"
+      ]
+    }
+  ]
+}

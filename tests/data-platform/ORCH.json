@@ -1,0 +1,161 @@
+{
+  "course": "ORCH",
+  "label": "Orchestration & scheduling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A run covers an explicit interval of data",
+      "q": "A daily job runs at 02:00 on 5 June to process the data of 4 June. Its task works out the date to process as yesterday, from the clock. The run fails and is rerun on 7 June. What goes wrong, and what should the task use instead?",
+      "options": [
+        "Nothing goes wrong, since the orchestrator sets the clock back to the original run time for every rerun",
+        "The rerun is rejected, since a run may only execute during the calendar day it was first scheduled for",
+        "The rerun processes 6 June and not 4 June; the task should take the interval of the run as its input",
+        "The rerun processes both days twice; the task should take the timestamp of its newest input file"
+      ],
+      "answer": 2,
+      "why": "A run is defined by the interval of data it covers, not by when it happens to execute. A task that asks the clock gets a different answer on a rerun and silently processes the wrong day, leaving 4 June missing. Taking the interval from the run makes the original attempt, a retry and a rerun weeks later all select the same data."
+    },
+    {
+      "concept": "Backfill",
+      "q": "A bug corrupted every daily load in March. The pipeline's tasks take the run's data interval as their only input. What does repairing March involve?",
+      "options": [
+        "Writing a separate one-off script for March, since scheduled code can only ever process the current day",
+        "Rerunning the same code for each March interval, since the interval and not the clock selects the data",
+        "Waiting for the next scheduled run, since each run reprocesses the whole history as well as the latest day",
+        "Editing the stored tables by hand, since an orchestrator cannot start runs for dates that lie in the past"
+      ],
+      "answer": 1,
+      "why": "Because each run is parameterised by its interval, processing last March is the same code with a different interval, and the orchestrator can launch those 31 runs. That is what a backfill is. It works only if tasks never read the clock and are idempotent, so that rerunning a day replaces its output. No special script or manual edit is needed."
+    },
+    {
+      "concept": "Retries require idempotent tasks",
+      "q": "A task loads one day's rows with plain inserts, committing in batches. It fails after 60% of the rows, the orchestrator retries it, and the retry succeeds. What is in the table for that day?",
+      "options": [
+        "Exactly the day's rows, since the orchestrator rolls back whatever a failed attempt had already written",
+        "Exactly the day's rows, since a retry resumes from the row at which the previous attempt had stopped",
+        "Only 40% of the day's rows, since the retry skips everything that the first attempt had already loaded",
+        "The day's rows plus a duplicated 60%, since the retry ran the whole insert again over the partial load"
+      ],
+      "answer": 3,
+      "why": "An orchestrator knows that a task failed, not what it had already done. A retry simply runs the task again from the start, so the rows committed by the first attempt are inserted a second time. The orchestrator cannot undo writes in another system and keeps no row position. This is why any task that may be retried must be idempotent."
+    },
+    {
+      "concept": "Overwrite the partition instead of appending",
+      "q": "Which change makes a daily load task safe to run any number of times for the same day?",
+      "options": [
+        "Replace that day's partition as a whole on each run, so every attempt ends in the same final state",
+        "Raise the retry count and add a delay, so that a second attempt starts after the first has settled",
+        "Record the attempt number in a column of each row, so that readers can work out which rows to ignore",
+        "Check the row count before loading and skip the run if the table already holds any rows for the day"
+      ],
+      "answer": 0,
+      "why": "Idempotent means that running twice leaves the same result as running once. Overwriting the day's partition achieves that: whatever a failed attempt left behind is replaced. More retries only repeat the damage, pushing the clean-up to readers moves the problem, and skipping when any rows exist would keep a partial load from a failed attempt as if it were complete."
+    },
+    {
+      "concept": "An asset graph knows what is stale",
+      "q": "An upstream table has just been corrected and rebuilt. What can an orchestrator built on an asset graph tell you that one holding only a task graph cannot derive directly?",
+      "options": [
+        "How long each step took on its last run, since only an asset graph records the duration of what it runs",
+        "Which steps have failed and are waiting for a retry, since only an asset graph keeps track of failures",
+        "Which step should run after which, since only an asset graph is able to express an order of execution",
+        "Which downstream tables are now stale, since it knows each table and the tables it is derived from"
+      ],
+      "answer": 3,
+      "why": "An asset graph records that this table is derived from those tables. When an upstream table changes, everything derived from it is out of date, and the system can list or rebuild exactly that set. A task graph records only that step B follows step A, with no notion of what data each produces. Durations, failures and ordering are available in both."
+    },
+    {
+      "concept": "Task graph against asset graph",
+      "q": "A team declares only that `daily_revenue` is derived from `orders` and `fx_rates`, and never writes which step runs after which. Which kind of graph is this, and who decides what runs?",
+      "options": [
+        "A task graph: the engineer must still list the steps in order, and the declaration serves only as a comment",
+        "An asset graph: the system works out what must run from the declared derivations, and lineage comes with it",
+        "A task graph: the system runs every step on every trigger, since derivations say nothing about ordering",
+        "An asset graph: nothing runs automatically, since assets describe data for a catalogue and not executions"
+      ],
+      "answer": 1,
+      "why": "Declaring what each dataset is derived from is the asset view. From those derivations the system infers the order, since inputs must exist first, and decides what to run to bring a dataset up to date. The same declarations are the lineage. In a task graph the engineer states the steps and their order directly, and the data they produce stays implicit."
+    },
+    {
+      "concept": "Schedules and sensors",
+      "q": "A partner delivers a file at an unpredictable time between 01:00 and 09:00 each day. The pipeline is scheduled for 03:00 and often finds nothing to process. Which trigger fits best?",
+      "options": [
+        "A sensor that starts the run when the file appears, since the event and not the hour is what matters",
+        "A schedule at 03:00 with thirty retries, since repeated failures are the normal way to wait for input",
+        "A schedule every five minutes that reloads all history, since frequent full runs make timing irrelevant",
+        "A manual trigger by whoever is on call, since arrival times that vary cannot be handled automatically"
+      ],
+      "answer": 0,
+      "why": "A schedule is one kind of trigger, right when the work depends on the time. Here it depends on an event, the file's arrival, and a sensor waits for exactly that, so the run starts as soon as it can and never on empty input. Retrying until the file shows up turns expected waiting into failures and alerts, and reloading everything every five minutes is waste."
+    },
+    {
+      "concept": "Timeouts and alerting",
+      "q": "A nightly task normally takes ten minutes. One night its database call hangs. The task has no timeout, and alerts are sent only when a task fails. When is the problem noticed?",
+      "options": [
+        "Within minutes, since an orchestrator treats any task that runs longer than its usual time as failed",
+        "At the next retry, since retries are triggered by elapsed time as well as by a task reporting a failure",
+        "When someone misses the data the next morning, since a hung task never fails and so never alerts",
+        "At the next scheduled run, since starting a new run always cancels and reports the run before it"
+      ],
+      "answer": 2,
+      "why": "A hung task is still running as far as the orchestrator can tell. With no timeout it never becomes a failure, so the retry and the failure alert never fire, and the first signal is a person noticing missing data. A timeout turns a hang into a failure within minutes, and an alert on lateness covers the case too. Neither exists unless configured."
+    },
+    {
+      "concept": "The orchestrator coordinates, it does not perform",
+      "q": "A task pulls 80 GB out of the warehouse into the orchestrator worker's memory, aggregates it in Python and writes the result back. Workers keep crashing and unrelated pipelines stall. What is the design fault?",
+      "options": [
+        "The orchestrator is doing the processing itself; it should send the aggregation to the warehouse and wait",
+        "The task lacks retries; with enough attempts the aggregation would eventually fit in the worker's memory",
+        "The task runs on a schedule; a sensor would have started it at a moment when the worker had spare memory",
+        "The orchestrator has too few workers; each pipeline needs its own worker sized for its largest table"
+      ],
+      "answer": 0,
+      "why": "An orchestrator is a control plane: it decides what runs and when, and watches the outcome. Heavy computation belongs in the warehouse or processing engine built for it, which the task should call and wait on. Doing the work in the workers makes them a fragile, undersized compute engine and lets one job starve every other pipeline. Retries would only repeat the crash."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Data intervals and backfills",
+      "q": "Explain what it means that a run covers an explicit interval of data and not the moment it executes, show with an example what goes wrong when a task ignores this, and explain why this idea is what makes backfills possible.",
+      "reference": "Every run is assigned the interval of data it is responsible for, for example the whole of 4 June, and the task reads that interval as a parameter. The time the run actually executes is incidental. A task that instead computes yesterday from the clock works on the normal run but, when rerun three days late, processes the wrong day and leaves the intended one missing, with no error. When tasks depend only on the interval, a rerun at any time selects the same data. A backfill is then nothing special: the orchestrator launches the same code for each past interval, for example every day of last March, and each run rebuilds its own slice.",
+      "rubric": [
+        "Says each run is assigned an interval of data that the task takes as input, independent of execution time",
+        "Gives an example where using the clock makes a late rerun process the wrong period",
+        "Says a rerun at any time selects the same data when the task depends only on the interval",
+        "Says a backfill is the same code run for past intervals, which only works because of this"
+      ]
+    },
+    {
+      "concept": "Retries and idempotency",
+      "q": "Explain why an orchestrator's retries force every task to be idempotent. Describe a load task that is not idempotent, what a retry does to its output, and how you would rewrite it.",
+      "reference": "An orchestrator reruns a failed task from the start. It knows the task failed but not how far it got, and it cannot undo what the task wrote to another system. So a task will sometimes run twice over the same input, and its result must be the same as if it had run once: that is idempotency. A task that appends the day's rows is not idempotent. If it fails halfway and is retried, the first half is appended again and the table holds duplicates; a later backfill duplicates the whole day. The rewrite replaces the day's partition in full on every run, or merges on a key, so each attempt ends in the same state.",
+      "rubric": [
+        "Says a retry reruns the whole task because the orchestrator cannot know or undo what a failed attempt wrote",
+        "Defines idempotent as running twice giving the same result as running once",
+        "Says an appending load duplicates rows when retried or backfilled",
+        "Says to overwrite the run's partition or merge on a key because each attempt then ends in the same state"
+      ]
+    },
+    {
+      "concept": "Task graph against asset graph",
+      "q": "Compare the two ways of drawing a pipeline's dependency graph: as tasks and as assets. Say what the engineer declares in each, and what the asset view makes possible that the task view does not give directly.",
+      "reference": "In a task graph the engineer declares steps and their order: run the extract, then the transform, then the load. The graph says what executes after what, and the data each step reads and writes is known only to the code inside it. In an asset graph the engineer declares datasets and what each is derived from: this table is built from those tables. The system works out from the derivations what must run and in which order. Because it knows the data and not just the steps, the asset view yields lineage without extra work, and it can tell which datasets are stale after an upstream change and rebuild only those.",
+      "rubric": [
+        "Says a task graph declares steps and the order in which they run",
+        "Says an asset graph declares datasets and what each is derived from, and the system works out what to run",
+        "Says the asset view yields lineage because the derivations are the lineage",
+        "Says the asset view can tell which datasets are stale after an upstream change"
+      ]
+    },
+    {
+      "concept": "Operating a pipeline: triggers, timeouts, alerting and where work runs",
+      "q": "A nightly pipeline waits for a file from a partner, then aggregates a large table inside the orchestrator's own worker. Last week the aggregation hung all night and nobody knew until the morning meeting. Propose changes to the trigger, to failure detection and to where the heavy work runs, with a reason for each.",
+      "reference": "Trigger: the pipeline depends on the file arriving, not on the hour, so start it from a sensor that waits for the file instead of a fixed schedule that may fire on nothing. Detection: a hung task is still running from the orchestrator's point of view, so it never fails and no failure alert is sent. Give each task a timeout a little above its normal duration, so a hang becomes a failure within minutes, and alert an owner on failure and on data arriving late. Work: the orchestrator should coordinate, not compute. Push the aggregation into the warehouse or processing engine and have the task submit it and wait, so workers stay light and other pipelines are unaffected.",
+      "rubric": [
+        "Says to trigger on the file's arrival with a sensor because the work depends on the event and not the time",
+        "Says a hung task never fails by itself, so a timeout is needed to turn the hang into a failure",
+        "Says alerts must reach someone when a task fails or data is late, so detection takes minutes and not a night",
+        "Says heavy processing belongs in the warehouse or engine because the orchestrator should only coordinate"
+      ]
+    }
+  ]
+}

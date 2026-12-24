@@ -1,0 +1,161 @@
+{
+  "course": "HSIO",
+  "label": "High-speed serial & PCIe",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Clock recovery needs transitions",
+      "q": "An experimental serial link sends raw, unencoded bits over one differential pair with no clock wire. It works with random test data but the receiver loses lock whenever the payload contains a long run of zeros. Why?",
+      "options": [
+        "The receiver recovers its clock from data edges, and a long run gives it no edges to track",
+        "A long run of zeros lowers the average power on the pair until the receiver's input stage shuts down",
+        "The serializer skips repeated bits to save bandwidth, so the receiver counts fewer bits than were sent",
+        "Zeros travel more slowly than ones on a differential pair, so a long run arrives late at the receiver"
+      ],
+      "answer": 0,
+      "why": "With no clock wire, the receiver keeps its sampling clock aligned by watching the transitions in the data. During a long run without transitions it has nothing to correct against, its phase drifts, and it samples the wrong bits. Line coding exists to guarantee enough edges. Serializers do not skip bits, and both logic levels propagate at the same speed."
+    },
+    {
+      "concept": "8b/10b overhead",
+      "q": "A transceiver runs at a line rate of 10 Gb/s using 8b/10b coding. What is the rate of payload data it carries, before any higher protocol overhead?",
+      "options": [
+        "About 7.5 Gb/s",
+        "About 9.7 Gb/s",
+        "About 8 Gb/s",
+        "About 10 Gb/s"
+      ],
+      "answer": 2,
+      "why": "8b/10b sends 10 line bits for every 8 payload bits, so the payload rate is 10 * 8/10 = 8 Gb/s. The 25 percent overhead is measured against the payload: 2 extra bits per 8. Subtracting 25 percent from the line rate gives 7.5, which is the common slip, and 9.7 is what 64b/66b would carry."
+    },
+    {
+      "concept": "8b/10b against 64b/66b",
+      "q": "Both 8b/10b and 64b/66b give the receiver transitions and a balanced signal. Which statement describes the real difference in how they do it?",
+      "options": [
+        "8b/10b scrambles the payload with a polynomial, while 64b/66b uses a table of balanced code words",
+        "8b/10b needs a separate clock wire for alignment, while 64b/66b embeds its clock inside the header",
+        "8b/10b works only below 1 Gb/s for electrical reasons, while 64b/66b works only above 10 Gb/s",
+        "8b/10b guarantees them by construction, while 64b/66b gets them statistically from scrambling"
+      ],
+      "answer": 3,
+      "why": "8b/10b maps each byte to a code word chosen so that run length and running disparity are bounded for every possible input, at 25 percent overhead. 64b/66b adds a 2-bit header and scrambles the 64 payload bits, so long runs and imbalance are only very improbable, at about 3 percent overhead. The first option swaps the two mechanisms, and neither code uses a clock wire."
+    },
+    {
+      "concept": "Comma characters and word alignment",
+      "q": "A receiver's clock recovery is locked and it is sampling every bit correctly, yet the decoded 8b/10b words are garbage. What is the most likely cause, and what in the protocol exists to fix it?",
+      "options": [
+        "The transmitter and receiver use opposite bit polarity, which the equalizer corrects once it has adapted",
+        "The receiver has not found where each 10-bit word starts, which comma characters let it determine",
+        "The channel is attenuating high frequencies, which a higher pre-emphasis setting at the transmitter fixes",
+        "The running disparity has drifted too far from zero, which the link corrects by sending idle symbols"
+      ],
+      "answer": 1,
+      "why": "A serial stream has no markers between words. A receiver that recovers bits correctly can still group them at any of ten offsets, and nine of them decode to nonsense. A comma is a bit pattern that cannot appear across the boundary of other valid symbols, so finding it fixes the boundary. Attenuation would cause bit errors, which the stem rules out."
+    },
+    {
+      "concept": "The channel and equalization",
+      "q": "A multi-gigabit signal crosses a long backplane trace. At the far end, isolated bits after a long run barely reach the threshold while long runs arrive at full amplitude. What is happening and what compensates for it?",
+      "options": [
+        "The trace delays long runs more than single bits, and a deeper elastic buffer in the receiver absorbs the difference",
+        "The trace adds random noise to short pulses only, and a stronger line code with more redundancy removes that noise",
+        "The trace attenuates high frequencies more than low ones, and pre-emphasis and equalization boost them back",
+        "The trace reflects every transition back to the driver, and a lower line rate is the only setting that helps"
+      ],
+      "answer": 2,
+      "why": "A lossy channel acts as a low-pass filter. A lone bit is mostly high-frequency content and is attenuated, while a long run is low-frequency and passes, so neighbouring bits smear into each other. Pre-emphasis at the transmitter boosts transitions and equalization at the receiver restores the lost high frequencies. Line coding does not remove loss, and the effect is not random noise."
+    },
+    {
+      "concept": "Equalization is tuned by measurement",
+      "q": "A new board has a 28 cm high-speed channel with two connectors. How should the pre-emphasis and receiver equalization settings be chosen?",
+      "options": [
+        "Sweep the settings on the real board and keep those that give the lowest measured bit error rate",
+        "Compute the settings once from the trace length and the dielectric constant, then fix them in the design",
+        "Set every boost to its maximum, because more equalization always opens the eye further at the receiver",
+        "Copy the settings from the vendor's evaluation board, because the transceiver silicon is the same part"
+      ],
+      "answer": 0,
+      "why": "The right settings depend on the actual loss, connectors, vias and crosstalk of this channel, which calculation only approximates. They are tuned against a measured bit error rate or eye margin. Maximum boost over-equalizes: it amplifies noise and crosstalk and distorts a channel that did not need it. Another board's settings fit another board's channel."
+    },
+    {
+      "concept": "PCIe is a memory-mapped relationship",
+      "q": "An FPGA design is attached to a host over PCIe. From the point of view of host software, what is the design?",
+      "options": [
+        "A network peer that the host reaches by opening a connection and exchanging addressed messages with it",
+        "A serial stream of bytes that the host reads in arrival order, in the way it reads from a serial port",
+        "A block device whose sectors the host reads and writes through the file system layer of the kernel",
+        "Regions of address space that the host assigned at start-up and reads and writes like memory"
+      ],
+      "answer": 3,
+      "why": "At start-up the host reads each device's configuration space, learns what address ranges it requests, and assigns them. From then on a read or write to those addresses becomes a packet to the device, so the design appears as memory-mapped registers and buffers. The packets and layers exist underneath, but software does not see a stream, a socket or a disk."
+    },
+    {
+      "concept": "DMA against register reads",
+      "q": "A capture card must deliver 400 MB/s to a host over PCIe. One design lets the host read a data register in a loop. Another gives the card a DMA engine that writes into host memory. Why is the second far faster?",
+      "options": [
+        "The DMA engine compresses the data before sending, so far fewer bytes have to cross the link in total",
+        "The card masters the bus and sends large packets itself, with no per-word request from the processor",
+        "The DMA engine bypasses the link's flow control, so its packets are never held back by the receiver",
+        "The card switches the link to a higher lane speed whenever a DMA transfer is running across the bus"
+      ],
+      "answer": 1,
+      "why": "A register read is a round trip: the processor sends a request, waits for the completion, and gets a few bytes, so throughput is bounded by transactions per second and by processor time. A bus-mastering device issues its own write packets with large payloads straight into host memory, back to back. DMA does not compress, change link speed or escape flow control."
+    },
+    {
+      "concept": "PCIe flow control",
+      "q": "PCIe has a flow control mechanism that operates between the two ends of every link. What does that mechanism do?",
+      "options": [
+        "It lets a receiver discard packets when its buffers are full and relies on the driver software to resend them",
+        "It lets a receiver slow the transmitter's reference clock until its buffers have had time to drain fully",
+        "It lets a transmitter send a packet only when the receiver has advertised buffer space to hold it",
+        "It lets a link retrain to a lower speed whenever the receiver's buffers fill faster than they empty"
+      ],
+      "answer": 2,
+      "why": "Each receiver advertises credits for the buffer space it has, and a transmitter may send a packet only if it holds enough credits, so a packet is never dropped for lack of room. This is why a slow consumer shows up as back-pressure in your logic, not as lost data. No clock is slowed and link speed is not a flow control tool."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The serial link as layered problems",
+      "q": "A serial transceiver link has no clock wire. Explain how the receiver nonetheless samples the data correctly, what requirement that places on the transmitted bit stream, and what mechanism meets that requirement.",
+      "reference": "The transmitter serializes a parallel word onto one differential pair. The receiver has no separate clock, so it recovers one from the data: it watches the transitions and continuously adjusts its sampling phase to sit in the middle of each bit. That works only while transitions keep arriving. A long run of identical bits gives it nothing to track and its phase drifts until it samples wrongly. The stream must therefore have enough transition density, and for AC-coupled links a balance of ones and zeros. Line coding provides this, either by mapping data to code words with bounded runs or by scrambling so long runs are improbable.",
+      "rubric": [
+        "Says the receiver recovers its sampling clock from the transitions in the data because no clock is sent",
+        "Says a long run without transitions makes the recovered clock drift, so bits are sampled wrongly",
+        "Says the stream therefore needs guaranteed or highly probable transition density, and DC balance",
+        "Says line coding, by code words or by scrambling, is what provides it"
+      ]
+    },
+    {
+      "concept": "8b/10b, 64b/66b and alignment",
+      "q": "Compare 8b/10b and 64b/66b coding: what each guarantees, how, and at what overhead. Then explain why a receiver also needs comma characters or an equivalent, even when it recovers every bit correctly.",
+      "reference": "8b/10b replaces each 8-bit byte with a 10-bit code word chosen so that run length is short and the running count of ones and zeros stays balanced, whatever the data. The guarantee is absolute and costs 25 percent overhead. 64b/66b prefixes 64 scrambled payload bits with a 2-bit header that always contains a transition. Scrambling makes long runs and imbalance statistically very unlikely, not impossible, and the overhead is about 3 percent, which is why faster links use it. Separately, a bit stream has no word boundaries. The receiver must find where words start, using a comma pattern that cannot occur across symbol boundaries, or the repeating header in 64b/66b.",
+      "rubric": [
+        "Says 8b/10b guarantees transition density and DC balance by construction of its code words, at 25 percent overhead",
+        "Says 64b/66b obtains them statistically from scrambling, at about 3 percent overhead",
+        "Says correct bits are not enough because the receiver must find the word boundary in the stream",
+        "Says a comma or sync header is a pattern the receiver can locate unambiguously to align to that boundary"
+      ]
+    },
+    {
+      "concept": "Channel loss, pre-emphasis and equalization",
+      "q": "A link that works at 3 Gb/s shows a high bit error rate at 10 Gb/s on the same board. Explain what the physical channel is doing to the signal, what pre-emphasis and equalization do about it, and how you would arrive at the settings.",
+      "reference": "A trace with its vias and connectors attenuates high frequencies more than low ones, and the loss grows with frequency, so a faster signal suffers more. Isolated bits arrive with reduced amplitude while long runs arrive whole, and each bit smears into its neighbours, closing the eye. Pre-emphasis at the transmitter boosts the signal at transitions to pre-compensate, and equalization at the receiver amplifies the attenuated high frequencies or subtracts the influence of earlier bits. Too much boost amplifies noise and crosstalk, so there is an optimum. It is found by measurement: sweep the settings on the real board and choose the ones with the lowest bit error rate or widest eye margin.",
+      "rubric": [
+        "Says the channel attenuates high frequencies more than low ones, which smears bits into each other",
+        "Says pre-emphasis boosts transitions at the transmitter and equalization restores high frequencies at the receiver",
+        "Says more boost is not always better because it amplifies noise and crosstalk",
+        "Says settings are tuned against measured bit error rate or eye margin because calculation only approximates the real channel"
+      ]
+    },
+    {
+      "concept": "PCIe in practice: address space and DMA",
+      "q": "Explain what it means that PCIe is a memory-mapped relationship with a host, and why the question of whether the host or the device moves the data dominates performance.",
+      "reference": "PCIe is a layered protocol that carries packets with flow control, but what software sees is address space. At start-up the host reads the device's configuration space, learns what ranges it requests and assigns addresses. A host read or write in those ranges becomes a packet to the device, so the design appears as registers and buffers. If the host moves data by reading registers, every few bytes cost a request, a completion and processor time, so throughput is low. If the device has a DMA engine, it masters the bus and writes large packets directly into host memory with no processor involvement per word, and the host is only told when a buffer is ready. That is faster by a wide margin.",
+      "rubric": [
+        "Says the host assigns address ranges through configuration space and the design appears as memory-mapped regions",
+        "Says host-driven register reads are slow because each small transfer is a separate round trip that uses processor time",
+        "Says a DMA engine lets the device master the bus and write large packets straight into host memory",
+        "Says the host then only handles notification, such as an interrupt per buffer, not each word"
+      ]
+    }
+  ]
+}

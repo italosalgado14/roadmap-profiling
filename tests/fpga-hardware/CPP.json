@@ -1,0 +1,161 @@
+{
+  "course": "CPP",
+  "label": "C++",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Struct padding and alignment",
+      "q": "On a 32-bit target where `uint32_t` must be aligned to 4 bytes and no packing is requested, a struct declares its members in this order: `uint8_t a; uint32_t b; uint8_t c;`. What is `sizeof` the struct?",
+      "options": [
+        "6",
+        "8",
+        "10",
+        "12"
+      ],
+      "answer": 3,
+      "why": "`a` takes offset 0, then three padding bytes bring `b` to offset 4. `c` sits at offset 8, and three trailing bytes round the size up to a multiple of the strictest alignment, 4, so arrays of the struct stay aligned: 12 bytes. Six is the bare sum of the members, and 8 is what placing `b` first would achieve."
+    },
+    {
+      "concept": "Misaligned access through a pointer cast",
+      "q": "Code receives a byte buffer and reads a field with `*(uint32_t *)(buf + 1)`. It runs correctly on a desktop processor and takes a fault on a small microcontroller core. What is the cause?",
+      "options": [
+        "The address is not a multiple of 4, and this core traps on an unaligned 32-bit load where the desktop one tolerates it",
+        "The microcontroller stores bytes in the opposite order, and reading a word in the wrong byte order causes a fault",
+        "The cast silently converts the bytes to a wider type, which overflows the smaller registers of the microcontroller",
+        "The buffer lives on the stack, and a microcontroller does not permit its stack to be read through any pointer"
+      ],
+      "answer": 0,
+      "why": "The cast tells the compiler the address holds a properly aligned `uint32_t`, which is false at an odd offset. Some architectures handle an unaligned load at a speed cost, while others raise a fault, so the same source behaves differently. Byte order would give a wrong value and not a fault, and a cast converts no data at all."
+    },
+    {
+      "concept": "Where a variable lives",
+      "q": "A function fills a local array declared inside it and returns a pointer to that array. The caller prints the contents correctly once, then gets garbage after calling another function. Why?",
+      "options": [
+        "The array was allocated on the heap and the second call triggered the allocator to free and reuse it",
+        "The array is in read-only memory, so the values that were written into it never actually took effect",
+        "The array lived in the first function's stack frame, which later calls are free to reuse after it returns",
+        "The pointer was truncated on return, because a function can only return values that fit in a register"
+      ],
+      "answer": 2,
+      "why": "A local array has automatic storage: it occupies the function's stack frame and stops existing when the function returns. The bytes remain until something overwrites them, which is why the first read looked fine, and the next call's frame then lands on the same memory. Nothing was heap-allocated or read-only, and a pointer returns intact."
+    },
+    {
+      "concept": "What `volatile` requires of the compiler",
+      "q": "Firmware waits for a device with `while ((*status & READY) == 0) { }`, where `status` is a plain `uint32_t *` to a memory-mapped register. Built with optimisation, it hangs even though the device sets the bit. What happened?",
+      "options": [
+        "The optimiser removed the loop entirely, because a loop whose body is empty has no effect to preserve",
+        "The compiler read the register once and reused that value, since nothing in the loop can change it",
+        "The register was read so quickly that the bus could not keep up and returned a stale value each time",
+        "The compiler widened the access to 64 bits and so the mask now tests the wrong half of the value"
+      ],
+      "answer": 1,
+      "why": "Without `volatile` the compiler may assume memory changes only through the program's own writes. Nothing in the loop writes the location, so one read is hoisted out and the loop spins on a cached value. Declaring the pointee `volatile` forces a real read on every pass. Had the loop been removed outright, the code would not hang."
+    },
+    {
+      "concept": "What `volatile` does not do",
+      "q": "A counter shared between an interrupt handler and the main loop is declared `volatile uint32_t count;`. Both execute `count++`. Occasionally an increment is lost. Why does `volatile` not prevent this?",
+      "options": [
+        "It only applies to memory-mapped registers and is ignored by the compiler on an ordinary variable in RAM",
+        "It makes the variable read-only for the interrupt handler, so the handler's increments are discarded",
+        "It delays every write until the end of the function, so the two writers overwrite each other there",
+        "It forces each read and write to happen, but the increment is still a separate load, add and store"
+      ],
+      "answer": 3,
+      "why": "`volatile` guarantees that every access in the source is performed and in order. It says nothing about atomicity. The increment is a load, an add and a store, and an interrupt arriving between the load and the store has its own update overwritten by the stale value. Protecting the sequence needs a critical section or an atomic operation."
+    },
+    {
+      "concept": "Setting a field without disturbing its neighbours",
+      "q": "A register holds several fields. A 3-bit field occupies bits 6 down to 4 and must be set to the value 5 while every other bit keeps its current value. Which expression is correct?",
+      "options": [
+        "`reg = (reg & ~(0x7 << 4)) | (5 << 4);`",
+        "`reg = (reg & (0x7 << 4)) | (5 << 4);`",
+        "`reg = (reg | (0x7 << 4)) & (5 << 4);`",
+        "`reg = (reg & ~(0x7 << 4)) & (5 << 4);`"
+      ],
+      "answer": 0,
+      "why": "The field must first be cleared with the inverted mask, which leaves every other bit as it was, and then the new value is ORed in at the field's position. Without the inversion the AND keeps only the field and wipes the neighbours. Ending with an AND against the shifted value clears every bit outside the pattern of 5."
+    },
+    {
+      "concept": "Read-modify-write on hardware-set bits",
+      "q": "An interrupt status register has one flag per source. Hardware sets a flag when its event occurs, and software clears a flag by writing 1 to it; writing 0 has no effect. Flags A and B are both pending. The handler for A runs `STATUS |= FLAG_A;`. What is the result?",
+      "options": [
+        "Only flag A is cleared, because the OR changes just the single bit that is named in the mask",
+        "Neither flag is cleared, because an OR can set a bit in the register but can never clear one",
+        "Both flags are cleared, because the value read back has B set and the write returns that 1 as well",
+        "Flag A is set a second time, so the interrupt for A fires again as soon as the handler returns"
+      ],
+      "answer": 2,
+      "why": "The statement reads the register, getting both flags as 1, ORs in A, and writes the whole value back. In a write-1-to-clear register every 1 written clears its flag, so B is cleared before its handler has run and that event is lost. The correct form writes only the mask: `STATUS = FLAG_A;`."
+    },
+    {
+      "concept": "The compiler removes what is unobservable",
+      "q": "A driver waits with `for (int i = 0; i < 100000; i++) { }`. It works in a debug build. In an optimised build the wait takes no time at all. What is the explanation?",
+      "options": [
+        "The optimised build runs the same loop, only so much faster that the delay falls below what can be measured",
+        "The loop has no observable effect, so the compiler is entitled to delete it and keeps nothing of the delay",
+        "The loop counter overflowed in the optimised build, which made the exit condition true at the first test",
+        "The linker discarded the function, because a function with no return value is treated as unused code"
+      ],
+      "answer": 1,
+      "why": "The language defines a program by its observable behaviour: input, output and accesses to `volatile` objects. Execution time is not part of that. A loop that only counts changes nothing observable, so removing it is a legal optimisation. A counter reaching 100000 does not overflow an `int`, and the function is still called."
+    },
+    {
+      "concept": "Undefined behaviour and the optimiser",
+      "q": "A function reads `p->len` on its first line and tests `if (p == NULL) return;` on its second. In the optimised assembly the test is gone. Why was the compiler allowed to remove it?",
+      "options": [
+        "Dereferencing a null pointer is undefined, so after the read it may assume `p` is not null and the test is dead",
+        "A comparison of a pointer with `NULL` is never meaningful in optimised code, so it is always removed there",
+        "The compiler proved that every caller in the program passes a valid pointer, so it removed the test as redundant",
+        "Reading `p->len` copies the structure locally, so `p` itself is no longer used and the test has no subject"
+      ],
+      "answer": 0,
+      "why": "The standard places no requirement on a program that dereferences a null pointer, so the compiler may reason that, since `p` was dereferenced, it cannot be null on any path it must respect. The later test is then provably false and is deleted. This is how undefined behaviour produces a fault far from its cause. No whole-program proof is involved."
+    }
+  ],
+  "open": [
+    {
+      "concept": "`volatile` and memory-mapped registers",
+      "q": "State precisely what `volatile` tells the compiler, why a memory-mapped hardware register needs it, why an ordinary variable should not have it, and one thing it does not provide.",
+      "reference": "`volatile` tells the compiler that every read and write of the object written in the source must actually be performed, in order, and that the value may change by means the compiler cannot see. It may not cache a read in a register, merge two writes, or drop an access whose result seems unused. A hardware register needs this because the device changes it independently and because reading or writing it can itself have an effect, such as clearing a flag or sending a byte. An ordinary variable should not have it, since it disables exactly the optimisations that make code fast and small. It does not make an access atomic: a read-modify-write on a `volatile` object can still be interrupted.",
+      "rubric": [
+        "Says `volatile` forces every access in the source to be performed and not cached, merged or removed",
+        "Says a register needs it because the hardware changes the value or because the access itself has side effects",
+        "Says an ordinary variable should not have it because it blocks legitimate optimisation",
+        "Says it does not give atomicity or mutual exclusion, because a read-modify-write can still be interrupted"
+      ]
+    },
+    {
+      "concept": "Memory layout, padding and alignment",
+      "q": "A programmer defines a struct that mirrors a packet header and casts the received byte buffer's address to a pointer to that struct. Explain two separate ways this can go wrong, in terms of how the compiler lays out a struct and how a processor accesses memory.",
+      "reference": "First, the compiler aligns each member to its natural boundary and inserts padding bytes between members and at the end, so the struct's layout in memory need not match the byte sequence on the wire: a `uint8_t` followed by a `uint32_t` puts three unused bytes between them, and every later field is read from the wrong offset. Second, the buffer may start at an address that is not suitably aligned for the struct. Accessing a multi-byte member through the cast pointer is then a misaligned access, which some architectures perform slowly and others answer with a fault, so the code works on one machine and crashes on another. A third hazard is byte order. Copying fields out byte by byte avoids all of these.",
+      "rubric": [
+        "Says the compiler inserts padding to align members, so the struct layout can differ from the packet's byte layout",
+        "Says the buffer address may not meet the struct's alignment, so access through the cast pointer is misaligned",
+        "Says a misaligned access works on some architectures and faults on others, which is why the bug is not seen everywhere",
+        "Names a sound alternative such as copying the bytes into the fields, or a third hazard such as byte order"
+      ]
+    },
+    {
+      "concept": "Read-modify-write on a register",
+      "q": "Explain why `REG |= MASK;` is a classic bug on a register that contains bits set by hardware, and how such a register should be written instead. Use a write-1-to-clear status register as the example.",
+      "reference": "The statement is three operations: read the register, OR in the mask, write the whole result back. The write therefore sends every bit that was read, not only the intended one. In a write-1-to-clear status register a 1 on read means a pending event and a 1 on write clears that event, so writing back the value just read clears every flag that happened to be pending, including events no code has handled yet; they are silently lost. A flag that hardware sets between the read and the write is a related hazard on registers of other kinds. The correct form is a plain write of only the bits to act on, `REG = MASK;`, since zeros have no effect.",
+      "rubric": [
+        "Says `|=` is a read, a modify and a write of the whole register, so all bits read are written back",
+        "Says that in a write-1-to-clear register the written-back 1s clear other pending flags, because 1 means pending on read and clear on write",
+        "Says the consequence is a lost event or interrupt that was never handled",
+        "Says the fix is to write only the intended bits, without reading first, because zeros leave the other flags alone"
+      ]
+    },
+    {
+      "concept": "The compiler as an optimiser",
+      "q": "A colleague's empty delay loop disappears when optimisation is turned on, and they call it a compiler bug. Explain why it is not, what rule the compiler is following, how undefined behaviour relates to the same rule, and how they could confirm what the compiler did.",
+      "reference": "The compiler must preserve only the program's observable behaviour: its input and output and its accesses to `volatile` objects. How long the code takes is not observable in that sense. An empty counting loop changes nothing observable, so the compiler may delete it, and a delay has to come from a hardware timer or from accesses the compiler must keep. Undefined behaviour follows from the same licence: the compiler may assume it never happens, so it removes checks and paths that could only matter if it did, and the visible fault then appears far from the line that caused it. The way to confirm either case is to read the emitted assembly and see that the loop or the check is absent.",
+      "rubric": [
+        "Says the compiler must preserve only observable behaviour and execution time is not part of it",
+        "Says the empty loop has no observable effect, so removing it is legal, and names a sound delay such as a hardware timer or `volatile` access",
+        "Says the compiler assumes undefined behaviour never occurs, so it removes code on that basis and the fault shows up far from its cause",
+        "Says reading the generated assembly is how to confirm what was actually emitted"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "RENG",
+  "label": "Research engineering & reproducibility",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Provenance of a number",
+      "q": "A training run logs the current Git commit hash at start-up. The run was launched while the working tree held edits to the model file that were never committed, and the edits were later discarded. What is the status of the run's result?",
+      "options": [
+        "Reproducible, since the commit hash that was logged identifies the code that produced it",
+        "Lost as a reproducible result, since the logged hash does not describe the code that ran",
+        "Reproducible, as long as the same seed and the same data version are used for the rerun",
+        "Lost only if the discarded edits changed a hyperparameter instead of the model's code"
+      ],
+      "answer": 1,
+      "why": "A number is reproducible only if it maps to the exact code, config, seed, data and environment that produced it. The logged hash points at a commit that never contained the edits, so the code that ran no longer exists anywhere. The fix is to refuse to launch from a dirty tree or to store the diff with the run. Seed and data cannot restore missing code."
+    },
+    {
+      "concept": "Randomness has several sources",
+      "q": "A script calls `torch.manual_seed(0)` and nothing else. Its data augmentation uses NumPy's random functions. Two runs give different augmented images. Why?",
+      "options": [
+        "PyTorch seeds expire after the first epoch, so the seed has to be set again in every epoch",
+        "Augmentation is nondeterministic by design, and no seed of any library is able to fix it",
+        "The seed value 0 is treated as 'no seed' by PyTorch, so the generator started from the clock",
+        "NumPy keeps its own generator, and a seed fixes only the generators that were actually set"
+      ],
+      "answer": 3,
+      "why": "Python, NumPy, PyTorch and each DataLoader worker hold separate generators with separate state. Seeding one leaves the others starting from unpredictable state, so anything drawn from them varies between runs. A seeding routine must cover every source the code draws from, including the workers. Seeds do not expire and zero is an ordinary seed value."
+    },
+    {
+      "concept": "Seeding is not determinism",
+      "q": "Every generator is seeded and two runs of the same code start on the same GPU machine. Their losses agree to seven digits at step 1, differ in the last digits by step 50, and the final accuracies differ by 0.4 points. What is the most likely explanation?",
+      "options": [
+        "One generator must have been missed, since fully seeded runs are identical bit for bit",
+        "The GPU has a hardware fault, since correct arithmetic cannot differ between two runs",
+        "Nondeterministic GPU kernels change the order of float sums, and training amplifies the last bits",
+        "The data was reshuffled between the two runs, since only data order can change a final accuracy"
+      ],
+      "answer": 2,
+      "why": "Floating-point addition is not associative, and some GPU kernels and autotuned algorithm choices sum in an order that varies from run to run. The results differ in the last bits, and training is a chaotic process that amplifies them into visible differences. A missed generator would show at the first random draw, not as a slow drift from near-perfect agreement."
+    },
+    {
+      "concept": "A result is a distribution over seeds",
+      "q": "A new method scores 0.3 points above the baseline in one run each. Earlier experiments showed that the baseline's score has a standard deviation of 0.5 points across seeds. What is the honest reading of the comparison?",
+      "options": [
+        "Nothing is shown yet: the gap is smaller than seed noise, so several seeds per method are needed",
+        "The method is better: with every other setting held fixed, any positive gap is a real improvement",
+        "The method is worse: a real improvement would have exceeded the seed standard deviation at once",
+        "The method is better if the single seed used for both runs was the same, since that removes the noise"
+      ],
+      "answer": 0,
+      "why": "One run is one draw from a distribution of results over seeds. A difference of 0.3 against a spread of 0.5 is well within what two runs of the same method would show, so it supports no claim in either direction. Using the same seed for both methods does not pair the noise, since different code consumes the random stream differently."
+    },
+    {
+      "concept": "What a checkpoint must restore",
+      "q": "A run using Adam and a cosine learning rate schedule is interrupted at step 60,000 of 100,000. It is resumed from a checkpoint that stored only the model weights. What is the consequence?",
+      "options": [
+        "None: the weights are the complete state of training, and everything else is derived from them",
+        "The run restarts from random weights, since weights cannot be loaded without the optimizer state",
+        "Only the logging is affected, since the step counter restarts and curves are drawn from zero",
+        "Adam's averages and the schedule restart from scratch, so the resumed run follows another trajectory"
+      ],
+      "answer": 3,
+      "why": "The training state is more than the weights: the optimizer's moment estimates, the schedule position, the step counter and the generator states all shape the next update. Resuming with fresh Adam statistics and the learning rate back at its initial value typically causes a loss spike and a different final result. A resumed run is valid only if it restores all of it."
+    },
+    {
+      "concept": "Testing resumption",
+      "q": "Training runs with deterministic settings enabled, so two uninterrupted runs with the same seed produce identical losses. Which test gives real evidence that the checkpoint-and-resume implementation is correct?",
+      "options": [
+        "Checking that the checkpoint file loads without error and holds every expected key",
+        "Checking that a run interrupted and resumed matches the same run left uninterrupted",
+        "Checking that the loss just after resuming is lower than the loss at initialisation",
+        "Checking that the resumed run reaches a final accuracy within the usual seed noise"
+      ],
+      "answer": 1,
+      "why": "Checkpointing is a correctness problem with a sharp test: under deterministic settings, stopping and resuming must give the same losses as never stopping. Any missing piece of state shows up as a divergence at the first step after the resume. A file that loads proves nothing about completeness, and a merely plausible loss or accuracy would hide a missing schedule or generator state."
+    },
+    {
+      "concept": "Tests for code that does not crash",
+      "q": "You have written a fast vectorised implementation of a new attention variant. It runs, returns tensors of the right shape, and the training loss decreases. Which additional test is most likely to reveal a silent mathematical error in it?",
+      "options": [
+        "Comparing its outputs on random inputs with a slow, obviously correct loop implementation",
+        "Running it on a larger batch to confirm that memory use grows the way it is expected to",
+        "Training for longer to confirm that the loss keeps decreasing and does not start to diverge",
+        "Running it under a different random seed to confirm that it produces different outputs"
+      ],
+      "answer": 0,
+      "why": "ML bugs rarely crash: a wrong formula still returns numbers, and a network can learn around a defect, so a falling loss proves little. A slow reference written directly from the definition is easy to get right, and agreement to numerical precision on random inputs tests the mathematics itself. Memory behaviour, longer training and seed sensitivity all pass with a wrong formula."
+    },
+    {
+      "concept": "Versioning data and splits",
+      "q": "A project regenerates its train and test split at the start of every run by calling a library's random split function with a fixed seed. After a library upgrade, test accuracy jumps by two points with no change to the model. What is the sound diagnosis and remedy?",
+      "options": [
+        "The upgrade made training better; accept the new number and note the library version used",
+        "The seed was not fixed correctly; set it in a second place so that the split comes out right",
+        "The split itself changed with the library; store the split and identify data by content hash",
+        "The test set became too small after the upgrade; enlarge it until accuracy is stable again"
+      ],
+      "answer": 2,
+      "why": "A seed determines a split only for one implementation of the splitting algorithm; a new library version may shuffle differently and move examples across the boundary. Results before and after are then measured on different test sets and are not comparable. Splits are data: they are stored as files, and data is versioned by content hash so that a change cannot go unnoticed."
+    },
+    {
+      "concept": "A config is data",
+      "q": "During a week of experiments, a researcher changes the learning rate by editing a constant in the training script before each launch. Which problem does this create that a typed config object written to disk with every run would avoid?",
+      "options": [
+        "The script runs more slowly, since constants in source code are re-read on every step",
+        "No record ties each result to the value used, so past runs cannot be regenerated or compared",
+        "The learning rate cannot be changed during training, since a constant is fixed at import time",
+        "The runs stop being deterministic, since editing a file changes the seed of the generators"
+      ],
+      "answer": 1,
+      "why": "A hyperparameter set by editing a script leaves no trace once the file is edited again: the result exists but the setting that produced it is gone unless every edit was committed. A config treated as data, one typed object saved alongside the run's outputs, makes each number self-describing. Speed, schedules and seeds are unaffected by where a constant lives."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Provenance",
+      "q": "A stranger must be able to regenerate a number in your paper from the repository without asking you anything. List what has to be recorded for each reported number, say why each item is needed, and describe how the recording should happen.",
+      "reference": "Each number must map to five things. The commit hash identifies the code, and it is valid only if the run was launched from a clean tree, since uncommitted edits are not in any commit. The full config, saved as one object with the run, gives every hyperparameter, including defaults that were never typed. The seed, or seeds, fix the random draws. The data version, a content hash of the dataset together with stored splits, fixes what was trained and tested on. The environment, as a lock file plus hardware and driver information, fixes library behaviour. All of it, with the metrics and artefacts, must be logged by the code itself at run time: anything copied by hand will sooner or later be wrong or missing.",
+      "rubric": [
+        "Names the commit hash and says uncommitted code breaks it because the hash then does not describe what ran",
+        "Names the full config and the seed because they determine the hyperparameters and the random draws",
+        "Names the data version and the environment because either can change the number with the code unchanged",
+        "Says recording must be done by the code automatically because hand-copied records are unreliable"
+      ]
+    },
+    {
+      "concept": "Seeding against determinism",
+      "q": "A colleague says: 'I set the seed, so my result is reproducible to the last digit.' Explain why that does not follow, under what conditions bit-identical reruns can be had, what they cost, and what this implies for how a result should be reported.",
+      "reference": "A seed fixes the pseudo-random numbers, and only for the generators that were seeded: Python, NumPy, PyTorch and each DataLoader worker are separate. Even with all of them fixed, the arithmetic can vary. Floating-point sums are not associative, some GPU kernels perform reductions in a nondeterministic order, and cuDNN autotuning may choose different algorithms from run to run. The differences start in the last bits and training amplifies them. Bit-identical reruns need deterministic algorithms enabled and autotuning off, and they hold only on the same hardware and library versions, at a cost in speed. Since exact repetition is fragile, the honest unit of a result is a distribution over several seeds, reported with its spread, not one run.",
+      "rubric": [
+        "Says a seed covers only the generators that were set, and names more than one source of randomness",
+        "Says nondeterministic GPU operations or non-associative floating-point sums change the last bits even with all seeds set",
+        "Says bit-identical reruns need deterministic settings on the same hardware and library versions, and cost speed",
+        "Concludes that a result should be reported as a distribution over seeds because single runs are not exactly repeatable"
+      ]
+    },
+    {
+      "concept": "Checkpointing and resumption",
+      "q": "Describe what a checkpoint must contain for a long training run to be resumed correctly, what goes wrong when parts are missing, and how you would test that resumption works.",
+      "reference": "A checkpoint must capture the whole state that determines the next update: the model weights, the optimizer state (for Adam, the moving averages and its step count), the learning rate schedule position, the global step counter, and the states of the random generators, including where the data loader was in its epoch. Without optimizer state, the moment estimates restart and the first updates are wrong. Without the schedule and step, the learning rate jumps back to its initial value or warmup repeats. Without generator states, the data order and augmentation differ. The test is direct: run to completion without interruption, run again with a stop and a resume in the middle, and require that the two produce matching losses, ideally exactly under deterministic settings.",
+      "rubric": [
+        "Lists model weights and optimizer state because the optimizer's statistics shape the next update",
+        "Lists the schedule position or step counter because the learning rate depends on it",
+        "Lists random generator or data loader state because it determines data order and augmentation",
+        "Says the test is that an interrupted and resumed run matches an uninterrupted one"
+      ]
+    },
+    {
+      "concept": "Testing machine learning code",
+      "q": "Ordinary software tests check that code does not crash and returns expected values. Explain why that is not enough for machine learning code, and describe four kinds of test that are suited to it, with what each one catches.",
+      "reference": "A bug in ML code usually does not crash. A wrong sign, a misaligned label, a broadcast over the wrong axis or a leaking mask still gives tensors of valid shape, and the model often trains anyway, only worse, so the bug hides inside a mediocre number. Tests must therefore target the mathematics. Shape and invariance tests assert properties that must hold, such as output shapes, or that changing a future token does not change a causal model's earlier outputs. A gradient check compares analytic gradients with finite differences. Overfitting a single batch to near zero loss shows that data, model, loss and optimizer are wired together correctly. Comparing against a slow, simple reference implementation on random inputs verifies an optimised version.",
+      "rubric": [
+        "Says ML bugs are silent because wrong code still runs and the model may train to a worse result",
+        "Describes shape or invariance tests, which catch violated structural properties such as a leaking mask",
+        "Describes a gradient check or overfitting one batch, with what it verifies",
+        "Describes comparison against a slow reference implementation, which verifies an optimised version"
+      ]
+    }
+  ]
+}

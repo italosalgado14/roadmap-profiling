@@ -1,0 +1,161 @@
+{
+  "course": "LLMACC",
+  "label": "LLM accelerators & compute-in-memory",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Decode is bounded by memory bandwidth over bytes of weights",
+      "q": "A model has 7 billion weights stored at 4 bits each. The accelerator's memory delivers 70 GB/s. Serving one user, with every weight read once per generated token, what is the upper bound on tokens per second? Ignore the key-value cache.",
+      "options": [
+        "About 5 tokens per second",
+        "About 10 tokens per second",
+        "About 20 tokens per second",
+        "About 160 tokens per second"
+      ],
+      "answer": 2,
+      "why": "The weights occupy `7e9 * 0.5 bytes = 3.5 GB`. One token needs one full pass, so the rate cannot exceed `70 / 3.5 = 20` tokens per second, however much arithmetic is available. Five is the answer for 16-bit weights, ten for 8-bit weights, and 160 comes from converting bits to bytes twice."
+    },
+    {
+      "concept": "The key-value cache grows linearly with context",
+      "q": "During a long conversation, the memory traffic per generated token rises steadily, although the weights have not changed. What is the cause?",
+      "options": [
+        "The keys and values kept for every earlier token at every layer are read on each new token, and the store grows with context",
+        "The weights must be read once for every earlier token on each step, because earlier tokens are recomputed from scratch",
+        "The weights are progressively decompressed to higher precision as the context lengthens, which enlarges each pass",
+        "The output vocabulary table grows with every token that has been generated, and it is scanned in full on each step"
+      ],
+      "answer": 0,
+      "why": "The cache holds the keys and values of all previous tokens for every layer so they need not be recomputed. Each new token attends over all of them, so the bytes read per token grow linearly with context length. Avoiding recomputation of earlier tokens is exactly what the cache is for, and neither the weights nor the vocabulary change size during generation."
+    },
+    {
+      "concept": "The key-value cache is written, unlike the weights",
+      "q": "A proposal stores both the weights and the key-value cache in a very dense memory that reads quickly but writes slowly and wears out after a limited number of writes. Which part of the proposal fails, and why?",
+      "options": [
+        "The weights, because every weight is rewritten once per token as the model generates its output",
+        "Both, because decode writes weights and cache at the same rate that it reads them on each token",
+        "Neither, because during inference all model state is read-only and the write speed never matters",
+        "The cache, because every generated token appends new keys and values at every layer"
+      ],
+      "answer": 3,
+      "why": "Weights are fixed during inference: written once when the model is loaded and only read afterwards, so a read-mostly memory suits them. The cache is a second stream that is both read and extended on every token. A memory with slow or wear-limited writes cannot hold it. That asymmetry is why the two streams can end up in different memory technologies."
+    },
+    {
+      "concept": "Prefill is compute bound",
+      "q": "On the same accelerator, a 2,000-token prompt is ingested at thousands of tokens per second, but the reply is then generated at about 20 tokens per second. Why are the two rates so different?",
+      "options": [
+        "Prompt tokens skip most of the layers, since only generated tokens need to pass through the whole model",
+        "Prompt tokens are processed together in one pass over the weights, while each output token needs its own pass",
+        "Prompt tokens are read from the key-value cache, which was filled in advance when the model was first loaded",
+        "Prompt tokens use lower-precision weights, since only the final token of the prompt affects the output"
+      ],
+      "answer": 1,
+      "why": "All prompt tokens are known in advance, so they are processed in parallel: one read of the weights serves thousands of tokens and the limit becomes arithmetic throughput. In decode each token depends on the previous one, so every token costs a full pass of the weights and memory bandwidth is the limit. Prompt tokens still traverse every layer, and they are what fills the cache."
+    },
+    {
+      "concept": "Batching spreads one weight pass over many users",
+      "q": "A datacentre accelerator runs decode for 32 users in one batch and each user's token rate is only slightly lower than when one user is served alone. What explains this?",
+      "options": [
+        "Each user is given a private copy of the weights, so the 32 passes run on separate memory channels",
+        "Batching compresses the weights by the batch size, so each pass moves a thirty-second of the bytes",
+        "One pass over the weights serves all 32 users, so its bandwidth cost per token is shared",
+        "Batching skips the key-value cache, which is what limits the token rate when one user is served"
+      ],
+      "answer": 2,
+      "why": "The weights are the same for every user, so they are fetched once per step and applied to all 32 sequences. The dominant memory cost is divided by the batch size, and total throughput rises until compute or cache traffic takes over. With one user nothing shares the pass, which is why the bandwidth bound bites hardest at batch one."
+    },
+    {
+      "concept": "Narrower weights raise the ceiling directly",
+      "q": "A single-user decode accelerator is limited by memory bandwidth. The model is requantized from 16-bit to 4-bit weights with the memory system unchanged. What happens to the ceiling on tokens per second?",
+      "options": [
+        "It is unchanged, because the number of weights read per token is still the same",
+        "It doubles, because each halving of the width adds a fixed step to the token rate",
+        "It rises about sixteenfold, because the number of weight levels falls by `2^12`",
+        "It rises about fourfold, because each token now moves a quarter of the bytes"
+      ],
+      "answer": 3,
+      "why": "The bound is bandwidth divided by bytes of weights, not by the count of weights. Four-bit weights are a quarter the size of sixteen-bit ones, so a pass moves a quarter of the bytes and the ceiling is four times higher. The relation is proportional to width, not to the number of representable levels and not a fixed step per halving."
+    },
+    {
+      "concept": "Ternary weights replace multipliers with adders",
+      "q": "A model's weights are restricted to the three values -1, 0 and +1. Apart from the smaller memory footprint, what does this change in the accelerator's datapath?",
+      "options": [
+        "Each product becomes add, subtract or skip, so the multipliers can be replaced by adders",
+        "Each activation also becomes ternary, so the adders can be replaced by simple lookup tables",
+        "Each layer can be computed in any order, so the pipeline registers between layers can be removed",
+        "Each weight needs an analog array to hold it, so the digital multipliers must become converters"
+      ],
+      "answer": 0,
+      "why": "Multiplying by +1, -1 or 0 is passing the activation, negating it or dropping it, so a dot product reduces to a sum of signed activations. Multipliers, the costly element in fabric, disappear. Restricting the weights says nothing about activations or layer order, and ternary values are perfectly ordinary digital data."
+    },
+    {
+      "concept": "Sparsity helps only if skipped weights are never fetched",
+      "q": "Sixty percent of a model's weights are pruned to zero. They are kept in the original dense layout, and the datapath detects each zero and skips its multiplication. In bandwidth-bound decode, what happens to the token rate?",
+      "options": [
+        "It rises about 2.5 times, because only forty percent of the multiplications are still carried out",
+        "It rises by sixty percent, because the token rate is proportional to the fraction of weights removed",
+        "It barely changes, because every zero is still read from memory before it can be recognised and skipped",
+        "It falls, because detecting the zeros adds a comparison to the path of every single weight that is read"
+      ],
+      "answer": 2,
+      "why": "The limit is bytes moved, not multiplications done. In a dense layout every zero still crosses the memory interface, so the bandwidth cost per token is unchanged. Sparsity raises the ceiling only when the storage format lets the zeros stay unread. Skipping arithmetic saves some energy but arithmetic was not the bottleneck, and a zero test is trivially cheap."
+    },
+    {
+      "concept": "Attention multiplies two activations",
+      "q": "An analog compute-in-memory array stores a weight matrix as conductances and multiplies an input vector by it. Why does this structure not directly compute the attention scores of a transformer?",
+      "options": [
+        "Attention scores need more than 16 bits of precision, and the array is limited to exactly eight bits",
+        "Attention multiplies two values computed at run time, and neither is a stored weight unless the array is rewritten",
+        "Attention uses no multiplication at all, only comparisons, which an array of conductances cannot perform",
+        "Attention weights are far larger than other layers, so they do not fit in any array that can be built"
+      ],
+      "answer": 1,
+      "why": "The array computes activation times stored weight. An attention score is the product of a query and a key, both produced during inference, so one operand would have to be programmed into the conductances for every token, which is slow and wears the devices. The obstacle is structural, not a matter of size or of a particular bit width."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The bandwidth bound and batch one",
+      "q": "Explain why the speed at which one user receives generated text is set by memory bandwidth and not by arithmetic throughput, write the bound, and explain why a datacentre serving many users is less constrained by it.",
+      "reference": "Each new token is one pass through the whole model, and the token depends on the one before it, so tokens cannot be produced in parallel for one user. Every weight is therefore read once per token, and the tokens per second for one user cannot exceed memory bandwidth divided by the bytes of weights. Adding arithmetic units does not help once the weights cannot arrive faster. A datacentre batches many users: the weights are read once per step and applied to every sequence in the batch, so the cost of the pass is shared and total throughput rises. At batch one nothing shares the pass, so the bound bites hardest there.",
+      "rubric": [
+        "Says each token needs a full pass over the weights because tokens are generated one after another",
+        "States the bound as tokens per second at most memory bandwidth divided by bytes of weights",
+        "Says more arithmetic does not help because the weights cannot be delivered faster than the memory allows",
+        "Says batching shares one weight pass among many users, so the bound is hardest at batch one"
+      ]
+    },
+    {
+      "concept": "The key-value cache",
+      "q": "Describe the key-value cache used in decode: what it stores, why it exists, how its size behaves, and in what two ways it differs from the weights as a memory stream that an accelerator must serve.",
+      "reference": "For every layer, the cache keeps the keys and values computed for each earlier token. Without it, generating a new token would mean recomputing all earlier tokens through the whole model; with it, only the new token is computed and it attends over the stored entries. Its size grows linearly with the length of the context, in contrast to the weights, whose size is fixed. It is a second memory stream beside the weights: it is read on every token, so long contexts add to the bytes moved per token, and unlike the weights it is also written, since each new token appends entries for every layer. Memory that suits read-only weights may not suit it.",
+      "rubric": [
+        "Says it stores the keys and values of every earlier token for every layer",
+        "Says it exists because earlier tokens would otherwise have to be recomputed for each new token",
+        "Says it grows linearly with context while the weights stay a fixed size",
+        "Says it is read on every token and also written, whereas weights are only read"
+      ]
+    },
+    {
+      "concept": "Analog compute-in-memory and its limits",
+      "q": "Explain how an analog compute-in-memory array performs a matrix-vector product and what it is trying to eliminate. Then give three reasons it has not displaced digital accelerators for language models.",
+      "reference": "Weights are stored as conductances at the crossings of an array. Inputs are applied as voltages; each device passes a current equal to voltage times conductance, and the currents sum on a shared wire, giving a dot product in place. The aim is to remove the movement of weights from memory to logic, which is what bounds decode. The limits: device variation and drift restrict the usable precision to a few bits; the converters at the edge of the array, which turn digital inputs into voltages and summed currents back into numbers, take much of the area and energy; and attention multiplies two activations, which a stored-weight array cannot do without rewriting the array. Digital in-memory logic is exact but less dense.",
+      "rubric": [
+        "Says the array multiplies by conductance and sums currents on a wire, so the product is formed where the weights are stored",
+        "Says the goal is to remove the movement of weights between memory and logic",
+        "Says device variation and drift limit precision to a few bits",
+        "Gives a second limit with its reason: converters at the array edge dominate area and energy, or attention needs a product of two activations"
+      ]
+    },
+    {
+      "concept": "Where FPGAs stand: established facts and the bet",
+      "q": "A manager asks whether FPGAs have a future in language-model inference. Separate what is established from what is open, and state the conditions under which the FPGA bet pays and what happens if they do not hold.",
+      "reference": "Established: single-user decode is bounded by memory bandwidth over bytes of weights, FPGA designs have been measured close to that bound, and 4-bit weights are usable. So an FPGA with a good memory interface can reach nearly what the memory allows, and narrow or ternary weights suit fabric. Open: whether analog in-memory precision holds at this scale, whether flash can serve as weight memory, and whether ternary models keep accuracy at large sizes. The bet pays only if models keep changing faster than silicon can be taped out, and if batch-one latency is what customers pay for. Otherwise GPUs keep the throughput market through batching, fixed-function chips take the rest, and fabric remains a prototyping vehicle.",
+      "rubric": [
+        "Names the bandwidth bound and usable 4-bit weights as established, with FPGA designs measured near the bound",
+        "Names at least one open question: analog precision, flash as weight memory or ternary accuracy at large sizes",
+        "Says the bet needs models to change faster than chips can be taped out and batch-one latency to be what sells",
+        "Says that otherwise GPUs keep throughput, fixed-function chips take the rest and FPGAs serve as prototypes"
+      ]
+    }
+  ]
+}

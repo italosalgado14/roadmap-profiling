@@ -1,0 +1,161 @@
+{
+  "course": "CDC",
+  "label": "Change data capture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Polling misses deletes and intermediate states",
+      "q": "A job copies changes from an `orders` table every 10 minutes by selecting rows whose `updated_at` is later than the previous run. Between two runs one row is updated twice and then deleted. What does the job deliver for that row?",
+      "options": [
+        "The two updates in order, but not the delete, since a deleted row has no timestamp to compare",
+        "Nothing at all: both intermediate states and the delete are invisible to the query",
+        "Only the final update, followed by a delete marker derived from the missing primary key",
+        "A single delete event, because the query notices that the row has left the table"
+      ],
+      "answer": 1,
+      "why": "A polling query sees only rows that exist at the moment it runs, in their current state. This row no longer exists, so the query returns nothing for it: the two updates were overwritten before anyone looked and the delete leaves no row to select. A query over the table cannot notice an absence or derive a delete marker."
+    },
+    {
+      "concept": "The write-ahead log is already a complete ordered record",
+      "q": "Why can a log-based capture tool emit every committed change to a table without running any query against that table?",
+      "options": [
+        "It installs a trigger on the table that copies each changed row into an audit table, which it then reads",
+        "It keeps a server-side cursor open on the table and is notified whenever a row version is replaced",
+        "It compares a fresh full copy of the table with the previous copy and emits the rows that differ",
+        "The database already writes every change, in commit order, to its write-ahead log, and the tool decodes it"
+      ],
+      "answer": 3,
+      "why": "The database writes each change to its log before applying it, for its own crash recovery and replication, so a complete ordered record already exists. Reading it adds no queries to the table. Triggers are a different technique that adds work to every write, and comparing copies is polling in another form, with the same blind spots."
+    },
+    {
+      "concept": "The snapshot problem",
+      "q": "A new consumer subscribes to a change stream that began yesterday and applies every event to an empty target table. The source table is five years old. What is the target missing?",
+      "options": [
+        "Every row that has not changed since the stream began, because no event describes it",
+        "Nothing, because on request the log replays the table's full history from its creation",
+        "Only the rows deleted before the stream began, which is the intended and correct result",
+        "Only indexes and constraints, since the events themselves carry all of the row data"
+      ],
+      "answer": 0,
+      "why": "A change stream describes changes, not state. A row untouched since capture began produces no event, so the target never learns it exists. That is why a new consumer needs a snapshot of current state first. Databases recycle old log segments, so the log cannot be relied on to replay five years of history."
+    },
+    {
+      "concept": "The handover between snapshot and stream",
+      "q": "A connector copies a large table in chunks while writes continue, without one consistent view of the table, and then streams from the log position it recorded before the first chunk. A row is updated after that position but before its chunk is read. What must the consumer be prepared for?",
+      "options": [
+        "A permanent gap, because changes made while a snapshot runs are never written to the log",
+        "A failed snapshot, because the database refuses writes to a table while it is being copied",
+        "Seeing that change twice, in the snapshot and in the stream, so applying it must be idempotent",
+        "Receiving the stream in reverse order, so it must sort every event by timestamp before applying"
+      ],
+      "answer": 2,
+      "why": "The chunk already contains the updated row, and the stream, which starts from the earlier log position, delivers the same update again. Starting early avoids a gap at the price of duplicates, so the consumer applies events as upserts by key, where a repeat is harmless. Starting the stream after the snapshot instead would lose changes."
+    },
+    {
+      "concept": "Ordering is guaranteed only per key",
+      "q": "Change events are published to a topic with twelve partitions, using the row's primary key as the message key. What ordering can a consumer rely on?",
+      "options": [
+        "All events in the topic arrive in the exact order in which the source database committed them",
+        "Events for the same row arrive in commit order; events for different rows may interleave",
+        "Events arrive in commit order inside one source transaction, but not between transactions",
+        "No ordering at all, so every event must carry a timestamp that the consumer sorts on arrival"
+      ],
+      "answer": 1,
+      "why": "A partitioned log keeps order within a partition only, and the key decides the partition. With the primary key as message key, all events for one row share a partition and stay in order, which is what reconstructing a row needs. Global order across twelve partitions is not preserved, and rows of one transaction can sit in different partitions."
+    },
+    {
+      "concept": "Deletes must be applied downstream",
+      "q": "A sink applies change events to a downstream table as upserts by primary key and ignores every event that is not an insert or an update. After some months, how does the downstream table differ from the source?",
+      "options": [
+        "It lags further and further behind, because the ignored events block the consumer's offset from advancing",
+        "It holds stale values for updated rows, because an upsert cannot overwrite an existing key",
+        "It lacks recently inserted rows, since an insert after a delete is rejected as a duplicate",
+        "It still holds rows the source has deleted, so its row counts drift above the source's counts"
+      ],
+      "answer": 3,
+      "why": "Ignoring deletes raises no error: the sink keeps running and the table keeps rows the source no longer has. Every row count over it, and every sum of positive amounts, slowly overstates reality, and nothing signals it. Skipped events do not block offsets, and an upsert is precisely the operation that overwrites an existing key, so updates and inserts are applied correctly."
+    },
+    {
+      "concept": "Tombstones",
+      "q": "In a log-compacted topic keyed by primary key, a delete in the source is followed by a record with that key and a null value. What is that record for?",
+      "options": [
+        "It lets compaction eventually drop the key entirely, so a new consumer never rebuilds the deleted row",
+        "It marks the end of the initial snapshot, so a new consumer knows that streaming has begun",
+        "It reserves the key, so that a later insert with the same primary key is rejected by the broker",
+        "It carries the row's last values in compressed form, so that the delete can be undone downstream"
+      ],
+      "answer": 0,
+      "why": "Compaction keeps the latest record per key, so without a tombstone the last version of a deleted row would be kept for ever and a new consumer reading the topic would recreate it. The null-valued record tells compaction the key is gone. It reserves nothing, carries no data and has nothing to do with the snapshot boundary."
+    },
+    {
+      "concept": "Schema change as the operational hazard",
+      "q": "A consumer of change events maps fields to target columns by their position in the event. Upstream, a column in the middle of the source table is dropped. What is the likely result?",
+      "options": [
+        "The stream stops cleanly with an error that names the dropped column, and nothing more is written",
+        "The consumer keeps writing the dropped column's last known value into every later row it applies",
+        "Later values land in the wrong columns with no error wherever the types happen to be compatible",
+        "Nothing changes, because every event carries the schema the table had when the snapshot was taken"
+      ],
+      "answer": 2,
+      "why": "With positional mapping, removing a field shifts every later field one place to the left. Where the types are compatible the write succeeds, and the target fills with wrong values silently. This is the corruption a removed column causes. Mapping by name and checking the schema carried with each event turns it into a visible, recoverable failure."
+    },
+    {
+      "concept": "Transactional outbox",
+      "q": "A service saves an order to its database and then, as a second step, publishes an `OrderCreated` event to a broker. Which failure does a transactional outbox remove?",
+      "options": [
+        "The broker handing the same event to two consumers that belong to one consumer group, so it is processed twice",
+        "The order being committed while its event is never published, after a crash between the two steps",
+        "Two instances of the service writing conflicting orders with the same identifier at once",
+        "Consumers receiving the event before the order's schema has been registered for the topic"
+      ],
+      "answer": 1,
+      "why": "Two separate writes cannot be made atomic: a crash after the save and before the publish leaves an order in the database that the broker never hears of. The outbox writes the event as a row in the same database transaction as the order, so both commit or neither does, and a relay publishes the row afterwards. It does nothing about broker delivery semantics or conflicting writers."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Log-based capture against polling",
+      "q": "A team proposes replicating a table to the lakehouse by polling its `updated_at` column every five minutes. Explain what reading the write-ahead log gives that this polling cannot, naming the specific things polling gets wrong.",
+      "reference": "The write-ahead log is the database's own complete, ordered record of every committed change, so reading it turns the table into a stream without querying the table. Polling sees only the rows that exist when the query runs, in their latest state. It misses deletes, because a deleted row is not there to be selected. It misses intermediate states, because several changes between two polls collapse into the last one. It also loads the source with repeated scans, and it depends on every writer maintaining the timestamp. Log-based capture sees each insert, update and delete exactly as it happened and in order.",
+      "rubric": [
+        "Says the log is already a complete ordered record of every change, so no query against the table is needed",
+        "Says polling misses deletes because a deleted row cannot be selected",
+        "Says polling misses intermediate states because changes between polls collapse into the latest value",
+        "Says polling adds query load on the source database, which log reading avoids"
+      ]
+    },
+    {
+      "concept": "Snapshot and handover",
+      "q": "Explain why a new consumer of a change stream needs a snapshot first, and why the handover from snapshot to stream is where duplicates and gaps are introduced. How is the handover made safe?",
+      "reference": "A change stream carries changes, not state, and the log does not reach back to the creation of the table, so rows that have not changed recently would never appear. The consumer therefore needs the current state first. The snapshot takes time while writes continue, so the two sources must be joined at a known log position. If streaming starts later than the point the snapshot reflects, changes in between are lost: a gap. If it starts earlier, some changes are delivered that the snapshot already contains: duplicates. The safe design records the log position before the snapshot, streams from there, and makes the apply step idempotent, an upsert or delete by key.",
+      "rubric": [
+        "Says a snapshot is needed because the stream holds only changes, so unchanged rows would never arrive",
+        "Says a gap arises when streaming starts after the state the snapshot reflects, because changes in between are lost",
+        "Says duplicates arise when streaming starts before that state, because the snapshot already holds those changes",
+        "Says the handover is made safe by starting from a recorded earlier position and applying events idempotently by key"
+      ]
+    },
+    {
+      "concept": "Per-key ordering and the choice of key",
+      "q": "A team publishes change events for a `customers` table to a partitioned topic with no message key, to spread load evenly. The downstream copy sometimes shows an old address after a customer changed it twice in quick succession. Diagnose the fault and state the rule it breaks.",
+      "reference": "A partitioned log preserves order only within a partition. With no key, events are spread over partitions, so two updates to the same customer can land in different partitions and be consumed in either order. When the older update is applied last, the copy ends with the stale address, and a delete followed by a late update can even resurrect a row. The rule is that ordering is guaranteed only per key, so every event for one row must carry the same key, normally the primary key, which sends them to one partition. Load is then balanced across keys, not across events, and the consumer can reconstruct each row's history.",
+      "rubric": [
+        "Says order holds only within a partition, so events of one row in different partitions can be consumed out of order",
+        "Says the stale address appears because the older update was applied after the newer one",
+        "Says the fix is to key events by the row's primary key because that places all of a row's events in one partition",
+        "States the rule that ordering is guaranteed per key only, so the key choice decides whether history can be reconstructed"
+      ]
+    },
+    {
+      "concept": "Transactional outbox",
+      "q": "A payments service must both store a payment in its database and publish a `PaymentCaptured` event. Explain why doing the two writes one after the other is unsafe in either order, and how the transactional outbox solves it.",
+      "reference": "The database and the broker are separate systems, so two writes to them cannot commit atomically. If the service commits the payment and crashes before publishing, the payment exists and no consumer ever hears of it. If it publishes first and the database commit then fails, consumers act on a payment that does not exist. The outbox removes the second system from the transaction: the service inserts the event as a row in an outbox table in the same transaction as the payment, so both commit or neither does. A separate relay, often log-based capture on that table, publishes the rows. The relay may publish a row twice after a failure, so consumers must tolerate duplicates.",
+      "rubric": [
+        "Says commit-then-publish can lose the event because a crash between the steps leaves the state change unannounced",
+        "Says publish-then-commit can announce a change that never happened because the commit may fail afterwards",
+        "Says the outbox writes the event in the same database transaction as the state change, which makes the two atomic",
+        "Says a separate relay publishes outbox rows afterwards, possibly more than once, so consumers handle duplicates"
+      ]
+    }
+  ]
+}

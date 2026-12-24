@@ -1,0 +1,161 @@
+{
+  "course": "CLOUDSEC",
+  "label": "Cloud security fundamentals",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Shared responsibility",
+      "q": "A company's customer data was exposed because a snapshot of its managed database had been shared publicly. Under the shared-responsibility model, on whose side of the line did this failure fall?",
+      "options": [
+        "The provider's, since it operates the managed service and all of the storage beneath it",
+        "The provider's, since snapshots belong to the internal machinery of the service",
+        "The customer's, since sharing settings are configuration that the customer controls",
+        "Neither side's, since the model does not assign exposure of data to any party"
+      ],
+      "answer": 2,
+      "why": "The provider secures hardware, the hypervisor and the internals of managed services. Configuration, identities and data stay with the customer even on a fully managed service, and who a snapshot is shared with is a configuration choice. Running the service does not make the provider responsible for how the customer exposes what is in it."
+    },
+    {
+      "concept": "Shared responsibility",
+      "q": "A customer runs its own virtual machines on a cloud provider. Which task is the provider's responsibility?",
+      "options": [
+        "Patching the hypervisor that separates one customer's machines from another's",
+        "Patching the guest operating system that runs inside the customer's machines",
+        "Deciding which identities may start, stop or snapshot the customer's machines",
+        "Restricting which network ports on those machines accept inbound connections"
+      ],
+      "answer": 0,
+      "why": "The provider is responsible for the layers customers cannot touch: facilities, hardware and the hypervisor. Everything the customer runs or configures remains theirs, which on a plain virtual machine includes the guest operating system, the access rules for managing the machine and its network exposure. Most real breaches come from those customer-side items."
+    },
+    {
+      "concept": "Everything is an API call authorised by identity",
+      "q": "An attacker steals an administrator's cloud access key. They have no network path into any of the company's private networks. What can they do?",
+      "options": [
+        "Nothing useful, since the firewall rules on the private networks still stop them",
+        "Only read billing data, since changing resources needs a connection from inside",
+        "Only act on those resources that have a public IP address assigned to them",
+        "Call the provider's public API as the administrator and read or change resources"
+      ],
+      "answer": 3,
+      "why": "Cloud resources are managed through the provider's API, which is reachable from the internet and decides each request by the identity that signed it. A valid administrator key can therefore create, read, copy and delete resources without ever entering the company's networks. Network controls guard traffic to workloads, not the control plane."
+    },
+    {
+      "concept": "The account is the strongest isolation boundary",
+      "q": "Production and development share one cloud account and are kept apart by naming conventions and policies written against name prefixes. Why would separate accounts isolate them more strongly?",
+      "options": [
+        "Each separate account encrypts its data with a different key that is owned by the provider",
+        "A principal in one account has no access to another unless it is explicitly granted",
+        "Separate accounts are always placed on different physical hardware by the provider",
+        "Policies inside a single account are unable to refer to tags or to name prefixes"
+      ],
+      "answer": 1,
+      "why": "Inside one account, isolation depends on every policy being written correctly, and a single wildcard crosses the line. Between accounts the default is no access at all, so a mistake in development cannot reach production unless someone deliberately built a bridge. The boundary is about authorisation, not hardware or encryption, and in-account policies can use prefixes, just fallibly."
+    },
+    {
+      "concept": "Storage is private by default and made public by policy",
+      "q": "A team creates an object storage bucket with default settings on a major cloud provider and later finds it readable by the whole internet. What is the most likely explanation?",
+      "options": [
+        "Someone attached a policy or setting that granted access to everyone",
+        "Buckets are public at creation until an owner switches them to private",
+        "The provider exposes any bucket publicly when encryption is not enabled",
+        "Objects become public automatically once they are fetched through a URL"
+      ],
+      "answer": 0,
+      "why": "New storage is private. It becomes public because someone wrote a policy with a wildcard principal, set a public access option or turned off a guard, often to make something work quickly. Encryption at rest and public access are unrelated settings, and fetching an object does not change who is allowed to read it."
+    },
+    {
+      "concept": "Metadata service and server-side request forgery",
+      "q": "A web application on a virtual machine with an attached role fetches any URL a user supplies and returns the response body. No access keys are stored on the machine, and its metadata service answers plain GET requests without requiring a session token. What is exposed?",
+      "options": [
+        "Nothing sensitive, since the machine holds no stored access keys that could be stolen",
+        "Only other websites, since application code cannot reach link-local addresses",
+        "The role's temporary credentials, which the instance metadata service hands out",
+        "The password of the cloud account's root user, which the metadata service returns"
+      ],
+      "answer": 2,
+      "why": "A machine with a role obtains that role's temporary credentials by asking the metadata service at a local address. A request made by the application comes from the machine, so a server-side request forgery can ask on the attacker's behalf and return the answer. Requiring a session token on the metadata service blocks this simple form. Not storing keys does not help, and the service never holds account passwords."
+    },
+    {
+      "concept": "Metadata service and server-side request forgery",
+      "q": "An attacker has taken a virtual machine's role credentials through a request forgery flaw. What mainly determines how much damage they can now do?",
+      "options": [
+        "The firewall rules of the machine, since the credentials only work from its address",
+        "The size of the machine, since larger machines are given broader default roles",
+        "The age of the machine, since credentials issued to older machines have expired",
+        "The permissions attached to the machine's role, which the attacker now holds"
+      ],
+      "answer": 3,
+      "why": "The credentials carry exactly the role's permissions and by default can be used from anywhere against the provider's API. A role limited to one bucket yields one bucket; a role with broad storage or identity rights yields the estate. This is why a small application flaw becomes a large breach when the role is over-broad."
+    },
+    {
+      "concept": "Network controls sit behind identity",
+      "q": "A bucket's policy allows anyone to read its objects. The team says the data is safe because their virtual network has strict firewall rules. What is wrong with this reasoning?",
+      "options": [
+        "Firewall rules apply to outbound traffic only, so inbound reads are never filtered",
+        "The bucket is reached through the provider's API, where its own policy decides access",
+        "Firewalls cannot inspect encrypted traffic, and all storage requests are encrypted",
+        "Strict firewall rules are relaxed automatically for the provider's own services"
+      ],
+      "answer": 1,
+      "why": "Object storage is not a host inside the team's network. Requests go to the provider's storage endpoint, and the decision is made from the caller's identity and the bucket's policy, which here admits everyone. The firewall protects the machines behind it and is never consulted. In the cloud the access policy is the control that counts first."
+    },
+    {
+      "concept": "Control-plane audit logging must be on and protected",
+      "q": "An attacker with administrator credentials in a workload account first stops the audit trail and deletes the bucket holding its logs. Which design would have kept the evidence?",
+      "options": [
+        "Delivering the logs to a separate account that workload administrators cannot change",
+        "Keeping the logs in the same account, in a bucket whose name is hard to guess",
+        "Relying on the provider to keep every customer's full API history indefinitely",
+        "Enabling logging once an incident begins, so that the attacker's actions are caught"
+      ],
+      "answer": 0,
+      "why": "Logs are only evidence if the person being investigated cannot alter them. Sending them to a dedicated account, with deletion restricted, puts them outside the reach of anyone who compromises a workload account. A hidden name is no barrier to an administrator, providers keep only limited default history, and logging switched on afterwards has missed the actions that matter."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Shared responsibility",
+      "q": "Explain the shared-responsibility model and why most cloud breaches happen on the customer's side of the line. Give two examples of customer-side failures.",
+      "reference": "The provider secures what the customer cannot reach: buildings, hardware, the hypervisor and the internals of managed services. The customer remains responsible for how services are configured, which identities exist and what they may do, the data, and anything they run, such as a guest operating system or application code. Moving to a managed service shifts the line but never removes the customer's part. Breaches cluster on the customer side because the provider's layers are engineered and audited once for everyone, while each customer makes thousands of configuration and permission decisions. Typical failures are a storage bucket or snapshot made public by a policy, an access key leaked in a repository, and a role with far more permissions than the workload needs.",
+      "rubric": [
+        "Says the provider secures hardware, hypervisor and managed-service internals",
+        "Says the customer keeps configuration, identities, data and whatever they run",
+        "Says most breaches are customer-side because misconfiguration and over-broad permissions are the common causes",
+        "Gives two concrete customer-side failures, such as public storage, leaked keys or over-broad roles"
+      ]
+    },
+    {
+      "concept": "Metadata service and server-side request forgery",
+      "q": "Explain how a server-side request forgery flaw in a web application running on a cloud virtual machine turns into stolen credentials and then into stolen data. Name a control that would break each step.",
+      "reference": "A virtual machine with a role gets temporary credentials for that role from the metadata service, a local endpoint that answers requests coming from the machine. If the application can be made to fetch a URL the attacker chooses, the attacker points it at that endpoint and receives the credentials in the response. They then call the cloud API from their own computer with the role's permissions, for example to list and download storage. Each step can be broken: validate or restrict the URLs the application may fetch; use a metadata service mode that requires a session token or special header that a simple forged request cannot supply; and scope the role to the minimum, so that stolen credentials reach little.",
+      "rubric": [
+        "Says the machine obtains its role's temporary credentials from the metadata service at a local address",
+        "Says the forged request works because it originates from the machine itself, so the service answers",
+        "Says the stolen credentials are used against the cloud API with the role's permissions",
+        "Names controls for the steps: restrict outbound fetches, harden the metadata service, and least privilege on the role"
+      ]
+    },
+    {
+      "concept": "The account is the strongest isolation boundary",
+      "q": "A startup runs production, staging and every developer's experiments in a single cloud account. Explain why this is weak isolation and how you would restructure it, including what you would do with audit logs.",
+      "reference": "Inside one account every principal and resource shares one policy space, so separation depends on each policy being scoped correctly; one wildcard or one over-broad role in an experiment can read or delete production. The account, subscription or project is the strongest boundary the provider offers, because access across it does not exist unless explicitly granted. Workloads and environments should therefore be split by account first: production, staging and a sandbox for experiments at least, with finer controls inside each. Control-plane audit logging should be enabled everywhere and delivered to a dedicated logging account that workload administrators cannot modify, so that a compromise of any one account can still be reconstructed afterwards.",
+      "rubric": [
+        "Says isolation inside one account is weak because it relies on every policy being written correctly",
+        "Says accounts isolate strongly because cross-account access is denied unless explicitly granted",
+        "Proposes separating environments or workloads into different accounts before finer controls",
+        "Says audit logs go to a separate protected account because an attacker in a workload account must not be able to erase them"
+      ]
+    },
+    {
+      "concept": "Identity before network; audit logging",
+      "q": "A team migrating from a data centre plans to rely on a strong network perimeter and to skip control-plane audit logging to save cost. Explain what is structurally different in the cloud and why both decisions are mistakes.",
+      "reference": "In a data centre, reaching a system usually needs a network path, so the perimeter is a meaningful control. In the cloud every resource is created, read and changed through the provider's API, which is on the internet and authorises each call by identity. A stolen key or an over-broad policy works from anywhere and never crosses the team's firewall, and services such as object storage are not inside their network at all. Network controls still reduce exposure of workloads but come second to identity. The control-plane audit log records who called which API on what and when. Without it, switched on beforehand and stored where an attacker cannot delete it, nobody can establish what a stolen credential did.",
+      "rubric": [
+        "Says every cloud action is an API call authorised by identity, so identity is the primary control",
+        "Says a perimeter fails because stolen credentials or public policies work without any path into the private network",
+        "Says network controls still matter but sit behind identity",
+        "Says audit logs record who did what through the API and must be enabled and protected in advance, because investigation depends on them"
+      ]
+    }
+  ]
+}

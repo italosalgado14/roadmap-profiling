@@ -1,0 +1,161 @@
+{
+  "course": "QUANTZ",
+  "label": "Quantization for hardware",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Integers with a scale and a zero point",
+      "q": "A tensor is quantized to unsigned 8-bit integers with the affine rule `real = scale * (q - zero_point)`, with `scale = 0.05` and `zero_point = 10`. What real value does the stored integer `q = 50` represent?",
+      "options": [
+        "2.0",
+        "2.5",
+        "3.0",
+        "0.5"
+      ],
+      "answer": 0,
+      "why": "Subtract the zero point first, then scale: 0.05 x (50 - 10) = 0.05 x 40 = 2.0. Forgetting the zero point gives 2.5 and adding it gives 3.0. The zero point is the integer that stands for real zero, which lets an asymmetric range use all 256 codes."
+    },
+    {
+      "concept": "Why integer arithmetic is cheap in fabric",
+      "q": "Why does moving a network's datapath from floating point to integers save so much FPGA logic?",
+      "options": [
+        "Integer values toggle less often than floating-point values, so the same logic can be clocked much faster",
+        "An integer multiplier is one array of adders, with no exponent alignment, normalization or rounding logic",
+        "The synthesis tool removes integer multipliers entirely, replacing each of them with a small block memory",
+        "Integer arithmetic never overflows, so the guard logic that floating-point datapaths require can be left out"
+      ],
+      "answer": 1,
+      "why": "A floating-point operator must handle exponents, align and normalize mantissas, round and treat special cases, which costs far more logic than the mantissa product alone. An integer multiplier is just that product. Integers do overflow, which is why accumulators are given extra width, and multipliers are not replaced by memories in general."
+    },
+    {
+      "concept": "Calibration data sets the ranges",
+      "q": "A vision model is quantized after training, calibrated on daytime images. Its floating-point version is accurate on night images, but the quantized one is badly wrong on them and fine in daytime. What is the most likely cause?",
+      "options": [
+        "Integer arithmetic cannot represent dark pixels, since their values round to zero at the input layer",
+        "The quantized model runs faster, so it reads frames before the night-time exposure has completed",
+        "The weights were rounded with too few bits, which damages accuracy equally on every kind of input",
+        "The activation ranges measured in daytime do not match night activations, so the scales are wrong"
+      ],
+      "answer": 3,
+      "why": "Each scale is derived from a range observed on calibration data. If production activations fall outside that range they are clipped, and if they occupy a small part of it they get few levels. The float model being fine at night rules out the model itself, and weight rounding would hurt daytime accuracy as well."
+    },
+    {
+      "concept": "Range against resolution",
+      "q": "An activation tensor is quantized to 256 uniform levels. Nearly all values lie between 0 and 6, but one outlier in calibration stretched the range to 0 to 60. About how many of the 256 levels fall inside 0 to 6?",
+      "options": [
+        "About 230",
+        "About 128",
+        "About 26",
+        "About 6"
+      ],
+      "answer": 2,
+      "why": "Uniform levels are spread evenly over the range, so the share inside 0 to 6 is 6/60 of 256, about 26. The typical values are then represented with under 5 bits of resolution although 8 are stored. This is why the range is often clipped below the observed maximum: a few saturated outliers cost less than coarse steps everywhere."
+    },
+    {
+      "concept": "Per-channel against per-tensor scaling",
+      "q": "In one convolution layer, a single output channel has weights spanning -8 to 8 and all the others span about -0.1 to 0.1. With one 8-bit scale for the whole tensor accuracy collapses. Why does a scale per output channel recover it?",
+      "options": [
+        "Each channel's range is set by its own weights, so the small channels are no longer squeezed into a few levels",
+        "Each channel is given more bits than before, so the total storage for the layer grows by the channel count",
+        "The outlier channel is removed from the layer, since a channel with a range that large carries no information",
+        "The weights of all the channels are rescaled to the same values, so that one common scale fits all of them"
+      ],
+      "answer": 0,
+      "why": "With one scale the step is about 16/255, or 0.06, so weights within 0.1 of zero land on only a handful of levels. A scale per channel lets each channel's own range fill the 8 bits. The bit width does not change, nothing is removed, and the weights keep their values: only the scale attached to each channel differs."
+    },
+    {
+      "concept": "Quantization-aware training at low bit widths",
+      "q": "At 8 bits, quantizing a trained model afterwards often loses little accuracy. At 3 or 4 bits it usually loses a lot, while training with quantization simulated in the forward pass does much better. Why?",
+      "options": [
+        "Simulated quantization uses more bits internally, so the trained model is secretly a higher-precision one",
+        "Training with quantization lets the weights adapt to the rounding error, which is large at low bit widths",
+        "Quantizing afterwards cannot be applied to the convolution layers, so they remain in floating point",
+        "Training with quantization enlarges the network, so that the extra capacity absorbs the lost precision"
+      ],
+      "answer": 1,
+      "why": "At low bit widths the rounding error is no longer a small perturbation of the trained solution, so a model that never saw it performs poorly. When the forward pass applies the same quantization the hardware will, the optimizer finds weights that work under that error. No hidden bits or added capacity are involved."
+    },
+    {
+      "concept": "Straight-through gradient",
+      "q": "During quantization-aware training, the forward pass rounds the weights. If the backward pass used the true derivative of the rounding function, what would happen?",
+      "options": [
+        "Training would proceed normally, because rounding has a derivative of one at almost every point",
+        "The gradients would grow without bound, because rounding has an infinite derivative at every point",
+        "The weights would converge faster, because the exact derivative is more accurate than an estimate",
+        "The weights would stop updating, because rounding has a derivative of zero almost everywhere"
+      ],
+      "answer": 3,
+      "why": "Rounding is a staircase: flat between steps, so its derivative is zero almost everywhere and undefined at the jumps. Backpropagating that sends zero gradient to the underlying weights and nothing learns. The remedy is to pass the gradient straight through the rounding step in the backward pass, as if it were the identity."
+    },
+    {
+      "concept": "Hardware payoff of narrower words",
+      "q": "A datapath's weights and activations are narrowed from 16 bits to 8 bits. Its multipliers are built from general logic as array multipliers. Which summary of the effect is right?",
+      "options": [
+        "Weight memory halves, and the multiplier logic and the memory bandwidth stay the same as before",
+        "Multiplier logic halves, and the weight memory and the memory bandwidth stay the same as before",
+        "Weight memory and bandwidth both halve, and each multiplier shrinks to roughly a quarter of its size",
+        "Weight memory, bandwidth and multiplier logic all shrink to roughly a quarter of what they were"
+      ],
+      "answer": 2,
+      "why": "Storage and the bytes moved per value scale with the word width, so both halve. An array multiplier's size scales with the product of its operand widths, so 8 by 8 is about a quarter of 16 by 16. The gains arrive together, which is why narrowing words is the lever worth the effort."
+    },
+    {
+      "concept": "Binary and ternary networks",
+      "q": "In a network with binary weights, each weight is +1 or -1 while the activations remain multi-bit integers. What does the multiplication inside each dot product become in hardware?",
+      "options": [
+        "A choice between adding and subtracting the activation, with no multiplier at all",
+        "A shift of the activation by one bit position, either to the left or to the right",
+        "A one-bit multiplier, which still occupies a dedicated multiplier block in the fabric",
+        "A lookup in a table that holds every possible product of a weight and an activation"
+      ],
+      "answer": 0,
+      "why": "Multiplying by +1 or -1 only keeps or negates the activation, so the dot product is a sum with selectable signs and the multipliers disappear. A shift would be multiplication by a power of two. The price is accuracy, and how much is lost depends on the task, which is why this is an extreme and not a default."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Quantization as a change of number system",
+      "q": "Explain why quantization is better understood as a change of number system than as compression, and why that change matters particularly for a datapath in FPGA fabric.",
+      "reference": "Quantizing a tensor replaces its floating-point values by integers together with a scale and a zero point, so each real value is approximately the scale times the integer minus the zero point. The arithmetic of the network then becomes integer arithmetic: integer multiplies and adds, with rescaling done by a fixed multiply and shift. Smaller files are a side effect; the point is that the operations change. That matters in fabric because a floating-point multiplier needs exponent handling, alignment, normalization and rounding and is expensive, while an integer multiplier is small. The cheap integer datapath is what makes the model affordable to run.",
+      "rubric": [
+        "Says a tensor becomes integers with a scale and a zero point that relate them to real values",
+        "Says the arithmetic itself becomes integer arithmetic, because that and not the smaller size is the point",
+        "Says floating-point operators are expensive in fabric and integer ones cheap, because of the exponent and normalization logic",
+        "Says this is what makes the datapath affordable, linking the number system to the hardware cost"
+      ]
+    },
+    {
+      "concept": "Calibration",
+      "q": "A quantized model meets its speed target on the FPGA and gives poor results in the field, although the floating-point model is accurate on the same field data. Explain how calibration can cause this and how you would confirm it.",
+      "reference": "The scale of each quantized tensor is derived from a range, and for activations that range is measured by running calibration data through the model. If the calibration set is unlike production data, the measured ranges are wrong for the field: activations larger than the range saturate, and activations much smaller than the range are represented by very few levels. The integer model then runs at full speed and computes the wrong thing. To confirm it, compare activation ranges or histograms per layer on field data against the calibration ranges, and recalibrate with representative data to see whether accuracy returns.",
+      "rubric": [
+        "Says the scale comes from a range that is measured on calibration data",
+        "Says unrepresentative calibration gives clipping or wasted resolution on real inputs, because the ranges do not fit them",
+        "Says the float model being accurate points to quantization parameters and not to the model",
+        "Proposes a check, such as comparing per-layer ranges on field data or recalibrating with representative data"
+      ]
+    },
+    {
+      "concept": "Quantization-aware training and the straight-through gradient",
+      "q": "Explain what training with quantization simulated in the loop does, why it beats quantizing after training at low bit widths, and what trick makes backpropagation through it possible.",
+      "reference": "In quantization-aware training the forward pass rounds weights and activations to the levels the hardware will use, so the loss is computed on the quantized network while full-precision weights are kept underneath and updated. The optimizer therefore finds weights that perform well under the rounding error. At 8 bits that error is small and quantizing afterwards is often enough; at a few bits it is large and a model that never saw it degrades badly. The obstacle is that rounding has zero gradient almost everywhere, so nothing would learn. The straight-through estimator passes the gradient through the rounding step unchanged in the backward pass.",
+      "rubric": [
+        "Says the forward pass applies the quantization while full-precision weights are still updated",
+        "Says the weights adapt to the rounding error, which is why it wins when that error is large at low bit widths",
+        "Says rounding has zero gradient almost everywhere, because it is a staircase",
+        "Says the gradient is passed straight through the rounding step in the backward pass"
+      ]
+    },
+    {
+      "concept": "Hardware payoff and its extreme",
+      "q": "State what narrower words buy in hardware, then describe binary and ternary networks as the limit of that idea, including what they cost.",
+      "reference": "Narrower words pay three times at once: multipliers shrink, faster than linearly since their size follows the product of the operand widths; memory for weights and activations shrinks in proportion to the width; and the bandwidth needed to move the data shrinks with it. Binary networks restrict weights to +1 and -1 and ternary ones add zero. Multiplication then disappears: each product is the activation kept, negated or dropped, so a dot product is additions and subtractions. The cost is accuracy. The loss is small on some tasks and severe on others, so it has to be measured on the task and cannot be assumed.",
+      "rubric": [
+        "Says narrower words give smaller multipliers, less memory and less bandwidth together",
+        "Says binary weights are +1 and -1, and ternary adds zero",
+        "Says multiplication disappears, because each product is a keep, a negation or a drop of the activation",
+        "Says the accuracy cost is task-dependent and must be measured"
+      ]
+    }
+  ]
+}

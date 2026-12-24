@@ -1,0 +1,161 @@
+{
+  "course": "API",
+  "label": "API & mobile security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Broken object-level authorisation",
+      "q": "`GET /api/invoices/1041` returns the caller's own invoice. The caller changes the number to 1042 and receives another customer's invoice. Both requests carried the same valid session token. What is missing on the server?",
+      "options": [
+        "Authentication, since the server failed to establish who was making the request",
+        "Encryption, since invoice identifiers ought not to be visible in a request path",
+        "A check that the requested invoice belongs to the caller who is authenticated",
+        "Input validation, since the changed identifier should be rejected as malformed"
+      ],
+      "answer": 2,
+      "why": "The server knows who the caller is, so authentication worked. What it never asked is whether this caller may see this particular record. That per-object check is authorisation, and its absence is the commonest serious API flaw. The identifier is well formed, and hiding it would not add the missing check."
+    },
+    {
+      "concept": "Broken object-level authorisation",
+      "q": "To fix the flaw where changing an invoice number returns another customer's invoice, a team proposes only to replace sequential numbers with random UUIDs. What is the right assessment?",
+      "options": [
+        "It makes guessing harder but leaves the missing ownership check where it was",
+        "It fully fixes the flaw, since an identifier nobody can guess needs no check",
+        "It makes matters worse, since random identifiers are easier to enumerate",
+        "It is beside the point, since the flaw lies in how session tokens are issued"
+      ],
+      "answer": 0,
+      "why": "Unguessable identifiers remove easy enumeration, which has some value, but identifiers leak through links, logs, other responses and shared screens. Anyone who obtains one still gets the record, because the server still does not compare its owner with the caller. The fix is the authorisation check on every access to an object."
+    },
+    {
+      "concept": "Property-level authorisation: excessive data exposure",
+      "q": "An endpoint that lists a user's contacts returns each contact's full record, including email address and password hash. The app shows only the names. Why is this a flaw even though the interface hides those fields?",
+      "options": [
+        "It is not, since a field the interface never renders cannot reach an attacker",
+        "It is a performance matter only, since large responses slow the mobile clients down",
+        "It is a flaw only when the transport is unencrypted and traffic can be sniffed",
+        "Any caller can read the raw response, so filtering in the client protects nothing"
+      ],
+      "answer": 3,
+      "why": "The response is delivered in full to whoever calls the endpoint, and the caller need not be the official app. What the interface chooses to display is irrelevant to what was disclosed. The server must return only the fields this caller is entitled to see. Transport encryption protects against third parties, not against the legitimate recipient."
+    },
+    {
+      "concept": "Property-level authorisation: mass assignment",
+      "q": "A profile update endpoint copies every field of the JSON body onto the user record. A caller adds `\"is_admin\": true` to the body and becomes an administrator. Which category of flaw is this, and what fixes it?",
+      "options": [
+        "Object-level; fix it by checking that the record being updated belongs to the caller",
+        "Property-level; fix it by accepting only an explicit list of fields a caller may set",
+        "Function-level; fix it by removing the endpoint from the public documentation",
+        "Resource consumption; fix it by limiting how often a profile may be updated"
+      ],
+      "answer": 1,
+      "why": "The caller is updating their own record through an operation they are allowed to use, so the object and the function are fine. The failure is at the level of individual properties: the server accepted a field the caller must never set. An allow-list of writable fields closes it. Hiding documentation changes nothing about what the server accepts."
+    },
+    {
+      "concept": "Broken function-level authorisation",
+      "q": "An ordinary user finds that `DELETE /api/admin/users/7` succeeds with their normal token. The administration screens are simply not shown to them in the interface. Which flaw is this?",
+      "options": [
+        "Object-level authorisation, since the user in the path was not owned by the caller",
+        "Property-level authorisation, since a protected field was written by the caller",
+        "Function-level authorisation, since the operation itself is not restricted by role",
+        "Unrestricted resource consumption, since deletions were not limited per minute"
+      ],
+      "answer": 2,
+      "why": "No ordinary user should be able to invoke this operation on any user at all, so the missing check concerns the function, not which object it touches. Hiding the screens is not a control, because the endpoint answers anyone who calls it. The server must verify the caller's role before running administrative operations."
+    },
+    {
+      "concept": "Missing limits enable enumeration and denial of service",
+      "q": "A password reset endpoint answers either 'no such account' or 'email sent', and nothing limits how often it may be called. Apart from overloading the service, what does the missing limit make practical?",
+      "options": [
+        "Testing millions of addresses to learn which of them have accounts",
+        "Reading the reset emails that are sent out to the valid addresses",
+        "Bypassing the ownership checks on the account records themselves",
+        "Setting protected fields on accounts by way of the reset request"
+      ],
+      "answer": 0,
+      "why": "The two different answers leak whether an address is registered, and with no limit an attacker can ask the question at scale and build a list of valid accounts for later attacks. Limits on rate turn a small leak back into a small one. The emails go to their owners, and nothing here touches authorisation of records or fields."
+    },
+    {
+      "concept": "GraphQL sharpens resource consumption",
+      "q": "A GraphQL API is protected only by a limit of 100 HTTP requests per minute per client. Why may this fail to bound the load a client can cause?",
+      "options": [
+        "GraphQL requests bypass HTTP, so a limiter at the gateway cannot count them",
+        "GraphQL responses are cached by clients, so the server cannot count the real usage",
+        "GraphQL servers have to switch limits off for introspection queries to work",
+        "One request can nest or batch many queries, so its cost is not set by the count"
+      ],
+      "answer": 3,
+      "why": "A single GraphQL request may ask for a list, each item's related list, and so on several levels deep, or carry many operations at once, so one request can cost the server what thousands of ordinary ones would. Limits must apply to query depth, complexity or cost. GraphQL normally travels over HTTP and is counted like any request."
+    },
+    {
+      "concept": "A secret shipped in a client is not a secret",
+      "q": "A mobile app ships with the API key for a third-party payment service embedded in its binary in obfuscated form. What is the sound assessment?",
+      "options": [
+        "It is safe, since obfuscation keeps the key from being recovered in practice",
+        "It can be extracted by anyone who has the app, so it must be treated as public",
+        "It is safe on devices that are not rooted, which covers nearly all real users",
+        "It can be extracted only by intercepting traffic, which pinning fully prevents"
+      ],
+      "answer": 1,
+      "why": "The app runs on hardware the attacker owns. They can unpack the binary, run it under a debugger or read the key from memory at the moment it is used, and obfuscation only adds hours. The attacker chooses their own device, so the habits of ordinary users do not matter. Such keys belong on a server."
+    },
+    {
+      "concept": "Every decision that matters belongs on the server",
+      "q": "An app checks in its own code whether the user has a premium subscription before requesting premium content, and it uses certificate pinning. The server does not check the subscription. What is the outcome?",
+      "options": [
+        "Secure, since pinning stops anyone from observing or sending the premium requests",
+        "Secure, since app-store signing keeps a modified build from running anywhere",
+        "Bypassable, since the attacker controls the device and can call the server directly",
+        "Bypassable only by the vendor, who alone holds the keys that sign the app"
+      ],
+      "answer": 2,
+      "why": "A check that runs on the attacker's device can be patched out or skipped by sending the request with another tool. Pinning can be disabled on a device the attacker controls, so it raises the effort and no more. Signing governs installation on stock devices, not what a determined owner runs. Only a server-side check binds."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Three levels of authorisation",
+      "q": "Distinguish object-level, property-level and function-level authorisation failures in an API. Give a short example of each and say what the server must check in each case.",
+      "reference": "Object-level: the caller is authenticated and asks for a record by identifier, and the server returns it without checking that the record belongs to or is shared with that caller, for example reading another customer's order by changing a number. The server must verify the caller's right to that specific object on every access. Property-level: the object and operation are legitimate but individual fields are not, either returned when they should be hidden, such as a password hash, or accepted when they should not be settable, such as a role flag. The server must filter output and allow-list writable fields. Function-level: an ordinary user can invoke an operation reserved for another role, such as an administrative delete. The server must check the caller's role per operation.",
+      "rubric": [
+        "Describes object-level failure as returning or changing a record without checking it belongs to the caller, with an example",
+        "Describes property-level failure as exposing or accepting fields the caller should not see or set, with an example",
+        "Describes function-level failure as letting a caller invoke an operation reserved for another role, with an example",
+        "Says each check must be enforced by the server on every request, not by the interface"
+      ]
+    },
+    {
+      "concept": "Authentication is not authorisation",
+      "q": "A team's API requires a valid token on every endpoint, uses hard-to-guess record identifiers, and hides other users' data in the interface. A tester still reads other users' records. Diagnose the flaw and explain why none of the three measures addresses it.",
+      "reference": "The flaw is broken object-level authorisation: the server confirms that the caller is logged in and then returns whichever record the supplied identifier names. A valid token establishes who the caller is; it does not answer whether this caller may access this record, which is a separate decision the server never makes. Hard-to-guess identifiers only slow discovery, since identifiers appear in links, logs and other responses, and anyone holding one still gets the record. Hiding data in the interface controls what the official client shows, but an API can be called directly with any tool. The fix is a server-side check, on every access, that the authenticated caller owns or has been granted the requested object.",
+      "rubric": [
+        "Names the flaw as missing per-object authorisation, since the server never ties the record to the caller",
+        "Says a valid token proves identity only, because authentication does not decide access to a given record",
+        "Says unguessable identifiers do not fix it because identifiers leak and no check exists",
+        "Says hiding data in the interface fails because the API can be called directly, so the check belongs on the server"
+      ]
+    },
+    {
+      "concept": "Resource limits and GraphQL",
+      "q": "Explain why missing limits on rate, size and cost are a security problem for an API, and why GraphQL makes this harder to control than a conventional REST API.",
+      "reference": "An API runs work on demand for any caller. Without limits, an endpoint can be called so often or with such large inputs that it exhausts the service or runs up cost, and any endpoint that reveals a small fact per call, such as whether an account exists or whether a code is correct, becomes a tool for enumeration or brute force. Limits are needed on request rate, payload and page size, and the cost of an operation. In a REST API one request maps roughly to one unit of work, so counting requests is a fair approximation. GraphQL exposes one endpoint that accepts arbitrarily nested and batched queries, so a single request can demand enormous work. Limits there must be on depth, complexity or computed cost.",
+      "rubric": [
+        "Says missing limits allow denial of service or cost exhaustion because work is done on demand",
+        "Says missing limits allow enumeration or brute force because small per-call leaks scale",
+        "Says GraphQL lets one request nest or batch many operations, so a request count does not bound cost",
+        "Says GraphQL needs limits on depth, complexity or cost, not only on requests"
+      ]
+    },
+    {
+      "concept": "The client runs on a device the attacker controls",
+      "q": "Explain what follows from the fact that a mobile app runs on a device the attacker controls. Cover secrets in the binary, checks performed in the app, and certificate pinning, and state the design rule that results.",
+      "reference": "The attacker owns the device, so they can unpack the app, read its code and resources, run it under a debugger and change it. Any secret shipped in the binary, such as an API key or an encryption key, can be extracted, however it is obfuscated, and must be treated as public. Any check the app performs, such as a licence, role or price check, can be removed or bypassed by talking to the server directly. Certificate pinning makes it harder to intercept the app's traffic, but on a controlled device the pinning code can be disabled too, so it raises effort and does not prevent analysis. The rule is that every decision that matters is made and enforced on the server.",
+      "rubric": [
+        "Says secrets in the binary can be extracted because the attacker can unpack and inspect the app",
+        "Says client-side checks can be removed or bypassed because the attacker can modify the app or call the server directly",
+        "Says pinning only raises the effort because it too can be disabled on a controlled device",
+        "States that decisions that matter must be enforced on the server"
+      ]
+    }
+  ]
+}

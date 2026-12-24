@@ -1,0 +1,161 @@
+{
+  "course": "OBSDATA",
+  "label": "DataOps & data observability",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A service level objective is a number",
+      "q": "Which of these statements is a well-formed service level objective for a dataset?",
+      "options": [
+        "The `orders_daily` table should always be fresh and trustworthy for everyone who uses it in the company",
+        "The pipeline that loads `orders_daily` never fails and is restarted at once if it does",
+        "The `orders_daily` table holds all of yesterday's orders by 07:00 on at least 99 days in 100",
+        "The job that loads `orders_daily` runs on sixteen cores and is given priority at night"
+      ],
+      "answer": 2,
+      "why": "An objective names a property consumers care about, a threshold and how often it must hold, so it can be measured and missed. Fresh and trustworthy is a wish with no number. Never fails describes the pipeline, not what consumers receive, and promises the impossible. A resource allocation is a means, not an objective."
+    },
+    {
+      "concept": "Objectives come from what consumers need",
+      "q": "The only consumers of a table read it at 09:00 on weekdays. Without consulting them, the platform team sets the objective \"updated within five minutes of the source, at all times\". What is wrong with this?",
+      "options": [
+        "Nothing, since a stricter objective is always better for consumers than a looser one",
+        "It buys a freshness nobody uses, with cost and pages, since consumer need was never asked",
+        "It cannot be measured, since freshness is not a quantity that monitoring can observe",
+        "It is too loose, since an objective must demand that data is updated with no delay at all"
+      ],
+      "answer": 1,
+      "why": "An objective is a promise worth exactly what consumers gain from it. Five-minute freshness for a table read once a morning means streaming infrastructure and night-time alerts that benefit no one. Stating the objective is meant to force the conversation about real need. Freshness is easy to measure, and zero delay is neither needed nor achievable."
+    },
+    {
+      "concept": "Freshness, completeness and correctness",
+      "q": "A table is loaded on time and holds the expected number of rows, but after an unannounced source change its `amount` column is in cents where consumers expect dollars. Which objective has been violated?",
+      "options": [
+        "Freshness, since the values in the table no longer reflect the current state of the source",
+        "Completeness, since part of the information consumers expect is missing from the table",
+        "None, since the load succeeded and every check on timing and on volume has passed",
+        "Correctness, since the data arrived on time and in full but its values are wrong"
+      ],
+      "answer": 3,
+      "why": "The three objectives are separate questions: did it arrive in time, is all of it there, and is it right. Here the first two hold and the third fails, which is why monitoring only run success, timing and volume misses this incident. No rows or fields are missing, and the table is as recent as it should be."
+    },
+    {
+      "concept": "Testing against observability",
+      "q": "What distinguishes data observability from data testing?",
+      "options": [
+        "Testing checks conditions thought of in advance; observability lets you investigate the unforeseen",
+        "Testing runs in production on real data; observability runs only in development on samples",
+        "Testing is written by the engineers themselves; observability is the same set of checks bought from a vendor",
+        "Testing covers the values in the data; observability covers only the servers the jobs run on"
+      ],
+      "answer": 0,
+      "why": "A test encodes an expectation someone had: this column is unique, that one is never null. It cannot catch a failure nobody imagined. Observability means the pipeline emits enough about itself, volumes, schemas, run times, lineage, that an unforeseen problem can be noticed and traced afterwards. It is not about where checks run, who wrote them, or infrastructure metrics alone."
+    },
+    {
+      "concept": "Metadata the pipeline emits about itself",
+      "q": "No test covered it, yet within minutes an engineer establishes that a table's row count halved starting with Tuesday's run and that an upstream table gained a column that same day. What made this possible?",
+      "options": [
+        "The existing tests were rerun with stricter thresholds until one of them failed",
+        "Each run recorded volumes, schemas, run times and lineage, kept as a history",
+        "The orchestrator retried the failed task, and its retry log described the fault",
+        "A service level objective was defined for the table, which names the root cause"
+      ],
+      "answer": 1,
+      "why": "The investigation used facts recorded before anyone knew they would matter: row counts per run, the schema at each run, and which tables feed which. That history is what observability consists of. Nothing failed, so there was no retry log, tests only confirm what they were written for, and an objective says that something is wrong, not why."
+    },
+    {
+      "concept": "Lineage makes alerting usable",
+      "q": "A source load fails and forty downstream tables owned by twelve teams go stale. How does lineage change the alerting?",
+      "options": [
+        "Every downstream team is paged sooner, since lineage finds the affected tables faster",
+        "No alert is needed, since lineage repairs the downstream tables from their sources",
+        "One alert goes to the owner of the failed source, and downstream tables are marked as affected",
+        "Alerts are held back until all forty tables have each missed their own objective"
+      ],
+      "answer": 2,
+      "why": "Without lineage each stale table raises its own alert and twelve teams investigate the same failure, none of them able to fix it. Lineage shows that the forty symptoms share one cause, so the page goes to the team that owns that cause and the others are told their data is affected. Lineage routes alerts; it repairs nothing."
+    },
+    {
+      "concept": "Blameless review",
+      "q": "An incident review concludes: \"An engineer ran the backfill against production by mistake and has been reminded to be more careful.\" What is the weakness of this conclusion?",
+      "options": [
+        "It fixes one instance and leaves in place whatever let a single mistake reach production",
+        "It is too lenient, since a reminder will not deter other engineers from the same error",
+        "It was written too soon, since a review should wait until the same incident has recurred",
+        "It names an individual, when the review should have held the whole team responsible"
+      ],
+      "answer": 0,
+      "why": "People make mistakes at a steady rate, so careful engineers are not a control. A blameless review asks why the system allowed the mistake: why could a backfill target production without a guard or confirmation? Fixing that removes the class of incident. Blame, whether of one person or a team, makes people hide details the review needs."
+    },
+    {
+      "concept": "A check that refuses a breaking schema change",
+      "q": "A continuous integration check compares each proposed change to a published table against its current schema. Which change should it refuse to merge without coordination?",
+      "options": [
+        "Adding a new nullable column after the existing columns of the table",
+        "Adding a description to a column that consumers already read today",
+        "Adding a new table next to the published one, in the same schema",
+        "Renaming a column that downstream models and dashboards select"
+      ],
+      "answer": 3,
+      "why": "A change is breaking when existing consumers stop working or silently change meaning. Renaming a column they select by name breaks every one of them at the next run, as would removing it or changing its type. A new nullable column, a description and a new table leave existing queries untouched, so they are safe to merge."
+    },
+    {
+      "concept": "Rolling a change out to a copy of the data",
+      "q": "A changed transformation passes its unit tests on small fixtures. Why still run it against a copy of production data before production itself?",
+      "options": [
+        "Unit tests are unreliable, so a second run of the same tests is needed to confirm them",
+        "Real data exposes what fixtures miss, and a mistake there harms only the copy",
+        "Production data is always cleaner than fixtures, so the run on the copy completes faster",
+        "A run on a copy warms the warehouse cache, so the production run costs less afterwards"
+      ],
+      "answer": 1,
+      "why": "Fixtures contain the cases the author imagined. Real data has the volumes, nulls, duplicates and odd values nobody wrote a fixture for. Running on a copy shows the change's real effect, lets the result be compared with current production tables, and keeps any damage away from consumers. It does not repeat the unit tests and is not about speed or caching."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Service level objectives for data",
+      "q": "A finance team depends on a `daily_revenue` table. Write three service level objectives for it, one each for freshness, completeness and correctness, and explain why stating them as numbers forces a useful conversation with the consumers.",
+      "reference": "Freshness: the table contains yesterday's data by 07:00 on at least 99 days in 100. Completeness: on those days it holds at least 99.9 percent of the orders recorded in the source for that day. Correctness: total revenue agrees with the ledger within a stated tolerance, checked daily. Each has a measurable quantity, a threshold and a rate at which it must hold. Writing the numbers forces questions that a vague promise avoids: when do consumers actually read the table, how much missing data changes a decision, what do they do on a day the objective is missed. The answers often show that the need is looser or stricter than assumed, and they set what is worth paying and paging for.",
+      "rubric": [
+        "Gives a freshness objective with a deadline and how often it must be met",
+        "Gives a completeness objective and a correctness objective, each with a measurable threshold",
+        "Says an objective needs a number and a rate because otherwise it cannot be measured or missed",
+        "Says stating numbers forces agreement on what consumers need, which sets what is worth the cost and alerts"
+      ]
+    },
+    {
+      "concept": "Testing against observability",
+      "q": "A team says: \"We have 400 data tests and they all pass, so our pipelines are observable.\" Explain why this does not follow, and what a pipeline must emit to be observable.",
+      "reference": "Tests check conditions that someone thought of in advance: a key is unique, a column is not null, a total reconciles. Passing them shows that the anticipated failures did not happen. Incidents often come from what nobody anticipated: a source quietly sends half its rows, a column changes meaning, a job takes three times as long. Observability is the ability to notice and investigate such cases, and it rests on metadata that the pipeline emits about itself on every run, whether or not anything is wrong: row volumes, schemas, run times and durations, freshness, and lineage between datasets. Kept as a history, these let an engineer see what changed, when, and where upstream it began. Tests and observability complement each other.",
+      "rubric": [
+        "Says tests cover only conditions thought of beforehand, so passing tests say nothing about unanticipated failures",
+        "Says observability is the ability to investigate problems nobody predicted",
+        "Names the emitted metadata: volumes, schemas, run times and lineage",
+        "Says the metadata must be recorded on every run as a history, because investigation needs to see what changed and when"
+      ]
+    },
+    {
+      "concept": "Routing alerts by lineage",
+      "q": "An ingestion job for a source system fails at 02:00. Thirty tables in six teams depend on it. Describe what alerting looks like without lineage and with it, and explain why the difference matters for operations.",
+      "reference": "Without lineage, each of the thirty tables misses its own freshness check and raises its own alert. Six teams are paged for the same event, each investigates its own tables, and none can fix anything because the cause lies upstream. The owner of the ingestion job may be one page among many. Repeated often, this teaches people to ignore alerts. With lineage, the system knows that the thirty tables descend from the failed job, so it groups the symptoms under one cause, pages the team that owns the ingestion job, and informs the downstream teams that their tables are affected and why. One team acts, the others can warn their consumers, and alerts remain rare enough to be taken seriously.",
+      "rubric": [
+        "Says without lineage every downstream table alerts separately, so many teams are paged for one failure",
+        "Says downstream teams cannot fix it because the root cause is upstream of them",
+        "Says lineage ties the symptoms to one cause, so the alert goes to the owner of the failed job",
+        "Says this matters because noisy, unactionable alerts get ignored, or because downstream teams are informed and not paged"
+      ]
+    },
+    {
+      "concept": "Change as the main source of incidents",
+      "q": "Most data incidents follow a change someone made. Describe the practices that make changes to pipelines safe, and for each say which kind of failure it stops.",
+      "reference": "Continuous integration runs on every proposed change before it merges, so a failure is found by the author and not by consumers. Within it, data tests run the changed models and check their output, which stops logic errors such as duplicated or dropped rows. A schema check compares the proposed output with the published one and refuses a breaking change, such as a removed or renamed column or a changed type, which stops downstream models and dashboards from breaking at the next run. Finally, the change is rolled out to a copy of the data before production, where it meets real volumes and real values, and its result can be compared with the current tables; a mistake there damages only the copy.",
+      "rubric": [
+        "Says continuous integration checks each change before merge, so failures surface before consumers see them",
+        "Says data tests in that pipeline stop logic errors in the changed transformations",
+        "Says a schema check refuses breaking changes such as removed or renamed columns, protecting downstream consumers",
+        "Says running against a copy of the data first exposes real-data problems while keeping damage out of production"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "SEMANTIC",
+  "label": "Semantic layer & metrics",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Definitions written separately diverge",
+      "q": "Revenue for last month is 4.21 million in a dashboard, 4.17 million in a notebook and 4.30 million in a spreadsheet. The three queries ran within the same minute on the same warehouse, without error, and the month is closed so its data no longer changes. What is the root cause?",
+      "options": [
+        "The warehouse returns slightly different results to different client tools for the same query text",
+        "The three tools round intermediate results differently, and the rounding errors add up over a month",
+        "The three queries ran at different times of day, and the warehouse data had changed in between",
+        "Revenue is defined separately in each tool, and the definitions differ on details such as refunds"
+      ],
+      "answer": 3,
+      "why": "Each tool carries its own SQL for revenue, written by a different person at a different time, and the versions disagree on refunds, currency conversion or the time zone of a month. Every query is correct for its own definition, so nobody can say which figure is right. The cure is one definition in one governed place that all tools request."
+    },
+    {
+      "concept": "Entities, dimensions and measures",
+      "q": "In a semantic model built on an `orders` table, which roles do `customer_id`, `order_status` and `sum(amount)` play, in that order?",
+      "options": [
+        "Entity, dimension, measure",
+        "Dimension, entity, measure",
+        "Entity, measure, dimension",
+        "Measure, dimension, entity"
+      ],
+      "answer": 0,
+      "why": "An entity is a join key that connects this model to others, here the customer. A dimension is something to group or filter by, such as the order status. A measure is an aggregation over a column, the sum of amounts. Metrics are then named expressions built from measures. Mixing the roles up is what makes the layer choose wrong joins."
+    },
+    {
+      "concept": "A ratio metric is computed over measures",
+      "q": "Conversion rate is orders divided by sessions. A dashboard shows it by week. Why must the layer hold it as a ratio of two measures and not as a stored daily rate that is averaged over the week?",
+      "options": [
+        "Averaging is not available as an aggregation in the SQL that a semantic layer is able to generate",
+        "A stored daily rate would have to be recomputed whenever a new dimension is added to the model",
+        "Averaging daily rates weights a quiet day like a busy one; the true rate sums both measures first",
+        "A ratio of two measures is cheaper to store, since the rate column is not needed in the table"
+      ],
+      "answer": 2,
+      "why": "A ratio does not aggregate by averaging. A day with 10 sessions and a day with 10,000 would count equally, giving a figure that is not weekly orders over weekly sessions. Defined as a ratio over measures, the metric sums numerator and denominator at whatever grain is requested and divides last, which is right for every grouping."
+    },
+    {
+      "concept": "The layer generates the SQL",
+      "q": "A BI tool asks the semantic layer for revenue by region and month. What does the layer do with the request?",
+      "options": [
+        "It looks the answer up in a table that was stored for exactly that combination of metric and dimensions",
+        "It compiles the request into SQL, choosing joins and aggregation from the definitions",
+        "It returns the raw order rows, so that the BI tool can join and aggregate them on its own",
+        "It passes the request to the warehouse unchanged, since the warehouse knows the metric by name"
+      ],
+      "answer": 1,
+      "why": "The layer holds definitions, not answers. From the metric, the requested dimensions and the time grain it works out which models to join and how to aggregate, and writes the SQL. Because every tool gets SQL from the same definitions, every tool gets the same figure. Returning raw rows would hand the definition back to each tool."
+    },
+    {
+      "concept": "Fan-out",
+      "q": "An analyst joins `orders` to `order_items` and sums `orders.shipping_fee`. One order has three items and a shipping fee of 10. What does that order contribute to the sum, and why?",
+      "options": [
+        "10, because the database counts a column of the parent table once per parent row",
+        "0, because a column of the parent table is null on the rows of the child table",
+        "3.33, because the fee is split evenly over the three item rows before summing",
+        "30, because the join repeats the order row once for each of its three items"
+      ],
+      "answer": 3,
+      "why": "Joining one order to three items produces three rows, each carrying the order's fee of 10, and the sum adds all three. This is fan-out: a measure at one grain is aggregated after a join to a finer grain. The query raises no error. A semantic layer avoids it by aggregating each measure at its own grain before joining."
+    },
+    {
+      "concept": "Distinct counts are not additive",
+      "q": "Daily active users is exactly 100 on each of seven days, counted as distinct users per day. What can be said about weekly active users, the distinct users in that week?",
+      "options": [
+        "It lies somewhere from 100 to 700 and has to be computed from the underlying events",
+        "It is exactly 700, because the week's users are the sum of the users on each of its days",
+        "It is 100, because a weekly figure is the average of the daily figures in the week",
+        "It is 7 times the median daily figure, which here also comes out at exactly 700"
+      ],
+      "answer": 0,
+      "why": "If the same 100 people came every day, the week has 100 users; if nobody returned, it has 700. The daily figures do not say which, because a distinct count cannot be added across time: the overlap is unknown. The layer has to know this and recount distinct users at the requested grain instead of summing a finer one."
+    },
+    {
+      "concept": "A balance cannot be added over time",
+      "q": "A metric `account_balance` is defined on a table with one row per account per day. It is requested by month, across all accounts. Which aggregation is sound?",
+      "options": [
+        "Sum over accounts and over all days of the month, as for any other numeric measure",
+        "Average over accounts and sum over the days of the month, so that large accounts do not dominate",
+        "Sum over accounts, taking each account's balance at one point such as the month's last day",
+        "Take the maximum over accounts and over days, since a balance is a level and not a flow"
+      ],
+      "answer": 2,
+      "why": "A balance is a level at a moment. Adding balances of different accounts on one day gives a meaningful total, but adding one account's balance over thirty days counts the same money thirty times. Over time the metric needs a rule such as the last value or the average of the period. The layer must be told that the measure is not additive over time."
+    },
+    {
+      "concept": "Pre-aggregation",
+      "q": "To speed up dashboards, a semantic layer builds a rollup of revenue, an additive sum, and of distinct customers, both by day and region. Which request can be answered from the rollup alone?",
+      "options": [
+        "Revenue by customer and day, since the day is one of the two dimensions kept in the rollup",
+        "Revenue by month and region, since the daily rows of a region can be summed into months",
+        "Distinct customers by month and region, since daily distinct counts sum to monthly ones",
+        "Any request on these two metrics, since the rollup takes the place of the underlying table"
+      ],
+      "answer": 1,
+      "why": "A rollup answers requests whose dimensions it kept, at its grain or coarser, for measures that can be re-aggregated. Summed revenue by day and region adds up to months. The customer dimension was aggregated away, so revenue by customer needs the raw data, and distinct customers per day cannot be summed to a month because the same customer returns."
+    },
+    {
+      "concept": "Grounding an AI assistant on the metric",
+      "q": "An AI assistant connected to the warehouse is asked \"what was revenue last quarter?\". The company has a semantic layer. What should the assistant do?",
+      "options": [
+        "Write SQL from the table schemas, since column names and types define what revenue means here",
+        "Search the SQL of past dashboards and reuse whichever revenue query was run most often",
+        "Request the defined revenue metric from the layer, so its answer matches every other tool",
+        "Write several different SQL queries for revenue and report the median of their results"
+      ],
+      "answer": 2,
+      "why": "A model that writes its own query invents a definition of revenue: plausible, and different from the governed one in the same ways hand-written queries differ. Calling the metric returns the figure everyone else sees. Schemas do not carry business rules such as refund handling, the most-run query is not thereby the agreed one, and a median of guesses is still a guess."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why a semantic layer exists",
+      "q": "Explain the problem a semantic layer solves, using a company where revenue is computed in a dashboard, a notebook and a spreadsheet, and say how the layer changes where the definition lives.",
+      "reference": "A metric is a definition: which rows count, how refunds, currencies and time zones are treated, what a month is. When that definition is written separately in the SQL of a dashboard, in a notebook and in a spreadsheet, each copy is written and changed independently, and the copies drift apart. The three figures then disagree, each query is correct for its own version, and nobody can say which is right, so meetings are spent reconciling numbers. A semantic layer moves the definition out of every consuming tool into one governed place. Tools no longer compute revenue; they ask for the metric by name with dimensions and a time grain, and the layer produces the query. A change to the definition is made once and reaches every consumer.",
+      "rubric": [
+        "Says a metric is a definition with rules, for example on refunds, currency or time zone",
+        "Says separately written definitions diverge, so figures disagree and none can be called correct",
+        "Says the layer holds the definition in one governed place and tools request the metric instead of computing it",
+        "Says a change to the definition is then made once and propagates to every consumer"
+      ]
+    },
+    {
+      "concept": "Building blocks and SQL generation",
+      "q": "Describe the four building blocks of a semantic layer, entity, dimension, measure and metric, and explain what the layer does with them when a tool requests a metric by some dimensions at a time grain.",
+      "reference": "An entity is a join key, such as customer or order, that says how models relate. A dimension is an attribute to group or filter by, such as region or order date. A measure is an aggregation over a column, such as the sum of amount or a count of orders. A metric is a named expression over measures, such as a ratio of two or a cumulative total. On a request, the layer finds the measures the metric needs, uses the entities to work out which models must be joined to reach the requested dimensions, aggregates at the requested time grain and generates the SQL. Since the joins and aggregation come from the definitions and not from the person asking, every tool receives the same answer.",
+      "rubric": [
+        "Defines an entity as a join key and a dimension as something to group or filter by",
+        "Defines a measure as an aggregation over a column and a metric as a named expression over measures",
+        "Says the layer generates the SQL for the request, choosing joins through the entities and aggregating at the requested grain",
+        "Says this guarantees the same answer everywhere because the query comes from the definitions, not from each user"
+      ]
+    },
+    {
+      "concept": "Fan-out",
+      "q": "An analyst computes total order value by joining `orders` (one row per order, with `order_total`) to `shipments` (several rows per order) and summing `order_total`. The result is too high. Explain the fault and how a semantic layer prevents it.",
+      "reference": "The join produces one row per shipment, so an order with three shipments appears three times, each time with its full `order_total`. Summing after the join counts that order three times. This is fan-out: a measure defined at the grain of one table is aggregated after a join to a table at a finer grain. The query is valid SQL and gives no warning, and the error varies with how many orders have several shipments. A semantic layer knows the grain of each measure from its model and its entities. It aggregates each measure at its own grain first, in separate subqueries where needed, and only then joins the aggregated results on the shared keys, so no row is repeated before it is summed.",
+      "rubric": [
+        "Says the join repeats each order row once per shipment, so the order's total is summed several times",
+        "Names or describes fan-out as aggregating a measure after a join to a finer grain",
+        "Says the query raises no error, which is why the fault goes unnoticed",
+        "Says the layer aggregates each measure at its own grain before joining, because it knows the grain from the model"
+      ]
+    },
+    {
+      "concept": "Metrics that cannot be added",
+      "q": "Some metrics cannot be added across a dimension. Explain this for a distinct count of customers and for an account balance, and say what a semantic layer needs in order to handle them correctly.",
+      "reference": "A distinct count cannot be added across any dimension in which the same member can appear twice. Daily distinct customers summed over a week counts a customer who bought on three days three times; the weekly figure must be recounted from the underlying rows. A balance is a level at a moment, so it can be added across accounts on one day but not across days: summing thirty daily balances counts the same money thirty times. Over time it needs a rule such as the last value or the period average. The layer therefore needs each measure's aggregation behaviour declared, so that it recomputes distinct counts at the requested grain, applies the right rule over time, and does not answer such requests from a rollup of finer-grained values.",
+      "rubric": [
+        "Says summing distinct counts over periods or groups double-counts members who appear in more than one",
+        "Says a balance adds across accounts but not across time because it is a level at a moment",
+        "Says a balance over time needs a rule such as last value or average of the period",
+        "Says the layer must have the measure's additivity declared so that it recomputes at the requested grain instead of summing"
+      ]
+    }
+  ]
+}

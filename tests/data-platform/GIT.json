@@ -1,0 +1,161 @@
+{
+  "course": "GIT",
+  "label": "Git & version control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A commit is an immutable snapshot plus parent pointers",
+      "q": "A repository holds 500 SQL files. You change one line in one of them and commit. In Git's data model, what does the new commit record?",
+      "options": [
+        "Only the changed line, stored as a patch that must be applied on top of the previous commit's files",
+        "A snapshot of the whole project plus a pointer to its parent commit; unchanged files are shared, not copied",
+        "A fresh full copy of all 500 files, written in a new directory that sits beside the earlier commits",
+        "An edit made in place to the previous commit, which from then on contains the new version of the file"
+      ],
+      "answer": 1,
+      "why": "A commit names the complete state of the project and points to the commit it came from. Files that did not change are referred to by the same stored objects, so a snapshot is cheap. Thinking of commits as patches makes merge and rebase hard to predict, and no commit is ever modified after it is made."
+    },
+    {
+      "concept": "A branch is only a movable label",
+      "q": "Your branch `fix-revenue` was merged into `main` yesterday. You delete `fix-revenue`. What has been removed from the repository?",
+      "options": [
+        "The commits made on that branch, which will also disappear from the history of `main`",
+        "The changes those commits introduced, so the files on `main` return to their older content",
+        "The merge commit, because it can no longer refer to a branch that has stopped existing",
+        "Only the name; the commits stay, because they are still reachable from `main`"
+      ],
+      "answer": 3,
+      "why": "A branch is a name that points at one commit. Deleting it removes the name and nothing else. The commits are part of the history reachable from `main`, and a merge commit points at parent commits, not at branch names, so it is unaffected. This is why merged branches are deleted freely."
+    },
+    {
+      "concept": "A branch is only a movable label",
+      "q": "You are on branch `feature`, which points at commit C. You make a new commit D. What changed in the repository?",
+      "options": [
+        "D was created with C as its parent, and the `feature` label now points at D; C is unchanged",
+        "C was updated to include the new changes, and D is kept as a backup of what C used to be",
+        "D was created with no parent, and Git links it to C later, at the moment the branch is pushed",
+        "Every branch that contains C now also points at D, since they all share the same history"
+      ],
+      "answer": 0,
+      "why": "Committing creates a new immutable commit whose parent is the current one, then moves only the checked-out branch label forward. The earlier commit is untouched, the parent link is fixed at creation, and other branches stay where they were. That one rule is most of what a branch is."
+    },
+    {
+      "concept": "The index is a deliberate staging area",
+      "q": "You run `git add model.sql`, then edit `model.sql` again, then run `git commit` with no further options. Which version of the file does the commit contain?",
+      "options": [
+        "The latest one, since a commit always records the files exactly as they are on disk at that moment",
+        "Neither, since Git refuses to commit a file that was modified after it was added to the index",
+        "The version as it was when you ran `git add`; the later edit stays uncommitted in the working tree",
+        "Both, since Git stores the staged version and the later edit as two separate commits in sequence"
+      ],
+      "answer": 2,
+      "why": "The index holds the content of the next commit, separately from the files on disk. `git add` copies the file's content at that moment into the index, and a plain commit records the index. The later edit is simply a new unstaged change. This separation is what allows a commit to contain a chosen part of the work."
+    },
+    {
+      "concept": "Merge and rebase are two different outcomes",
+      "q": "`main` and your branch have each gained commits since they diverged. You could merge `main` into your branch or rebase your branch onto `main`. Which statement describes the two resulting histories correctly?",
+      "options": [
+        "Both end in the same graph; the two commands differ only in how conflicts are shown to the user",
+        "Merge rewrites the commits of `main` with new hashes; rebase leaves all existing commits unchanged",
+        "Merge discards your commits and keeps one combined commit; rebase keeps them and adds a second parent",
+        "Merge keeps all commits and adds one with two parents; rebase recreates your commits on the new base"
+      ],
+      "answer": 3,
+      "why": "A merge joins the two lines with a new commit that has two parents and changes no existing commit. A rebase replays your commits on top of `main`, producing new commits with new hashes and a linear history. The file content at the end can be identical, but the graphs differ, and only rebase rewrites anything."
+    },
+    {
+      "concept": "Rewriting history others have pulled",
+      "q": "Four things happened in a team repository today. Which one is the destructive operation that needs agreement first?",
+      "options": [
+        "Amending the message of a commit that exists only in your own clone and has never been pushed",
+        "Rebasing a local branch nobody else has seen onto the newest `main` before opening a pull request",
+        "Force-pushing a rebased `main` after teammates have already pulled it and built work on top of it",
+        "Deleting a local branch whose commits were already merged into `main` earlier in the week"
+      ],
+      "answer": 2,
+      "why": "Rewriting is harmless while the old commits exist only in your clone. Once others have pulled them, their work has those commits as ancestors; replacing them on the shared branch leaves teammates with history the remote no longer has, producing duplicates, conflicts and possibly lost work. The other three touch nothing anyone else depends on."
+    },
+    {
+      "concept": "Transformations belong under version control",
+      "q": "An analyst changes the logic of a revenue view by editing it directly in the warehouse console. A week later the numbers look wrong. Compared with a view defined in a repository, what is missing?",
+      "options": [
+        "A record of the previous definition, who changed it and why, and a known state to revert to",
+        "A copy of the rows the view returned last week, which Git would have stored with each commit",
+        "The ability to query the view, since a warehouse will not serve objects that are not in a repository",
+        "An automatic lock that stops the warehouse from accepting a second edit to the same view"
+      ],
+      "answer": 0,
+      "why": "A change typed into a console overwrites the old definition and leaves no diff, no author, no reason and no reviewed earlier version to return to. A repository gives all four. Git versions the definition, not the data it returns, and the warehouse does not care where a definition came from, which is exactly the problem."
+    },
+    {
+      "concept": "What goes under version control",
+      "q": "A data team is deciding what to keep in its repository. Which choice matches the purpose of version control on a data platform?",
+      "options": [
+        "Only the Python code, since SQL lives in the warehouse and schedules live in the orchestrator's interface",
+        "The Python code and the production tables exported as files, so that data and logic are versioned together",
+        "Python, every SQL model, the orchestration definitions and the infrastructure definitions alike",
+        "Everything above plus the warehouse credentials, so that a fresh clone can deploy without extra setup"
+      ],
+      "answer": 2,
+      "why": "Anything that defines how data is produced must be reviewable, testable and revertible, and that covers SQL models, schedules and infrastructure as much as Python. Leaving SQL or schedules outside recreates the console problem. Table contents are data, not definitions, and credentials in a repository are a leak that history keeps forever."
+    },
+    {
+      "concept": "Review protects downstream consumers",
+      "q": "A pull request renames the column `amount` to `amount_usd` in a model that another team's dashboard reads. The repository's own tests pass. What is the role of review here?",
+      "options": [
+        "A formality, since Git detects that downstream queries use the old name and blocks the merge by itself",
+        "The point where someone asks who reads that column, before the change reaches those consumers",
+        "A style check only, since whether consumers break is learned afterwards from their error reports",
+        "A transfer of responsibility, since after approval any downstream breakage belongs to the reviewer"
+      ],
+      "answer": 1,
+      "why": "Tests inside the repository cannot see a dashboard owned by another team, and Git knows nothing about what a column means. Review is the moment a person can question a schema change while it is still a proposal. Learning about it from the consumers' errors is the failure the habit exists to prevent."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Git's data model",
+      "q": "Describe Git's data model in three parts: what a commit is, what a branch is, and what the index is. Then use the model to explain why creating a branch is instant and why a commit cannot be edited.",
+      "reference": "A commit is an immutable snapshot of the whole project together with pointers to its parent commits; its identity is derived from that content. A branch is a movable label pointing at one commit, which advances when you commit on it. The index is a staging area between the working files and the history: it holds exactly what the next commit will contain. Creating a branch writes one small pointer, with no copying of files or history, so it is instant at any repository size. A commit cannot be edited because its identity covers its content and parents; any change, even to the message, yields a different commit, and the label is moved to it.",
+      "rubric": [
+        "Says a commit is an immutable snapshot with pointers to its parent commits",
+        "Says a branch is a label pointing at a commit that moves as commits are added",
+        "Says the index holds the content of the next commit, separate from working files and history",
+        "Explains both consequences: a branch is one pointer, and changing a commit produces a new one"
+      ]
+    },
+    {
+      "concept": "Merge against rebase",
+      "q": "Your team argues about \"always merge\" against \"always rebase\". Explain the two as different outcomes in the commit graph, say what each is good for, and state the rule that decides when rebasing is not acceptable.",
+      "reference": "Merging joins two lines of work with a new commit that has two parents. Existing commits are untouched, and the history records what actually happened, including when the lines diverged and met. Rebasing replays your commits on top of another base, creating new commits with new hashes; the result is a linear history that is easier to read and bisect, but it is a rewritten account. Neither is a ritual: merge preserves, rebase tidies. The deciding rule is about sharing. Rebasing commits that exist only in your clone harms nobody. Rebasing commits others have pulled replaces history their work is built on, so it is not acceptable without everyone's agreement.",
+      "rubric": [
+        "Says merge adds a two-parent commit and leaves existing commits unchanged",
+        "Says rebase creates new commits with new hashes on a new base, giving a linear history",
+        "States a use for each: merge preserves the true history, rebase gives a cleaner line",
+        "Says rebasing history others have pulled is the unacceptable case, because their work depends on it"
+      ]
+    },
+    {
+      "concept": "What goes under version control on a data platform",
+      "q": "A team keeps its Python in Git, but its SQL transformations exist as saved queries in the warehouse console and its schedules are edited in the orchestrator's web interface. Explain what this costs them and what should be under version control.",
+      "reference": "A transformation that exists only where someone typed it cannot be reviewed, because there is no diff to read before it takes effect; cannot be tested, because there is no fixed version for a test to run against; and cannot be reverted, because the previous definition was overwritten. When a number changes, nobody can say what changed, when, by whom or why. The same holds for a schedule edited in a web interface. Everything that defines how data is produced belongs in the repository: every SQL model, every orchestration definition and the infrastructure definitions, alongside the Python. Then each change is a commit that can be reviewed, run through tests and undone. Data itself and secrets do not belong there.",
+      "rubric": [
+        "Says a console-only change cannot be reviewed because there is no proposed diff before it applies",
+        "Says it cannot be tested or reverted because no earlier version is recorded",
+        "Says SQL models, orchestration definitions and infrastructure belong in the repository with the code",
+        "Says the result is traceability: what changed, who changed it and why, for any change in a number"
+      ]
+    },
+    {
+      "concept": "Review of a schema change",
+      "q": "A pull request changes a model so that `customer_id` becomes a string instead of an integer and the column `region` is dropped. Explain why review is the right place to deal with this, and what a reviewer should ask before approving.",
+      "reference": "A schema change is a change to an interface that other people's queries, dashboards and pipelines rely on, and those consumers are usually outside the repository, so its tests will not show the damage. Review is the last point at which the change is still a proposal: after merge it reaches consumers, and they learn about it by breaking. A reviewer should ask who reads these columns and how to find out; whether joins on `customer_id` against integer keys elsewhere will fail or silently stop matching; whether `region` can be removed in steps, with notice, instead of at once; how the change was tested; and how it would be reverted. This habit is what lets downstream teams trust the data.",
+      "rubric": [
+        "Says a schema change affects consumers outside the repository, which its own tests cannot see",
+        "Says review happens before the change reaches consumers, while it can still be questioned",
+        "Lists at least two concrete questions: who consumes the columns, effect on joins or types, migration path, tests, revert",
+        "Connects the habit to downstream trust in the data"
+      ]
+    }
+  ]
+}

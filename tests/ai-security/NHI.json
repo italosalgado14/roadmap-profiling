@@ -1,0 +1,161 @@
+{
+  "course": "NHI",
+  "label": "Workload & non-human identity",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A static key is a bearer secret",
+      "q": "A service account authenticates with a static access key created three years ago. Which property of such a key is the core of the problem?",
+      "options": [
+        "It is cryptographically weaker than a token, so it can be brute-forced within a practical time",
+        "It can be used only from the machine it was issued on, which makes replacing it disruptive",
+        "It works for whoever holds a copy, and copies spread and persist where nobody tracks them",
+        "It grants administrator rights by default, since a static key cannot carry a narrower policy"
+      ],
+      "answer": 2,
+      "why": "A static key is a bearer secret: possession is the whole proof. It ends up in configuration files, CI variables, laptops and chat messages, and it stays valid long after its purpose has gone, so a leak anywhere is a compromise. It is not weak cryptographically, it is not tied to a machine, which is the trouble, and its permissions can be narrow."
+    },
+    {
+      "concept": "Workload identity federation",
+      "q": "With workload identity federation between a CI system and a cloud provider, what does a CI job present in order to obtain cloud credentials?",
+      "options": [
+        "A short-lived token signed by the CI system's OIDC issuer, describing the job",
+        "A long-lived cloud access key that the CI system keeps in its encrypted secret store",
+        "The personal cloud credentials of the engineer whose commit triggered the pipeline",
+        "A password shared by the CI system and the cloud, rotated automatically each day"
+      ],
+      "answer": 0,
+      "why": "The CI system acts as an identity provider: it signs a short-lived token whose claims describe the job, such as repository and branch. The cloud verifies the signature and exchanges the token for temporary credentials if its trust condition matches. No cloud secret is stored in the CI system at all, which is the point; the other options all keep a stored secret."
+    },
+    {
+      "concept": "The trust condition is the control",
+      "q": "A cloud role trusts tokens from a public CI service used by many organisations. Its trust condition checks the issuer and an audience value that is the same for every customer of that cloud, and puts no constraint on the subject claim. Who can assume the role?",
+      "options": [
+        "Only the organisation's own repositories, because the issuer check already identifies the organisation",
+        "A job in any repository of any customer of that CI service, since all of them share the issuer",
+        "Nobody at all, because a token is rejected by default when no subject condition has been written",
+        "Only jobs on protected branches, because the issuer signs tokens for those branches and no others"
+      ],
+      "answer": 1,
+      "why": "The issuer identifies the CI service, not the tenant, and here the audience is common to everyone. The subject claim is what names the repository and the branch or environment. Without a condition on it, every job the service runs for any customer satisfies the policy. A missing condition is not a default deny, and the issuer signs tokens for all jobs."
+    },
+    {
+      "concept": "SPIFFE attestation",
+      "q": "In SPIFFE, a workload obtains its identity document from a local Workload API without presenting any secret. What makes it sound to issue the document to that caller?",
+      "options": [
+        "The workload's container image embeds a private key that the API recognises when it starts",
+        "The API listens only on the local machine, so every local caller is trusted to the same degree",
+        "The workload sends the URI it wants as its name, and the API checks that it is well formed",
+        "The agent, already attested as a node, checks the calling process against registered selectors"
+      ],
+      "answer": 3,
+      "why": "Trust is built in two steps. The agent first proves to the server what node it runs on. Then, when a process calls the Workload API, the agent inspects properties of that process, such as its service account or user, and matches them against registered entries. An embedded key would be a secret again, and locality or a self-declared name proves nothing."
+    },
+    {
+      "concept": "Federating trust domains",
+      "q": "Two SPIFFE trust domains federate by exchanging bundles. What does holding the other domain's bundle allow a workload to do?",
+      "options": [
+        "Verify identity documents issued by the other domain, using that domain's public keys",
+        "Issue identity documents on behalf of the other domain, using that domain's signing key",
+        "Join the other domain, so that workloads on both sides share a single space of names",
+        "Decrypt traffic between workloads of the other domain, using that domain's session keys"
+      ],
+      "answer": 0,
+      "why": "A bundle carries the public material that anchors a trust domain, so a workload holding it can validate certificates or tokens issued there. Nothing private is shared: neither side can issue for the other or read its traffic, and the domains stay separate, each with its own names. Federation is mutual verification and not a merger."
+    },
+    {
+      "concept": "Token exchange",
+      "q": "Service A receives a user's token and must call service B. Instead of forwarding the token it received, A exchanges it for a new one. What is the security benefit?",
+      "options": [
+        "The new token never expires, so that B does not have to contact the token service again later",
+        "The new token hides the user's identity from B, so that B cannot attribute the call to anyone",
+        "The new token is limited to B as audience and to a narrower scope, and can name user and caller",
+        "The new token is encrypted for B alone, so that A can no longer read the claims it is passing on"
+      ],
+      "answer": 2,
+      "why": "A forwarded token carries its original audience and full scope to every hop, so any service along the chain can reuse it elsewhere. Exchange issues a token good only at B and only for what this call needs, and it can record both the subject, the user, and the actor, service A. It does not hide the user, and tokens stay short-lived."
+    },
+    {
+      "concept": "Audience checking",
+      "q": "Service B validates the signature and expiry of incoming tokens but does not check the audience claim. All services in the company use the same token issuer. Which attack does this permit?",
+      "options": [
+        "An attacker can forge tokens, because the audience claim is what ties a signature to its issuer",
+        "An attacker can extend a token's lifetime, because expiry is enforced only through the audience",
+        "An attacker can read B's signing keys, because unchecked claims are echoed in its error messages",
+        "A service that received a token minted for itself can replay that token to B and be accepted"
+      ],
+      "answer": 3,
+      "why": "The audience claim says which service a token is meant for. If B ignores it, any validly signed token from the shared issuer passes, including one a user sent to some other, possibly compromised or less trusted, service. That service can present it to B and act as the user. Signatures and expiry are unaffected, which is why the gap is easy to overlook."
+    },
+    {
+      "concept": "Sender-constrained tokens",
+      "q": "An access token is sender-constrained with DPoP. An attacker copies the token from a log file. Why can they not use it?",
+      "options": [
+        "The token is encrypted, and only the legitimate client holds the key that can decrypt it",
+        "Each request must carry a fresh proof made with a private key the attacker does not hold",
+        "The token is valid for a single request, and the legitimate client has already spent it",
+        "The server accepts the token only from the network address that presented it the first time"
+      ],
+      "answer": 1,
+      "why": "A sender-constrained token is bound to a key. With DPoP the client signs a proof for each request with its private key, and the server checks that the proof matches the key named in the token. The token alone is not enough, so it is no longer a bearer secret. It is not encrypted, single-use or tied to an address."
+    },
+    {
+      "concept": "Ownership, rotation and offboarding",
+      "q": "An audit finds an active service account with broad rights. The engineer who created it left two years ago, and the project it served was shut down. Which gap in identity management does this show?",
+      "options": [
+        "The identity had no recorded owner and no offboarding step when its purpose ended",
+        "The identity should have been federated, since federated identities expire with a project",
+        "The identity's key was too short, since a longer key would have been disabled automatically",
+        "The identity was a machine identity, and those cannot be listed by ordinary audit tooling"
+      ],
+      "answer": 0,
+      "why": "Machine identities need the lifecycle that human accounts get: an owner who answers for each one, rotation of its credentials and removal when the workload is retired. Without an owner nobody notices that the purpose is gone. Federation shortens credential life but does not remove a role nobody deletes, and key length has nothing to do with it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Workload identity federation and its trust condition",
+      "q": "Explain how a CI pipeline can deploy to a cloud account without any stored cloud secret, and why the trust condition on the cloud side is the real control. State what the condition must pin and what goes wrong when it is loose.",
+      "reference": "The CI system is an OIDC issuer. For each job it signs a short-lived token whose claims describe the job: issuer, audience, and a subject naming the repository and the branch or environment. The job sends this token to the cloud, which verifies the signature against the issuer's published keys and, if its trust condition matches, returns temporary credentials for a role. Nothing long-lived is stored. The condition decides who gets the role, so it must pin the issuer, the audience and the subject. If the subject is unchecked or matched with a broad wildcard, any job from any tenant of that CI service, or any branch or fork of the repository, can assume the role and deploy.",
+      "rubric": [
+        "Says the CI system signs a short-lived token describing the job, because it acts as an OIDC issuer",
+        "Says the cloud exchanges that token for temporary credentials when a trust condition matches, so no secret is stored",
+        "Says the condition must pin issuer, audience and a subject naming repository and branch or environment",
+        "Says a wildcard or missing subject check lets other tenants or other branches assume the role"
+      ]
+    },
+    {
+      "concept": "SPIFFE identity issuance",
+      "q": "Describe how a workload in a SPIFFE deployment receives its identity without being given a secret. Cover how the workload is named, what it receives, and the chain of attestation that justifies issuing it.",
+      "reference": "A workload is named by a URI inside a trust domain. What it receives is an SVID, either an X.509 certificate or a JWT carrying that name, signed by the trust domain's authority. It gets the SVID by calling a local Workload API exposed by an agent on its node, and it presents no credential. That is sound because of two attestations. The agent first attested its node to the server, proving what machine it runs on through evidence from the platform. Then, for each caller, the agent inspects the process and compares its properties with registered selectors, such as the service account or namespace it runs under, and issues only the identity registered for that match. Documents are short-lived and renewed automatically.",
+      "rubric": [
+        "Says the workload is named by a URI within a trust domain",
+        "Says it receives an SVID, an X.509 certificate or a JWT, through a local Workload API without presenting a secret",
+        "Says the agent first attested its node to the server",
+        "Says the agent then attests the calling process against registered selectors, because that is what replaces the secret"
+      ]
+    },
+    {
+      "concept": "Token exchange, audience and sender constraint",
+      "q": "A user calls service A, which calls service B, which calls service C. Explain what is wrong with forwarding the user's original token along the chain, and how token exchange, audience checking and sender-constrained tokens each reduce the exposure.",
+      "reference": "A forwarded token keeps its original audience and scope, so every service in the chain holds a credential that works wherever the user's token works, and a compromise of any one of them exposes everything the user can reach. Token exchange has each service trade the incoming token for a new one whose audience is the next service only and whose scope is narrowed to this call; it can record the user as subject and the calling service as actor, which keeps the chain auditable. Audience checking by every receiver ensures a token minted for one service is refused by another. Sender constraint binds a token to a client certificate or to a key proved on each request, so a stolen copy is useless.",
+      "rubric": [
+        "Says a forwarded token can be reused by any hop elsewhere, because it keeps its broad audience and scope",
+        "Says exchange yields a token with narrower audience and scope, and can record subject and actor",
+        "Says a receiver that skips the audience check accepts tokens minted for another service",
+        "Says a sender-constrained token is bound to a key or certificate, so theft of the token alone does not allow use"
+      ]
+    },
+    {
+      "concept": "Static keys against attested identity",
+      "q": "A team authenticates forty services with long-lived static keys. Explain the risks of this default, what an attested identity changes, and what management each machine identity still needs afterwards.",
+      "reference": "A static key is a bearer secret: it works for anyone who holds it, from anywhere. It is copied into configuration, pipelines and laptops where nobody tracks it, and it stays valid long after the service or the person who made it is gone, so a single leak gives lasting access that is hard to detect. An attested identity removes the stored secret. The platform vouches for the workload, through federation, a metadata endpoint, a projected token or a workload API, and issues short-lived credentials on demand, so there is little to steal and what is stolen soon expires. Identities still need governance: a named owner for each, rotation of whatever credentials remain, and offboarding when the workload is retired.",
+      "rubric": [
+        "Says a static key works for whoever holds it, because it is a bearer secret",
+        "Says such keys are copied untracked and outlive their purpose",
+        "Says attested identity replaces the stored secret with short-lived credentials the platform issues",
+        "Says each identity still needs an owner, rotation and offboarding"
+      ]
+    }
+  ]
+}

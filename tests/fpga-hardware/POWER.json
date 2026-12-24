@@ -1,0 +1,161 @@
+{
+  "course": "POWER",
+  "label": "Power & thermal design",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Dynamic power goes with the square of the voltage",
+      "q": "A design's dynamic power is proportional to switching activity, capacitance, clock frequency and the square of the supply voltage. The core voltage is lowered from 1.00 V to 0.90 V with everything else unchanged. To what fraction of its former value does the dynamic power fall?",
+      "options": [
+        "About 90 percent",
+        "About 81 percent",
+        "About 95 percent",
+        "About 73 percent"
+      ],
+      "answer": 1,
+      "why": "The voltage term is squared, so the ratio is 0.9 x 0.9 = 0.81. A linear reading gives 90 percent, and cubing gives 73 percent. The square is why a small voltage reduction is worth so much, although a designer using a fixed device usually controls activity and clock rate and not the voltage."
+    },
+    {
+      "concept": "Static leakage",
+      "q": "An FPGA is powered and configured, but all of its clocks are stopped and no signal toggles. It still draws a substantial current, and draws more when the board is hot. What is this current?",
+      "options": [
+        "Dynamic power of the clock network, which keeps charging its capacitance while the clock is stopped",
+        "Short-circuit current in the input buffers, which flows whenever inputs are held at a valid logic level",
+        "Charge returning to the decoupling capacitors, which are topped up continuously when the load is idle",
+        "Static leakage through the transistors, which is paid whenever the device is on and rises with temperature"
+      ],
+      "answer": 3,
+      "why": "With no switching there is no dynamic power, so what remains is leakage: current through transistors that are nominally off. It is paid for as long as the device is powered, whatever the design is doing, and it rises steeply with temperature. Capacitors at a steady voltage draw no charge, and a stopped clock network charges nothing."
+    },
+    {
+      "concept": "Clock gating",
+      "q": "A large block of a design is idle most of the time, with its inputs held constant, yet it still contributes noticeably to dynamic power. Why, and what removes that contribution?",
+      "options": [
+        "Its clock still toggles the clock network and every register clock pin; gating the clock to the block stops that",
+        "Its registers re-capture the same values and draw the same power as when the data changes; a reset stops that",
+        "Its combinational logic keeps switching although its inputs are constant; adding pipeline registers stops that",
+        "Its leakage is counted as dynamic power while a clock is present; a slower clock for the block stops that"
+      ],
+      "answer": 0,
+      "why": "The clock is the most active net in a design: it toggles twice a cycle and drives a large capacitance, whether or not any data changes. Gating it for idle blocks removes that switching. Logic with constant inputs does not switch, re-capturing an unchanged value costs little beyond the clock itself, and leakage is not dynamic power."
+    },
+    {
+      "concept": "Power is a design decision",
+      "q": "A device dissipates 10 W, nearly all of it dynamic. Option A replaces a 90 percent efficient regulator by a 93 percent one. Option B changes the design so that switching activity is halved. Which statement is right?",
+      "options": [
+        "A saves about 3 W inside the device, and B saves an amount that cannot be predicted from these figures",
+        "A and B save about the same power, because regulator efficiency and activity both scale the total alike",
+        "B removes about 5 W inside the device; A saves about 0.4 W at the input and nothing inside the device",
+        "B removes about 5 W at the regulator; A saves about 0.4 W inside the device and lowers its temperature"
+      ],
+      "answer": 2,
+      "why": "Dynamic power is proportional to activity, so halving it removes about 5 W of heat in the device. The regulator change moves input power from 10/0.90 = 11.1 W to 10/0.93 = 10.8 W, about 0.4 W, all of it in the regulator. The load still burns 10 W, so its junction temperature does not change."
+    },
+    {
+      "concept": "The supply is a network with impedance",
+      "q": "A 1.0 V core rail may deviate by at most 30 mV. The load current can step by 15 A. Treating the supply network as an impedance seen by the load, below what value must that impedance stay over the frequencies contained in the step?",
+      "options": [
+        "2 milliohms",
+        "30 milliohms",
+        "67 milliohms",
+        "450 milliohms"
+      ],
+      "answer": 0,
+      "why": "The voltage deviation is the current step times the impedance, so the impedance must stay below 0.030 V / 15 A = 0.002 ohm. This target, held across frequency, is what the regulator, bulk capacitors and decoupling capacitors together have to meet. The value 450 comes from multiplying the two figures; 67 from dividing the rail voltage by the current."
+    },
+    {
+      "concept": "Decoupling supplies the transient",
+      "q": "A core's current rises by 10 A within about 10 ns. The regulator's control loop needs tens of microseconds to respond. What keeps the rail voltage up in the meantime, and what does that imply for the board?",
+      "options": [
+        "The regulator's inductor, which releases its stored energy instantly; so its inductance should be made larger",
+        "The copper of the power plane, whose low resistance holds the voltage; so only the plane's thickness matters",
+        "A large bulk capacitor at the regulator, whatever its distance from the load; so placement is a free choice",
+        "Capacitance close to the load, reached through low inductance; so its value and its placement are both designed"
+      ],
+      "answer": 3,
+      "why": "The regulator cannot react within nanoseconds, so the charge comes from capacitors near the load. How quickly a capacitor can deliver charge is limited by the inductance of the path to the load, which is why position and mounting matter as much as value. An inductor resists changes in current, and a distant bulk capacitor sits behind too much inductance."
+    },
+    {
+      "concept": "Sequencing is a correctness requirement",
+      "q": "A device's datasheet specifies the order in which its supply rails must rise. A board brings them up in a different order and usually works. Why is that not acceptable?",
+      "options": [
+        "The wrong order only lengthens start-up time, which matters in products that have a boot-time requirement",
+        "The wrong order can forward-bias internal structures, causing latch-up or damage that may show only sometimes",
+        "The wrong order makes the regulators less efficient, which raises the board's power draw in steady operation",
+        "The wrong order changes the logic levels of the I/O pins permanently, so the timing constraints stop applying"
+      ],
+      "answer": 1,
+      "why": "With one rail present and another absent, internal junctions that are normally reverse-biased can conduct, drawing large currents, latching the device or stressing it. The effect depends on ramp rates and temperature, so a board that usually works is not evidence of safety. Sequencing is therefore a correctness requirement, not an efficiency or start-up-time preference."
+    },
+    {
+      "concept": "Thermal path from junction to ambient",
+      "q": "A device dissipates 8 W. Its thermal resistances are 0.5 C/W junction to case, 0.5 C/W case to heatsink and 4 C/W heatsink to ambient. The ambient air is at 45 C. What is the junction temperature in steady state?",
+      "options": [
+        "49 C",
+        "77 C",
+        "85 C",
+        "53 C"
+      ],
+      "answer": 2,
+      "why": "The resistances are in series, so they add to 5 C/W, and 8 W across that is a rise of 40 C above ambient: 45 + 40 = 85 C. Using only the heatsink term gives 77 C and ignores the interfaces. The junction temperature, not the case or heatsink temperature, is what derates the part."
+    },
+    {
+      "concept": "Leakage and temperature form a loop",
+      "q": "A design runs indefinitely at an ambient of 25 C. At 60 C its temperature climbs steadily until the device shuts down, although its workload and switching activity are the same. What mechanism explains this?",
+      "options": [
+        "Dynamic power rises with temperature, because warm transistors switch faster and so toggle more often",
+        "Leakage rises with temperature and adds heat, which raises temperature again: a loop that can run away",
+        "The thermal resistance of a heatsink rises sharply with ambient temperature, so it stops removing heat",
+        "The regulator lowers its output voltage when it is hot, which makes the device draw much more current"
+      ],
+      "answer": 1,
+      "why": "Leakage grows steeply with junction temperature, leakage power is heat, and heat raises the junction temperature. If each degree adds more leakage power than the thermal path can remove, there is no equilibrium and the temperature runs away. The workload fixes the toggle rate, so dynamic power does not rise this way, and a heatsink's resistance is roughly constant."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Where the power goes",
+      "q": "Describe the two components of an FPGA's power consumption, what each depends on, and what this means for a design that sits idle most of the time.",
+      "reference": "Static power is leakage through transistors that are nominally off. It is paid whenever the device is powered, regardless of what the design does, and it rises with temperature. Dynamic power is spent charging and discharging capacitance when signals switch; it is proportional to switching activity, capacitance, clock frequency and the square of the supply voltage. For a design that is idle most of the time, dynamic power can be driven close to zero in idle periods by gating clocks, since an ungated clock keeps switching the clock network. The leakage remains, so static power sets the floor, and only removing power from the device or part of it lowers that floor.",
+      "rubric": [
+        "Says static power is leakage, paid whenever the device is on and rising with temperature",
+        "Says dynamic power is proportional to activity, capacitance and frequency, and to the square of voltage",
+        "Says an idle design still burns clock power unless clocks are gated, because the clock network keeps toggling",
+        "Says leakage sets a floor in idle that only removing power lowers"
+      ]
+    },
+    {
+      "concept": "Decoupling",
+      "q": "Explain why a supply rail should be thought of as a network with impedance and not as a source of voltage, and how that view determines the way decoupling capacitors are chosen and placed.",
+      "reference": "A regulator holds its output with a control loop of limited bandwidth, so it cannot respond to a current step that occurs in nanoseconds, and the path from regulator to load has inductance. During the step the load must take charge from somewhere nearer and faster, which is local capacitance. Seen from the load, the supply is an impedance that varies with frequency, and the voltage deviation is the current step times that impedance. Decoupling is designed to keep that impedance below a target across the relevant frequencies: bulk capacitors for the lower range, small capacitors close to the pins for the higher range. Placement and mounting inductance limit how fast a capacitor can deliver, so they are part of the design.",
+      "rubric": [
+        "Says the regulator cannot respond as fast as the load current changes, because its loop has limited bandwidth",
+        "Says local capacitance supplies the charge during the transient",
+        "Says the supply presents an impedance, and the voltage deviation is the current step times that impedance",
+        "Says capacitor value and placement are chosen for the transient, because path inductance limits how fast charge arrives"
+      ]
+    },
+    {
+      "concept": "Thermal path and runaway",
+      "q": "Explain the thermal path of a packaged device and how junction temperature is estimated from it. Then explain how leakage turns the thermal problem into a loop that can run away.",
+      "reference": "Heat generated at the junction flows through the die and package to the case, across an interface to a heatsink or the board, and from there to the ambient air. Each stage and each interface has a thermal resistance, and in series they add. The junction temperature is the ambient temperature plus the dissipated power times the total resistance. It is the junction temperature that slows the part, forces derating and shortens its life. Leakage power rises with junction temperature, so a hotter junction dissipates more, which heats it further. If that extra power per degree exceeds what the thermal path removes per degree, no equilibrium exists and the temperature runs away. Margin must be checked at the highest ambient.",
+      "rubric": [
+        "Describes the path from junction through package and interfaces to ambient, each with a thermal resistance",
+        "Says junction temperature is ambient plus power times the summed resistance",
+        "Says the junction temperature is what derates the part or shortens its life",
+        "Says leakage rises with temperature and adds heat, so the loop can run away when the thermal path cannot keep up"
+      ]
+    },
+    {
+      "concept": "Power is a design decision, not a board decision",
+      "q": "A project is 20 percent over its power budget and the team proposes to solve it by selecting a more efficient regulator. Argue why that is a weak answer and say where the effective levers are.",
+      "reference": "A regulator's efficiency affects only the loss in the regulator. Moving from 90 to 93 percent saves a few percent of input power and changes nothing about what the device itself dissipates, so it neither closes a 20 percent gap nor lowers the junction temperature. The device's power is mostly decided by the design. Dynamic power is proportional to switching activity and clock rate, which the designer controls: gate clocks to idle logic, avoid moving and toggling data that is not needed, and do not clock faster than the task requires. Lower activity also reduces heat, which reduces leakage. Power therefore has to be treated as a design decision from the start.",
+      "rubric": [
+        "Says regulator efficiency changes only conversion loss, a few percent, and not the device's own dissipation",
+        "Says dynamic power follows switching activity and clock rate, which the design controls",
+        "Names at least two design levers, such as clock gating, less data movement or a lower toggle or clock rate",
+        "Says power is therefore a design decision and not a board decision, or notes that less heat also lowers leakage"
+      ]
+    }
+  ]
+}

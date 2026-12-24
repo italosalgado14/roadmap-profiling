@@ -1,0 +1,161 @@
+{
+  "course": "AUTOFIX",
+  "label": "AI-driven vulnerability discovery & remediation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The proof of vulnerability",
+      "q": "In automated vulnerability discovery as practised in DARPA's AI Cyber Challenge, where a machine must be able to check each finding, what is a proof of vulnerability?",
+      "options": [
+        "A written argument, produced by the model, explaining step by step why a piece of code is unsafe",
+        "A severity score assigned to a finding, which states how serious its consequences would be",
+        "An input that makes a sanitizer-instrumented build of the program crash",
+        "A patch that removes the reported flaw and passes the project's existing tests"
+      ],
+      "answer": 2,
+      "why": "The proof is the input itself: feed it to a build instrumented to detect memory and similar errors, and the program crashes. That makes the finding something a machine can check by running it. An explanation, however convincing, is an opinion until tested. A score rates a finding and a patch answers one; neither demonstrates the flaw exists."
+    },
+    {
+      "concept": "Why the proof decides the false-positive cost",
+      "q": "Tool A sends a project 800 findings, each a paragraph of reasoning about why some code is vulnerable. Tool B sends 40 findings, each with an input that crashes a sanitizer build. What is the main difference in cost to the maintainers?",
+      "options": [
+        "B's findings can be confirmed by running them, while every one of A's needs a person to judge whether it is real",
+        "A's findings are cheaper to handle, since reading a paragraph takes less time than setting up and running a build",
+        "There is no difference, since in both cases a maintainer must still write the fix and that is where the time goes",
+        "B's findings are costlier, since a crashing input reveals the flaw publicly while reasoning stays confidential"
+      ],
+      "answer": 0,
+      "why": "A finding with a proof is validated mechanically and at almost no human cost; false positives filter themselves out. A finding without one is an opinion, and a person must review each, including the many that are wrong. That review time is the scarce resource. Writing fixes matters too, but only after someone has established which reports are true."
+    },
+    {
+      "concept": "Why the build is sanitizer-instrumented",
+      "q": "Why is the crash that counts as a proof of vulnerability defined on a sanitizer-instrumented build and not on the ordinary release build?",
+      "options": [
+        "Because a sanitizer build runs faster, which lets a fuzzer try more inputs in the same amount of time",
+        "Because a sanitizer build has the flaws removed, so a crash there shows the input itself is at fault",
+        "Because a release build cannot be fuzzed at all, as it lacks the entry points that a harness would need to call",
+        "Because many memory errors corrupt data silently in a normal build, and the sanitizer turns them into a crash"
+      ],
+      "answer": 3,
+      "why": "An out-of-bounds read or a use after free often does not crash an ordinary build: the program continues with wrong data. A sanitizer adds checks that stop the program at the faulty operation and report it, so the flaw becomes an observable, repeatable event. Sanitizer builds are slower, not faster, and they detect flaws without removing them."
+    },
+    {
+      "concept": "Two routes to discovery",
+      "q": "In one route to automated discovery, a language model writes fuzz harnesses for a code base. What is the model contributing in that arrangement?",
+      "options": [
+        "The bug-finding itself, since the harness contains the inputs that will trigger each flaw",
+        "Reach: the harness lets the fuzzer drive code that no existing harness exercised",
+        "Validation, since the harness decides which of the fuzzer's crashes are real vulnerabilities",
+        "Repair, since a harness is the first step of generating a patch for whatever it finds"
+      ],
+      "answer": 1,
+      "why": "A fuzzer can only find bugs in code it can execute. Writing a harness connects the fuzzer to functions it could not reach, and the fuzzer then does the searching. The other route is different in kind: an agent reads code and recent fixes looking for variants. The harness neither contains triggering inputs nor judges or repairs anything."
+    },
+    {
+      "concept": "Where language models add to fuzzing",
+      "q": "A system pairs plain parallel fuzzing with a language model that reads the code, and the fuzzing alone finds most of the vulnerabilities. Where is the model most likely to add findings the fuzzers miss?",
+      "options": [
+        "In any code written in a memory-safe language, where fuzzers are unable to observe a failure of any kind",
+        "In code that had already been fuzzed for years, where a model's speed lets it repeat the work faster",
+        "In bugs behind input constraints that random mutation rarely satisfies, or in a specific diff to examine",
+        "In shallow bugs reached by short random inputs, where a model produces candidates faster than mutation"
+      ],
+      "answer": 2,
+      "why": "Fuzzers are efficient until the path to a bug requires input satisfying a constraint, such as a checksum, a magic value or a structured format, that mutation is unlikely to produce. A model that reads the code can construct such input, and can focus on what a given change touched. Fuzzers do work on memory-safe languages, and a model is far slower than mutation at producing inputs."
+    },
+    {
+      "concept": "Plausible against correct patches",
+      "q": "A system receives a crashing input for a parser. It produces a patch that makes the parser return an error when it sees that exact input. The crash stops and the project's tests pass. How should the patch be classified?",
+      "options": [
+        "Correct, since a patch is correct by definition once the crash stops and the test suite passes",
+        "Incorrect and implausible, since any patch that adds a check on its input changes the program's behaviour",
+        "Correct, provided a second language model reads the patch and agrees that it looks reasonable",
+        "Plausible but not correct, since the root cause remains and nearby inputs will still trigger the flaw"
+      ],
+      "answer": 3,
+      "why": "Plausible means the crash stops and tests pass; correct means the root cause is gone and intended behaviour is kept. Blocking one input treats the symptom: the faulty code is unchanged and another input reaches it. A large share of plausible patches are wrong in this way, which is why patching is the weaker half. A model's opinion is not validation."
+    },
+    {
+      "concept": "Validating a patch after it is applied",
+      "q": "Which practice did the best automated systems use to lower the share of patches that were plausible but semantically wrong?",
+      "options": [
+        "Re-validating the patched program with several triggering inputs and with fuzzing after the patch",
+        "Generating a longer explanation with each patch, so that reviewers could follow its reasoning",
+        "Accepting the first patch that stopped the original crash, to shorten the time a flaw stays open to attack",
+        "Rating each patch's severity with a model, and discarding the patches that were rated lowest"
+      ],
+      "answer": 0,
+      "why": "One input is weak evidence, since a patch can be fitted to it. Testing the patched build against several inputs that trigger the same flaw, then fuzzing it again, checks whether the flaw is still reachable by other routes. An explanation does not test anything, accepting the first plausible patch is the failure being avoided, and severity is unrelated to correctness."
+    },
+    {
+      "concept": "What benchmarks measure",
+      "q": "A system scores very highly on a public vulnerability benchmark built from flaws that were disclosed and fixed in open-source projects. Why is that weak evidence that it will discover new vulnerabilities?",
+      "options": [
+        "Because public benchmarks are always too small for any difference between two systems to be statistically meaningful",
+        "Because such benchmarks mostly score reproducing known bugs, and the bugs may have been in the model's training data",
+        "Because a system that discovers new vulnerabilities would necessarily score poorly on already known ones",
+        "Because open-source flaws are simpler than flaws in commercial code, so the result cannot carry over"
+      ],
+      "answer": 1,
+      "why": "Reproducing a known flaw, often given its location or description, is an easier task than finding an unknown one in a large code base, so the score overstates discovery. Public, fixed flaws are also likely to appear in training data, so a model may be recalling them. Neither size, nor an inverse relation, nor code origin is the issue."
+    },
+    {
+      "concept": "Discovery outpaces repair",
+      "q": "A vendor announces that its system has reported several thousand vulnerabilities in open-source software this year. Patches exist for a small fraction of them. What is the sound reading?",
+      "options": [
+        "Security has improved in proportion to the number reported, since a flaw that is known can no longer be exploited",
+        "The reports must be mostly false, since real vulnerabilities are always patched within days of being reported",
+        "The limit is now validation, triage and merging of fixes; findings beyond that rate add to a backlog",
+        "The count shows the tools favour defenders, since attackers have no use for the same kind of system"
+      ],
+      "answer": 2,
+      "why": "Software becomes safer when a correct fix is merged and shipped, not when a flaw is reported. With discovery far ahead of repair, the scarce resource is maintainer time to validate, prioritise and patch, and some projects have closed their reward programmes under the load of automated reports. A known unpatched flaw is still exploitable, and the tools serve attackers too."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The proof of vulnerability",
+      "q": "Explain what a proof of vulnerability is and why it is described as the unit that makes automated vulnerability discovery work. Include what happens to a project's maintainers when findings arrive without one.",
+      "reference": "A proof of vulnerability is an input that makes a sanitizer-instrumented build of the program crash. The sanitizer matters because many memory errors do not crash an ordinary build; instrumentation turns them into a definite, repeatable event. With such an input, a finding can be checked by a machine: run it and see. That lets a system discard its own false positives before anyone sees them, and lets a maintainer confirm a report in seconds. A finding without a proof is an opinion, and a person must review it. At machine scale, the review cost of unproven reports, many of them wrong, falls on maintainers and exhausts them. The proof is what decides the false-positive cost.",
+      "rubric": [
+        "Defines it as an input that makes a sanitizer-instrumented build crash",
+        "Says a finding with a proof can be checked by a machine, because running the input confirms it",
+        "Says a finding without one is an opinion that a person must review",
+        "Says this decides the false-positive cost, because unproven reports consume maintainers' review time"
+      ]
+    },
+    {
+      "concept": "Plausible against correct patches",
+      "q": "Explain the difference between a plausible patch and a correct patch, why automated patching is described as the weaker half of this field, and how a system can raise its share of correct patches.",
+      "reference": "A patch is plausible when the crash stops and the tests pass. It is correct only when it removes the root cause and keeps the program's intended behaviour. The gap is large because both checks are weak: a patch can block the single triggering input and leave the flaw reachable by another, or stop the crash by disabling a feature that the tests do not cover. Published analysis found a substantial fraction of plausible patches semantically wrong. That is why patching is the weaker half: discovery has a machine-checkable proof, while correctness of a fix has none. Systems improve by re-validating after the patch, with several different triggering inputs and with fresh fuzzing of the patched build.",
+      "rubric": [
+        "Defines plausible as the crash stopping and the tests passing",
+        "Defines correct as removing the root cause while keeping behaviour",
+        "Explains how a plausible patch can be wrong, for example by blocking one input or removing functionality",
+        "Says validation with several inputs and fuzzing after the patch raises correctness, because one input is weak evidence"
+      ]
+    },
+    {
+      "concept": "Reading a benchmark claim",
+      "q": "A paper claims that a model 'finds 90 percent of vulnerabilities' on a benchmark built from publicly fixed flaws. Explain the reasons for caution, and describe what evidence would convince you that the system discovers vulnerabilities.",
+      "reference": "Two reasons. First, such benchmarks mostly score reproduction of known bugs: the system is pointed at a flaw that exists, often with its location or description, and asked to trigger it. That is easier than finding an unknown flaw in a large code base, so the figure overstates discovery. Second, contamination: publicly fixed flaws, their advisories and their patches may be in the model's training data, so success may be recall. Convincing evidence would be findings in code the model cannot have seen, such as flaws introduced after its training or previously unknown flaws in current software, each with a proof of vulnerability and ideally confirmed by the maintainers, compared against a plain fuzzing baseline on the same targets.",
+      "rubric": [
+        "Says benchmarks mostly score reproduction of known bugs, which overstates discovery",
+        "Says the bugs may be in the training data, so results may be contaminated",
+        "Asks for findings on unseen or previously unknown flaws, because those cannot be recalled",
+        "Asks for machine-checkable proofs, maintainer confirmation or a fuzzing baseline as part of the evidence"
+      ]
+    },
+    {
+      "concept": "The downstream problem",
+      "q": "Automated systems now find vulnerabilities much faster than projects fix them. Describe the problems this creates downstream of discovery, and state the conditions under which the bet on AI-driven discovery and remediation pays off for defenders.",
+      "reference": "Discovery outpaces repair, so reported flaws accumulate without patches. Maintainers, often volunteers, receive more reports than they can validate, and several reward programmes have closed or paused, citing automated submissions. Models tend to rate severity higher than maintainers do, which distorts priorities. The same tools serve attackers, though public evidence of such use is thin, and a growing backlog of known unpatched flaws favours whoever acts on it first. The bet pays if three things hold: validation becomes cheap enough that maintainers can trust machine reports, which is what proofs of vulnerability aim at; patches are produced and merged at the rate bugs are found; and someone is paid to do the triage.",
+      "rubric": [
+        "Says discovery outpaces repair, so unpatched findings accumulate",
+        "Names a downstream strain: maintainer overload and closed reward programmes, inflated severity ratings, or use by attackers",
+        "Says the bet needs validation cheap enough that maintainers trust machine reports",
+        "Says the bet needs patches merged at the rate bugs are found, or someone paid to triage"
+      ]
+    }
+  ]
+}

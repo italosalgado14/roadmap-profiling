@@ -1,0 +1,161 @@
+{
+  "course": "CLOCKS",
+  "label": "Clock domains & CDC",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Metastability is the root",
+      "q": "A flip-flop's input changes inside its setup and hold window. Which description of what can happen is accurate?",
+      "options": [
+        "It always captures the old value, and the new value is then captured one whole clock cycle late",
+        "It captures a random value at once, which is then a clean logic level like any other",
+        "Its output can hover between levels for an unbounded time before settling to either value",
+        "It is permanently damaged, and that register of the device no longer stores data reliably"
+      ],
+      "answer": 2,
+      "why": "A flip-flop sampled while its input is moving can enter a balanced state between 0 and 1. It leaves that state after a time that has no upper bound, only a rapidly falling probability, and may settle either way. The danger is the interval of indecision, during which different loads can read it differently. Nothing is damaged."
+    },
+    {
+      "concept": "A crossing breaks setup and hold by definition",
+      "q": "Why can a signal generated in one clock domain not be used directly by a register in another, unrelated clock domain?",
+      "options": [
+        "Its edges can fall at any time relative to the receiving clock, so some will land in the setup and hold window",
+        "The two domains run at different supply voltages, so the logic levels of one are not valid in the other one",
+        "The synthesis tool refuses to connect a net between registers that are driven by two different clock signals",
+        "The signal is always delayed by exactly one cycle of the sending clock, which the receiver has no means to compensate for"
+      ],
+      "answer": 0,
+      "why": "With no fixed phase relationship between the clocks, the arrival time of a change relative to the receiving edge drifts through every possible value. Eventually it violates setup or hold, and the receiving flip-flop can go metastable. Tools connect such nets without complaint and voltages are the same; the problem is purely one of timing relationship."
+    },
+    {
+      "concept": "The two-flop synchronizer",
+      "q": "A single control bit crosses into a new clock domain through two flip-flops in series, both clocked by the receiving clock. What does the second flip-flop provide?",
+      "options": [
+        "A guarantee that metastability can never occur in the first flip-flop of the pair",
+        "A copy of the bit aligned to the sending clock, so that both domains see it together",
+        "Error correction, because the two flip-flops vote on the value that was transmitted",
+        "Nearly a full cycle for the first to settle before its output is used by any logic"
+      ],
+      "answer": 3,
+      "why": "The first flip-flop can still go metastable; nothing prevents that. The second samples it one receiving-clock period later, by which time it has almost certainly resolved, so downstream logic sees a clean level. The chance of failure becomes extremely small, not zero. There is no voting and no alignment to the sending clock."
+    },
+    {
+      "concept": "Why the two-flop synchronizer is not general",
+      "q": "An 8-bit binary counter in one domain is passed to another domain through a two-flop synchronizer on each bit. The counter steps from `0x7F` to `0x80`. What may the receiving domain read around that moment?",
+      "options": [
+        "Only `0x7F` or `0x80`, because each bit has been made safe by its own synchronizer",
+        "A value such as `0xFF` or `0x00` that the counter never held, mixing old and new bits",
+        "The value `0x7F` held for exactly two extra cycles, and then the value `0x80`",
+        "An electrically invalid level on all eight bits that persists until the next count"
+      ],
+      "answer": 1,
+      "why": "Each synchronizer resolves its own bit independently, and around the change each may deliver the old or the new value. All eight bits change in this step, so any mixture is possible, including values far from both. Every bit is a clean level; the word is what is wrong. A synchronizer makes one bit safe, not a bus coherent."
+    },
+    {
+      "concept": "Gray-coded pointers in an asynchronous FIFO",
+      "q": "Why are the read and write pointers of an asynchronous FIFO converted to Gray code before they cross to the other clock domain?",
+      "options": [
+        "Gray code uses fewer bits than binary, so that fewer synchronizers are needed for each pointer",
+        "Gray code cannot go metastable, so the pointers need no synchronizers in the other domain",
+        "Only one bit changes per increment, so a sample taken mid-change is either the old or the new pointer",
+        "Gray code counts faster than binary does, so the pointers can keep up with the quicker of the two clocks"
+      ],
+      "answer": 2,
+      "why": "In Gray code consecutive values differ in exactly one bit. If the receiving domain samples during an increment, only that bit is uncertain, and either outcome is a valid pointer: the previous one or the next. The pointer still passes through synchronizers and has the same width as binary; the code solves the coherence problem, not metastability."
+    },
+    {
+      "concept": "Gray-coded pointers in an asynchronous FIFO",
+      "q": "In an asynchronous FIFO, the write side decides whether the FIFO is full using a copy of the read pointer that has passed through a synchronizer and is therefore a few cycles old. What is the effect of that staleness?",
+      "options": [
+        "The FIFO may look fuller than it is, which wastes a little capacity for a moment but is safe",
+        "The FIFO may look emptier than it is, so writes can overwrite words that have not yet been read",
+        "The full flag becomes metastable, so it must not be used by the write logic",
+        "The pointers drift apart over time, so the FIFO needs to be reset periodically"
+      ],
+      "answer": 0,
+      "why": "A stale read pointer shows fewer reads than have really happened, never more. The write side therefore sees at least as many occupied entries as truly exist and may assert full slightly early. The error is always on the cautious side, so nothing is overwritten. The synchronized pointer is a clean signal, and no drift accumulates."
+    },
+    {
+      "concept": "The handshake crossing",
+      "q": "A 32-bit data word crosses domains with a handshake: the sender loads the word into a register, then raises a request flag that passes through a two-flop synchronizer. Why is it safe for the receiver to capture the 32 data bits without synchronizing each of them?",
+      "options": [
+        "The data bits travel on dedicated clock routing, so they arrive aligned with the receiving clock",
+        "The 32 data bits are Gray coded by the sender, so that only one of them is able to change at a time",
+        "The request flag carries a checksum of the data that the receiver uses to detect a bad capture",
+        "The data is held stable from before the flag is raised until the receiver has captured it"
+      ],
+      "answer": 3,
+      "why": "Only the flag is sampled while it may be changing, and it is a single bit behind a synchronizer. By the time the synchronized flag is seen, the data has been stable for at least two receiving-clock cycles and stays stable until acknowledged, so capturing it violates no setup or hold requirement. Arbitrary data is not Gray coded and no checksum is involved."
+    },
+    {
+      "concept": "Reset is the same problem",
+      "q": "A reset is asserted and released asynchronously, with no relation to the clock, and feeds the asynchronous reset input of every register in a one-hot state machine. What can go wrong at release?",
+      "options": [
+        "Nothing, because an asynchronous reset input has no timing relation to the clock at all",
+        "Registers may leave reset on different clock cycles, putting the machine in an illegal state",
+        "The registers hold their reset values for one whole extra clock period, which is harmless",
+        "The reset net can no longer be routed, because an asynchronous net cannot use global wiring"
+      ],
+      "answer": 1,
+      "why": "Asserting a reset asynchronously is safe, but releasing it near a clock edge is a timing violation like any other. Some registers see the release before the edge and start running, others after, and some may go metastable. A one-hot machine can then hold zero or two hot bits. The cure is to synchronize the release to the clock."
+    },
+    {
+      "concept": "Simulation will not find any of this",
+      "q": "A design with an unsynchronized multi-bit crossing passes every RTL simulation and fails about once a day on hardware. Why did simulation miss it, and what finds it?",
+      "options": [
+        "The testbench ran too few cycles; a simulation lasting a full day would have shown the failure",
+        "The simulator's time precision was too coarse; a finer precision setting would reveal the metastability",
+        "RTL simulation models ideal flip-flops; a structural crossing analysis tool finds the unsafe path",
+        "The fault is a routing defect in that one board; replacing the device removes the failure"
+      ],
+      "answer": 2,
+      "why": "In RTL simulation a flip-flop always captures a clean value and clocks usually have convenient phase relationships, so the conditions for metastability and incoherent sampling never arise, however long the run. A clock domain crossing tool does not simulate: it traces every path between domains and reports those without a recognised safe structure. The design, not the board, is at fault."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Metastability and the two-flop synchronizer",
+      "q": "Explain what metastability is, why any signal crossing between unrelated clock domains is exposed to it, and how a two-flop synchronizer makes a single control bit safe to use. Say whether the synchronizer removes the risk entirely.",
+      "reference": "A flip-flop needs its input stable for a setup time before and a hold time after the clock edge. If the input changes inside that window, the output can balance between logic levels and settle to 0 or 1 after a delay that has no fixed bound. When the sending and receiving clocks are unrelated, a change can arrive at any moment relative to the receiving edge, so the window is certain to be violated sooner or later. A two-flop synchronizer accepts this: the first flip-flop may go metastable, but it is given a whole clock period to settle before the second flip-flop samples it, and only the second's output is used. The probability of failure becomes extremely small but is never zero.",
+      "rubric": [
+        "Says a flip-flop sampled while its input changes can sit between levels and settle after an unbounded time",
+        "Says unrelated clocks mean changes arrive at arbitrary times, so setup and hold are certain to be violated eventually",
+        "Says the second flip-flop gives the first a full period to resolve before the value is used",
+        "Says the risk is reduced to a very small probability, not eliminated"
+      ]
+    },
+    {
+      "concept": "Multi-bit crossings",
+      "q": "A designer synchronizes a 12-bit status value into another clock domain with a two-flop synchronizer on each bit. Explain what is wrong with this and describe two correct patterns for moving multi-bit data across.",
+      "reference": "Each synchronizer makes its own bit a clean level, but each resolves independently. When the value changes while it is being sampled, some bits may deliver the old value and others the new, so the receiver can see a combination that the sender never produced. One correct pattern is the asynchronous FIFO: data is written to a memory in one domain and read in the other, and only the read and write pointers cross, Gray coded so that a single bit changes per step and a mid-change sample is still a valid pointer. The other is a handshake: the sender holds the data stable in a register and passes a single-bit request through a synchronizer; the receiver captures the data only after seeing the flag, then acknowledges.",
+      "rubric": [
+        "Says bits resolve independently, so the receiver can capture a mix of old and new bits that never existed",
+        "Describes an asynchronous FIFO in which only Gray-coded pointers cross",
+        "Says Gray code works because only one bit changes at a time, so any sample is a valid value",
+        "Describes a handshake in which data is held stable while a synchronized single-bit flag crosses"
+      ]
+    },
+    {
+      "concept": "Reset synchronization and release ordering",
+      "q": "Explain why releasing a reset is a clock domain crossing problem, what failure it can cause, and what the standard remedy is. Mention why the order in which different domains leave reset can also matter.",
+      "reference": "A reset from a button, a supervisor or another domain is asynchronous to the clock of the registers it controls. Asserting it is harmless, because every register is forced to a known value. Releasing it is not: if the release falls close to a clock edge, some registers leave reset on this edge and others on the next, and some may go metastable. State that must be consistent, such as a one-hot state machine or a pair of counters, can start in an illegal combination. The remedy is to synchronize the release in each clock domain, asserting asynchronously and deasserting through flip-flops on that domain's clock. Release order is also a design decision, because a block that starts before the logic it depends on sees garbage.",
+      "rubric": [
+        "Says the release of an asynchronous reset has no fixed relation to the clock, so it can violate register timing",
+        "Says registers can leave reset on different cycles, producing an inconsistent or illegal state",
+        "Says the remedy is to synchronize the deassertion to each domain's clock",
+        "Says release ordering matters because a block may start before something it depends on is ready"
+      ]
+    },
+    {
+      "concept": "Why simulation does not find crossing bugs",
+      "q": "A crossing bug passes all simulation and fails intermittently on hardware. Explain why simulation cannot be relied on here, why the hardware failure is intermittent, and what kind of tool is used instead.",
+      "reference": "RTL simulation treats every flip-flop as ideal: it captures a definite value on each edge, with no setup or hold window and no metastability. The clocks in a testbench also tend to have fixed, tidy phase relationships, so the bad alignments never occur. A crossing that is structurally unsafe therefore behaves perfectly in simulation. On hardware, failure requires a change to land in a narrow window around the receiving edge, or a multi-bit value to be sampled mid-change, and that depends on the drifting phase between the clocks, on temperature and on voltage, so it happens rarely and irregularly. The right tool is a clock domain crossing analyser, which examines the design's structure, finds every path between domains and flags those that lack a recognised synchronization scheme.",
+      "rubric": [
+        "Says RTL simulation models ideal flip-flops with no metastability or timing window",
+        "Says the failure needs a rare alignment of data change and clock edge, which is why it is intermittent on hardware",
+        "Says a crossing analysis tool works structurally, by finding every path between clock domains",
+        "Says the tool flags crossings that lack a recognised safe synchronizer structure"
+      ]
+    }
+  ]
+}

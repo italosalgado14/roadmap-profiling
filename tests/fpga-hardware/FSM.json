@@ -1,0 +1,161 @@
+{
+  "course": "FSM",
+  "label": "Sequential logic & FSMs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Moore and Mealy: when the output responds",
+      "q": "An input to a state machine changes in the middle of a clock cycle. The machine's outputs are not registered separately. When can its output change in response, for a Mealy machine and for a Moore machine?",
+      "options": [
+        "Mealy: only after the next clock edge. Moore: within the same cycle, after the logic delay",
+        "Mealy: within the same cycle, after the logic delay. Moore: only after the next clock edge",
+        "Both respond within the same cycle, since outputs are produced by combinational logic",
+        "Both respond only after the next clock edge, since each is a clocked sequential circuit"
+      ],
+      "answer": 1,
+      "why": "A Mealy output is a function of the state and the present inputs, so an input change propagates straight through the output logic in the same cycle. A Moore output is a function of the state alone, and the state changes only at a clock edge, so the response appears one edge later. That is the speed difference between the two forms."
+    },
+    {
+      "concept": "Moore and Mealy: glitches",
+      "q": "A state machine's output is used as the write strobe of an asynchronous device, so any brief unintended pulse causes a false write. One of the machine's inputs is known to glitch between clock edges. In the Moore version the strobe would be taken straight from one state flip-flop. Which form is the safer choice, and why?",
+      "options": [
+        "Mealy, because an output that follows the inputs directly corrects itself before any harm is done",
+        "Mealy, because it needs fewer states and a smaller machine has fewer chances to produce a glitch",
+        "Moore, because its extra cycle of delay gives the asynchronous device longer to complete each write",
+        "Moore, because its output depends on the state alone, so an input glitch has no path to the output"
+      ],
+      "answer": 3,
+      "why": "In a Mealy machine there is a combinational path from input to output, so a glitch on the input can appear as a pulse on the strobe. A Moore output is computed from state bits that only change at clock edges, so input activity between edges cannot reach it, and taking it from a single flip-flop also avoids decoding glitches at a transition. The delay is the price of that safety, not its purpose."
+    },
+    {
+      "concept": "Separating next-state logic from output logic",
+      "q": "A reviewer asks that a controller written as one block mixing transitions and output assignments be split into a state register, next-state logic and output logic. What is the main gain?",
+      "options": [
+        "Where each state goes next and what each state drives can be read and checked separately",
+        "The machine needs fewer flip-flops, since the outputs are no longer stored along with the state",
+        "The machine runs at a higher clock rate, since separated logic always has a shorter delay",
+        "The machine cannot enter an illegal state, since the separation removes every unused encoding"
+      ],
+      "answer": 0,
+      "why": "The separation mirrors the structure of the machine: one piece answers where to go from each state for each input, another what to drive in each state. Each can be compared with the state diagram and tested on its own, which is what makes the design readable and testable. It does not by itself change the register count, the speed or the encoding."
+    },
+    {
+      "concept": "Pipelining raises the clock rate",
+      "q": "A combinational path of 12 ns sits between an input register and an output register. Clock-to-output delay plus setup time total 1 ns, and there is no skew. Two pipeline registers are inserted so that the logic is split into three equal stages. What is the new minimum clock period?",
+      "options": [
+        "4 ns",
+        "4.33 ns",
+        "5 ns",
+        "13 ns"
+      ],
+      "answer": 2,
+      "why": "Each stage now holds 4 ns of logic, and every stage still pays the register overhead of 1 ns, so the period is 5 ns, down from 13 ns. Four nanoseconds forgets the overhead, and 4.33 ns divides the old period by three as if the overhead were shared out, when in fact each stage pays it in full."
+    },
+    {
+      "concept": "Pipelining adds latency that must be accounted for",
+      "q": "A datapath is given two extra pipeline stages to meet timing. Its `valid` signal, which marks the good samples, is left as it was. What is the effect downstream?",
+      "options": [
+        "None, because the downstream block waits for the data to change before it looks at `valid`",
+        "The data arrives two cycles after its `valid`, so the flag now marks the wrong samples",
+        "The data arrives two cycles before its `valid`, so the first two good samples are lost",
+        "The clock rate must be halved, because `valid` now has two fewer registers than the data"
+      ],
+      "answer": 1,
+      "why": "Each pipeline register delays the data by one cycle. Anything that travels with the data, such as a valid flag or a control field, must be delayed by the same number of stages or it no longer lines up. Here the flag arrives two cycles early and marks samples that belong to other data. Nothing waits for it to catch up."
+    },
+    {
+      "concept": "Pipelining trades latency for throughput",
+      "q": "A computation that took one 13 ns cycle is pipelined into three stages with a 5 ns clock. Which statement about the pipelined version is true?",
+      "options": [
+        "One result takes 5 ns from input to output, and a new result emerges once every 15 ns",
+        "One result takes 5 ns from input to output, and a new result emerges once every 5 ns",
+        "One result takes 13 ns from input to output, and a new result emerges once every 13 ns",
+        "One result takes 15 ns from input to output, and a new result emerges once every 5 ns"
+      ],
+      "answer": 3,
+      "why": "Each item passes through three stages of 5 ns, so its latency is 15 ns, slightly worse than the original 13 ns. But a new item can enter every cycle while earlier ones are still in flight, so results emerge every 5 ns. Pipelining raises throughput; it does not make any single computation finish sooner."
+    },
+    {
+      "concept": "A transfer needs valid and ready together",
+      "q": "In a valid/ready handshake, a transfer occurs on a clock edge where both signals are high. A source raises `valid` with a data word for exactly one cycle and then moves on, without looking at `ready`. The sink was not ready in that cycle. What happens?",
+      "options": [
+        "The word is lost: the source considers it sent, but no transfer took place on that edge",
+        "The word is transferred late: the sink remembers that `valid` was high and takes it later",
+        "The word is transferred twice: once when it was offered and again when the sink is ready",
+        "The handshake deadlocks: each side now waits indefinitely for the other one to act first"
+      ],
+      "answer": 0,
+      "why": "The rule is that a word moves only on an edge where `valid` and `ready` are both high. The source must hold `valid` and keep the data stable until that happens. Dropping `valid` after one cycle without checking `ready` means the source advances while the sink took nothing, so the word vanishes. The sink has no memory of an offer it did not accept."
+    },
+    {
+      "concept": "Deadlock in a handshake",
+      "q": "A source is designed to raise `valid` only after it sees `ready` high. The sink it is connected to is designed to raise `ready` only after it sees `valid` high. Both come out of reset with their signals low. What happens?",
+      "options": [
+        "Transfers proceed normally, with each one taking a single extra cycle to get started",
+        "Transfers proceed, but each word is taken twice because both sides respond together",
+        "No transfer ever occurs, since each side is waiting for the other to move first",
+        "The two signals oscillate, since each one is driven by the inverse of the other"
+      ],
+      "answer": 2,
+      "why": "Each side's condition for acting is that the other has already acted, so neither signal ever rises and the link is stuck for good. This is why the usual rule lets a source assert `valid` as soon as it has data, without waiting for `ready`, while the sink is free to choose either behaviour. Nothing oscillates because both stay low."
+    },
+    {
+      "concept": "Combinational loop between valid and ready",
+      "q": "Block A computes its `ready` output combinationally from the `valid` it receives. Block B, feeding it, is changed so that its `valid` output is computed combinationally from the `ready` it receives. What has been created?",
+      "options": [
+        "A faster handshake, since both signals now settle in the same cycle without waiting",
+        "A combinational loop with no register in it, which may oscillate and cannot be timed",
+        "A two-cycle delay on every transfer, since each signal must now wait for the other",
+        "A harmless redundancy, since the two dependencies cancel and leave the logic as before"
+      ],
+      "answer": 1,
+      "why": "`valid` now depends on `ready`, and `ready` depends on `valid`, with only gates in between: a loop of combinational logic. Such a loop has no defined settled value; it can oscillate or latch, and timing analysis cannot treat it. The usual rule that prevents it is that a source's `valid` must never depend combinationally on `ready`."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Moore against Mealy",
+      "q": "Compare the Moore and Mealy forms of a state machine: what each output depends on, what that implies for speed of response and for glitches, and one situation where each is the better choice.",
+      "reference": "In a Moore machine the outputs are a function of the current state only. They change only when the state changes, at a clock edge, so they are stable for the whole cycle and an input disturbance cannot reach them; the cost is that the response to an input appears one cycle later. In a Mealy machine the outputs are a function of the state and the present inputs. The response comes within the same cycle and the machine often needs fewer states, but there is a combinational path from input to output, so input glitches pass through. Moore suits outputs that leave the clocked design or act as strobes; Mealy suits internal signals where a cycle of latency matters.",
+      "rubric": [
+        "Says Moore outputs depend on the state only and Mealy outputs on the state and the present inputs",
+        "Says Mealy responds within the same cycle while Moore responds after the next clock edge",
+        "Says Mealy outputs can glitch because inputs have a combinational path to the output, while Moore outputs change only at clock edges",
+        "Gives a fitting use for each, such as Moore for strobes or external outputs and Mealy where a cycle of latency matters"
+      ]
+    },
+    {
+      "concept": "Pipelining as a trade",
+      "q": "Explain how pipelining raises the clock rate of a design, what it costs, and what must be done elsewhere in the design once a pipeline stage has been added. Say whether a single result is produced sooner.",
+      "reference": "The clock period is set by the longest combinational path between two registers. Inserting a register in the middle of that path splits it into two shorter ones, so the period can be shortened and the design can accept new data more often: throughput goes up. The cost is latency. Each added register delays the result by one clock cycle, and since every stage also pays the register's own overhead, a single result takes at least as long as before, usually a little longer. Everything that must stay aligned with the data then has to be delayed by the same number of cycles: valid flags, control signals, parallel data paths that rejoin it, and any feedback loop or protocol that assumed the old delay. Extra registers also cost area.",
+      "rubric": [
+        "Says a register splits the longest combinational path, so the clock period can be shorter",
+        "Says the cost is latency of one cycle per added stage, and extra registers",
+        "Says a single result is not produced sooner, because pipelining raises throughput and not the speed of one computation",
+        "Says signals that accompany the data, such as valid or control or parallel paths, must be delayed to match"
+      ]
+    },
+    {
+      "concept": "The classic handshake failures",
+      "q": "For a valid/ready handshake, describe the three classic failures: deadlock, a dropped transfer and a combinational loop. For each, say how it arises and what rule prevents it.",
+      "reference": "A transfer happens on a clock edge where `valid` and `ready` are both high. Deadlock arises when the source waits to see `ready` before raising `valid` and the sink waits to see `valid` before raising `ready`: neither moves. The rule is that a source with data asserts `valid` without waiting for `ready`. A dropped transfer arises when the source treats a word as sent because `valid` was high, although `ready` was low on that edge, and moves to the next word. The rule is to hold `valid` and the data unchanged until an edge where both are high. A combinational loop arises when `valid` is made to depend combinationally on `ready` in a block whose partner derives `ready` from `valid`. The rule is that `valid` never depends combinationally on `ready`.",
+      "rubric": [
+        "Says a transfer occurs only on an edge where valid and ready are both high",
+        "Says deadlock is each side waiting for the other's signal, prevented by the source asserting valid without waiting for ready",
+        "Says a dropped transfer is the source advancing when ready was low, prevented by holding valid and data until accepted",
+        "Says the loop comes from valid depending combinationally on ready while ready depends on valid, prevented by forbidding that dependence"
+      ]
+    },
+    {
+      "concept": "Back-pressure",
+      "q": "A block producing one word per cycle feeds a block that can accept a word only every third cycle. Explain what back-pressure is, how a valid/ready interface provides it, what the producer must be able to do, and what happens in a design that has no back-pressure.",
+      "reference": "Back-pressure is the means by which a slower consumer tells the producer upstream to wait. In a valid/ready interface the consumer lowers `ready` when it cannot take a word; the producer keeps `valid` high and its data unchanged, and the word moves only on an edge where both are high. For that to work the producer must be able to stall: stop advancing its own state, hold its output, and in turn lower its own `ready` towards whatever feeds it, so the pressure travels back up the chain. A buffer between the blocks can absorb short bursts but not a sustained difference in rate. Without back-pressure the producer keeps emitting, and words are overwritten or dropped silently whenever the consumer is busy.",
+      "rubric": [
+        "Says back-pressure is the consumer signalling the producer to wait because it cannot accept data now",
+        "Says the consumer does so by lowering ready, and a word moves only when valid and ready are both high",
+        "Says the producer must stall, holding valid and data stable, and pass the stall upstream",
+        "Says that without back-pressure data is lost or overwritten, or that a buffer only absorbs bursts and not a sustained rate difference"
+      ]
+    }
+  ]
+}

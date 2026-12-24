@@ -1,0 +1,161 @@
+{
+  "course": "EXPLORE",
+  "label": "Exploration & intrinsic motivation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Undirected noise fails on a chain",
+      "q": "In a chain environment the agent must take the correct one of two actions 20 times in a row to reach the only reward; any wrong action sends it back to the start. Call each run from the start an attempt: it ends at the first wrong action or at the reward. With uniformly random actions, about how many attempts are needed on average to see the reward once?",
+      "options": [
+        "About 20",
+        "About 400",
+        "About 40",
+        "About a million"
+      ],
+      "answer": 3,
+      "why": "Each attempt succeeds only if all 20 independent choices are right, with probability (1/2)^20, about one in 1,048,576. The expected number of attempts is the inverse, about a million. Twenty, forty and four hundred are linear or quadratic in the chain length, which is what directed exploration achieves and random noise does not: its cost is exponential."
+    },
+    {
+      "concept": "The UCB bonus",
+      "q": "The UCB rule adds `sqrt(2*ln(t)/N(a))` to an arm's mean reward, where `N(a)` is how often arm `a` was pulled. At the same time step `t`, arm B has been pulled four times as often as arm A. How do their bonuses compare?",
+      "options": [
+        "B's bonus is half of A's",
+        "B's bonus is a quarter of A's",
+        "B's bonus is twice A's",
+        "B's bonus equals A's, since `t` is shared"
+      ],
+      "answer": 0,
+      "why": "The bonus is proportional to `1 / sqrt(N(a))`, so four times the pulls gives `1 / sqrt(4)`, half the bonus. A quarter would follow from a bonus in `1 / N`, which shrinks too fast. The bonus falls, not rises, with pulls: that is how optimism directs effort to arms whose value is still uncertain."
+    },
+    {
+      "concept": "The bonus must be propagated through the value function",
+      "q": "A tabular agent adds a count-based bonus to the reward only when choosing among actions in its current state, and does not include the bonus in its value backups. What behaviour results?",
+      "options": [
+        "It explores as well as a full optimistic method, since the bonus is identical in size for every state-action pair at the moment the agent chooses",
+        "It stops exploring entirely, because a bonus outside the backup has no effect on action choice",
+        "It prefers novel actions where it stands but makes no plan to travel to distant unknown states",
+        "It over-explores, because a bonus that is not backed up never decays with further visits"
+      ],
+      "answer": 2,
+      "why": "A local bonus only breaks ties among immediate actions. Reaching an unknown region several steps away requires the bonus there to flow back through the value function, so that states leading towards it look valuable. Without propagation the agent is curious only about what is adjacent. The bonus still decays with counts and still affects local choices."
+    },
+    {
+      "concept": "Pseudo-counts from a density model",
+      "q": "A density model assigns an observation probability `rho = 0.01` before training on it and `rho' = 0.02` after one update on it. Using `N_hat = rho*(1-rho')/(rho'-rho)`, what is the pseudo-count?",
+      "options": [
+        "About 0.5",
+        "About 1",
+        "About 2",
+        "About 98"
+      ],
+      "answer": 1,
+      "why": "`rho*(1-rho')` is 0.01 x 0.98 = 0.0098, and `rho' - rho` is 0.01, so `N_hat` is 0.98, about one. A large jump in probability after one more sighting means the observation was nearly new. If the probability had barely moved, the denominator would be tiny and the pseudo-count large, marking a familiar observation."
+    },
+    {
+      "concept": "The noisy TV",
+      "q": "An agent is rewarded by the prediction error of a learned forward model. Its environment contains a screen showing random static. What happens, and why?",
+      "options": [
+        "It ignores the screen, because a forward model quickly learns to predict the average frame and the error then vanishes",
+        "It stays at the screen, because irreducible randomness remains unpredictable and keeps paying the bonus",
+        "It visits the screen once and leaves, because the bonus is tied to visit counts for that state",
+        "It avoids the screen, because large prediction errors make its value estimates unstable there"
+      ],
+      "answer": 1,
+      "why": "Prediction error cannot tell what the model has not yet learned from what cannot be learned. Random static is unpredictable for ever, so its error never falls, and the agent is trapped by a permanent source of intrinsic reward. Predicting the mean frame still leaves a large error, and nothing in this bonus counts visits."
+    },
+    {
+      "concept": "Random network distillation",
+      "q": "Random network distillation trains a predictor to match a fixed, randomly initialised network's output on each observation and uses the error as a bonus. Why does this avoid the trap of stochastic transitions?",
+      "options": [
+        "Because the random network filters stochastic pixels out of the observation before the predictor sees it",
+        "Because the bonus is computed from the reward stream, not from the observations, and so is unaffected by anything that happens on the screen",
+        "Because the predictor is frozen after a warm-up phase, so its error cannot keep changing",
+        "Because the target is a deterministic function of the observation, so the remaining error reflects lack of training, not noise"
+      ],
+      "answer": 3,
+      "why": "The target depends only on the current observation through a fixed function, so it could be fitted exactly given enough visits. The error is therefore epistemic and shrinks on familiar observations, however random the transitions that led to them. Nothing is filtered or frozen, and observations that never repeat, such as fresh static each frame, still look novel."
+    },
+    {
+      "concept": "Non-stationary bonuses and Go-Explore",
+      "q": "An agent driven by a novelty bonus reaches a promising frontier, then the bonus there decays, it wanders elsewhere, and it can no longer get back. How does Go-Explore address this?",
+      "options": [
+        "It raises the bonus scale over time so that old frontiers become attractive again",
+        "It replaces the novelty bonus with prediction error from a forward model, which does not decay once the frontier has been visited often",
+        "It stores visited states in an archive and first returns to a chosen one, then explores from it",
+        "It trains a separate value function for the intrinsic reward with a smaller discount"
+      ],
+      "answer": 2,
+      "why": "Intrinsic rewards are non-stationary: the bonus that led the policy to a frontier fades, and the policy can forget the route. Go-Explore separates returning from exploring. It keeps an archive of states, goes back to one reliably, and only then explores, so progress is never lost. Rescaling or changing the bonus leaves the forgetting in place."
+    },
+    {
+      "concept": "Deterministic emulators and sticky actions",
+      "q": "A paper reports a record score on a hard-exploration game, obtained on a fully deterministic emulator. Why should a reader ask whether sticky actions were used?",
+      "options": [
+        "Because a deterministic emulator lets an agent replay a memorised action sequence, which is not a policy that reacts to what it observes",
+        "Because sticky actions make the game easier, so results without them understate the method",
+        "Because without sticky actions the intrinsic reward cannot be computed from the frames",
+        "Because deterministic emulators run faster, which inflates the number of frames an agent can use within a fixed budget of wall-clock time"
+      ],
+      "answer": 0,
+      "why": "With no randomness, the same actions always give the same result, so open-loop memorisation or state restoration can score highly without a robust policy. Sticky actions, which repeat the previous action with some probability, break that. They make the task harder, not easier. Frame counts must be reported too, but they are a separate matter of sample budget."
+    },
+    {
+      "concept": "Skill discovery by mutual information",
+      "q": "With no reward at all, an agent learns skills by maximising the mutual information `I(S;Z)` between states and a skill variable `Z`. What weakness does that objective have?",
+      "options": [
+        "It cannot be optimised without a density model over observations, which large state spaces rule out",
+        "It is satisfied by skills that each sit still in a different, easily told apart state, without covering much of the environment",
+        "It forces all skills to visit the same states, since information is shared between them",
+        "It rewards unpredictable behaviour, so the skills become random walks over states that a discriminator cannot tell apart from one another"
+      ],
+      "answer": 1,
+      "why": "`I(S;Z)` is high whenever the skill can be inferred from the state. A handful of static poses that are trivially distinguishable already achieves that, so nothing pushes skills to travel far or do anything useful. The objective rewards distinguishability, the opposite of shared or random state visits, and it is optimised in practice with a learned discriminator."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Exploration is separate from learning",
+      "q": "Explain why exploration is a different problem from learning from data, using the chain environment (reward only at the end, a wrong action resets to the start) to show what undirected noise cannot do.",
+      "reference": "Learning turns the data an agent has into a policy; exploration decides which data it gets. A perfect learner still fails if the informative transitions never appear. In the chain of `n` states, epsilon-greedy or other undirected noise reaches the end only by taking `n` correct actions in a row by chance, which has probability exponentially small in `n`, so the reward is essentially never observed and no update rule can use it. A directed method that prefers state-action pairs it has tried least moves one state further each time and needs a number of episodes polynomial in `n`.",
+      "rubric": [
+        "Says exploration determines which data is gathered while learning uses data already gathered",
+        "Says random actions reach the end of the chain with probability exponentially small in its length",
+        "Says no learning rule helps if the reward is never observed",
+        "Says a directed, count-based or optimistic method reaches the end in far fewer episodes"
+      ]
+    },
+    {
+      "concept": "Optimism in the face of uncertainty",
+      "q": "State the principle of optimism in the face of uncertainty, how it appears as a bonus in bandits and in tabular MDPs, and why in an MDP the bonus has to go through the value function.",
+      "reference": "The principle is to act as if each uncertain option were as good as it plausibly could be: either it is good, or trying it removes the uncertainty. In a bandit, UCB adds `sqrt(2*ln(t)/N(a))` to each arm's mean, a bonus that shrinks as the arm is pulled. In a tabular MDP the bonus is about `beta/sqrt(N(s,a))` added to the reward. In an MDP uncertain state-action pairs may lie many steps away, so the bonus must be backed up through the value function. Then states on the way to unknown regions acquire value and the agent plans to reach them, instead of merely preferring a novel action when it happens to be there.",
+      "rubric": [
+        "Says optimism treats uncertain options as possibly good because trying them resolves the uncertainty",
+        "Gives a bonus that shrinks with the visit count, in the form 1 over the square root of the count",
+        "Says the bonus must be propagated through value backups because unknown states can be several steps away",
+        "Contrasts planning to reach unknown states with only preferring novelty locally"
+      ]
+    },
+    {
+      "concept": "Curiosity, the noisy TV and random network distillation",
+      "q": "Describe the noisy-TV failure of curiosity based on forward-model prediction error, explain how random network distillation avoids it, and name a case that still fools random network distillation.",
+      "reference": "Curiosity pays the agent the error of a learned forward model, on the idea that high error means unfamiliar. But error has two sources: what the model has not learned yet, and randomness that cannot be learned. A source of irreducible noise, such as a screen of static, keeps the error high for ever and traps the agent. Random network distillation instead predicts the output of a fixed random network on the current observation. That target is deterministic, so the error is epistemic and falls with repeated visits. It still fails when the observations themselves never repeat: every fresh frame of static is a new input and looks novel.",
+      "rubric": [
+        "Says forward-model error mixes learnable novelty with irreducible randomness",
+        "Says a permanent noise source keeps paying the bonus and traps the agent",
+        "Says random network distillation uses a deterministic target, so its error is epistemic and decays with visits",
+        "Says never-repeating observations still appear novel to it"
+      ]
+    },
+    {
+      "concept": "Reporting exploration results",
+      "q": "A paper claims a new intrinsic-reward method solves a hard-exploration game. List what the paper must report for the claim to be credible, and explain why the non-stationarity of intrinsic reward is a hazard for the method itself.",
+      "reference": "The paper must say whether the emulator was deterministic or used sticky actions, because determinism can be exploited by memorising action sequences or restoring states, which is not a reactive policy. It must report the number of frames used, since exploration results are bought with sample budget, and results over several seeds. On the method side, an intrinsic reward changes as the agent learns: the value function is chasing a moving target, which destabilises learning, and once the bonus at a frontier fades the policy can forget how to return there. Go-Explore answers this by storing states and returning to them before exploring further.",
+      "rubric": [
+        "Says sticky actions or determinism must be reported because deterministic emulators can be exploited",
+        "Says frame counts must be reported because results depend on the sample budget",
+        "Says intrinsic reward is non-stationary, which destabilises value learning",
+        "Says the agent can forget how to return to a frontier, which storing and returning to states addresses"
+      ]
+    }
+  ]
+}

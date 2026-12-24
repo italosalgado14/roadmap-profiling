@@ -1,0 +1,161 @@
+{
+  "course": "DATASERVE",
+  "label": "Data serving & APIs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A warehouse is the wrong store behind a user request",
+      "q": "A mobile app shows each user their order history. A developer proposes that every screen load runs a query directly on the analytical warehouse, where the orders table already lives. At 400 concurrent users, what should be expected?",
+      "options": [
+        "Good performance, because a warehouse is built to scan billions of rows and one user's orders are a tiny part of that",
+        "Good performance at first, then slow degradation as the orders table grows beyond what the app's cache can hold",
+        "Wrong results, because warehouses are eventually consistent and return different rows on each of the requests",
+        "Responses in seconds, queries queuing behind each other, and a bill that grows with every single screen load"
+      ],
+      "answer": 3,
+      "why": "A warehouse is designed for a few large questions: it has high fixed latency per query, limited concurrency before queuing, and charges per scan or per compute time. Hundreds of small concurrent lookups hit all three limits at once. Its results are consistent; the problem is the access pattern. This is why a serving layer, a derived copy shaped for the request, exists."
+    },
+    {
+      "concept": "The access pattern chooses the store",
+      "q": "A serving layer must return a customer's precomputed risk profile given the customer identifier, within a few milliseconds, at thousands of requests per second. No filtering, text search or joins are needed. Which kind of store fits the pattern?",
+      "options": [
+        "A search index, since it handles any kind of query and so is the safest general choice",
+        "A key-value store, since the only access is a lookup of one record by its identifier",
+        "A real-time analytics store, since the risk profile was computed from recent events",
+        "A relational read model, since the profile was produced by joining several tables"
+      ],
+      "answer": 1,
+      "why": "The store is chosen by how the data is read, not how it was produced. Lookup by identifier, nothing else, is exactly what a key-value store does fastest and most cheaply. A search index serves text and filters, a real-time analytics store serves aggregates over fresh events, and a relational read model is for requests that need joins at read time, which this does not."
+    },
+    {
+      "concept": "Incremental maintenance of a materialized view",
+      "q": "A materialized view keeps, per product, `sum(quantity)` and `max(price)` over an order-lines table. One row is deleted from the base table. Using only the deleted row and the stored view values, which of the two can always be updated correctly?",
+      "options": [
+        "The sum, by subtracting the deleted quantity; the maximum may need the remaining rows to be read again",
+        "The maximum, by comparing with the deleted price; the sum needs the remaining rows to be read again",
+        "Both, because any aggregate can be corrected from the old result and the single row that changed",
+        "Neither, because a delete always invalidates every stored aggregate for the group it belongs to"
+      ],
+      "answer": 0,
+      "why": "Incremental maintenance works when the change alone determines the new answer. For a sum, new equals old minus the deleted value. For a maximum, if the deleted row held the maximum, the next value lies somewhere among the remaining rows and the stored result does not say where, so the group must be rescanned or extra state kept."
+    },
+    {
+      "concept": "Staleness adds up",
+      "q": "An API serves a figure through three stages: a pipeline that lands source data up to 15 minutes late, a materialized view refreshed every 10 minutes, and a response cache with a lifetime of 5 minutes. With no other delays, what is the worst-case age of the data behind a response?",
+      "options": [
+        "5 minutes, because the cache is the last stage and so it alone decides how old a response can be",
+        "15 minutes, because the slowest stage sets the bound and the faster stages fit inside its window",
+        "10 minutes, because that is the average of the three stages' delays",
+        "30 minutes, because each stage can add its full delay on top of the stage before it"
+      ],
+      "answer": 3,
+      "why": "The stages are in series and unsynchronised, so in the worst case a value arrives 15 minutes late, just misses a refresh and waits 10 more, then is cached for 5: `15 + 10 + 5 = 30` minutes. Taking the largest or the last stage ignores that each copy is made from an already aged copy."
+    },
+    {
+      "concept": "Tail latency under fan-out",
+      "q": "A request fans out to 10 backends in parallel and needs all of them to answer. Each backend independently is slow on 1 request in 100. Approximately what share of the fanned-out requests is slow?",
+      "options": [
+        "About 1 percent, the same as a single backend",
+        "About 0.1 percent, because the slow cases average out",
+        "About 10 percent, because any one slow backend delays the whole request",
+        "About 63 percent, because slowness compounds across every backend called"
+      ],
+      "answer": 2,
+      "why": "The request is fast only if all ten are fast: `0.99^10` is about 0.904, so about 9.6 percent are slow. The request waits for its slowest part, so tail events multiply with fan-out and do not average away. The 63 percent figure is the result for 100 backends, `1 - 0.99^100`. This is why the mean hides the problem."
+    },
+    {
+      "concept": "Cursor pagination against offsets",
+      "q": "A client pages through a list sorted by creation time, newest first, using `offset` and `limit` of 50. After it has fetched pages 1 and 2 and before it requests page 3, twenty new rows are inserted at the top. What does the client see on page 3?",
+      "options": [
+        "Exactly the rows it would have seen without the inserts, because offsets are fixed at the first request",
+        "Twenty rows it already received on page 2, because every row shifted down by twenty positions",
+        "A gap of twenty rows it never receives, because the inserts pushed them past the end of page 3",
+        "An error, because the server detects that the underlying result has changed between requests"
+      ],
+      "answer": 1,
+      "why": "An offset counts positions in the current result, and inserts at the top push every existing row down. Positions 100 to 149 now hold rows that were at 80 to 129, so the first twenty repeat. Deletes cause the opposite, skipped rows. A cursor says 'rows after this key', which stays correct whatever is inserted or removed elsewhere."
+    },
+    {
+      "concept": "Idempotency key on writes",
+      "q": "A client sends a write to a data API that creates a payout. The response is lost to a network timeout, so the client does not know whether the write was applied, and it retries. What makes the retry safe?",
+      "options": [
+        "A shorter timeout on the client, so that it notices the lost response and retries more quickly",
+        "A retry with exponential backoff, so that the server has time to finish the first request before the second",
+        "A read of the latest payout before retrying, so the client can compare it with what it meant to create",
+        "An idempotency key sent with both attempts, so the server recognises the repeat and applies the write once"
+      ],
+      "answer": 3,
+      "why": "The client cannot distinguish 'never arrived' from 'applied but the reply was lost', so it must be able to repeat the request without a second effect. A key that identifies the operation lets the server return the original result. Backoff and timeouts change when the duplicate arrives, not whether it is applied, and reading first races with other writers."
+    },
+    {
+      "concept": "API compatibility",
+      "q": "A data API returns a field `revenue` in whole currency units. The team wants it in cents for precision. Which change keeps existing consumers working?",
+      "options": [
+        "Keep `revenue` unchanged and add a new field with the value in cents, since adding a field is compatible",
+        "Change `revenue` to cents under the same name, since the field's name and type remain identical",
+        "Change `revenue` to cents and announce it in the changelog, since documented changes are compatible",
+        "Remove `revenue` and add a new cents field in the same release, since the information is preserved"
+      ],
+      "answer": 0,
+      "why": "An API is a contract on names and meanings. Consumers that ignore unknown fields are unaffected by an addition. Redefining a field under the same name is the worst break because nothing fails: every consumer silently reports figures a hundred times too large. Removing a field breaks consumers loudly. Both need a new version; a changelog does not change client code."
+    },
+    {
+      "concept": "A backfill must never be visible half done",
+      "q": "A serving table must be recomputed for the past two years after a logic fix. The job takes four hours. Which procedure keeps users from seeing wrong data during that time?",
+      "options": [
+        "Update the live table month by month, starting with the most recent, so the newest data is corrected first",
+        "Take the API offline for four hours, run the update in place, then bring the API back up when it finishes",
+        "Build the new version aside, validate it against the warehouse, then switch readers to it in one atomic step",
+        "Run the update in place inside a low-traffic window, since few users will query the table during the night"
+      ],
+      "answer": 2,
+      "why": "An in-place update exposes a mixture of old and new logic for hours, and totals across the boundary are wrong in ways nobody can explain. Building the new version separately lets it be validated and reconciled first, and an atomic switch means every reader sees either all old or all new. Night traffic is lower, not zero, and downtime is avoidable."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Serving layer and store choice",
+      "q": "Explain why an analytical warehouse should not sit directly behind user-facing requests, what a serving layer is, and how the access pattern determines which kind of store to use. Give the matching store for at least three patterns.",
+      "reference": "A warehouse is built to answer a few large questions. Behind a user-facing request it responds in seconds where milliseconds are expected, queues when hundreds of callers arrive at once, and charges for every scan. A serving layer is a derived copy of already modeled data, shaped for one access pattern and rebuilt or updated from the warehouse or the stream. The pattern picks the store: lookup of a record by identifier calls for a key-value store; text search and filtering call for a search index; aggregates over fresh events call for a real-time analytics store; requests that need joins at read time call for a relational read model. Being derived, the copy is never the source of truth.",
+      "rubric": [
+        "Says a warehouse fails behind user requests on latency, concurrency or cost per query",
+        "Says a serving layer is a derived copy of modeled data shaped for one access pattern",
+        "Matches at least three patterns to stores, such as key-value for identifier lookup, search index for text and filters, real-time analytics store for fresh aggregates, relational for joins",
+        "Says the access pattern, not the origin of the data, decides the store, or that the copy is not the source of truth"
+      ]
+    },
+    {
+      "concept": "Precomputation and incremental view maintenance",
+      "q": "Explain what precomputation changes about where work is done, and why a materialized view can be maintained incrementally for some aggregates and not for others. Use a sum and a maximum as examples.",
+      "reference": "Precomputation moves work from query time to write time: the result is computed once when data changes and stored, so each read is a cheap lookup. A materialized view stores such a result. Recomputing it fully on every change is expensive, so the aim is incremental maintenance, applying only the change. That works when the change alone determines the new answer. A sum qualifies: on insert add the value, on delete subtract it. A maximum works on insert, by comparing with the new value, but not after a delete of the row holding the maximum, because the next largest value lies among the remaining rows and the stored result does not contain it. The view must rescan that group or keep extra state.",
+      "rubric": [
+        "Says precomputation moves work from read time to write time so reads become cheap",
+        "Says incremental maintenance requires that the change alone determines the new result",
+        "Says a sum can be maintained by adding or subtracting the changed value",
+        "Says a maximum fails on delete because the next value must be found among the remaining rows"
+      ]
+    },
+    {
+      "concept": "Reverse ETL failure modes",
+      "q": "A company starts pushing modeled customer scores from the warehouse into its CRM and support tools. Describe what reverse ETL is for and three ways it commonly fails.",
+      "reference": "Reverse ETL copies modeled data from the warehouse into operational tools so that people act on it where they work, for example a churn score shown to a support agent. It fails in three typical ways. First, the warehouse becomes an undeclared source of truth: operational tools now depend on a field that nobody agreed the warehouse owns, with no contract or availability target. Second, loops: the synced field is extracted from the CRM back into the warehouse by the normal ingestion and treated as source data, so the model feeds on its own output. Third, deletes do not propagate: a customer removed or erased in the warehouse stays in every destination, which is both a data quality and a privacy failure.",
+      "rubric": [
+        "Says reverse ETL pushes modeled warehouse data into operational tools",
+        "Says the warehouse can become an undeclared source of truth without ownership or guarantees",
+        "Says synced data can be extracted back into the warehouse, creating a loop",
+        "Says deletes that never propagate leave removed records in the destination tools"
+      ]
+    },
+    {
+      "concept": "Latency and freshness as one objective",
+      "q": "A team adds a cache with no invalidation rule in front of a data API and reports that the latency objective is now met. Explain what is wrong with this conclusion, covering tail latency, how staleness accumulates and what the objective should state.",
+      "reference": "A fast answer that is stale is also a failure, so latency alone is the wrong objective. Staleness adds along the path: pipeline delay, plus view refresh interval, plus cache lifetime, and a cache with no invalidation rule is a second copy of the data with no date on it, so nobody can say how old a response is. The latency claim also needs to be about the tail and not the mean, because the mean hides slow requests, and a request that fans out to many backends is as slow as its slowest call, so rare slowness becomes common. The objective should state both: a percentile latency target and a maximum age of the data, with the cache given a lifetime or invalidated on change.",
+      "rubric": [
+        "Says a fast but stale answer is a failure, so the objective must cover latency and freshness together",
+        "Says staleness is the sum of pipeline delay, refresh interval and cache lifetime",
+        "Says a cache without an invalidation rule or lifetime is an undated copy whose age is unknown",
+        "Says latency must be stated as a tail percentile because the mean hides slow requests, or because fan-out amplifies them"
+      ]
+    }
+  ]
+}

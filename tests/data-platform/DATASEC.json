@@ -1,0 +1,161 @@
+{
+  "course": "DATASEC",
+  "label": "Data security & access control",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Role-based control and role explosion",
+      "q": "A company uses role-based access control. Access to sales data must depend on region (6 regions), department (5 departments) and sensitivity level (3 levels), and every combination can occur. If each combination is expressed as its own role, how many roles result, and what does that illustrate?",
+      "options": [
+        "14 roles, because roles add across dimensions; it shows role-based control scales linearly",
+        "30 roles, because sensitivity is a property of the data and never needs to be part of a role",
+        "90 roles, because roles multiply across dimensions; it shows why pure role-based control strains",
+        "3 roles, because only the dimension with the fewest values has to be modeled as roles"
+      ],
+      "answer": 2,
+      "why": "Every combination needs its own role, so the count is the product: 6 times 5 times 3 is 90. Adding one more dimension multiplies again. This is the weakness of role-based control once access depends on several things at once, and the reason attribute-based policies exist. Adding the dimensions (14) would only work if they were independent grants."
+    },
+    {
+      "concept": "Attribute-based control covers future data",
+      "q": "A warehouse uses an attribute-based policy: any column tagged `personal` is masked for users without the `privacy_cleared` attribute. Next week an engineer adds a new table with a phone number column and tags it `personal`. What must the security team do for that column to be protected?",
+      "options": [
+        "Nothing more, because the policy is evaluated on the tag and so applies to the new column at once",
+        "Create a new role for the table and assign it to every user who should see the unmasked value",
+        "Re-run the policy deployment, because policies bind to the columns that existed when they were made",
+        "Add a view over the new table that hides the phone number, and revoke access to the base table"
+      ],
+      "answer": 0,
+      "why": "The policy refers to attributes, not to a list of objects, so any column carrying the tag falls under it the moment it is tagged. That is the practical advantage over per-object grants: one policy covers columns that do not exist yet. What remains necessary is tagging itself, which is why classification has to be reliable."
+    },
+    {
+      "concept": "Row-level security",
+      "q": "A regional manager and a national director run the identical query `SELECT sum(amount) FROM sales` on a table protected by a row-level security policy on region. What should happen?",
+      "options": [
+        "The manager's query fails with a permission error, because it lacks the filter on their own region",
+        "Both get the national total, because aggregate functions are computed before row policies apply",
+        "The manager gets a null result, because row policies mask values and leave the row count unchanged",
+        "Each gets a sum over only the rows they are allowed to see, so the two results differ"
+      ],
+      "answer": 3,
+      "why": "Row-level security makes the engine apply a predicate tied to the caller before anything else in the query, so the same text returns a regional sum to one user and a national sum to another. No error is raised and the user need not add a filter. Masking values while keeping rows describes column masking, a different mechanism."
+    },
+    {
+      "concept": "Column masking",
+      "q": "A column holding national identity numbers has a masking policy. Which behaviour describes column masking as an engine feature?",
+      "options": [
+        "The column is stored encrypted, and only users who hold the decryption key are able to run queries on the table",
+        "The same query returns the full value, a partial value or a null for that column, depending on who runs it",
+        "Rows containing an identity number are removed from the result for any user who lacks the clearance",
+        "The column is copied into a separate restricted table, and unprivileged users query a table without it"
+      ],
+      "answer": 1,
+      "why": "Masking is applied at query time per caller: one stored value, several presentations. A support agent may see the last four digits, an analyst a null, a fraud investigator the whole number, all from the same table and query. Removing rows is row-level security, and storage encryption does not vary what an authorised query returns."
+    },
+    {
+      "concept": "Enforcement must be in the engine",
+      "q": "A dashboard shows each sales representative only their own customers, using a filter configured in the dashboard tool. The dashboard's service account and all analysts have `SELECT` on the underlying table, and several representatives also hold analyst access for ad hoc reports. How well is customer data protected between representatives?",
+      "options": [
+        "Fully, because the representatives reach the data through the dashboard and its filter applies on every load",
+        "Fully, as long as the dashboard filter is defined on the server side and not in the browser",
+        "Partly, because the filter protects the rows but still exposes the column names of the table",
+        "Not at all against anyone who queries the table directly, since the filter is outside the engine"
+      ],
+      "answer": 3,
+      "why": "A filter in a dashboard or a view constrains one path to the data. Anyone holding `SELECT` on the table can open a SQL client and read every row, and the engine has no rule telling it otherwise. Protection exists only where the engine enforces it on every query, whichever tool sent it. Server-side filtering in the dashboard is still outside the engine."
+    },
+    {
+      "concept": "Least privilege for service identities",
+      "q": "A nightly pipeline copies three tables from one schema into a reporting schema. It runs under a service account that was given the administrator role 'to avoid permission problems'. What is the main risk?",
+      "options": [
+        "The pipeline will run more slowly, because the engine checks more privileges for administrator sessions",
+        "A leaked credential or a bug in the job can read, alter or drop anything, far beyond the three tables",
+        "Audit logs stop recording the account's activity, because administrator actions are exempt from logging",
+        "Other pipelines cannot run at the same time, because an administrator session locks the whole warehouse"
+      ],
+      "answer": 1,
+      "why": "The damage an identity can do is bounded by what it is allowed to do. A job that needs read on three tables and write on one schema, but holds administrator rights, turns a leaked key or a wrong table name into a full breach or data loss. Service identities are where this is most often forgotten because nobody 'is' the account."
+    },
+    {
+      "concept": "Who controls the encryption keys",
+      "q": "A cloud warehouse encrypts all data at rest by default with keys the provider manages. A security review asks what would change if the company used keys it controls itself. What is the substantive difference?",
+      "options": [
+        "The data becomes encrypted with a stronger algorithm, since customer keys use longer key lengths",
+        "Queries by authorised users return ciphertext unless they supply the key along with each query",
+        "The company can revoke or rotate the key itself, cutting off access to the data without the provider",
+        "Encryption in transit is no longer needed, since data protected by a customer key is safe on the wire"
+      ],
+      "answer": 2,
+      "why": "Encryption at rest is largely a default; the remaining decision is control. With a key the company holds, it decides rotation, can see key use in its own logs, and can revoke the key so the stored data becomes unreadable, including to the provider. The algorithm is usually the same, authorised queries are transparent, and transit encryption is a separate layer."
+    },
+    {
+      "concept": "Secrets belong in a secret manager",
+      "q": "A database password is stored as a plain value in a job's configuration file, which is committed to the team's private Git repository. Why is this a problem even though the repository is private?",
+      "options": [
+        "Every clone and the full history now hold the password, so access to the code is access to the database",
+        "Git corrupts special characters in passwords, so the job will sooner or later fail to authenticate",
+        "Private repositories are indexed by public search engines by default once they have been inactive for some months",
+        "Configuration files are read after the job connects, so the password is in fact never used by the job"
+      ],
+      "answer": 0,
+      "why": "A secret in a repository is copied to every laptop and build system that clones it and stays in history after it is deleted from the file. Access to the code becomes access to the database, with no record of who used it. A secret manager gives the job the value at run time, scoped to its identity, logged and rotatable in one place."
+    },
+    {
+      "concept": "Audit logs must be queryable",
+      "q": "After a suspected leak, the security lead asks: 'Which identities read the `patients` table in the last 30 days?' The platform has audit logging enabled, writing raw files to cold storage that nobody has ever opened. What is the accurate assessment?",
+      "options": [
+        "The control is complete, because enabling audit logging is what regulations and auditors require",
+        "The control is unnecessary, because access grants already show who was able to read the table",
+        "The control is complete, as long as the files are kept for longer than the 30 days in question",
+        "The control is unproven, because logs give value only if someone can actually query them for this"
+      ],
+      "answer": 3,
+      "why": "An audit log exists to answer who read which data and when. If the format is unknown, the files are unparsed and no query has ever been run, the answer may take weeks or prove impossible, for example if reads were never logged at table level. Grants show who could read, not who did. Retention alone does not make logs usable."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Role-based against attribute-based control",
+      "q": "Compare role-based and attribute-based access control: how each decides, what each is good at, and the situation in which role-based control stops scaling.",
+      "reference": "Role-based control grants privileges to roles and roles to people. It is simple to reason about and audits well, because 'who can read this table' is answered by listing a role's members. It strains when access depends on several dimensions at once, such as region, department and sensitivity, because every combination needs its own role and the number multiplies. Attribute-based control evaluates a policy over attributes of the user and of the data, for example a tag marking a column as personal. One policy then covers every tagged column, including ones created later. Its cost is that correctness depends on attributes and tags being accurate, and the effective access of one person is harder to read off. Many platforms combine both.",
+      "rubric": [
+        "Says role-based control assigns privileges to roles and roles to users, and is simple and easy to audit",
+        "Says roles multiply when access depends on several dimensions at once, with a reason or example",
+        "Says attribute-based control decides from user and data attributes such as tags, so one policy covers many objects including future ones",
+        "Says attribute-based control depends on correct tagging or is harder to audit per person"
+      ]
+    },
+    {
+      "concept": "Engine enforcement",
+      "q": "A team protects salary data by giving analysts a view that omits the salary column, while analysts keep `SELECT` on the base table 'for convenience'. Explain what is wrong and how row-level security and column masking should be set up instead.",
+      "reference": "The view only offers a path that hides the column. Because analysts still hold `SELECT` on the base table, anyone can query it directly from a SQL client or notebook and read every salary; nothing in the engine stops them. A filter in a view or dashboard protects nothing against direct access. The protection has to be a policy attached to the table and evaluated by the engine on every query, whichever tool sends it: a masking policy on the salary column that returns the value, a partial value or a null according to the caller, and a row policy if visibility also depends on, say, department. Alternatively revoke base table access entirely so the view is the only path.",
+      "rubric": [
+        "Says direct queries on the base table bypass the view, so the column is exposed",
+        "Says enforcement must be done by the engine on every query, independent of the tool",
+        "Describes column masking as returning a full, partial or null value depending on who asks",
+        "Describes row-level security as limiting which rows a user sees, or says base table access must be revoked if a view is used"
+      ]
+    },
+    {
+      "concept": "Least privilege, secrets and service identities",
+      "q": "You inherit a pipeline whose service account is a warehouse administrator and whose password sits in the job's configuration file. Describe what you would change and why each change matters.",
+      "reference": "First reduce the account's privileges to what the job does: read on its source tables, write on its target schema, nothing else. An identity's privileges bound the damage of a bug or a stolen credential, and pipelines deserve least privilege as much as people do. Second, move the password out of configuration into a secret manager, fetched at run time by the job's identity, or better, replace the password with short-lived credentials tied to the workload. A secret in a file is copied to every clone and stays in history. Third, rotate the existing password, since it must be treated as exposed. Finally check that the account's activity appears in audit logs so later misuse can be seen.",
+      "rubric": [
+        "Says the account should hold only the specific read and write privileges the job needs, because privileges bound the damage",
+        "Says the secret must move to a secret manager or short-lived credentials, because configuration and code are copied and kept in history",
+        "Says the existing password must be rotated because it has already been exposed",
+        "Says service identities are commonly over-privileged or mentions auditing the account's activity"
+      ]
+    },
+    {
+      "concept": "Encryption keys and audit logs",
+      "q": "A manager says: 'Our data is encrypted at rest and in transit and audit logging is switched on, so we are covered.' Explain what these controls do and do not protect against, and the two decisions that remain.",
+      "reference": "Encryption at rest protects against someone obtaining the storage media or raw files; encryption in transit protects against interception on the network. Neither restricts an authorised identity: a user or service account with access reads plaintext, so encryption does not replace access control. Since both are mostly defaults now, the remaining encryption decision is who controls the keys. Provider-managed keys are simplest; customer-controlled keys let the company rotate and revoke, and see key usage, at the price of operating them. Audit logging is only a control if the logs can answer who read which data and when. That requires that reads are captured at the right granularity, that the logs are loaded somewhere queryable and that somebody actually reviews or tests them.",
+      "rubric": [
+        "Says encryption at rest and in transit protect stored media and network traffic, not against an identity that has access",
+        "Says the remaining encryption decision is who controls the keys, with a consequence such as revocation or rotation",
+        "Says audit logs must answer who read which data and when",
+        "Says logs are worthless unless they are queryable and someone actually uses or tests them"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "ADV_ML",
+  "label": "Adversarial ML & model robustness",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Evasion happens at inference time",
+      "q": "An image classifier scores 99 percent on its test set. An attacker adds a pattern to a stop sign that a person does not notice, and the deployed classifier labels it a speed limit sign. Which class of attack is this?",
+      "options": [
+        "Poisoning, since the attacker corrupted the data that the model was trained on",
+        "Extraction, since the attacker rebuilt the model from its answers to queries",
+        "Evasion, since a crafted input at inference time caused the misclassification",
+        "Membership inference, since the attacker learned what the training set held"
+      ],
+      "answer": 2,
+      "why": "The model and its training were untouched; only the input presented at inference time was manipulated, which defines evasion. Poisoning acts earlier, on the training data or process. Extraction and membership inference are attacks on confidentiality: they learn something about the model or its data and do not cause a wrong prediction."
+    },
+    {
+      "concept": "Why evasion works: decision boundaries lie close",
+      "q": "A classifier has very high accuracy on held-out test data. Why does that not imply that small deliberate perturbations will fail to change its predictions?",
+      "options": [
+        "Accuracy covers natural inputs, yet boundaries can lie near them in chosen directions",
+        "High accuracy means the test set was memorised, so that any change at all to an input breaks it",
+        "Perturbations move the input far outside the range of valid pixel values",
+        "Accuracy and robustness are one quantity measured on two different datasets"
+      ],
+      "answer": 0,
+      "why": "Test accuracy says how often naturally occurring inputs fall on the right side of the decision boundary. It says nothing about distance to it. In high-dimensional input spaces there are directions in which the boundary is very close to an ordinary input, and an attacker searches for exactly those. The perturbed input remains a valid image and looks unchanged."
+    },
+    {
+      "concept": "Poisoning and backdoors",
+      "q": "A model trained on scraped data behaves normally in every evaluation, but labels any image carrying a small yellow square as 'authorised'. What is this, and why did evaluation not catch it?",
+      "options": [
+        "Evasion; the evaluation set was too small to include adversarial examples",
+        "Extraction; the evaluation did not count how many queries had been sent",
+        "Overfitting; the evaluation reused images that were in the training set",
+        "A poisoning backdoor; clean evaluation data never contains the trigger"
+      ],
+      "answer": 3,
+      "why": "A backdoor is planted at training time by adding examples that pair a trigger with the attacker's label. The model learns the normal task and the hidden rule together. On clean inputs it is indistinguishable from an honest model, so ordinary accuracy measurement passes. It fires only when the trigger appears, which only the attacker knows to present."
+    },
+    {
+      "concept": "Attacks are organised by when the attacker acts",
+      "q": "Which capability does a poisoning attack require that an evasion attack does not?",
+      "options": [
+        "Read access to the weights of the model at the time that it is deployed",
+        "Influence over some of the data or the process used to train the model",
+        "The ability to send a very large number of queries to the deployed model",
+        "Knowledge of which individual records were used in the training set"
+      ],
+      "answer": 1,
+      "why": "Poisoning acts before deployment, so the attacker must be able to contribute to or alter training data, labels or the training pipeline, for instance through scraped web content or a shared dataset. Evasion needs only the ability to present inputs to the finished model. Neither attack requires the weights or knowledge of specific training records."
+    },
+    {
+      "concept": "Extraction attacks confidentiality of the model",
+      "q": "A paid prediction API returns class probabilities. A competitor sends a large number of queries, trains its own model on the answers, and ends up with one that behaves almost identically. What has been violated?",
+      "options": [
+        "Integrity of the model, since its predictions were altered by the queries",
+        "Availability of the model, since the queries used up all of its capacity",
+        "Confidentiality of the model, since its behaviour was copied from its outputs",
+        "Privacy of the training data, since individual records were recovered"
+      ],
+      "answer": 2,
+      "why": "Model extraction rebuilds a model's function from its answers, taking the value of the training effort without access to weights or data. The original keeps working and its predictions are unchanged, so integrity and availability hold. No individual training record was revealed, which would be a different confidentiality attack on the data."
+    },
+    {
+      "concept": "Membership inference reveals the training data",
+      "q": "A model was trained on records of patients with a particular disease. From the model's outputs an attacker determines that a specific person's record was in the training set. Why is this a harm in itself?",
+      "options": [
+        "Membership alone reveals that the person was a patient with that condition",
+        "It lets the attacker change the diagnosis that the model gives this person",
+        "It gives the attacker a working copy of the weights of the hospital's model",
+        "It makes the model misclassify later patients who resemble this person"
+      ],
+      "answer": 0,
+      "why": "Models tend to behave slightly differently on examples they were trained on, and that difference can be measured from outside. When the training set is defined by a sensitive property, knowing someone is in it discloses that property. Nothing is altered and nothing is copied; the leak is a fact about an individual."
+    },
+    {
+      "concept": "Black-box attacks transfer",
+      "q": "A team argues that its classifier is safe from evasion because the weights are secret and only predictions are exposed. What is the flaw in this argument?",
+      "options": [
+        "Weights can always be read out exactly from a handful of API responses",
+        "Evasion attacks make no use of gradients, so weight access is irrelevant",
+        "Secret weights make attacks easier, since nobody is able to audit the model",
+        "Examples crafted on a substitute model often fool the hidden one as well"
+      ],
+      "answer": 3,
+      "why": "White-box access makes attacks easiest, but it is not required. Models trained on similar data learn similar boundaries, so an adversarial example built against a model the attacker trained themselves frequently transfers to the target. Query-based attacks need only outputs. Secrecy raises cost modestly and is not a robustness property."
+    },
+    {
+      "concept": "Adversarial training trades clean accuracy for robustness",
+      "q": "After adversarial training, a classifier's accuracy on clean inputs falls from 95 to 88 percent, and its accuracy under the attack used during training rises from 5 to 50 percent. What is the right reading?",
+      "options": [
+        "The training failed, since a real defence would never lower accuracy on clean inputs",
+        "This is the expected trade: robustness to that attack bought with clean accuracy",
+        "The model now resists all attacks, as accuracy under attack rose tenfold",
+        "The drop shows the adversarial examples were mislabelled during training"
+      ],
+      "answer": 1,
+      "why": "Training on adversarial examples buys robustness to the perturbations it was trained against and typically costs some accuracy on ordinary inputs, so both numbers must be reported. The gain is partial, half of the attacked inputs still fail, and it says little about different or stronger attacks. A drop in clean accuracy is normal, not a sign of error."
+    },
+    {
+      "concept": "Evaluate against an adaptive adversary",
+      "q": "A paper proposes a defence that transforms each input before classification. It reports 90 percent robust accuracy against a standard gradient attack that was run without any change for the defence. Why is this weak evidence?",
+      "options": [
+        "Gradient attacks are obsolete, so only black-box attacks count as evidence",
+        "Robust accuracy cannot be measured for a defence that modifies its input",
+        "The attack was not adapted to the defence, and one built around it may succeed",
+        "Ninety percent falls below the level at which a defence is regarded as useful"
+      ],
+      "answer": 2,
+      "why": "A real attacker knows the defence and designs the attack for it. Many published defences only broke the particular attack used in their evaluation, for example by hiding gradients, and collapsed once the attack accounted for the transformation. A robustness claim is credible only against an adversary who adapted to the defence."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Organising attacks by goal and timing",
+      "q": "Lay out the main classes of attack on a learned model, organised by what the attacker wants and when they act. For each class say what the attacker needs to be able to do.",
+      "reference": "At inference time, evasion targets integrity: the attacker crafts an input that the deployed model misclassifies while a person sees nothing unusual, and needs only to present inputs. At training time, poisoning also targets integrity or availability: the attacker inserts data that degrades the model or plants a backdoor that fires on a trigger, and needs influence over training data or the pipeline. Against confidentiality there are two targets. Extraction rebuilds the model's behaviour from its answers and needs query access. Membership inference and training-data extraction reveal what the model was trained on, also from queries. Each is easier with white-box knowledge of the weights, but most work in a black-box setting.",
+      "rubric": [
+        "Describes evasion as crafted inputs at inference time that cause misclassification, needing only input access",
+        "Describes poisoning as acting at training time to degrade the model or plant a backdoor, needing influence over training data",
+        "Describes extraction as copying the model's behaviour through its outputs",
+        "Describes membership inference or training-data extraction as revealing what the model was trained on"
+      ]
+    },
+    {
+      "concept": "Why evasion works and why secrecy does not stop it",
+      "q": "Explain why a highly accurate classifier can still be fooled by perturbations too small for a person to notice, and why keeping the model's weights secret is not a sufficient defence.",
+      "reference": "Accuracy measures whether ordinary inputs fall on the correct side of the model's decision boundary, not how far from it they are. The boundaries a model learns lie much closer to typical inputs than intuition suggests, in directions that do not correspond to anything a person perceives, and input spaces have so many dimensions that a tiny change in each adds up. An attacker with the weights follows the gradient to find such a direction. Without the weights the attack still works: models trained for the same task learn similar boundaries, so an example crafted against a substitute model the attacker trained often transfers to the target, and query-based attacks can estimate what is needed from outputs alone.",
+      "rubric": [
+        "Says accuracy on natural inputs does not measure distance to the decision boundary",
+        "Says boundaries lie close to ordinary inputs, so a small targeted change crosses them",
+        "Says white-box access makes the attack easy because gradients show the direction",
+        "Says secrecy fails because adversarial examples transfer from substitute models or can be found by querying"
+      ]
+    },
+    {
+      "concept": "Defences are partial; adaptive evaluation",
+      "q": "A vendor claims its image classifier is 'robust to adversarial attacks' and cites robust accuracy under one standard attack. Explain why defences in this field are partial, and describe how such a claim should be evaluated before it is believed.",
+      "reference": "The best-established defence, adversarial training, makes the model robust to the kind and size of perturbation it was trained on, at a cost in accuracy on clean inputs, and gives no assurance against other perturbations. Many other published defences were later broken, because they were tested only against attacks that did not account for the defence. A sound evaluation states the threat model: what the attacker knows and how large a perturbation is allowed. It then attacks with an adaptive adversary, one who knows the defence and designs the attack around it, uses more than one attack, and reports clean accuracy next to robust accuracy. A claim resting on one unadapted attack should be read as untested.",
+      "rubric": [
+        "Says adversarial training gives robustness only to the perturbations trained against and costs clean accuracy",
+        "Says many defences were broken because attackers adapted to them",
+        "Says evaluation must use an adaptive adversary who knows the defence",
+        "Says the claim needs a stated threat model and clean accuracy reported next to robust accuracy"
+      ]
+    },
+    {
+      "concept": "A taxonomy keeps the threat model from stopping at classical flaws",
+      "q": "The threat model for a fraud-detection model lists SQL injection, weak authentication on the scoring API and an exposed storage bucket. The model is retrained weekly on transaction data that includes customer-reported labels. Explain what the threat model is missing and how an attack taxonomy helps.",
+      "reference": "The list covers the application around the model and nothing about the model as a learned system. A taxonomy of attacks on machine learning prompts the missing questions by attacker goal and stage. Evasion: fraudsters can shape transactions until the model scores them as legitimate, probing through the system's responses. Poisoning: because retraining uses data and labels that customers influence, an attacker can feed in mislabelled or crafted examples that shift the model or plant a blind spot. Extraction: enough scored queries let someone approximate the model and then search for evasions offline. Privacy: outputs may reveal whether a person's transactions were in the training data. Walking a taxonomy turns these from afterthoughts into enumerated threats with known mitigations.",
+      "rubric": [
+        "Says the threat model covers only classical application flaws and omits attacks on the model itself",
+        "Identifies poisoning through the retraining data or labels because outsiders can influence them",
+        "Identifies evasion or extraction through the scoring interface",
+        "Says a taxonomy helps because it enumerates attack classes by goal and stage so none is overlooked"
+      ]
+    }
+  ]
+}

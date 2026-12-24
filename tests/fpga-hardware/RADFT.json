@@ -1,0 +1,161 @@
+{
+  "course": "RADFT",
+  "label": "Radiation effects & fault mitigation",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Total ionizing dose is cumulative drift that redundancy cannot fix",
+      "q": "On a long mission a device shows supply current creeping up and timing margins shrinking steadily as dose accumulates. The team proposes triplicating the logic to handle it. Why does that not help?",
+      "options": [
+        "Triplication masks dose effects only when voters are placed inside every feedback loop of the design, which was not done",
+        "All three copies sit in the same silicon and drift together, so there is no healthy majority to outvote the damage",
+        "Dose damage flips configuration bits faster than a majority voter can respond, so scrubbing is what is needed instead",
+        "Triplication triples the sensitive area, so the dose accumulated by each copy rises by that same factor of three"
+      ],
+      "answer": 1,
+      "why": "Dose is a gradual parametric shift of every transistor in the part, not an isolated bit flip. Redundancy works by outvoting one wrong copy, and here all copies degrade alike. Only part selection and shielding address it. Dose does not flip bits, voter placement is irrelevant to drift, and dose per unit of silicon does not depend on how much logic is used."
+    },
+    {
+      "concept": "A transient becomes an error only if a flip-flop captures it",
+      "q": "A combinational path receives the same rate of single-event transient pulses before and after its clock is raised from 50 MHz to 200 MHz. What happens to the rate of errors those pulses cause, and why?",
+      "options": [
+        "It stays the same, because the pulse rate is set by the particle flux and has nothing to do with the clock frequency",
+        "It falls, because a shorter clock period leaves each pulse less time to travel down the path to a flip-flop input",
+        "It falls, because faster clocking refreshes each flip-flop sooner and so overwrites any bad value it has captured",
+        "It rises, because there are more capturing clock edges per second for a pulse to coincide with at a flip-flop"
+      ],
+      "answer": 3,
+      "why": "A transient is harmless unless it is present at a flip-flop input during the capture window. The pulse rate is fixed by flux, but the fraction of time spent in capture windows grows with the number of edges per second, so the error rate grows roughly with frequency. The pulse propagates in the same time either way, and a faster refresh does not undo a value already passed downstream."
+    },
+    {
+      "concept": "Latch-up is cleared only by removing power",
+      "q": "A device under beam suddenly draws several times its normal current and stops responding. A reset pulse and a full reconfiguration change nothing: the current stays high. Which effect is this, and what clears it?",
+      "options": [
+        "Single-event latch-up: a parasitic conducting path that only removing power clears, ideally before it overheats",
+        "Single-event functional interrupt: the control logic is hung, and a second and longer reset pulse will release it",
+        "Total ionizing dose: the accumulated damage has reached its limit, and a period of annealing will recover the part",
+        "Configuration upset: a routing bit has joined two drivers, and one readback scrub cycle will repair the bit"
+      ],
+      "answer": 0,
+      "why": "Latch-up is a self-sustaining high-current state in the parasitic structure of the silicon, and it holds for as long as power is applied. A functional interrupt or a configuration upset would have yielded to the reset or to the reconfiguration, which the stem rules out. Dose arrives gradually, not as a sudden step in current."
+    },
+    {
+      "concept": "A configuration upset in an SRAM FPGA changes the circuit and persists",
+      "q": "In an SRAM FPGA a particle flips one configuration bit that controls a routing switch used by the design. How does this differ from a flip in a user flip-flop that is loaded with new data every cycle?",
+      "options": [
+        "It is corrected on the next clock edge, because the configuration memory is reloaded from external flash each cycle",
+        "It is harmless unless the same bit is hit twice, because routing bits are stored with built-in triple redundancy",
+        "It changes the circuit itself and stays wrong until the bit is rewritten, while the flip-flop is overwritten by new data",
+        "It lasts for one clock cycle only, while the flip-flop error persists until the whole device is reconfigured from flash"
+      ],
+      "answer": 2,
+      "why": "Configuration memory defines the look-up tables and the routing, and nothing in normal operation rewrites it. A flipped routing bit is therefore a changed circuit that stays changed until scrubbing or reconfiguration. A flip-flop that takes fresh data each cycle loses its bad value at the next load. Configuration is loaded once at power-up, not per cycle, and it is not internally triplicated."
+    },
+    {
+      "concept": "Upset rate is flux times cross-section times bits",
+      "q": "A memory has a per-bit upset cross-section of `1e-14 cm^2` and holds `1e8` bits. In a flux of 10 particles per cm^2 per hour, what is its upset rate in FIT, where 1 FIT is one failure per `1e9` device-hours?",
+      "options": [
+        "About 10 FIT",
+        "About 1,000 FIT",
+        "About 10,000 FIT",
+        "About 100,000 FIT"
+      ],
+      "answer": 2,
+      "why": "Rate is flux times cross-section times bits: `10 * 1e-14 * 1e8 = 1e-5` upsets per hour. FIT counts failures per `1e9` hours, so multiply by `1e9` to get `1e4`, which is 10,000 FIT. Forgetting the flux factor of ten gives 1,000, and the other values come from slipping a power of ten in the bit count or the FIT conversion."
+    },
+    {
+      "concept": "Flash and antifuse configuration is robust but the flip-flops are not",
+      "q": "A team moves a design from an SRAM FPGA to a flash-based FPGA and removes all protection of the user registers, arguing that the part is now immune to upsets. What is wrong with the argument?",
+      "options": [
+        "Flash cells upset about as easily as SRAM cells, so the configuration still has to be scrubbed just as often as it was before",
+        "The flash configuration is far harder to upset, but the user flip-flops are ordinary storage and can still be flipped",
+        "Flash parts do not suffer dose damage, but they latch up more readily, so registers need power cycling in place of voters",
+        "The flash configuration and its flip-flops are both robust, but the voters were the only defence against clock transients"
+      ],
+      "answer": 1,
+      "why": "The technology choice hardens the configuration, which removes the persistent circuit-changing upset. It does nothing for the state held in user flip-flops, which are built like any other and still need triplication or equivalent. Flash cells are much harder to upset than SRAM cells, and flash parts are not exempt from dose or from the heaviest ions."
+    },
+    {
+      "concept": "Scrubbing never restores flip-flop state",
+      "q": "A triplicated design in an SRAM FPGA is scrubbed continuously. An upset corrupts the count register in one domain of a counter that has no voters in its feedback path. After the next scrub pass, what is the state of that domain?",
+      "options": [
+        "Still wrong: scrubbing rewrites configuration memory and does not touch flip-flop contents, so the bad count remains",
+        "Repaired: the scrubber reads back the flip-flop values with the configuration and rewrites any that disagree",
+        "Repaired: the output voter drives the majority value back into the registers of all three domains on every cycle",
+        "Still wrong for one more cycle, after which the domain reloads its count from the other two domains by itself"
+      ],
+      "answer": 0,
+      "why": "Scrubbing, blind or by readback, restores configuration bits only. User state is not part of what it rewrites. A counter's next value depends on its current one, so without a voter in the feedback path the wrong domain never rejoins the others. An output voter hides the disagreement at the output but feeds nothing back into the domains."
+    },
+    {
+      "concept": "Synthesis can merge the redundant copies",
+      "q": "An engineer adds TMR by instantiating a module three times in RTL with a voter on the outputs. After synthesis the resource count is barely higher than for the unprotected design. What is the most likely explanation?",
+      "options": [
+        "Voters are small, so three copies of well-written logic normally cost only a few percent more than one copy does",
+        "The tool packed the three copies into shared look-up tables, which is safe because each still has its own output",
+        "The tool retimed registers across the voter, which reduces area a great deal but keeps three independent domains",
+        "The tool recognised three equivalent circuits and merged them into one, so the redundancy exists only in the source"
+      ],
+      "answer": 3,
+      "why": "Three copies with the same inputs compute the same function, and an optimiser removes duplicate logic unless told to preserve it. The result votes one circuit against itself and tolerates nothing. Real TMR costs more than three times the logic, never a few percent. Sharing look-up tables would itself destroy independence, and retiming does not shrink a design to a third."
+    },
+    {
+      "concept": "Only a beam shows multi-cell upsets, functional interrupts and latch-up",
+      "q": "A design passed a fault-injection campaign that flipped every configuration bit, one at a time, with all resulting errors masked. What does a beam test still add to this evidence?",
+      "options": [
+        "Nothing beyond a measured rate: an exhaustive single-bit campaign already covers every effect that one particle can have on the device",
+        "Upsets of several cells from one particle, functional interrupts and latch-up, none of which single-bit injection can produce",
+        "A measurement of total dose tolerance only, since injection already reproduces every single-event effect a particle can cause",
+        "Confirmation of timing closure under stress, since particle strikes mainly expose the logic paths that have too little slack"
+      ],
+      "answer": 1,
+      "why": "Injection measures how sensitive the design is to the faults you chose to inject. A real particle can flip adjacent cells together, which can hit two TMR domains at once, and can hang or latch the device through structures injection never reaches. A beam is the only test that shows those. It is not chiefly a dose test or a timing test."
+    }
+  ],
+  "open": [
+    {
+      "concept": "TMR is masking, not repair",
+      "q": "An engineer triplicates a design in an SRAM FPGA, places voters only at the outputs and does no scrubbing. Explain why this protection degrades over a long mission, and name the two additions that fix it, saying what each one does and does not do.",
+      "reference": "A voter outvotes one wrong domain but corrects nothing, so the faulty domain stays faulty. A configuration upset persists until rewritten, and a corrupted register inside a feedback loop, such as a counter or state machine, never resynchronises. Errors therefore accumulate, and the next upset in a different domain leaves two domains wrong and the voted output wrong. Scrubbing rewrites the configuration memory, blind or by readback, so configuration errors do not persist, but it does not restore flip-flop state. Voters inside the feedback loops make each domain load the majority value every cycle, which repairs corrupted state.",
+      "rubric": [
+        "Says the voter hides a wrong domain without correcting it, because voting only selects the majority output",
+        "Says errors accumulate until a second domain fails, because nothing removes the first fault",
+        "Says scrubbing is needed because it rewrites configuration memory, and that it does not restore flip-flop state",
+        "Says voters inside feedback loops are needed because they overwrite a corrupted domain's state with the majority value"
+      ]
+    },
+    {
+      "concept": "How redundancy is defeated",
+      "q": "A triplicated design in an SRAM FPGA still fails from single events under beam, although synthesis kept all three copies. Explain how each of these can defeat TMR: a single routing upset, an asynchronous input, and the clock, reset or voter. Give a countermeasure for each.",
+      "reference": "One configuration bit can connect or disturb routing belonging to two domains when they are placed close together, so a single upset breaks two copies and the vote fails; the domains must be kept physically apart. An asynchronous input passed through three separate synchronizers can be resolved on different clock cycles, so the domains disagree with no upset at all and can diverge permanently; the synchronized values must be voted before use. A clock, reset, input pin or voter that is not itself triplicated is common to all three domains, so one transient on it corrupts all of them together; these must be triplicated too or hardened.",
+      "rubric": [
+        "Says one routing upset can affect two domains because a configuration bit can bridge nets of copies placed close together, and proposes physical separation",
+        "Says three synchronizers can resolve an asynchronous input on different cycles so the domains disagree, and proposes voting the synchronized signal",
+        "Says a shared clock, reset, I/O or voter is a common-mode point because one event on it reaches all three domains",
+        "Says the common-mode elements must themselves be triplicated or hardened"
+      ]
+    },
+    {
+      "concept": "Error-correcting codes with scrubbing, and safe state machines",
+      "q": "A block memory is protected by a code that corrects one bit error per word and detects two. A control state machine is one-hot encoded with no handling of unused states. Explain why the memory still needs scrubbing, and what the state machine needs and why.",
+      "reference": "The code corrects an error only when a word is read, and the stored word stays wrong unless the corrected value is written back. A word that is rarely read keeps its first error, and a later upset in the same word makes a double error, which is detected but cannot be corrected. Scrubbing reads every word periodically and writes back the corrected data, so single errors are removed before a second one arrives. In the state machine an upset can produce an illegal code, such as two bits set or none, with no defined way out, so the machine hangs. The encoding must let illegal states be detected and force a transition to a safe recovery state.",
+      "rubric": [
+        "Says single errors accumulate into uncorrectable double errors because stored words are not corrected unless rewritten",
+        "Says scrubbing periodically reads and rewrites every word because rarely read words would otherwise keep their errors",
+        "Says an upset can put the state register in an illegal state from which it may never leave",
+        "Says the machine needs detection of illegal states and a forced transition to a safe or reset state"
+      ]
+    },
+    {
+      "concept": "Rate arithmetic from beam data to service",
+      "q": "A beam test of an SRAM FPGA with `5e7` configuration bits records 500 configuration upsets after a fluence of `1e10` particles per cm^2. Explain how you get from this to a failure rate for a design in service, including what changes between sea level and cruise altitude and why the design fails less often than the device upsets.",
+      "reference": "The cross-section per bit is upsets divided by fluence and by the number of bits: `500 / (1e10 * 5e7) = 1e-15 cm^2` per bit. The upset rate in service is the flux of the environment times this cross-section times the number of bits, and it is usually quoted in FIT, failures per `1e9` device-hours, at a reference sea-level flux. At cruise altitude the flux is a few hundred times higher, so the rate scales up by that factor. Only a minority of configuration bits are used by a given design, so the raw upset rate is multiplied by the fraction of bits that matter, and mitigation reduces it further.",
+      "rubric": [
+        "Computes cross-section per bit as upsets over fluence over bits, about `1e-15 cm^2`",
+        "Says the rate is flux times cross-section times bits, expressed in FIT as failures per `1e9` device-hours",
+        "Says the sea-level figure must be scaled up a few hundredfold at cruise altitude because the particle flux is that much higher",
+        "Says the design's failure rate is lower than the upset rate because only a minority of configuration bits affect a given design"
+      ]
+    }
+  ]
+}

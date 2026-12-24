@@ -1,0 +1,160 @@
+{
+  "course": "DBINT",
+  "label": "Storage engines & file formats",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Column storage reads only the columns a query names",
+      "q": "A table has 200 columns and 2 billion rows. A query computes the average of one column, filtered on another. Why does a column store answer it with far less I/O than a row store?",
+      "options": [
+        "It keeps a sorted index on every column, so the filter and the average are both answered from index pages alone",
+        "Each column is stored together, so it reads the two columns named and never touches the other 198",
+        "It holds the whole table in memory in a compact form, so no reads from disk are needed for any query",
+        "It stores precomputed averages for each column, so the aggregate is looked up instead of being calculated"
+      ],
+      "answer": 1,
+      "why": "In a column store the values of one column sit together, so a query that names two columns reads about one hundredth of the table. A row store must pull every record, all 200 fields, past the disk to reach the two it wants. Indexes on every column, a fully in-memory table and precomputed aggregates are separate techniques, not what columnar layout means."
+    },
+    {
+      "concept": "Why columns compress well",
+      "q": "The same data is written once row by row and once column by column, using the same general-purpose compression. The columnar copy is several times smaller. What is the main reason?",
+      "options": [
+        "Column stores drop null values and duplicate rows while writing, so there is simply less data left to compress",
+        "Column files are written in larger blocks, and larger blocks always compress better whatever they contain",
+        "Column stores keep only the statistics of each column on disk and rebuild the individual values when queried",
+        "Values next to each other in a column share a type and often repeat, so encodings find far more redundancy"
+      ],
+      "answer": 3,
+      "why": "Compression feeds on similarity between neighbours. In a column the neighbours are values of the same kind: the same country code many times over, timestamps a second apart. In a row the neighbours are an id, a name and a price, which share nothing. No rows are dropped, block size is secondary, and statistics summarise the values without replacing them."
+    },
+    {
+      "concept": "Row storage suits whole-record reads and writes",
+      "q": "An order service inserts one order at a time and later fetches one order by id with all 40 of its fields. Why does a row store suit this workload better than a column store?",
+      "options": [
+        "The whole record sits together, so one insert or one fetch touches one place instead of 40 column locations",
+        "A row store compresses each record more tightly, so the 40 fields of one order take less space on the disk",
+        "A row store can skip the fields a query does not name, which a column store is unable to do for a single record",
+        "A column store cannot locate a record by its key at all, so each fetch by id becomes a scan of the whole table"
+      ],
+      "answer": 0,
+      "why": "A row store keeps a record's fields side by side, so writing or reading the whole record is one small operation. A column store spreads the same record over 40 places and must touch each. Row layout compresses worse, not better; skipping unnamed fields is the columnar strength; and a column store can find a key, it is just more work per record."
+    },
+    {
+      "concept": "B-tree: sorted in place, paid for on write",
+      "q": "A table's primary key is held in a B-tree. Which statement describes what that structure buys and what it costs?",
+      "options": [
+        "Writes are appended to a log and are very fast, while a lookup has to search several files that are merged later",
+        "Point lookups take one page read, but range lookups need a full scan because neighbouring keys are scattered",
+        "Point and range lookups take a few page reads because keys stay sorted, and writes pay to keep that order",
+        "Reads and writes both take a few page reads, because the tree is put back in sorted order by nightly maintenance"
+      ],
+      "answer": 2,
+      "why": "A B-tree keeps keys sorted in place at all times. A lookup walks a few levels from root to leaf, and a range continues along neighbouring leaves. The price is on the write side: each insert must find its page and change it there, sometimes splitting it. Appending and merging later describes a log-structured merge tree, and no nightly sort is involved."
+    },
+    {
+      "concept": "LSM tree: write speed traded for read effort and compaction",
+      "q": "A storage engine built on a log-structured merge tree accepts writes much faster than a B-tree engine on the same disk. Where is the price paid?",
+      "options": [
+        "In durability: appended writes are held only in memory and are lost in a crash until the next merge has run",
+        "In storage: each key can be written only once, so updates and deletes are rejected after the first insert",
+        "In reads and background work: a lookup may check several sorted files, and compaction keeps merging them",
+        "In ordering: the keys are never sorted anywhere, so a range lookup always has to scan the complete dataset"
+      ],
+      "answer": 2,
+      "why": "An LSM tree turns writes into appends and sorts them into files later. The same key may then live in several files, so a read may have to look in more than one, and compaction must keep merging files in the background, consuming I/O. Durability is kept by a log, updates are simply newer entries, and each file is itself sorted."
+    },
+    {
+      "concept": "Statistics skip data only when the layout makes them discriminate",
+      "q": "A Parquet file was written in arrival order, so `customer_id` values are spread randomly through it. A query filters on `customer_id = 4711` and the reader still reads every row group. Why?",
+      "options": [
+        "Each row group's minimum and maximum for `customer_id` span nearly the whole range, so none can be ruled out",
+        "Parquet keeps statistics only for the file as a whole, so skipping one part of a file is never possible for any filter",
+        "Statistics are consulted only for range filters, and an equality filter always forces every row group to be decoded",
+        "Row groups can be skipped only when the file sits in a partition directory that is named after the filtered column"
+      ],
+      "answer": 0,
+      "why": "A reader skips a row group when the value sought lies outside that group's minimum and maximum. With ids scattered at random, every group holds low and high ids alike, so 4711 falls inside every range and nothing is excluded. Sorting by `customer_id` before writing would give narrow, distinct ranges. Statistics are per column chunk and serve equality filters too."
+    },
+    {
+      "concept": "Partition pruning",
+      "q": "A table is laid out as one directory per `event_date`. A query filters only on `device_id`. What does the engine gain from the partitioning?",
+      "options": [
+        "It prunes to the directories that contain that device, because directory names record the values of every column",
+        "It reads a single directory, since the partitioning scheme sorts devices and places each one under one date",
+        "It reads only the newest directory, since a query with no date filter is taken to mean the latest day of data",
+        "It gains nothing: any directory may hold that device, so all of them have to be listed and their files opened"
+      ],
+      "answer": 3,
+      "why": "Partitioning prunes by the same logic as statistics: a directory is skipped when its name proves no matching row can be inside. The name carries only the date, so a filter on another column excludes nothing and every partition is visited. Directory names say nothing about other columns, and no engine silently restricts a query to the latest day."
+    },
+    {
+      "concept": "The small-files problem",
+      "q": "Two copies of the same 5 GB dataset sit in object storage, one as 50 files and one as 100,000 small files. A full scan of the second copy is much slower. What is the main cause?",
+      "options": [
+        "Small files cannot be compressed, so the second copy holds several times more bytes to transfer in total",
+        "Each file costs a listing, an open and a footer read before any data arrives, paid 100,000 times over",
+        "Small files cannot be read in parallel, so the engine works through them one after another on a single core",
+        "Small files carry no column statistics, so the engine cannot skip anything and has to decode every value"
+      ],
+      "answer": 1,
+      "why": "The bytes are the same; the overhead is not. Before a reader sees a single value it must find the file in a listing, open it and read its footer, and with 100,000 files that fixed cost dominates the scan. Small files still compress, still carry statistics and can be read in parallel; there are simply far too many round trips."
+    },
+    {
+      "concept": "Arrow as the shared in-memory columnar layout",
+      "q": "A dataframe library and a query engine both represent data in Arrow. What does that give when a result passes from one to the other inside the same process?",
+      "options": [
+        "A compressed file format on disk, so the result is stored durably and can be read back after a restart",
+        "A network protocol that replaces SQL, so the two tools no longer need a common query language between them",
+        "A shared columnar layout in memory, so columns are handed over without converting them value by value",
+        "A row-oriented layout in memory, so each record is passed as one object that both tools can update in place"
+      ],
+      "answer": 2,
+      "why": "Arrow fixes how columns are laid out in memory. Two tools that agree on that layout can pass a column by handing over the buffer, with no serialising into an intermediate form and back. It is the in-memory counterpart of a columnar file format, not a file format for storage, not a query language, and it is columnar, not row-oriented."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Row against column storage",
+      "q": "Explain the difference between row and column storage in terms of what is physically next to what, and use it to say which suits an analytical query over a few columns of a wide table and which suits inserting and fetching single records. Include the effect on compression.",
+      "reference": "A row store keeps all fields of one record together; a column store keeps all values of one column together. An analytical query that names three of a hundred columns reads only those three in a column store, while a row store must read every record in full to reach them. Columns also compress well, because neighbouring values have the same type and often repeat, which cuts I/O further. For single records the advantage reverses: a row store writes or fetches the record in one place, while a column store must touch one location per column.",
+      "rubric": [
+        "Says a row store keeps a record's fields together and a column store keeps a column's values together",
+        "Says the column store wins the analytical query because it reads only the columns named",
+        "Says columns compress better because neighbouring values resemble each other",
+        "Says the row store wins single-record inserts and fetches because the record sits in one place"
+      ]
+    },
+    {
+      "concept": "B-tree against log-structured merge tree",
+      "q": "Compare a B-tree and a log-structured merge tree as ways of finding a record by key. For each, say how a write is handled, what a read costs, and name the kind of workload where you would choose the merge tree.",
+      "reference": "A B-tree keeps keys sorted in place. A write must locate the right page and modify it there, which is slower, but a point lookup walks a few pages from root to leaf and a range lookup continues along neighbouring leaves. A log-structured merge tree appends each write and sorts it into files afterwards, so writes are fast and sequential. The cost moves elsewhere: a key may be present in several files, so a read may check more than one, and background compaction must keep merging files and uses I/O while it does. The merge tree fits write-heavy workloads such as high-rate event or metric ingestion.",
+      "rubric": [
+        "Says a B-tree keeps data sorted in place, so writes are slower because each must update its page",
+        "Says a B-tree answers point and range lookups in a few page reads because of that order",
+        "Says a merge tree appends writes and merges later, so reads may search several files and compaction runs in the background",
+        "Chooses the merge tree for a write-heavy workload because appends are cheaper than in-place updates"
+      ]
+    },
+    {
+      "concept": "Row groups, statistics and data skipping",
+      "q": "A query on a large Parquet dataset filters on `order_date` for one day, yet the engine reads every row group of every file. Explain how a reader normally avoids this, why it failed here, and what you would change when the data is written.",
+      "reference": "A Parquet file is divided into row groups, and each column chunk in a group records the minimum and maximum of its values. A reader compares the filter with those statistics and skips any group whose range cannot contain a match. That only helps when the ranges differ between groups. If rows were written in an order unrelated to `order_date`, every group contains dates from the whole period, every range covers the day asked for, and nothing is skipped. The fix is at write time: sort the data by `order_date`, or partition it by date so pruning happens at directory level, so that most groups or directories can be excluded.",
+      "rubric": [
+        "Says each row group holds per-column minimum and maximum statistics that a reader uses to skip whole groups",
+        "Says skipping failed because the data was not ordered by the filter column, so every group's range covers the value",
+        "Says to sort or partition by the filter column when writing because that makes the statistics or directories discriminate"
+      ]
+    },
+    {
+      "concept": "The small-files problem",
+      "q": "A job writes one small file per device per minute into a table partitioned by device and hour. After a month, simple queries over one day take minutes although the day holds only a few gigabytes. Diagnose the cause and say what you would change.",
+      "reference": "The data volume is not the problem; the file count is. Every file costs a listing entry, an open and a footer read before any of its data arrives, so a day made of hundreds of thousands of tiny files spends its time on those fixed costs and not on reading values. Partitioning by device and hour makes it worse, because it spreads few rows over very many directories that must each be listed. The remedy is fewer, larger files: partition more coarsely, for example by day only, write in larger batches, and compact existing small files into files of a sensible size.",
+      "rubric": [
+        "Says the slowness comes from the number of files and not the volume of data",
+        "Says each file costs a listing, an open and a footer read before any data arrives",
+        "Says the partitioning is too fine because it spreads few rows over many directories and files",
+        "Says to compact into fewer larger files or partition more coarsely because that removes the per-file overhead"
+      ]
+    }
+  ]
+}

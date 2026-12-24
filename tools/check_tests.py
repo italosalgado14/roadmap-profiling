@@ -28,6 +28,10 @@ GRAPHS = {
     "applied-ai": "applied_ai_malla.js",
     "quantum-ai": "quantum_ai_malla.js",
     "fintech": "fintech_malla.js",
+    "data-platform": "data_platform_malla.js",
+    "fpga-hardware": "fpga_hardware_malla.js",
+    "ai-security": "ai_security_malla.js",
+    "ai-research": "ai_research_malla.js",
 }
 
 MCQ_COUNT = (8, 10)

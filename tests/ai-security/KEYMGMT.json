@@ -1,0 +1,161 @@
+{
+  "course": "KEYMGMT",
+  "label": "Key management & HSM/KMS",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A system is as strong as its key management",
+      "q": "A database is encrypted at rest with a strong, standard cipher. The key is kept in a configuration file on the same server. How strong is the protection against someone who obtains a copy of that server's disk?",
+      "options": [
+        "As strong as the cipher, because the attacker would still need to break the encryption",
+        "As strong as access to the configuration file, which the disk copy includes, so effectively none",
+        "Strong, provided that the key is long enough to resist a brute-force search",
+        "Strong, because encrypted data cannot be read off a disk that is not mounted by its database"
+      ],
+      "answer": 1,
+      "why": "Encryption converts the problem of protecting data into the problem of protecting the key. Here the key travels with the data, so whoever gets one gets the other and the cipher's strength never comes into play. Key length matters only against someone who lacks the key. The real question is always who can obtain or use the key."
+    },
+    {
+      "concept": "The boundary: data goes to the key",
+      "q": "An application uses a key-management service to decrypt a small encrypted value. What crosses the boundary of the service during that operation?",
+      "options": [
+        "The key travels to the application over an encrypted channel, is used once in memory and is then discarded",
+        "The key travels to the application wrapped, and the application unwraps it with its own password",
+        "Nothing crosses; the application decrypts locally with a copy of the key made at start-up",
+        "The ciphertext goes in and the plaintext comes back; the key itself never leaves the service"
+      ],
+      "answer": 3,
+      "why": "The defining property of a key-management service or hardware module is that keys stay inside. You send the data to the key. Each use is then a call the service can authorise against policy and record, and there is no copy of the key in application memory, on disk or in a backup for an attacker to carry away."
+    },
+    {
+      "concept": "What the boundary buys after a compromise",
+      "q": "An attacker controls an application server for one hour and is then removed. The application decrypts records by calling a key-management service under its own role. Compared with a design where the key sat in the application's memory, what is different afterwards?",
+      "options": [
+        "The attacker could use the key only while present, each use was logged, and they took no key away with them",
+        "Nothing, because an attacker who could call the service for an hour could also export the key through it",
+        "The attacker could decrypt nothing at all during the hour, because the service only answers legitimate requests",
+        "The stored data must be considered destroyed, because the service erases keys once misuse is detected"
+      ],
+      "answer": 0,
+      "why": "With the application's role the attacker can ask for the same decryptions the application could, so the boundary does not prevent misuse during the intrusion. What it changes is the aftermath: the key was never exposed, so access ends with the intrusion, and the log shows what was decrypted. A key in memory would have been copied and would stay useful for ever."
+    },
+    {
+      "concept": "Envelope encryption",
+      "q": "A 500 GB file is protected with envelope encryption using a key-management service. What is stored alongside the encrypted file?",
+      "options": [
+        "The key-encryption key, exported from the service once so that the file can be decrypted offline",
+        "The plaintext data key, protected only by the storage system's access controls",
+        "The data key in wrapped form, encrypted under a key-encryption key that stays inside the service",
+        "Nothing, because the service remembers which of its keys encrypted each file"
+      ],
+      "answer": 2,
+      "why": "The file is encrypted locally with a data key, which is fast. That small data key is sent to the service to be wrapped by a key-encryption key, and the wrapped copy is stored with the file while the plaintext copy is discarded. To read the file, the wrapped key is sent back to be unwrapped, which is an authorised, logged call. The key-encryption key never leaves."
+    },
+    {
+      "concept": "Envelope encryption makes rotation cheap",
+      "q": "An organisation holds ten petabytes encrypted with envelope encryption and wants to replace the key-encryption key. What needs to be re-encrypted?",
+      "options": [
+        "All ten petabytes, because data encrypted under the old hierarchy cannot be read under the new one",
+        "Nothing ever, because key-encryption keys do not need to be replaced",
+        "Only the files written in the last cryptoperiod, since older files are covered by backups",
+        "At most the small wrapped data keys; the bulk ciphertext stays as it is"
+      ],
+      "answer": 3,
+      "why": "The bulk data is encrypted under data keys, and only those data keys are encrypted under the key-encryption key. Replacing the top key means re-wrapping kilobytes of data keys, or simply wrapping new ones with the new version while the old version stays available for unwrapping. This separation is the reason rotation is cheap at any scale."
+    },
+    {
+      "concept": "Lifecycle: what rotation does to the old key",
+      "q": "An encryption key is rotated and the new version is now used for all new encryption. Data encrypted under the old version has not been re-encrypted. What should happen to the old version?",
+      "options": [
+        "It should be destroyed at once, because a rotated key that still exists defeats the purpose of rotating it",
+        "It should stay available for decryption only, until the data under it is re-encrypted or expires",
+        "It should keep being used for encryption alongside the new one, to spread the load",
+        "It should be exported and archived by the administrators outside the service"
+      ],
+      "answer": 1,
+      "why": "Rotation limits how much data any one key protects and for how long, by ending the old key's use for new encryption. Data written under it still needs it to be read, so it moves to a decrypt-only state. Destroying it destroys that data. Continuing to encrypt with it ignores the cryptoperiod, and exporting it breaks the boundary."
+    },
+    {
+      "concept": "Destroying a key destroys data",
+      "q": "A customer's records are encrypted under a key used only for that customer and held only inside a key-management service. Encrypted copies exist in backups and replicas that cannot all be located. The customer asks for deletion. What does destroying that key achieve?",
+      "options": [
+        "Every copy becomes unreadable wherever it is, which is an effective way of destroying the data",
+        "Nothing useful, because the backups were written before the destruction and remain readable",
+        "Only the primary copy is affected, because each backup holds its own copy of the key",
+        "The copies become readable by anyone, because data whose key is gone is no longer protected"
+      ],
+      "answer": 0,
+      "why": "Ciphertext without its key is noise, so destroying the only copy of the key renders every copy of the data unreadable without having to find them. The conditions in the stem matter: the key covers only this customer and exists nowhere else. The same fact makes accidental key destruction a data-loss event, which is why destruction is guarded and usually delayed."
+    },
+    {
+      "concept": "Separation of duties",
+      "q": "One role in an organisation can change a key's access policy, rotate and disable it, and also decrypt data with it. What is the main problem with this arrangement?",
+      "options": [
+        "The role's holders will be slower to respond, because they have too many responsibilities",
+        "The key will be rotated too often, because those who use a key prefer fresh ones",
+        "A single person or stolen account can both grant and exercise access to the data unchecked",
+        "The service cannot log actions correctly when one role performs different kinds of operation"
+      ],
+      "answer": 2,
+      "why": "Separation of duties means whoever administers a key cannot also use it, and nobody can export it. When the powers are combined, one insider or one compromised account controls the whole path to the plaintext with no second party to notice. Split, an administrator must collude with a user, or make a policy change that is itself logged and reviewable."
+    },
+    {
+      "concept": "When a dedicated hardware module is warranted",
+      "q": "A team already uses a managed key-management service and asks whether it also needs a dedicated hardware security module. Which reason justifies one?",
+      "options": [
+        "Encryption through a dedicated module is faster for bulk data than local encryption with data keys",
+        "A dedicated module uses stronger algorithms than a managed service is able to offer",
+        "A dedicated module removes the need for access policies, since the hardware decides who may use each key",
+        "Regulation or the threat model demands tamper-resistant custody under the organisation's sole control"
+      ],
+      "answer": 3,
+      "why": "A dedicated module is justified when a rule or a threat requires that keys sit in tamper-resistant hardware that only the organisation controls, as with payment keys or the root of a certificate authority. It is not faster, since bulk encryption happens outside with data keys, the algorithms are the same, and access policy and operations remain the main work."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Envelope encryption",
+      "q": "Explain envelope encryption end to end: what happens when a large object is written and when it is read. State the two practical advantages it gives over sending the object itself to the key-management service.",
+      "reference": "To write, the application obtains a fresh data key, encrypts the object locally with it, and has the service wrap the data key under a key-encryption key that never leaves the service. It stores the wrapped data key next to the ciphertext and discards the plaintext data key. To read, it sends the wrapped data key to the service, which checks policy, logs the call and returns the data key; the application decrypts locally and discards the key again. The first advantage is speed and scale: bulk data never travels to the service, only a small key does. The second is cheap rotation: replacing the key-encryption key means re-wrapping small data keys, not re-encrypting the data.",
+      "rubric": [
+        "Says bulk data is encrypted locally with a data key, and that data key is wrapped by a key-encryption key held in the service",
+        "Says the wrapped data key is stored with the ciphertext and the plaintext data key is not kept",
+        "Says reading requires an authorised, logged unwrap call to the service",
+        "Names both advantages with reasons: only a small key travels so it is fast, and rotation re-wraps keys without re-encrypting data"
+      ]
+    },
+    {
+      "concept": "The boundary and why key management decides strength",
+      "q": "A design document states: all data is encrypted with a strong cipher, so a breach cannot expose it. Explain why this claim says little by itself, and what a key-management service or hardware module changes about where the risk lies.",
+      "reference": "Encryption does not remove the problem of protecting data; it moves it to protecting keys. If the key sits in a file, an environment variable or application memory beside the data, whoever breaches the system takes both and the cipher is irrelevant. So a system is exactly as strong as its key management, which is mostly access control and operations. A key-management service or hardware module holds keys that never leave it: data is sent to the key, and every use is a call that is authorised by policy and logged. An attacker can then misuse a key only while they hold a permitted identity, cannot carry it away, and leaves a record. The questions become who may call which key, and who watches the log.",
+      "rubric": [
+        "Says encryption moves the problem to protecting the key, so the claim depends on where the key is and who can use it",
+        "Says a key stored beside the data is taken together with it, which makes the cipher's strength irrelevant",
+        "Says in a service or module the key never leaves and data is sent to it",
+        "Says each use is authorised and logged, so misuse is limited to the period of access and is traceable"
+      ]
+    },
+    {
+      "concept": "Key lifecycle",
+      "q": "Describe the lifecycle of a cryptographic key from creation to destruction. Explain what a cryptoperiod is for, what happens to an old key version at rotation, and why destroying a key is both a useful tool and a danger.",
+      "reference": "A key is generated, activated for use, rotated, possibly suspended or revoked, and finally destroyed. Each key has a cryptoperiod suited to its use: a limit on how long or how much it is used, which bounds the data exposed if it is compromised. At rotation a new version takes over new encryption, and the old version is kept for decryption only until the data under it has been re-encrypted or has expired. Destruction is permanent: all data encrypted under the key becomes unreadable everywhere, which is an effective way to delete data whose copies cannot be found, and for the same reason a mistaken destruction is unrecoverable data loss, so it is guarded by delay and approval.",
+      "rubric": [
+        "Names the stages, including generation, active use, rotation and destruction, with suspension or revocation",
+        "Says a cryptoperiod limits how long or how much a key is used, because that bounds the exposure from a compromise",
+        "Says an old version stays available for decryption only after rotation, because existing data still depends on it",
+        "Says destroying a key makes all data under it unreadable, which deletes data effectively and also makes mistakes unrecoverable"
+      ]
+    },
+    {
+      "concept": "Separation of duties",
+      "q": "You are designing access to the key that protects a company's customer database. Describe how you would apply separation of duties, what each role may and may not do, and how the design holds up if one account is compromised.",
+      "reference": "Split administration from use. A key administrator role may create the key, set its policy, rotate, disable and schedule destruction, but may not encrypt or decrypt. The database's service role may encrypt and decrypt but may not change policy or manage the key. Nobody may export the key material. Every administrative and cryptographic call is logged to a place neither role can alter, and policy changes are reviewed or need a second approver, because an administrator could otherwise grant themselves use. If the service role is compromised, the attacker can decrypt only while they hold it and cannot alter or remove the key. If an administrator is compromised, they cannot read data without a visible policy change, which the log and review are there to catch.",
+      "rubric": [
+        "Says administrators can manage the key and its policy but cannot use it to decrypt",
+        "Says the using role can encrypt and decrypt but cannot change policy or manage the key",
+        "Says nobody can export the key, and actions are logged where the actors cannot alter the record",
+        "Explains the effect of one compromised account: a single role alone cannot both grant and exercise access unnoticed"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "OWASP",
+  "label": "OWASP Top 10 & web vulns",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Treating data as code",
+      "q": "SQL injection, cross-site scripting and insecure deserialisation look different on the surface. What root cause do they share?",
+      "options": [
+        "Input reaches an interpreter with its structure intact, so the attacker writes part of the program",
+        "The application sends its data over an unencrypted channel, so the attacker can change it in transit",
+        "The server keeps too little logging, so the attacker is able to retry until some payload succeeds",
+        "The user was never authenticated, so the attacker's input is accepted without a valid session"
+      ],
+      "answer": 0,
+      "why": "In each case something that should be inert data is handed to a component that interprets it: a SQL engine, a browser, an object deserialiser. If the input can carry that interpreter's syntax, it becomes code. Encryption, logging and authentication are separate concerns; all three attacks work over TLS, with logging on, and from a valid session."
+    },
+    {
+      "concept": "The canonical fix for injection",
+      "q": "A login query is built by concatenating the submitted user name into a SQL string, and the input `' OR '1'='1` logs an attacker in. Which change is the canonical fix?",
+      "options": [
+        "Reject any input that contains SQL keywords such as `OR`, `SELECT` or `UNION`, in any letter case",
+        "Hide database error messages from the user, so that the attacker cannot see how the query is built",
+        "Check the input in the browser with script before the form is ever submitted to the server",
+        "Send the query with bound parameters, so the input is passed as a value and never parsed as SQL"
+      ],
+      "answer": 3,
+      "why": "With bound parameters the query's structure is fixed before the value is supplied, so no input can change it. That closes the class. A keyword deny-list blocks legitimate input and misses variants, hidden errors only slow the attacker down, and checks in the browser are skipped by anyone who sends the request directly."
+    },
+    {
+      "concept": "The canonical fix for cross-site scripting",
+      "q": "Comments submitted by users are stored and later shown to other users inside the HTML body of a page. A comment containing a script tag executes in readers' browsers. What is the canonical fix?",
+      "options": [
+        "Mark the session cookie `HttpOnly`, so that script in the page cannot read the session token",
+        "Encode the comment for the HTML context at the moment it is written into the page",
+        "Store the comments in encrypted form, so that the script tag is unreadable while it is at rest",
+        "Limit comments to a few hundred characters, so that a useful script payload will not fit"
+      ],
+      "answer": 1,
+      "why": "The browser runs the comment because it arrives as markup. Encoding for the output context makes the browser display the characters as text, which removes the injection whatever the comment contains. `HttpOnly` reduces one consequence but the script still runs. Encryption at rest is undone before display, and short payloads can load longer ones."
+    },
+    {
+      "concept": "Treating data as code: cross-site scripting",
+      "q": "An attacker stores a script in a product review on a shopping site, and it runs whenever another customer views the product. What does the attacker gain?",
+      "options": [
+        "Code execution on the site's web server, with the full privileges of the server process",
+        "Direct read access to the site's database, bypassing the application entirely",
+        "The ability to act as each viewing customer, since it runs in the site's origin",
+        "Control of the customer's operating system, since page script runs outside the browser sandbox"
+      ],
+      "answer": 2,
+      "why": "The interpreter here is the victim's browser, not the server. The script runs with the site's origin, so it can read what the customer can see and send requests carrying their session, doing anything they could do. It does not execute on the server or query the database directly, and it stays inside the browser sandbox."
+    },
+    {
+      "concept": "A missing authorisation check",
+      "q": "A logged-in customer requests `/api/invoices/1041` and receives their own invoice. They change the number to `1042` and receive another customer's invoice. What has the application failed to do?",
+      "options": [
+        "Authenticate the request, since it accepted a call that carried no valid session at all",
+        "Encrypt the identifier, since a sequential number in a URL is itself the vulnerability",
+        "Validate the input, since the number `1042` contains characters that should have been rejected",
+        "Check that the requested invoice belongs to the authenticated customer making the request"
+      ],
+      "answer": 3,
+      "why": "The session is valid, so authentication worked; `1042` is a well-formed identifier, so validation has nothing to reject. What is missing is the authorisation question: is this record yours? Unguessable identifiers only make the flaw harder to find. The fix is an ownership check on the server for every object access."
+    },
+    {
+      "concept": "Why scanners rarely find broken access control",
+      "q": "In an application, any logged-in customer can read other customers' invoices by changing the number in the URL. An automated scanner crawls it and reports no access control problems. Why is that result expected even though the flaw is real?",
+      "options": [
+        "Scanners cannot send requests with a session cookie, so they never reach pages behind a login",
+        "The flawed response is a normal success, and the scanner has no knowledge of who should own what",
+        "Scanners test only for flaws in the transport layer and leave application endpoints untouched",
+        "Access control flaws exist only in the browser, where a server-side scanner is unable to look"
+      ],
+      "answer": 1,
+      "why": "An injection payload produces a recognisable anomaly. Another customer's invoice is a well-formed 200 response, indistinguishable from a correct one unless you know the business rule that it should have been refused. That rule lives in the application's intent, not in any pattern a generic tool can match. Scanners can authenticate and do test endpoints."
+    },
+    {
+      "concept": "The server acting on the attacker's behalf",
+      "q": "A web application fetches any URL a user supplies in order to show a link preview. An attacker supplies the address of an internal metadata service that is reachable only from the server. What is being exploited?",
+      "options": [
+        "The server's network position and credentials, which the attacker borrows by making it send the request",
+        "The user's browser, which is tricked into contacting the internal service from the user's own network",
+        "The URL parser's memory handling, which overflows when it is given an address in a private range",
+        "The preview's HTML rendering, which executes any script that the fetched page happens to contain"
+      ],
+      "answer": 0,
+      "why": "The attacker cannot reach the internal service, but the server can, and it sends whatever request it is told to and returns the result. That is server-side request forgery: the application's place in the network, and any credentials attached to its requests, are put at the attacker's disposal. The browser, parser memory and rendering are not involved."
+    },
+    {
+      "concept": "The canonical fix for request forgery",
+      "q": "A link preview feature fetches any URL a user supplies, which lets an attacker reach internal services through the server. Which defence is the sound one?",
+      "options": [
+        "Reject any URL that contains the text `localhost` or `127.0.0.1` before the fetch is ever made",
+        "Fetch only over HTTPS, because internal services cannot present a valid certificate",
+        "Restrict where the fetcher may connect, checking the resolved address before each fetch",
+        "Strip the response body and return only the status code, so that no internal data can leak"
+      ],
+      "answer": 2,
+      "why": "The control must act on the destination actually connected to, after name resolution, and is strongest when the network itself denies the fetcher access to internal ranges. A text deny-list is bypassed by other spellings of the same address, by names that resolve inward and by redirects. Internal services can speak HTTPS, and status codes alone still let an attacker probe and trigger actions."
+    },
+    {
+      "concept": "The remaining categories make the first three worse",
+      "q": "An application records no log entries for failed authorisation checks or for unusual volumes of record access. How should this weakness be understood?",
+      "options": [
+        "As harmless, because a logging gap does not give an attacker any way into the application",
+        "As an injection flaw, because missing log entries let hostile input reach an interpreter unchanged",
+        "As the most severe class, because without logs every request is treated as fully authorised",
+        "As an amplifier: it lets exploitation of other flaws continue undetected and uninvestigated"
+      ],
+      "answer": 3,
+      "why": "Missing logging opens no door by itself, but when an access control or injection flaw is exploited, nobody notices, and afterwards nobody can tell what was taken. It lengthens and deepens other failures, which is the role configuration, cryptography, supply chain and logging failures play on the list. It does not change how requests are authorised."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Treating data as code",
+      "q": "Explain the statement that injection, cross-site scripting and insecure deserialisation are one root cause. For each of the three, name the interpreter involved and state the canonical fix.",
+      "reference": "All three occur when input reaches an interpreter with its structure intact, so that part of what the interpreter executes was written by the attacker. In SQL injection the interpreter is the database engine, and the fix is bound parameters, which fix the query's structure before values are supplied. In cross-site scripting it is the victim's browser, and the fix is encoding output for the context it is placed in, so markup characters are displayed and not parsed. In insecure deserialisation it is the object deserialiser, which rebuilds objects and may invoke code; the fix is not to deserialise untrusted data with a format that can carry behaviour, using a data-only format instead.",
+      "rubric": [
+        "Says the shared cause is input reaching an interpreter in a form it treats as code or structure",
+        "Says SQL injection targets the database engine and is fixed with bound parameters",
+        "Says cross-site scripting targets the browser and is fixed with output encoding for the context",
+        "Says deserialisation targets the object deserialiser and is fixed by a data-only format or not deserialising untrusted input"
+      ]
+    },
+    {
+      "concept": "A missing or misplaced authorisation check",
+      "q": "Explain what broken access control is, using the difference between confirming who a user is and deciding what they may reach. Say why automated scanners rarely find it and what the canonical fix is.",
+      "reference": "The application authenticates the user and then serves a record or function without asking whether that user is entitled to it. Typical cases are changing an identifier in a request to read someone else's record, or calling an administrative function that is merely not linked in the interface. Authentication succeeded; the authorisation decision is absent or made in the wrong place, such as the client. Scanners miss it because the response is an ordinary success: only knowledge of the business rules says it should have been refused. The fix is a check on the server, on every request, that the authenticated identity may perform this action on this specific object, denying by default.",
+      "rubric": [
+        "Says the user is authenticated but the application does not check entitlement to the record or function",
+        "Gives an example such as changing an identifier or calling an unlinked administrative function",
+        "Says scanners miss it because the response looks like a normal success and the tool does not know the ownership rules",
+        "Says the fix is a server-side check per request and per object, denying by default"
+      ]
+    },
+    {
+      "concept": "The server acting on the attacker's behalf",
+      "q": "Describe server-side request forgery: how it arises, what the attacker gains that they did not have, and how to defend against it. Explain why filtering the submitted URL as text is not enough.",
+      "reference": "It arises when an application makes a network request to a destination influenced by the user, such as fetching a URL for a preview, an import or a webhook. The attacker points it at something only the server can reach: internal services, administrative interfaces, or a cloud metadata service that hands out credentials. They gain the server's network position and whatever identity its requests carry. The defence is to restrict destinations: an allow-list where possible, checks on the resolved address that block internal ranges, no following of redirects to unchecked targets, and network rules that keep the fetcher away from internal systems. Text filters fail because many spellings, encodings and DNS names lead to the same internal address.",
+      "rubric": [
+        "Says it arises when the server requests a destination the user controls",
+        "Says the attacker borrows the server's network position or credentials to reach internal targets",
+        "Says the defence restricts destinations by allow-list, resolved-address checks or network rules",
+        "Says text filtering fails because alternative encodings, DNS names or redirects reach the same address"
+      ]
+    },
+    {
+      "concept": "The remaining categories make the first three worse",
+      "q": "The Top 10 includes failures of configuration, cryptography, supply chain and logging. Using two of these, explain how each makes an injection, access control or request forgery flaw worse, and why learning the list as ten unrelated names is the wrong approach.",
+      "reference": "These categories mostly do not create the opening; they widen it or hide it. A configuration failure, such as detailed error pages or a database account with full rights, tells an injecting attacker how the query is built and lets one flaw reach every table. A cryptographic failure, such as unsalted fast password hashes, turns a data leak through any flaw into usable credentials. A vulnerable dependency supplies the injection point in code nobody on the team wrote. Missing logging lets exploitation continue unnoticed. Learning ten names in order hides this structure: a few root causes, each with a canonical fix, and a set of amplifiers, is a model you can apply to a system you have not seen before.",
+      "rubric": [
+        "Explains one category as an amplifier with a concrete mechanism, such as over-privileged accounts widening an injection",
+        "Explains a second category as an amplifier with a concrete mechanism, such as weak hashing or missing logs",
+        "Says these categories mostly worsen or conceal the root-cause flaws and are not separate openings",
+        "Says the list is better held as a few root causes with fixes because that transfers to new systems"
+      ]
+    }
+  ]
+}

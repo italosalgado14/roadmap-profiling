@@ -1,0 +1,161 @@
+{
+  "course": "LOGIC",
+  "label": "Digital logic design",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The speed limit lives between registers",
+      "q": "Two registers share one clock with no skew. The first has a clock-to-output delay of 1 ns, the combinational logic between them has a worst-case delay of 6 ns, and the second needs a setup time of 1 ns. What is the highest clock frequency at which this path works?",
+      "options": [
+        "100 MHz",
+        "125 MHz",
+        "143 MHz",
+        "167 MHz"
+      ],
+      "answer": 1,
+      "why": "The data leaves the first register 1 ns after the edge, takes 6 ns through the logic, and must arrive 1 ns before the next edge, so the period must be at least 8 ns, which is 125 MHz. Counting only the logic gives 167 MHz, and leaving out either the clock-to-output delay or the setup time gives 143 MHz."
+    },
+    {
+      "concept": "Combinational against sequential logic",
+      "q": "A block is given the same input values at two different moments and produces different outputs. Its propagation delay has long passed in both cases. What does this show about the block?",
+      "options": [
+        "It is combinational logic with a long propagation delay, since a slow path gives outputs that vary",
+        "It is combinational logic with more than one output, since separate outputs settle independently",
+        "It is faulty, since a correct digital circuit always gives the same outputs for the same inputs",
+        "It contains storage, since its output depends on something beyond the present input values"
+      ],
+      "answer": 3,
+      "why": "Combinational logic is a pure function: once the delay has elapsed, the same inputs always give the same outputs. If the output differs, the block must hold state from earlier, which is what a register adds. That is normal sequential behaviour, not a fault. Delay affects when the output is valid, not what it settles to."
+    },
+    {
+      "concept": "Setup and hold respond differently to the clock period",
+      "q": "At 100 MHz a design has one path that violates setup and another that violates hold. The clock is slowed to 50 MHz and nothing else changes. What is the result?",
+      "options": [
+        "The setup violation is cured, and the hold violation remains just as it was before",
+        "Both violations are cured, since each gains a full extra clock period of margin",
+        "The hold violation is cured, and the setup violation remains just as it was before",
+        "Neither is cured, since both depend only on gate delays and not on the clock period"
+      ],
+      "answer": 0,
+      "why": "Setup compares the data's arrival with the next clock edge, so a longer period gives more time and the violation goes away. Hold concerns the same edge: new data must not arrive too soon after the edge that should capture the old value. The period does not enter into that at all, so a hold violation fails at any frequency."
+    },
+    {
+      "concept": "What causes a hold violation",
+      "q": "Which situation produces a hold violation at a capturing register?",
+      "options": [
+        "A long chain of gates between two registers, so the data arrives after the next clock edge",
+        "A clock running faster than the frequency for which the design was originally intended",
+        "A very short path from the launching register, so new data arrives just after the same edge",
+        "A register whose output drives too many gates, so its edges become slow at the far loads"
+      ],
+      "answer": 2,
+      "why": "Hold requires the input to stay stable for a short time after the capturing edge. If the path from the launching register is very fast, or the clock reaches the capturing register late, the next value arrives inside that window and overwrites the one meant to be captured. Long paths and fast clocks cause setup violations."
+    },
+    {
+      "concept": "Metastability",
+      "q": "A flip-flop's data input changes inside its setup and hold window. Which description of what can happen at its output is correct?",
+      "options": [
+        "It keeps its previous value for exactly one more cycle, then takes the new value on the next edge",
+        "It always takes the new value, only with a longer clock-to-output delay that has a fixed upper limit",
+        "It is permanently damaged, since a timing violation stresses the internal transistors beyond their rating",
+        "It may sit at an invalid level for an unbounded time, then settle to either value unpredictably"
+      ],
+      "answer": 3,
+      "why": "Violating the window can leave the flip-flop's internal loop balanced between its two stable states. It leaves that balance after a time with no fixed upper bound, only a probability that falls quickly as time passes, and it can land on either value. There is no guarantee of old value, new value or a bounded delay, and nothing is damaged."
+    },
+    {
+      "concept": "An asynchronous input cannot be used directly",
+      "q": "A push-button signal with no timing relationship to the clock is wired directly to the inputs of two flip-flops that together hold a controller's state. Occasionally the controller lands in a state that should be impossible. Why?",
+      "options": [
+        "On an edge near the change, the two flip-flops can capture different values of the same signal",
+        "The button draws current from both flip-flops at once, which lowers the logic level each receives",
+        "The clock is too fast for a mechanical button, so both flip-flops always miss its transitions",
+        "The flip-flops see the signal one full cycle apart, since inputs are captured on alternate edges"
+      ],
+      "answer": 0,
+      "why": "The input can change at any moment, including right at a clock edge. With slightly different path delays and thresholds, one flip-flop sees the old value and the other the new one, or one goes metastable, and the state bits no longer describe a legal state. The signal must first pass through a synchroniser so that one registered copy feeds all the logic."
+    },
+    {
+      "concept": "Minimization is a cost argument",
+      "q": "Two logic expressions have identical truth tables. One needs 9 gates across 4 levels, the other 4 gates across 2 levels. What is different about the circuits built from them?",
+      "options": [
+        "Their behaviour, since an expression with fewer terms leaves some input combinations uncovered",
+        "Their correctness under timing, since only a minimised expression is free of setup violations",
+        "Their cost: the second uses less area and has a shorter delay, while computing the same function",
+        "Nothing that matters, since any two expressions with the same truth table give the same circuit"
+      ],
+      "answer": 2,
+      "why": "Equal truth tables mean equal function for every input, so behaviour is identical. What minimisation changes is the price: fewer gates take less area and power, and fewer levels mean a shorter propagation delay, which raises the possible clock rate. That is why it is done. The two circuits are plainly not the same hardware."
+    },
+    {
+      "concept": "State encoding is a cost argument",
+      "q": "A controller has 10 states. How many flip-flops hold the state with a minimal binary encoding, and how many with a one-hot encoding?",
+      "options": [
+        "3 with binary and 10 with one-hot",
+        "4 with binary and 10 with one-hot",
+        "4 with binary and 16 with one-hot",
+        "10 with binary and 4 with one-hot"
+      ],
+      "answer": 1,
+      "why": "Binary encoding needs enough bits to number the states: 3 bits give only 8 codes, so 10 states need 4. One-hot uses one flip-flop per state, so 10. One-hot spends more registers but makes the logic that detects a state and computes the next one simpler and often faster, which is the trade being chosen."
+    },
+    {
+      "concept": "Registers separated by clouds of logic",
+      "q": "A design has thousands of register-to-register paths. Nearly all have about 2 ns of combinational delay, and one has 9 ns. All registers share one clock. What sets the minimum clock period?",
+      "options": [
+        "The average delay over all paths, since fast paths make up the time that slow ones lose",
+        "The delay of the most common paths, since the single exception can borrow from its neighbours",
+        "The single 9 ns path, since every register is clocked together and that path must also finish",
+        "The sum of the delays of all paths, since the signals pass through each of them in turn"
+      ],
+      "answer": 2,
+      "why": "With one clock, every path gets the same period, and each must deliver its result before the next edge. The slowest path therefore sets the limit for the whole design, however fast the rest are. Ordinary edge-triggered registers do not let one path lend its spare time to another, and paths operate side by side, not in a chain."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Setup and hold as one requirement",
+      "q": "Explain setup time and hold time as two sides of a single requirement on a flip-flop's input. For each, say what kind of path violates it and whether slowing the clock cures the violation, with the reason.",
+      "reference": "A flip-flop needs its input to be stable in a window around the clock edge. Setup is the part before the edge: the data must have arrived and settled at least that long beforehand. Hold is the part after: the data must not change until that long afterwards. A setup violation comes from a path that is too slow, where clock-to-output delay plus logic delay plus setup exceeds the period; slowing the clock cures it because the next edge comes later. A hold violation comes from a path that is too fast, or a clock that reaches the capturing register late, so the next value arrives just after the same edge. The period does not appear in that condition, so no clock frequency cures it.",
+      "rubric": [
+        "Says setup and hold together define a window around the clock edge in which the input must be stable, before the edge for setup and after it for hold",
+        "Says a setup violation comes from a path too slow for the period and is cured by a slower clock because the next edge arrives later",
+        "Says a hold violation comes from a path that is too fast, or from clock skew, so new data arrives just after the same edge",
+        "Says a hold violation is not cured by slowing the clock because the clock period is not part of the condition"
+      ]
+    },
+    {
+      "concept": "Metastability and asynchronous inputs",
+      "q": "Explain what metastability is, why it cannot be ruled out for a signal that is not synchronous to the clock, and why such a signal must never be wired directly into a design's logic.",
+      "reference": "A flip-flop has two stable states and an unstable balance point between them. If its input changes within the setup and hold window, it can be left near that balance point, with its output at an invalid level, and it resolves to a 0 or a 1 unpredictably after a time that has no upper bound, only a rapidly falling probability. A signal unrelated to the clock can change at any instant, so sooner or later it changes inside the window; no design choice removes that. Wired directly into logic, the unresolved or late value reaches several registers, which may each interpret it differently on the same edge, putting the design in an inconsistent state. The signal must first be captured by a synchroniser and given time to settle.",
+      "rubric": [
+        "Says metastability is a flip-flop left between its stable states after its input changed inside the setup and hold window",
+        "Says it resolves to either value after an unbounded time, with a probability that falls as time passes",
+        "Says an asynchronous signal can change at any moment, so violations of the window cannot be avoided",
+        "Says direct use is unsafe because different registers can capture different values, so the signal must be synchronised first"
+      ]
+    },
+    {
+      "concept": "Registers separated by clouds of combinational logic",
+      "q": "Explain the view of a synchronous design as registers separated by clouds of combinational logic, and how that view tells you where the design's speed limit is. Write the condition that the clock period must satisfy for one register-to-register path.",
+      "reference": "Combinational logic is a function of its present inputs that takes a propagation delay to settle. A register samples a value at the clock edge and holds it until the next edge. Any synchronous design can therefore be drawn as registers whose outputs feed clouds of combinational logic, whose results are captured by registers on the next edge. Within one period, a value must leave its register, pass through the cloud and settle before the capturing register's setup window. For each path the condition is `T >= t_clk_to_q + t_logic + t_setup`, ignoring skew. Every path shares the clock, so the path with the largest total, the critical path, sets the maximum frequency. To go faster, that particular cloud must be made shorter.",
+      "rubric": [
+        "Says combinational logic is a function of present inputs with a delay, and a register holds a value from one clock edge to the next",
+        "Says a design is registers feeding combinational logic whose result is captured by registers on the next edge",
+        "Gives the period condition as clock-to-output delay plus logic delay plus setup time not exceeding the period",
+        "Says the slowest path sets the maximum clock frequency because all paths share the same clock"
+      ]
+    },
+    {
+      "concept": "Minimization and encoding as cost",
+      "q": "Boolean minimisation and the choice of state encoding are often taught as exercises. Explain what each one actually buys in a real design, and compare binary and one-hot encoding for a state machine as a trade.",
+      "reference": "Neither changes what the circuit does; both change what it costs. Minimisation finds an expression with the same truth table that uses fewer gates and fewer levels of logic. Fewer gates mean less area and power; fewer levels mean less propagation delay on the path, and so a higher possible clock rate. Encoding decides which bit patterns stand for the states of a machine, and the logic that computes the next state and the outputs depends on that choice. Binary encoding uses the fewest flip-flops, about log2 of the number of states, but the logic to decode a state is wider and deeper. One-hot uses one flip-flop per state, so many more registers, but each state is a single bit, which makes the logic shallow and fast.",
+      "rubric": [
+        "Says minimisation keeps the function the same and reduces gates or logic levels",
+        "Says fewer gates save area or power and fewer levels shorten delay, which is why it matters",
+        "Says binary encoding uses the fewest flip-flops, about log2 of the states, at the price of more decoding logic",
+        "Says one-hot uses one flip-flop per state and gives simpler, faster next-state or output logic"
+      ]
+    }
+  ]
+}

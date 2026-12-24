@@ -1,0 +1,161 @@
+{
+  "course": "LINUX",
+  "label": "Linux & CLI",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The scheduler judges a job by its exit code",
+      "q": "A Python load script wraps its whole body in `try: ... except Exception as e: print(e)` and then ends normally. Tonight the database connection fails inside the `try`. What does the scheduler that launched the script record?",
+      "options": [
+        "Failure, because the scheduler reads the printed error message and recognises it as an exception",
+        "Failure, because any exception raised inside a process sets a non-zero exit code even when caught",
+        "Success, because the process ended with exit code 0 and that is the only thing the scheduler sees",
+        "Nothing, because a process that handled an exception does not report an exit code to its parent"
+      ],
+      "answer": 2,
+      "why": "A scheduler does not read output or understand exceptions; it receives one integer when the process ends. Catching the exception and finishing normally produces exit code 0, which means success. The error has been swallowed. A job must end with a non-zero code when it did not do its work, for example by re-raising."
+    },
+    {
+      "concept": "Standard output and standard error are separate streams",
+      "q": "A job is run as `python job.py > job.log`. It fails, yet `job.log` contains only the usual progress lines and no error. Where did the error message go?",
+      "options": [
+        "To standard error, a separate stream that this redirection did not capture",
+        "Into the exit code, which is the place where error text is stored by a process",
+        "Nowhere, since a process that fails discards any output it has not flushed",
+        "To the end of the script file itself, which is where tracebacks are appended"
+      ],
+      "answer": 0,
+      "why": "A process has two output streams. `>` redirects standard output only, and tracebacks and most error messages are written to standard error, which still pointed at the terminal or at nothing. The log looks clean because the failure went elsewhere. An exit code is a small number, not text, and failing does not erase messages."
+    },
+    {
+      "concept": "Permissions and ownership",
+      "q": "`/data/in/sales.csv` exists, is owned by user `alice`, and its mode gives read and write to the owner and nothing to group or others. A job running as the service account `etl` fails with \"Permission denied\" when opening it. What explains this?",
+      "options": [
+        "The file is still open in another process, and Linux locks a file against all other readers",
+        "The file lacks the execute bit, which a process needs before it may read a file's contents",
+        "The job should have been given the full path, since relative paths are denied to service accounts",
+        "The job runs with the identity of `etl`, and the mode grants access only to the owner `alice`"
+      ],
+      "answer": 3,
+      "why": "Every process runs as a user, and the kernel checks that user against the file's owner, group and mode. `etl` is neither the owner nor granted anything through group or others, so the open is refused even though the file is visibly there. Reading needs the read bit, not execute, and an open file is not locked by default."
+    },
+    {
+      "concept": "The kernel kills a process that exhausts memory",
+      "q": "A transformation job stops halfway. Its log ends mid-run with no Python traceback, and the scheduler reports that the process was terminated by a kill signal. Memory on the host was nearly full at that moment. What most likely happened?",
+      "options": [
+        "Python raised a `MemoryError`, and the interpreter hides the traceback for that kind of exception",
+        "The kernel's out-of-memory handling killed the process, which gave it no chance to report anything",
+        "The scheduler timed the job out and removed the traceback from the log as part of its cleanup",
+        "The disk filled up, which makes the kernel send a kill signal to whichever process wrote last"
+      ],
+      "answer": 1,
+      "why": "When memory runs out the kernel picks a process and kills it outright. The process cannot catch that signal, so it writes no traceback and runs no cleanup; the evidence is in the kernel log and the signal exit status. A Python `MemoryError` does print a traceback, and a full disk causes write errors, not kills."
+    },
+    {
+      "concept": "A full disk looks like an application bug",
+      "q": "At 02:10 a job fails while writing a temporary file. In the same minute a second, unrelated job on the same host fails saving its output, and a third produces a truncated file. Their code has not changed. What should be checked first?",
+      "options": [
+        "Each job's own logic, since three different errors point to three separate bugs",
+        "The network, since simultaneous failures on one host mean that DNS has stopped",
+        "Free space on the disk they share, since every one of the failures is a write",
+        "The Python version, since a silent upgrade breaks writing in every job at once"
+      ],
+      "answer": 2,
+      "why": "Disk is a finite resource shared by every process on the host. When it fills, any write can fail or stop short, and each program reports it in its own words, so it looks like several application bugs. The common factor, writes failing at the same time on one machine, points at the shared resource."
+    },
+    {
+      "concept": "Cron runs with almost no environment",
+      "q": "A script runs correctly when you start it from your terminal. Installed in cron, it fails every night with \"command not found\" for a tool the script calls. What is the usual cause?",
+      "options": [
+        "Cron starts the command with a minimal environment, lacking the `PATH` your login shell builds",
+        "Cron runs each command as an anonymous user that has no permission to execute any installed program",
+        "Cron runs jobs inside a container, so the tools that are installed on the host are not visible to them",
+        "Cron disables any command that needs network access unless that command is started from a terminal"
+      ],
+      "answer": 0,
+      "why": "Your terminal session inherited an environment built by login and shell startup files: a long `PATH`, credentials, an activated environment. Cron runs none of those files and supplies only a few variables, so tools found by name in a terminal are not found. The fix is to set what the job needs explicitly, or use absolute paths."
+    },
+    {
+      "concept": "A process inherits its environment",
+      "q": "In terminal A you run `export WAREHOUSE_URL=...`. In terminal B, which was already open, you start the pipeline, and it reports that `WAREHOUSE_URL` is not set. Why?",
+      "options": [
+        "Exported variables are written to disk and only become visible to other shells after the next login",
+        "The pipeline must be run with elevated privileges before it may read any exported variable",
+        "Variable names in upper case are reserved by the system, so the export was silently ignored",
+        "A process copies its parent's environment at start, and terminal B's shell never had the variable"
+      ],
+      "answer": 3,
+      "why": "The environment is not global state. Each process receives a copy of its parent's variables when it starts, and later changes in one process affect only its future children. The pipeline's parent is the shell in terminal B, which never had the variable. Nothing is written to disk by `export`, and no privilege is involved."
+    },
+    {
+      "concept": "What a timeout means",
+      "q": "A job connecting to a database host on its port waits 30 seconds and then reports a connection timeout. It does not report \"connection refused\". Which reading fits a timeout best?",
+      "options": [
+        "The host answered at once and said no program is listening on that port",
+        "The password was wrong, and the database took 30 seconds to reject it",
+        "No reply came back at all, as when a firewall drops packets silently",
+        "The hostname could not be translated to an address by the DNS resolver"
+      ],
+      "answer": 2,
+      "why": "A timeout means the client sent packets and heard nothing: a firewall silently dropping them, a host that is down or unreachable. A refusal is an immediate answer from a reachable host with nothing listening on the port. A wrong password is rejected after a connection exists, and a DNS failure is reported as a name that cannot be resolved."
+    },
+    {
+      "concept": "SSH keys",
+      "q": "A build server must log in to a data host over SSH with a key pair instead of a password. Which arrangement is correct?",
+      "options": [
+        "The private key is copied to the data host, and the build server presents the public key to it",
+        "The public key is placed on the data host, and the private key stays only on the build server",
+        "Both keys are stored on both machines, so that each side can verify the other one's identity",
+        "The private key is put in the job's repository, so every machine that clones it is able to log in"
+      ],
+      "answer": 1,
+      "why": "The public key can be shared freely; the host uses it to check a proof that only the holder of the private key can produce. The private key is the secret and never leaves the machine that logs in. Copying it to the host or into a repository hands the identity to anyone who can read those places."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Exit codes and swallowed errors",
+      "q": "The scheduler has shown a nightly load as successful for a week, but the target table has received no rows since Monday. Explain how a scheduler decides success, give two ways a script can report success while failing, and say what a correct script does.",
+      "reference": "A job is a process, and the scheduler knows only the exit code it returns: zero is success, anything else is failure. It does not read logs. A script reports success while failing when it catches an exception, prints it and ends normally; when a shell script continues past a failed command, so the exit code is that of the last command, such as a final `echo`; or when the failing command is in a pipeline whose last stage succeeds. A correct script lets errors end the process with a non-zero code: re-raise or exit non-zero after logging, and make the shell stop at the first failing command. A check on the result, such as a row count, catches the case where nothing failed and nothing loaded.",
+      "rubric": [
+        "Says the scheduler decides from the process exit code alone, with zero meaning success",
+        "Gives one way an error is swallowed, such as a caught exception that ends normally",
+        "Gives a second way, such as the shell continuing so the last command's code is returned, or a pipeline",
+        "Says the fix is to exit non-zero on failure, or to stop at the first failing command"
+      ]
+    },
+    {
+      "concept": "Cron and the inherited environment",
+      "q": "A job works every time you run it from your terminal and fails every night under cron. Explain why using the idea that a process inherits its environment, list what is typically missing, and describe how to make the job independent of who launches it.",
+      "reference": "A process starts with a copy of its parent's environment. In a terminal the parent is a login shell that has run startup files, so `PATH` includes extra directories, credentials and configuration variables are exported, perhaps a Python environment is activated, and the working directory is where you happened to be. Cron starts the command with almost none of that: a short `PATH`, no startup files, a different working directory, sometimes a different user. So commands are not found, variables are empty and relative paths point elsewhere. Make the job self-contained: use absolute paths, set the variables it needs in the job definition or a file the script loads, call the right interpreter explicitly, and capture both output streams to a log.",
+      "rubric": [
+        "Says a process inherits its environment from its parent, and cron provides a minimal one",
+        "Names at least two missing things: `PATH` entries, exported variables or credentials, working directory, activated environment",
+        "Says the job should set what it needs explicitly: absolute paths, variables defined in the job or loaded by the script",
+        "Mentions capturing output and errors to a log, or testing the job under the same minimal environment"
+      ]
+    },
+    {
+      "concept": "Memory and disk are finite and shared",
+      "q": "A job that normally succeeds dies during the night with no traceback. Explain how exhausted memory and a full disk each make a job fail, how the two look different from the job's side, and where you would look to tell them apart.",
+      "reference": "Memory and disk are shared by every process on the host, so a job can fail because of what a neighbour did. When memory is exhausted the kernel kills a process outright. The process cannot handle that signal, so the log simply stops: no traceback, no cleanup, and an exit status showing it was killed by a signal. The record is in the kernel log, not the job's log. When the disk is full the process stays alive and its writes fail or stop short, so it reports an error such as no space left, or leaves truncated files, and it looks like an application bug. Check the exit status, the kernel log for an out-of-memory kill, and free disk space and memory at the time.",
+      "rubric": [
+        "Says the kernel kills a process when memory runs out, and the process cannot report it, so no traceback",
+        "Says a full disk makes writes fail or truncate while the process stays alive and reports an error",
+        "Says to check the exit status or kernel log for a kill, and free disk space, to tell them apart",
+        "Says both resources are shared, so another process on the host may be the cause"
+      ]
+    },
+    {
+      "concept": "Permissions and ownership",
+      "q": "A file delivered by a partner each night exists in the landing directory, but the pipeline's service account cannot read it. Explain how Linux decides whether a process may read a file, and describe a fix that grants no more access than needed.",
+      "reference": "Every process runs as a user who belongs to groups. Every file has an owner, a group and a mode with separate read, write and execute bits for the owner, the group and everyone else. To read, the kernel takes the first class the process falls into and checks its read bit; the directories on the path must also allow the process to enter them. A file created by the partner's upload account with access for its owner only is therefore unreadable to the service account. The narrow fix is to put both accounts in a shared group and give that group read access, or have the upload create files with that group. Opening the file to everyone solves it by removing the protection.",
+      "rubric": [
+        "Says a process runs as a user, and access is checked against the file's owner, group and mode",
+        "Says the file is owned by another account whose mode does not grant read to the service account",
+        "Proposes a narrow fix such as a shared group with read access, or correcting ownership at creation",
+        "Rejects granting access to everyone, or notes that directory permissions on the path also matter"
+      ]
+    }
+  ]
+}

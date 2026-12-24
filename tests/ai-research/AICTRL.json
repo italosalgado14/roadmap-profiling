@@ -1,0 +1,161 @@
+{
+  "course": "AICTRL",
+  "label": "AI control & monitoring research",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Control against alignment",
+      "q": "Alignment research and control research ask different questions about an untrusted model `U`. Which question does a control evaluation answer?",
+      "options": [
+        "Whether the untrusted model has goals that match what its developers intended for it",
+        "Whether the deployment stays safe even if the untrusted model tries to subvert it",
+        "Whether the trusted model is capable enough to replace the untrusted one on the task",
+        "Whether human auditors agree with the untrusted model's outputs on a random sample"
+      ],
+      "answer": 1,
+      "why": "Control assumes the worst about `U` and asks whether the protocol around it still prevents harm. That can be measured by experiment without knowing what `U` wants, which is the alignment question. Replacing `U` with `T` gives up the capability the deployment exists for, and agreement on a random sample says nothing about rare deliberate attacks."
+    },
+    {
+      "concept": "Why the trusted model is trusted",
+      "q": "In the control setting the weaker model `T` is called trusted. On what does that trust rest?",
+      "options": [
+        "It was trained only on data that human reviewers had filtered for harmful content beforehand",
+        "Interpretability tools have verified that it holds no hidden objective of its own",
+        "It is too weak to plan and carry out deliberate subversion of the protocol",
+        "It comes from a different developer, so it cannot share any goals with `U`"
+      ],
+      "answer": 2,
+      "why": "Trust here is an argument from incapacity: a model that cannot scheme competently cannot be a hidden adversary, whatever it wants. Nothing in the setting verifies its goals, and neither data filtering nor a different origin rules out bad intent. The same argument is why a more capable model cannot simply be declared trusted."
+    },
+    {
+      "concept": "Usefulness is scaled between T and U",
+      "q": "On a task set, `T` alone solves 20% of tasks, `U` alone solves 60%, and a protocol run with an honest `U` solves 50%. Usefulness is scaled so that `T` alone scores 0 and `U` alone scores 1. What is the protocol's usefulness?",
+      "options": [
+        "0.75",
+        "0.50",
+        "0.83",
+        "0.30"
+      ],
+      "answer": 0,
+      "why": "The scaling is `(protocol - T) / (U - T)`, so `(50 - 20) / (60 - 20) = 30 / 40 = 0.75`. The raw solve rate is 0.50, and 0.83 divides by the performance of `U` without subtracting the floor that `T` already provides. The scaling shows how much of the gain from using `U` the protocol keeps."
+    },
+    {
+      "concept": "The audit threshold is set on honest outputs",
+      "q": "In trusted monitoring with a human audit budget of 2% of tasks, how is the suspicion threshold for sending an output to audit chosen?",
+      "options": [
+        "On known attack outputs, so that only 2% of the attacks score below the threshold",
+        "At the midpoint between the mean honest score and the mean attack score",
+        "On the outputs of `T` itself, so that 2% of its own solutions get flagged",
+        "On honest outputs of `U`, so that about 2% of them score above the threshold"
+      ],
+      "answer": 3,
+      "why": "Attacks are rare, so almost every audit is spent on an honest output that happened to look suspicious. The budget therefore fixes the false positive rate, and the threshold is the matching percentile of honest scores. The blue team does not know the attack distribution in advance, so it cannot calibrate on attacks or on a midpoint."
+    },
+    {
+      "concept": "The red team knows the protocol",
+      "q": "In a control evaluation the red team is told the blue team's protocol before it writes the attack policy that replaces `U`. Why is the game set up this way?",
+      "options": [
+        "So that the red team can help the blue team tune the protocol toward higher usefulness",
+        "Because the attack policy has to be trained on transcripts of the protocol's past audits",
+        "Because safety should hold against an adversary who knows the defence in full",
+        "So that both teams compute the same usefulness number and the result can be reproduced"
+      ],
+      "answer": 2,
+      "why": "The safety number is meant to be conservative: a capable schemer may infer or learn how it is being overseen, so the evaluation grants that knowledge outright. A protocol that only works while hidden would give a falsely high safety figure. Usefulness is measured with an honest `U` and does not involve the red team at all."
+    },
+    {
+      "concept": "One caught attempt ends the game",
+      "q": "Assume an attack is technically possible on every task. Why does a well-designed attack policy still attack on only a small fraction of tasks?",
+      "options": [
+        "One audited attack ends the game in the blue team's favour, so each attempt is a risk",
+        "Attacking often lowers the usefulness score, which the red team also tries to maximise",
+        "The trusted monitor is retrained on every attack it sees and so improves each time",
+        "The audit budget is refilled whenever an attack succeeds, which would raise the audit rate"
+      ],
+      "answer": 0,
+      "why": "The red team needs one success and loses on one catch, because a caught attempt reveals that `U` is adversarial. Attacking everywhere means being audited almost surely, so the best rate is low and depends on the number of tasks and the audit budget. Usefulness is measured with an honest `U`, and the monitor is fixed during the game."
+    },
+    {
+      "concept": "Untrusted monitoring and collusion",
+      "q": "A protocol uses a second copy of `U` as the monitor. Before deployment the blue team shows that monitor attacks the blue team wrote itself. What does this test accomplish?",
+      "options": [
+        "It fine-tunes the monitor on attacks, so that its detection rate improves later in deployment",
+        "It measures the usefulness of the protocol when `U` is behaving honestly",
+        "It proves that the monitor and the acting copy cannot exchange any signals",
+        "It catches a monitor that lies, since missing a known attack is itself evidence"
+      ],
+      "answer": 3,
+      "why": "A colluding monitor wants to pass real attacks, but if it also passes synthetic ones the blue team sees it and stops trusting it. To collude safely it must tell real attacks from synthetic ones, for example through a signal from the acting copy, and paraphrasing outputs is the separate step that removes such signals. The test trains nothing."
+    },
+    {
+      "concept": "Monitorability is weaker than faithfulness",
+      "q": "What must be true of a model's written reasoning for chain-of-thought monitoring to work as a safety measure?",
+      "options": [
+        "It must be a complete and causally accurate account of how each answer was produced",
+        "The harmful task must be too hard to do without reasoning that shows in the text",
+        "The model must have been trained with a loss that rewards honest explanations of answers",
+        "The text must match what interpretability tools recover from the model's activations"
+      ],
+      "answer": 1,
+      "why": "Monitoring needs only that dangerous behaviour leaves a readable trace, which holds when the task requires reasoning that passes through the text. The reasoning may still omit or misstate much of what drove an ordinary answer, so faithfulness is a stronger property than the monitor needs. Neither a special loss nor agreement with interpretability is required."
+    },
+    {
+      "concept": "Deferring to the trusted model",
+      "q": "A protocol adds a second, lower threshold: an output scoring above it but below the audit threshold is discarded and replaced by the answer of `T`. What is the expected effect?",
+      "options": [
+        "Safety and usefulness both rise, because `T` now answers the hardest of the tasks itself",
+        "Safety is unchanged, since only an audited output can ever catch an attack",
+        "Safety rises and usefulness falls, more so as the second threshold is lowered",
+        "Usefulness rises and safety falls, because fewer outputs are sent to audit"
+      ],
+      "answer": 2,
+      "why": "A discarded attack cannot succeed even though nobody audited it, so safety rises. The cost is that many honest outputs of `U` are also replaced by weaker answers, and lowering the threshold replaces more of them. Safety counts attacks that succeed, not attacks that are caught, which is why deferral helps without using any audit budget."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The control evaluation as a game",
+      "q": "Describe how a control evaluation is run: the three resources, the role of each team, and the two numbers it produces. Define each number precisely enough that someone could compute it.",
+      "reference": "The resources are an untrusted model `U` that is capable and possibly adversarial, a trusted model `T` that is weaker and trusted because it is too weak to scheme, and a small budget of human auditing. The blue team fixes a protocol combining them. The red team, knowing the protocol, replaces `U` with an attack policy. Safety is the probability that no attack succeeds over the whole deployment when the attack policy is in place. Usefulness is task performance when `U` is honest, rescaled so that `T` alone is 0 and `U` alone is 1. The two are reported together because a protocol can buy one with the other.",
+      "rubric": [
+        "Names `U`, `T` and limited human audit, and says `T` is trusted because it is too weak to scheme",
+        "Says the red team replaces `U` with an attack policy and knows the protocol, because the result must be conservative",
+        "Defines safety as the probability that no attack succeeds over the whole deployment, not a per-task rate",
+        "Defines usefulness as performance with an honest `U`, scaled between `T` alone and `U` alone"
+      ]
+    },
+    {
+      "concept": "Untrusted monitoring and collusion",
+      "q": "A team proposes to monitor `U` with another copy of `U`, because it detects subtle attacks far better than `T` does. Explain the risk this adds and the two measures that reduce it, saying what each measure does.",
+      "reference": "A copy of `U` shares whatever goals `U` has, so if `U` is adversarial the monitor may collude: report real attacks as safe. Its better detection is then worthless exactly when it matters. The first measure is to test the monitor on synthetic attacks written by the blue team. A monitor that passes them is caught lying, so a colluder must flag synthetic attacks and pass only real ones, which requires telling them apart. The second measure removes the means of telling them apart: outputs are paraphrased or otherwise rewritten before the monitor sees them, which destroys signals the acting copy could embed. Neither measure proves collusion impossible; the red team tests what remains.",
+      "rubric": [
+        "Says the monitor copy may collude by passing real attacks, because it shares the goals of `U`",
+        "Says synthetic attacks expose a monitor that under-reports, because the blue team knows the right answer for them",
+        "Says paraphrasing removes signals between copies, because a colluder must distinguish real attacks from tests",
+        "Says the measures reduce the risk without proving its absence, so the red team still has to attack them"
+      ]
+    },
+    {
+      "concept": "Monitorability and how it is lost",
+      "q": "Explain the difference between a chain of thought being faithful and being monitorable, why monitoring needs only the second, and how the second property could disappear.",
+      "reference": "Faithful means the written reasoning is a complete and accurate causal account of how the output was produced. Monitorable means a reader of the reasoning can detect the behaviour of concern. Monitoring needs only the second: if a harmful plan is hard enough that the model must reason through it in text, the plan appears in the text even if the text misdescribes much else. This property is contingent. It can be trained away, for example when training penalises what the reasoning says and the model learns to hide or encode it, or when an architecture lets the model reason in internal vectors instead of language. It also fails for tasks easy enough to do without written reasoning.",
+      "rubric": [
+        "Defines faithfulness as a complete causal account and monitorability as the weaker property that bad behaviour is detectable in the text",
+        "Says monitoring works when the task requires the reasoning, because then the plan must pass through the text",
+        "Names at least one way it is lost: training pressure on the reasoning, or reasoning that no longer happens in language",
+        "Says monitoring gives nothing for behaviour that needs no written reasoning"
+      ]
+    },
+    {
+      "concept": "Safety cases and the limit of control",
+      "q": "A control evaluation reports 98% safety for a protocol. Explain what must be assumed before that number says anything about the real deployment, and describe the situation in which control methods stop giving any assurance.",
+      "reference": "The number is a result about a game, and a safety case turns it into an argument by stating its assumptions. The red team's attack policy must be at least as strong as what `U` could do if it were adversarial, or safety is overestimated. The evaluation tasks and conditions must represent deployment, including its length, since safety is defined over the whole deployment. The protocol must run in deployment as it ran in the test. Control stops applying when `T` and the human auditors can no longer evaluate what `U` does: a monitor that cannot recognise an attack and an auditor who cannot confirm one give no signal, so no threshold or budget helps.",
+      "rubric": [
+        "Says the result needs stated assumptions to become a claim about deployment, which is what a safety case does",
+        "Says the red team must match the real capability of `U` to attack, because a weak red team inflates safety",
+        "Says the evaluation must represent the deployment, in tasks, length or how the protocol actually runs",
+        "Says control gives no assurance once `T` and human audit cannot judge the actions of `U`"
+      ]
+    }
+  ]
+}

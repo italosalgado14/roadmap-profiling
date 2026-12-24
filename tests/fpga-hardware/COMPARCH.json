@@ -1,0 +1,161 @@
+{
+  "course": "COMPARCH",
+  "label": "Computer architecture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Forwarding resolves a data hazard",
+      "q": "In a pipelined processor, an add instruction is followed at once by an instruction that uses the add's result. The result has been computed but not yet written to the register file when the second instruction needs it. What does forwarding do?",
+      "options": [
+        "It delays the second instruction until the first has written its result to the register file",
+        "It reorders the two instructions so that the one using the result comes first in the pipeline",
+        "It routes the computed result from a later pipeline stage straight to where it is needed",
+        "It executes the second instruction twice and keeps whichever outcome matches the final state"
+      ],
+      "answer": 2,
+      "why": "The value exists as soon as the first instruction leaves its execute stage; it just has not reached the register file. Forwarding adds paths that carry it from the pipeline registers directly to the input of the stage that needs it, so no cycle is lost. Waiting for the write is a stall, the slower alternative that forwarding exists to avoid."
+    },
+    {
+      "concept": "Some hazards still need a stall",
+      "q": "In the classic five-stage pipeline (fetch, decode, execute, memory, write-back) with full forwarding, a load from memory is followed at once by an instruction that uses the loaded value in its execute stage. What must happen?",
+      "options": [
+        "The second instruction is stalled one cycle, since the value exists only after the memory stage",
+        "Nothing special, since forwarding makes any result available in the cycle after it is requested",
+        "The second instruction is stalled three cycles, until the load has completed its write-back",
+        "The load is cancelled and executed again after the instruction that depends on its result"
+      ],
+      "answer": 0,
+      "why": "Forwarding can only pass on a value that already exists. A loaded value appears at the end of the memory stage, one stage later than an arithmetic result, and that is too late for the next instruction's execute stage in the same cycle. One stall cycle lets the value be forwarded. Waiting for write-back would waste cycles that forwarding saves."
+    },
+    {
+      "concept": "A branch costs what was speculatively begun",
+      "q": "Two processors mispredict the same branch. One resolves branches in stage 3 of its pipeline, the other in stage 12. Each fetches one instruction per cycle. How do the costs of the misprediction compare?",
+      "options": [
+        "They are equal, since a misprediction always costs exactly one cycle to refetch the right instruction",
+        "The shallow pipeline loses more, since its few stages each hold a larger share of the work",
+        "They are equal, since both processors fetch at the same rate of one instruction per cycle",
+        "The deep pipeline loses more, since more wrongly fetched instructions have to be discarded"
+      ],
+      "answer": 3,
+      "why": "Until the branch is resolved the processor keeps fetching along the predicted path. On a misprediction everything fetched behind the branch is thrown away, and that amount is set by how many stages lie before the point of resolution: about two instructions in one case and about eleven in the other. The cost is the work speculatively begun."
+    },
+    {
+      "concept": "Parallelism is limited by dependencies",
+      "q": "A loop computes a running value in which each iteration needs the result of the previous one. The design is given four times as many arithmetic units. What speed-up should be expected for this loop?",
+      "options": [
+        "About four times, since four units can each take every fourth iteration of the loop",
+        "Little or none, since each iteration must wait for the one before it whatever units are free",
+        "About two times, since dependencies halve the benefit of any added hardware resources",
+        "A slow-down, since unused arithmetic units lengthen the critical path of the whole design"
+      ],
+      "answer": 1,
+      "why": "The iterations form a chain: none can start before its predecessor finishes, so only one unit has anything to do at a time and the rest sit idle. The speed is bounded by the length of the dependency chain, not by the amount of hardware. No general rule halves the benefit; it depends entirely on how the work depends on itself."
+    },
+    {
+      "concept": "The memory hierarchy dominates",
+      "q": "Every memory access costs 1 cycle, and an access that misses the cache costs an additional 200 cycles. If 2 percent of accesses miss, what is the average cost of an access?",
+      "options": [
+        "1.02 cycles",
+        "3 cycles",
+        "5 cycles",
+        "201 cycles"
+      ],
+      "answer": 2,
+      "why": "The average is the base cost plus the miss rate times the penalty: 1 + 0.02 times 200, which is 5 cycles. A miss rate that sounds negligible has made the average access five times slower, and four fifths of the time is spent waiting on misses. The 1.02 figure forgets to multiply by the penalty."
+    },
+    {
+      "concept": "Arithmetic throughput alone is misleading",
+      "q": "An accelerator's arithmetic engine can perform 1,000 million multiply-accumulate operations per second. The memory interface that feeds it can deliver operands for 100 million such operations per second. What sustained rate does the system achieve?",
+      "options": [
+        "About 100 million per second, since the engine can only compute on data that has arrived",
+        "About 1,000 million per second, since the engine's rate is what defines the system's speed",
+        "About 550 million per second, since the system settles at the average of the two rates",
+        "About 1,100 million per second, since the memory and the engine work at the same time"
+      ],
+      "answer": 0,
+      "why": "The stages are in series, so the slowest one sets the sustained rate: the engine is idle nine tenths of the time, waiting for operands. Quoting the engine's 1,000 million as the system's performance describes hardware that cannot be fed. Rates in a chain do not average or add; the bottleneck decides."
+    },
+    {
+      "concept": "An instruction set is a contract",
+      "q": "Which of the following belongs to an instruction set architecture, the contract software may rely on, and not to one particular implementation of it?",
+      "options": [
+        "The number of pipeline stages and the stage at which a branch outcome becomes known",
+        "The size of the caches and the number of cycles a miss in each of them will cost",
+        "The accuracy of the branch predictor and the number of branches that it can track",
+        "The encoding of each instruction and its defined effect on the registers and memory"
+      ],
+      "answer": 3,
+      "why": "The instruction set defines what software can see and depend on: the instructions, their encodings, the registers, and what each instruction does to the visible state. Pipeline depth, caches and prediction are choices about how to provide that behaviour, and they differ between implementations without any program needing to change. They affect speed, not meaning."
+    },
+    {
+      "concept": "What the contract does not promise",
+      "q": "A program produces a delay by executing a loop a fixed number of times, tuned on a small soft core. Moved unchanged to a large out-of-order processor with the same instruction set, the delay is far too short. What does this show?",
+      "options": [
+        "The large processor implements the instruction set incorrectly, since the same program behaves differently",
+        "The instruction set fixes what instructions compute, not how long they take, so the program relied on too much",
+        "The program must be recompiled, since a binary only runs correctly on the core it was compiled for",
+        "The out-of-order processor skipped loop iterations, since it executes only the instructions it judges useful"
+      ],
+      "answer": 1,
+      "why": "Both processors honour the contract: the loop computes the same values on each. Timing is outside the contract, because it belongs to the implementation, so a program that depends on it has relied on something never promised. The binary runs correctly without recompilation, which is the whole point of a shared instruction set, and no iteration was skipped."
+    },
+    {
+      "concept": "Privilege levels and traps",
+      "q": "A soft processor has a single privilege level and no trap mechanism: no exceptions and no interrupts. Why can a protected, multitasking operating system not run on it?",
+      "options": [
+        "Without a second privilege level the processor cannot address enough memory to hold an operating system",
+        "An operating system needs out-of-order execution, which in turn depends on the processor having traps",
+        "Nothing can force control from a running program back to the system or keep it out of the system's state",
+        "A processor that has no traps cannot perform function calls, which the system needs for its services"
+      ],
+      "answer": 2,
+      "why": "An operating system must keep ordinary programs from touching its own state and must be able to regain control: on a timer tick, a fault or a request for service. Privilege levels provide the first and traps the second, with a defined entry point and saved state. Neither has to do with address range, execution order or ordinary function calls."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Pipeline hazards",
+      "q": "Explain the two kinds of hazard in a pipelined processor, one caused by data and one by control flow, and how each is handled. State the general lesson about parallelism that both illustrate.",
+      "reference": "A pipeline overlaps instructions, so several are in progress at once. A data hazard arises when an instruction needs a result that an earlier, still unfinished instruction produces. If the value has already been computed, it is forwarded from a later stage directly to where it is needed; if it does not exist yet, as with a value still being loaded, the dependent instruction is stalled. A control hazard arises at a branch: the processor does not know which instruction comes next, so it guesses and keeps fetching, and when the guess is wrong everything begun on the wrong path is discarded, at a cost that grows with pipeline depth. The lesson is that overlap helps only while pieces of work are independent: dependencies, not resources, limit parallelism.",
+      "rubric": [
+        "Says a data hazard is an instruction needing a result that an earlier instruction in the pipeline has not yet delivered",
+        "Says it is handled by forwarding when the value already exists and by stalling when it does not",
+        "Says a branch forces a guess, and a wrong guess discards the work speculatively begun, costing more in a deeper pipeline",
+        "Says the general lesson is that parallelism is limited by dependencies between pieces of work and not by resources"
+      ]
+    },
+    {
+      "concept": "The memory hierarchy as the dominant effect",
+      "q": "A proposal describes an accelerator by a single figure: the number of arithmetic operations its engine performs per second. Explain why that figure is misleading on its own, using the cost of memory access relative to arithmetic, and say what else must be known.",
+      "reference": "An arithmetic operation takes about one cycle, while an access that has to go to external memory takes hundreds. Unless nearly all the data is already close by, total time is dominated by waiting for data and not by computing on it. An engine's peak rate only says what it would do if operands were always present. The sustained rate is set by the slowest part of the path: how fast memory and the interfaces can deliver operands and take results away. If that is a tenth of the engine's rate, the engine idles nine tenths of the time. What must be known is the data rate the memory system can sustain, the access pattern, and how much of the data can be kept in fast local storage.",
+      "rubric": [
+        "Says arithmetic costs about a cycle while an external memory access costs hundreds, so access dominates",
+        "Says the engine's rate is a peak that holds only if data is always available",
+        "Says the sustained rate is set by the slowest stage, the delivery of data, because the stages are in series",
+        "Says the missing information is the sustainable data rate or bandwidth, the access pattern or how much data stays local"
+      ]
+    },
+    {
+      "concept": "An instruction set as a contract",
+      "q": "Explain what it means to call an instruction set a contract and not an implementation. Say what the contract includes and what it leaves out, and why the same instruction set can serve both a tiny soft core and a large out-of-order processor.",
+      "reference": "An instruction set architecture defines what software may rely on: the instructions and their encodings, the registers, the memory model, and the exact effect of each instruction on that visible state, including how exceptions are reported. It says nothing about how those effects are achieved. Pipeline depth, caches, branch prediction, out-of-order execution and the number of cycles an instruction takes all belong to the implementation, and a program that depends on any of them, on timing for example, has relied on something not promised. Because the boundary is drawn this way, a small core that executes one instruction at a time and a large one that executes many speculatively can run the same binary and give the same results, differing only in speed, area and power.",
+      "rubric": [
+        "Says the instruction set specifies what software may rely on: instructions, encodings, registers and their defined effect on visible state",
+        "Says implementation matters such as pipeline, caches, prediction or timing are left out of the contract",
+        "Says the same binary gives the same results on any implementation that honours the contract, differing in speed or cost",
+        "Says software that depends on timing or another implementation detail has relied on something not guaranteed"
+      ]
+    },
+    {
+      "concept": "Privilege levels and traps",
+      "q": "A team wants to run a full operating system on a soft processor inside an FPGA. Explain what privilege levels and traps are, and why the operating system needs each of them from the processor.",
+      "reference": "Privilege levels are processor modes with different rights. In the most privileged mode all instructions and control registers are available; in the user mode some are forbidden. The operating system needs this so that an ordinary program cannot change the system's own state, reconfigure the hardware or interfere with another program. A trap is a forced transfer of control to a handler at a defined address in a more privileged mode, with the cause and the interrupted location saved so that execution can resume. Traps are raised by faults such as an illegal instruction, by a deliberate request for a system service, and by interrupts. The operating system needs them to catch errors, to offer services, and, through a timer interrupt, to take control back from a running program.",
+      "rubric": [
+        "Says privilege levels are modes with different rights, in which some instructions or registers are unavailable to user code",
+        "Says the system needs them to protect its own state and other programs from an ordinary program",
+        "Says a trap transfers control to a handler in a privileged mode at a defined address, saving the cause and return point",
+        "Says traps are how the system handles faults, system calls or interrupts, including a timer to regain control"
+      ]
+    }
+  ]
+}

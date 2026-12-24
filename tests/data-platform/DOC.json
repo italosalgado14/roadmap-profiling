@@ -1,0 +1,161 @@
+{
+  "course": "DOC",
+  "label": "Docker & CI/CD",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A container is a process on the host kernel",
+      "q": "A virtual machine takes most of a minute to become usable, while a container from an image already on the machine starts in well under a second. What explains the difference?",
+      "options": [
+        "A container boots a trimmed-down operating system that was tuned to start quickly",
+        "A container is kept running in the background and is only revealed when it is started",
+        "A container image is held in memory, so that no disk reads are needed to start it",
+        "A container is an ordinary process started on the host's kernel; no system is booted"
+      ],
+      "answer": 3,
+      "why": "Starting a container means starting a process with a restricted view of the filesystem, network and other processes. The kernel is the host's and is already running, so there is no hardware to emulate and no operating system to boot. The files in an image are a filesystem for that process, not a second system that starts up."
+    },
+    {
+      "concept": "What a container needs must be passed in",
+      "q": "On the host you run `export WAREHOUSE_URL=...` and confirm the variable is set. You then start your pipeline in a container without any option about environment, and it reports that `WAREHOUSE_URL` is missing. Why?",
+      "options": [
+        "The container starts with the environment defined for it; host variables must be passed in",
+        "Containers cannot read environment variables at all, so configuration has to be baked into the image",
+        "The variable name is reserved inside containers, so the runtime removed it when the container started",
+        "The image was built before the variable was exported, and images freeze the host's environment at build"
+      ],
+      "answer": 0,
+      "why": "Isolation cuts both ways: the process in a container sees only what the image defines and what is explicitly given at start, including variables, files and ports. Nothing leaks in from the shell that launched it. Containers read environment variables normally, and an image does not capture the build machine's shell environment."
+    },
+    {
+      "concept": "A container has its own filesystem view",
+      "q": "A database container was started from an image that declares no volume, and no volume or bind mount was given. After a week of loading data, the container is removed and a new one is created from the same image. The tables are gone. Why?",
+      "options": [
+        "The image is rebuilt whenever a container is removed, and a rebuild resets the database to empty",
+        "The data lived in that container's own writable layer, which is deleted along with the container",
+        "The database holds tables in memory when run in a container, so stopping it always discards them",
+        "The new container was given a different address, so it can no longer locate the old data files"
+      ],
+      "answer": 1,
+      "why": "A container writes to a private layer on top of the read-only image, and that layer belongs to the container. Removing the container removes it. Data that must outlive a container has to sit in a volume or a mounted directory, passed in explicitly. The image is never changed by running it, and the database does write to disk."
+    },
+    {
+      "concept": "A container has its own network view",
+      "q": "A Compose file defines two services, `pipeline` and `db`. The pipeline is configured to connect to `localhost` on the database port and fails with a refused connection, although `db` is running and healthy. What is wrong?",
+      "options": [
+        "The two containers share a single network stack, so both tried to listen on the same port",
+        "Compose starts services in alphabetical order, so the database began after the pipeline",
+        "Inside the pipeline's container, `localhost` is that container itself, with no database",
+        "A database refuses every connection from a container unless it is run with host privileges"
+      ],
+      "answer": 2,
+      "why": "Each container has its own network view, so `localhost` means the container the process is in. The database is in another container, reachable on the network Compose creates by its service name, `db`. The containers do not share a stack, start order is unrelated to names, and no special privilege is needed to accept connections."
+    },
+    {
+      "concept": "An image is tied to an architecture",
+      "q": "An image built on an ARM laptop fails to start on an x86 server with an error about the executable format. No emulation is configured on the server. Why does this happen?",
+      "options": [
+        "The server's container runtime is older than the laptop's and does not understand the newer image layout",
+        "The image stores absolute paths from the laptop, and those directories are not present on the server",
+        "The laptop's kernel is packed inside the image, and the server refuses to boot a kernel that is not its own",
+        "The binaries in the image were compiled for another processor, and a container runs them natively"
+      ],
+      "answer": 3,
+      "why": "A container is not a virtual machine: its programs execute natively on the host's processor and kernel. Binaries compiled for ARM are not valid instructions for an x86 processor, so the kernel cannot run them. An image contains no kernel, and its filesystem is self-contained, so host paths are not involved."
+    },
+    {
+      "concept": "Layer order decides build time",
+      "q": "A Dockerfile copies the whole source tree and then installs dependencies. Every one-line code change triggers a ten-minute dependency install. Which change fixes this, and why?",
+      "options": [
+        "Copy the dependency list and install first, then the source; a code edit then invalidates only later layers",
+        "Install the dependencies in the final instruction; the last layer of an image is the only one that is ever cached",
+        "Merge every instruction into a single one; an image with one layer has nothing that can be invalidated",
+        "Copy the source twice, before and after the install; the builder then keeps whichever copy is unchanged"
+      ],
+      "answer": 0,
+      "why": "Layers are built in order, and when an instruction's inputs change, that layer and every layer after it are rebuilt. With the source copied first, any edit invalidates the install. Putting rarely changing steps early lets the expensive layer be reused. A single instruction would rebuild everything on every change, the opposite of the goal."
+    },
+    {
+      "concept": "Layers are immutable",
+      "q": "One Dockerfile instruction downloads a 2 GB archive into the image. A later, separate instruction deletes that archive. Roughly how does the archive affect the size of the final image?",
+      "options": [
+        "It adds nothing, since the final image only contains files that exist after the last instruction",
+        "It adds about 2 GB, since the earlier layer still holds it and the later layer only hides it",
+        "It adds about 4 GB, since both the download and the deletion store a full copy of the file",
+        "It adds about 1 GB, since layers are compressed against each other when the image is saved"
+      ],
+      "answer": 1,
+      "why": "Each instruction produces a layer that is never modified afterwards. Deleting a file in a later layer records that the file is hidden; the layer that added it is still part of the image and still shipped. To keep it out, download and delete in the same instruction, or do the work in a separate build stage."
+    },
+    {
+      "concept": "Multi-stage builds",
+      "q": "A build needs a compiler and development headers, but the running job needs only the built artifact. What does a multi-stage build do about this?",
+      "options": [
+        "It runs the stages as separate containers at run time, one of them holding the compiler",
+        "It compresses the compiler into a hidden layer that is unpacked only when it is required",
+        "It builds in one stage and copies only the built artifact into a clean final image",
+        "It removes the compiler at the end of the build by rewriting the earlier layers of the image"
+      ],
+      "answer": 2,
+      "why": "Because layers cannot be rewritten, the only way to ship without the toolchain is never to put it in the shipped image. A multi-stage build compiles in a throwaway stage and starts the final image from a small base, copying in just the result. The final image is smaller and exposes less. Stages exist only at build time."
+    },
+    {
+      "concept": "Continuous integration is a reproducibility claim",
+      "q": "A project's tests pass on the author's laptop and fail in CI, which runs them on a fresh machine from a clean checkout. No test is flaky. What has CI revealed?",
+      "options": [
+        "That the CI machine is misconfigured, since code that passes locally is correct by definition",
+        "That the tests are too strict, since a fresh machine cannot be expected to meet them",
+        "That CI should reuse the author's laptop environment, so that results agree again",
+        "That the build depends on something on the laptop that the repository does not declare"
+      ],
+      "answer": 3,
+      "why": "CI tests the claim that the build and tests are reproducible on a machine that is not yours. A failure there with passing local tests means something undeclared is carrying the local run: an installed package, a local file, an environment variable, a cached artifact. The useful response is to declare it, not to copy the laptop."
+    }
+  ],
+  "open": [
+    {
+      "concept": "A container is a process, not a small virtual machine",
+      "q": "Explain what a container is at the level of the operating system, and derive three practical consequences from that: one about start-up, one about what the container can see, and one about processor architecture.",
+      "reference": "A container is an ordinary process running on the host's kernel, given its own view of the filesystem, the network and the process list. It is not a machine and boots nothing. First, it starts as fast as a process starts, because the kernel is already running. Second, because its view is isolated, it sees only what the image contains and what is passed in explicitly: environment variables, mounted directories or volumes for data that must persist, and published ports for anything that must be reached from outside. Third, its binaries execute directly on the host processor, so an image built for one architecture does not run on another unless emulation is set up or the image is built for both.",
+      "rubric": [
+        "Says a container is a process on the host kernel with an isolated view, not a virtual machine",
+        "Says it starts quickly because no operating system is booted",
+        "Says anything it needs (variables, files or volumes, ports) must be passed in explicitly",
+        "Says an image built for one processor architecture will not run natively on another"
+      ]
+    },
+    {
+      "concept": "Images as ordered immutable layers",
+      "q": "Explain how the layer model of an image determines (a) how you should order the instructions in a Dockerfile and (b) why a multi-stage build is needed to ship a small image. Use a Python job with compiled dependencies as your example.",
+      "reference": "An image is an ordered stack of layers, one per instruction, and a layer never changes once built. The builder reuses a cached layer only if that instruction and everything before it are unchanged, so a change invalidates its layer and all later ones. Order instructions from least to most frequently changing: base image, system packages, then the dependency list and the install, and only then the source code, so a code edit does not repeat the install. Because layers are immutable, deleting the compiler in a later instruction does not shrink the image; the earlier layer still ships. A multi-stage build compiles the dependencies in one stage and copies only the installed result into a clean final image without the toolchain.",
+      "rubric": [
+        "Says an image is a stack of immutable layers, one per instruction, built in order",
+        "Says a change invalidates that layer and every later one, so stable steps go first and source code last",
+        "Says deleting files in a later layer does not remove them from the image",
+        "Says a multi-stage build copies only the artifact into a fresh final image, leaving the toolchain behind"
+      ]
+    },
+    {
+      "concept": "Compose as a reproducible local environment",
+      "q": "A pipeline needs a database, an object store and an orchestrator to run locally. Compare installing the three by hand on each developer's laptop with describing them in a Compose file. Explain what Compose describes and how the services reach each other and keep their data.",
+      "reference": "Installed by hand, each laptop ends up with different versions and settings, set-up is a document people follow imperfectly, and a bug seen on one machine may not exist on another. A Compose file describes the services together as code: which image and version each one runs, its environment, its published ports, its volumes, and which services depend on which. One command brings the whole environment up the same way on any machine, and the file is reviewed and versioned with the project. Compose puts the services on a shared network where each is reachable by its service name, not by `localhost`. Data that must survive a container being recreated is kept in named volumes declared in the same file.",
+      "rubric": [
+        "Says hand installation gives environments that differ between machines and cannot be reproduced",
+        "Says Compose declares several dependent services, their images, configuration and dependencies, in one versioned file",
+        "Says services reach each other by service name on a shared network, not through `localhost`",
+        "Says persistent data needs volumes, because a container's own filesystem is discarded with it"
+      ]
+    },
+    {
+      "concept": "Continuous integration and why it comes early",
+      "q": "State what continuous integration actually claims about a project, and argue why a data team should set it up at the start of a project instead of once the pipelines are in production.",
+      "reference": "Continuous integration is the claim that the build and the tests are reproducible on a machine that is not the author's: every change is built from a clean checkout in a defined environment and the tests are run before it merges. A pass means the result does not depend on one person's laptop. It belongs early for two reasons. The same pipeline that runs unit tests today is where data tests, contract checks and schema-change validation will run later, so those have somewhere to go from their first day. And it is far cheaper to build while the project is small: adding it later means first discovering and untangling every undeclared dependency and migrating jobs that already run in production.",
+      "rubric": [
+        "Says CI claims that build and tests reproduce on a clean machine other than the author's",
+        "Says it runs on every change before merge, from a clean checkout in a defined environment",
+        "Says the same pipeline later carries data tests, contract checks and schema-change validation",
+        "Says it is cheaper to establish before there is existing work to migrate or untangle"
+      ]
+    }
+  ]
+}

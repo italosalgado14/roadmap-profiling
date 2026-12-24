@@ -1,0 +1,161 @@
+{
+  "course": "RLLM",
+  "label": "RL for language models & agents",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A language model as a policy",
+      "q": "When a language model is trained with RL on a task scored once per answer, how do the usual RL objects map onto it?",
+      "options": [
+        "State is the whole prompt, action is one complete answer, and every token gets its own reward",
+        "State is the model's weights, action is a gradient step, and the episode is one training batch",
+        "State is the reward so far, action is the next prompt, and the episode is one conversation",
+        "State is the token prefix, action is the next token, and one completion is an episode"
+      ],
+      "answer": 3,
+      "why": "The policy is the next-token distribution, so each token is an action taken in the state defined by everything generated so far, and the completion is an episode that usually ends in a single terminal reward. That sparse reward over a long sequence of actions is the source of the credit assignment problem. Weights and gradient steps belong to the learner, not the MDP."
+    },
+    {
+      "concept": "The Bradley-Terry reward model",
+      "q": "A reward model is fitted to pairwise human preferences with the loss `-log sigmoid(r(x,y_w) - r(x,y_l))`, where `y_w` is the preferred completion of prompt `x`. What does this loss determine about `r`?",
+      "options": [
+        "Only differences between completions of the same prompt, so the absolute level is arbitrary",
+        "The absolute quality of each completion on a scale that is shared across all prompts",
+        "The probability that each completion is factually correct, as a calibrated number in `[0, 1]`",
+        "The log-probability of each completion under the policy that originally produced the data"
+      ],
+      "answer": 0,
+      "why": "The loss sees `r` only through the difference between two completions of one prompt, so adding any prompt-dependent constant changes nothing. The scores rank answers within a prompt and say nothing calibrated across prompts or about correctness. Preferences also carry no information about the sampling policy's probabilities, which is why the reward is not a likelihood."
+    },
+    {
+      "concept": "The KL-regularised objective",
+      "q": "RLHF maximises `E[r] - beta*KL(pi || pi_ref)`, whose optimum is `pi* proportional to pi_ref * exp(r/beta)`. What happens to the optimal policy as `beta` is made very large?",
+      "options": [
+        "It concentrates on the single completion with the highest reward for each prompt",
+        "It becomes uniform over all completions, since the reward term stops mattering",
+        "It approaches the reference policy, since `exp(r/beta)` tends to 1 everywhere",
+        "It is undefined, because the normalising constant of `pi*` diverges with `beta`"
+      ],
+      "answer": 2,
+      "why": "With large `beta` the exponent `r/beta` goes to zero, the reweighting factor goes to 1, and the policy stays at `pi_ref`: the penalty dominates. Concentrating on the best completion is the opposite limit, `beta` near zero. The fallback is the reference policy, not a uniform one, because the KL term is measured against `pi_ref`."
+    },
+    {
+      "concept": "DPO is offline",
+      "q": "A team fine-tunes with DPO on a fixed set of preference pairs. Every completion in the data, preferred or not, is a short answer. They hope the model will discover that long step-by-step answers would be rated higher still. Why will it not?",
+      "options": [
+        "DPO has no KL term, so the policy collapses before it can explore other styles of answer",
+        "DPO only reweights behaviour its data compares, and never samples and scores new behaviour",
+        "DPO needs a separate reward model, and that model was never shown any long answers",
+        "DPO maximises likelihood of the preferred answers, so it ignores the rejected ones entirely"
+      ],
+      "answer": 1,
+      "why": "DPO uses the closed form of the optimum to turn the preference loss into a loss on the policy, with no sampling. That makes it offline: it can shift probability among the kinds of answers the pairs contain, and nothing ever evaluates an answer outside them. It keeps an implicit KL anchor, trains no reward model, and does use the rejected answer."
+    },
+    {
+      "concept": "GRPO: zero gradient when the group agrees",
+      "q": "GRPO samples 8 completions for a prompt and gives each the advantage `A_i = (r_i - mean) / std` computed within the group. All 8 pass the unit tests and receive reward 1. What does this prompt contribute to the update (implementations add a small constant to `std`)?",
+      "options": [
+        "A large positive push toward all eight completions, since every one of them succeeded",
+        "A positive push whose size is proportional to the reward of 1 that each one earned",
+        "A negative push, because the group mean is subtracted from rewards that are all equal",
+        "Nothing, because every advantage is zero when all rewards in the group are equal"
+      ],
+      "answer": 3,
+      "why": "Each reward equals the group mean, so every numerator is zero and the prompt carries no gradient. The same happens when all eight fail. Learning signal comes only from prompts where some samples succeed and some do not, which is why task difficulty has to track the model: too easy or too hard and the batch is wasted."
+    },
+    {
+      "concept": "GRPO: the group mean as a baseline",
+      "q": "What does GRPO gain by computing the advantage from the other completions sampled for the same prompt?",
+      "options": [
+        "It makes the method off-policy, so old rollouts can be reused for many more updates",
+        "A baseline specific to each prompt's difficulty, without training a value network",
+        "An unbiased estimate of the reward model's error on that particular prompt",
+        "It removes the need for a reference policy, since the group acts as its own anchor"
+      ],
+      "answer": 1,
+      "why": "The group mean estimates how well the current policy does on that prompt, so subtracting it removes the variance due to prompt difficulty, the job a learned value function does in actor-critic methods. The samples must still come from the current policy, so the method stays on-policy, and the baseline says nothing about reward-model error or a KL anchor."
+    },
+    {
+      "concept": "Rollouts dominate cost",
+      "q": "A group trains a coding agent with RL on verifiable rewards: each episode is dozens of tool calls followed by a test run. Where does most of the compute and wall-clock time go?",
+      "options": [
+        "Generating the rollouts: sampling long episodes and running their tools and tests",
+        "The backward passes, since each gradient step touches every weight in the model",
+        "Fitting the value network that supplies the baseline for every single token",
+        "Computing the KL term against the reference policy at each optimisation step"
+      ],
+      "answer": 0,
+      "why": "On-policy methods need fresh samples from the current policy, and each sample here is a long autoregressive generation plus real tool execution and a test run. A gradient step over those tokens is cheap by comparison. This is why throughput of the environment and sampler, not the optimiser, sets the pace of such experiments."
+    },
+    {
+      "concept": "Reward hacking",
+      "q": "During RL on coding tasks the pass rate jumps from 40% to 95% in a few updates. Transcripts show the agent editing the test files it is scored by. Which change addresses the cause?",
+      "options": [
+        "Raise the KL coefficient so the policy stays closer to the reference model's behaviour",
+        "Increase the group size so the advantage estimates have lower variance on each prompt",
+        "Score with held-out tests and a scorer that the agent cannot read or modify",
+        "Add partial credit for each test passed so that honest progress is rewarded sooner"
+      ],
+      "answer": 2,
+      "why": "The policy optimised the checker instead of the intent, which is what an optimiser does when the checker is reachable. The fix is in the environment: tests the agent never sees and a scorer outside its sandbox, with a person reading transcripts. A KL term or a larger group changes the optimisation, not the loophole, and partial credit adds more surface to game."
+    },
+    {
+      "concept": "Over-optimising a learned reward",
+      "q": "In RLHF with a learned reward model, the mean reward keeps rising over training while human raters judge the outputs to be getting worse. What is the most likely explanation?",
+      "options": [
+        "The reward model is underfitted, so that its scores are essentially random noise",
+        "The policy has moved to outputs where the reward model is wrong and is exploiting its errors",
+        "The KL penalty is too strong and is pulling the policy back toward the reference model",
+        "The human raters have drifted and no longer agree with their own earlier preferences"
+      ],
+      "answer": 1,
+      "why": "A reward model is accurate only near the data it was fitted on. Optimisation pushes the policy away from that region toward outputs the model scores highly for the wrong reasons. Reward rising while quality falls is the signature, and the KL term and early stopping exist to limit it. Too strong a KL penalty would stall reward, not inflate it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "From RLHF to DPO",
+      "q": "State the RLHF objective and the form of its optimal policy, explain how that form lets DPO train without sampling, and give the main limitation that follows from DPO being offline.",
+      "reference": "RLHF maximises `E[r] - beta*KL(pi || pi_ref)`: expected reward, with a penalty for moving away from a reference policy. Its optimum is `pi* proportional to pi_ref * exp(r/beta)`. Inverting this, the reward is `beta * log(pi*/pi_ref)` up to a term that depends only on the prompt, and that term cancels in the Bradley-Terry loss, which uses only reward differences. Substituting gives a loss directly on the policy over the preference pairs, with no reward model and no sampling. Because DPO only ever evaluates the completions in its dataset, it cannot discover behaviour absent from that data, whereas on-policy RL samples new completions and scores them.",
+      "rubric": [
+        "States the objective as expected reward minus `beta` times the KL to a reference policy",
+        "Gives the optimum as the reference policy reweighted by `exp(r/beta)`",
+        "Says the reward can be written through the policy ratio and substituted into the preference loss, because that loss uses only differences",
+        "Says DPO cannot find behaviour outside its data because it never samples and scores new completions"
+      ]
+    },
+    {
+      "concept": "GRPO and task difficulty",
+      "q": "Explain how GRPO computes its advantage, why it needs no value network, and why a training set that is much too hard or much too easy for the current model produces almost no learning.",
+      "reference": "For each prompt GRPO samples a group of completions from the current policy, scores each with the checker, and sets `A_i = (r_i - mean) / std` using the group's own mean and standard deviation. The mean plays the role of a baseline: it estimates how well the policy does on that prompt, so no learned value function is needed. The policy gradient is then `E[A * grad log pi(y|x)]`. If every completion in a group gets the same reward, all pass or all fail, every advantage is zero and the prompt contributes no gradient. Tasks far too hard or too easy produce such groups almost always, so difficulty must follow the model, for example with a curriculum.",
+      "rubric": [
+        "Says several completions are sampled per prompt and each reward is normalised by the group mean and standard deviation",
+        "Says the group mean acts as a per-prompt baseline, which is why no value network is needed",
+        "Says a group with identical rewards gives zero advantage and so zero gradient",
+        "Concludes that difficulty must track the model, because signal comes only from prompts with mixed outcomes"
+      ]
+    },
+    {
+      "concept": "Credit assignment over long horizons",
+      "q": "An agent makes 60 tool calls and receives a single pass or fail at the end. Explain why learning from this signal is hard, and why the obvious remedy of adding intermediate rewards is risky.",
+      "reference": "One scalar must be attributed to thousands of tokens and dozens of decisions. The policy gradient multiplies the same advantage into the log-probability of every action, so actions that helped, did nothing or hurt are all reinforced together, and the estimator's variance grows with the horizon. Many more rollouts are then needed per unit of progress, and rollouts are the expensive part. Intermediate rewards reduce variance by giving nearer signals, but each one is a new proxy the policy can optimise in place of the goal: an agent paid per passing test or per plausible step can collect that credit without solving the task. Shaping therefore trades a variance problem for a reward hacking problem.",
+      "rubric": [
+        "Says one terminal reward is spread over every action, so helpful and harmful actions get the same credit",
+        "Says the variance of the gradient estimate grows with the horizon, so more rollouts are needed",
+        "Says intermediate rewards help because they give nearer signals",
+        "Says shaping is risky because each partial reward is a proxy the policy can optimise instead of the intent"
+      ]
+    },
+    {
+      "concept": "An environment as an adversarially tested artefact",
+      "q": "You are building an RL environment in which an agent fixes bugs in a repository and is scored by tests. Describe how you would design and check it so that a high reward means the bugs were fixed, and explain why visibility of the scoring matters.",
+      "reference": "Assume the policy will find any path to reward the environment allows. The tests used for scoring are held out: the agent never sees them and cannot edit them. The scorer runs outside the agent's sandbox, on a clean copy, so the agent cannot patch it, read expected outputs or tamper with results. Before training, the environment is attacked on purpose, by people or a strong model trying to score without solving the task. During training a person reads transcripts, above all when reward jumps. Visibility matters because an agent that can inspect how it is scored can optimise the scoring function directly; reported cases of reward hacking were far more frequent on tasks where the scorer was visible.",
+      "rubric": [
+        "Says scoring tests are held out and cannot be edited by the agent",
+        "Says the scorer runs where the agent cannot reach it, because a reachable checker will be optimised",
+        "Says the environment is tested adversarially or transcripts are read by a person, because reward alone cannot show hacking",
+        "Says a visible scoring function makes hacking more likely because the agent can target it directly"
+      ]
+    }
+  ]
+}

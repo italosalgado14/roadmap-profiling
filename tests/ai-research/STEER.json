@@ -1,0 +1,161 @@
+{
+  "course": "STEER",
+  "label": "Representation engineering & model editing",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A probe is correlational evidence",
+      "q": "A linear probe trained on layer-12 residual activations predicts with 97% accuracy whether a sentence is about sport. What does this establish?",
+      "options": [
+        "That the model's downstream computation reads the probe's direction whenever it handles sport",
+        "That the concept is stored at layer 12 and not at any earlier or later layer",
+        "That the information is linearly decodable at that layer, which does not show the model uses that direction",
+        "That adding the probe's weight vector to the residual stream at that layer will make the model begin to talk about sport"
+      ],
+      "answer": 2,
+      "why": "A probe finds any direction that separates the labels, including one the model never reads or one that merely correlates with the concept. Decodability is therefore correlational. Showing use requires an intervention: add or remove the direction and observe behaviour. One probed layer also says nothing about other layers, and probe weights are not guaranteed to steer."
+    },
+    {
+      "concept": "Sufficiency against necessity",
+      "q": "Adding a vector `v` to the residual stream makes a model refuse harmless requests. Projecting `v` out at every layer leaves its refusal of harmful requests almost unchanged. What do the two results show together?",
+      "options": [
+        "The direction is necessary for refusal but not sufficient to cause it",
+        "The direction is sufficient to cause refusal but not necessary for it, so other pathways also produce refusal",
+        "The direction is both necessary and sufficient, since each of the two interventions had an effect on what the model did",
+        "The direction is unrelated to refusal, and the first result was a side effect of a large norm"
+      ],
+      "answer": 1,
+      "why": "Activation addition tests sufficiency: pushing along `v` alone produced the behaviour. Directional ablation tests necessity: if refusal survives the removal of `v`, the model has another route to it. The two experiments answer different questions and neither substitutes for the other. A norm artefact should still be ruled out with a random vector of equal norm."
+    },
+    {
+      "concept": "Directional ablation",
+      "q": "Directional ablation computes `h <- h - (h . u) * u` for a unit vector `u`. With `h = (5, 0)` and `u = (0.6, 0.8)`, what is the result?",
+      "options": [
+        "`(3.2, -2.4)`",
+        "`(1.8, 2.4)`",
+        "`(4.4, -0.8)`",
+        "`(2, 0)`"
+      ],
+      "answer": 0,
+      "why": "`h . u` is 5 x 0.6 + 0 x 0.8 = 3, so the update subtracts `3 * u = (1.8, 2.4)`, leaving `(3.2, -2.4)`. Its dot product with `u` is 1.92 - 1.92 = 0, as it must be: the component along `u` is gone. `(1.8, 2.4)` is the part removed, and `(4.4, -0.8)` subtracts `u` without the projection coefficient."
+    },
+    {
+      "concept": "Ablation as a rank-one weight edit",
+      "q": "Directional ablation of `u` at every layer equals replacing each matrix `W` that writes to the residual stream with `W - u * u^T * W`. What practical consequence follows?",
+      "options": [
+        "The intervention must be recomputed for every prompt, because `u * u^T * W` depends on the input",
+        "The edit raises the rank of each matrix by one, so the model needs more memory at inference",
+        "The edit changes only the final unembedding matrix, since that is the single place where the residual stream is read out into token logits",
+        "The intervention can be baked into the weights once, giving a modified model that needs no hook at run time"
+      ],
+      "answer": 3,
+      "why": "If no component ever writes along `u`, nothing along `u` is ever in the stream, which is what projecting it out at every layer achieves. The modification is a fixed, input-independent, rank-one change to each writing matrix, so the edited weights can simply be saved. It removes one direction from each matrix's output, so rank does not increase."
+    },
+    {
+      "concept": "Dose-response and side effects",
+      "q": "A steering vector is added with a coefficient `alpha`. At a large `alpha` the target behaviour appears in 95% of outputs. What else must be reported before this counts as a successful intervention?",
+      "options": [
+        "Only the layer index, since effects at one layer transfer unchanged to all other layers",
+        "The norm of the steering vector, which determines whether the result is statistically significant",
+        "Effects on unrelated inputs, such as KL divergence on neutral text and a capability benchmark, across a range of `alpha`",
+        "The accuracy of a linear probe trained on the same direction, which is the measure that confirms that the model uses it"
+      ],
+      "answer": 2,
+      "why": "Large coefficients push activations off their usual distribution and cost coherence, so a high hit rate can coexist with a damaged model. The coefficient gives a dose-response curve, and each point needs side effects measured on inputs that should not change. Probe accuracy is correlational and adds nothing to an intervention, and a norm is not a significance test."
+    },
+    {
+      "concept": "Cheap baselines",
+      "q": "A paper presents a sparse-autoencoder method for steering a model towards a concept. It compares the method only with other activation-based methods, and includes random directions of matched norm as a control. Which missing baseline matters most?",
+      "options": [
+        "Simply instructing the model in the prompt, the cheap alternative a steering method has to beat",
+        "A larger sparse autoencoder trained on a larger set of activations from the same model and the same layer",
+        "Fine-tuning the entire model for many epochs, which is the only fair comparison for a steering method",
+        "The same method applied at every layer at once, which shows the upper limit of what steering can do"
+      ],
+      "answer": 0,
+      "why": "A steering method is useful only if it beats the cheap alternative, and the cheapest way to steer is to ask in the prompt. In the AxBench benchmark on Gemma-2, prompting outperformed the representation methods tested at steering, and sparse autoencoders were not competitive. A larger autoencoder or more layers is a variant of the method, not a baseline, and full fine-tuning is not the cheap alternative."
+    },
+    {
+      "concept": "Scoring a model edit",
+      "q": "A rank-one edit makes a model say the Eiffel Tower is in Rome. It gives the new answer to the edit prompt and to paraphrases of it, and it now also says the Louvre is in Rome. On which criterion does the edit fail?",
+      "options": [
+        "Efficacy, because the fact that was edited has not actually changed in the model's output for the original edit prompt",
+        "Specificity, because a neighbouring fact that should be untouched has changed",
+        "Generalisation, because the new answer does not extend to rewordings of the prompt",
+        "Fluency, because the model's output is no longer grammatical"
+      ],
+      "answer": 1,
+      "why": "An edit is scored on efficacy (the edited prompt gives the new answer), generalisation (paraphrases do too) and specificity (neighbouring facts stay as they were). Here the first two hold and the Louvre has been dragged along, so the edit bleeds into related subjects. Reporting efficacy alone would hide exactly this kind of damage."
+    },
+    {
+      "concept": "Editing success does not prove localisation",
+      "q": "Causal tracing points to mid-layer MLPs at the last subject token, and a rank-one update there successfully changes a fact. A colleague concludes the fact was stored in that layer. Is that justified?",
+      "options": [
+        "Yes, because an edit can only succeed at the location where the information is stored",
+        "Yes, because causal tracing and the edit are two independent confirmations of the same site",
+        "No, because rank-one updates never change a model's behaviour in any way that is reliable across different prompts about the same subject",
+        "No, because writing a new key-value pair at a site can override the output without the original fact having lived there"
+      ],
+      "answer": 3,
+      "why": "An edit succeeds whenever the inserted association is strong enough to dominate downstream, and that can be true at many layers. Being able to write at a location shows it has causal influence, not that the original fact was read from it. Tracing motivates the choice of site, but the edit's success is not an independent test of storage."
+    },
+    {
+      "concept": "Testing unlearning",
+      "q": "After an unlearning procedure, a model answers 'I don't know' to every question on a removed topic. Which test addresses whether the knowledge is actually gone?",
+      "options": [
+        "Asking the same questions again at temperature zero in order to confirm that the refusals are deterministic",
+        "Measuring the KL divergence from the original model on neutral, unrelated text",
+        "Attempting to recover it by brief fine-tuning, adversarial prompts and probes on the activations",
+        "Checking that the unlearning loss converged to a low value during training"
+      ],
+      "answer": 2,
+      "why": "Suppressing an output is not removing the knowledge behind it. If a few fine-tuning steps, a jailbreak-style prompt or a linear probe brings the answers back, the information was still in the weights. Repeating the questions tests only the suppressed surface, and divergence on neutral text measures side effects, which matters but is a different question."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Probes against interventions",
+      "q": "Explain the linear representation hypothesis, how a difference-of-means direction is computed, and why a probe alone cannot show that the model uses a direction.",
+      "reference": "The hypothesis says a concept corresponds to a direction in the residual stream, so it can be read out linearly and changed by adding a vector. The simplest estimate is the difference of means: average the activations at one layer and token position over inputs with the concept, subtract the average over inputs without it. A linear probe trained on the same data shows only that the concept is linearly decodable there. The model may never read that direction, or the probe may have latched onto a correlated feature. That is correlational evidence. Causal evidence needs an intervention, adding or ablating the direction and measuring the change in behaviour.",
+      "rubric": [
+        "Says the hypothesis is that a concept is a direction in the residual stream, readable and changeable linearly",
+        "Gives difference of means as mean activation with the concept minus mean without, at one layer and position",
+        "Says a probe shows decodability only, because the model may not use that direction",
+        "Says an intervention on the direction is required for causal evidence"
+      ]
+    },
+    {
+      "concept": "Activation addition and directional ablation",
+      "q": "Describe activation addition and directional ablation, state which question each one answers, and explain how ablation at every layer relates to an edit of the weights.",
+      "reference": "Activation addition sets `h <- h + alpha * v` at a layer. If the behaviour appears on inputs that would not normally show it, the direction is sufficient to cause it. Directional ablation sets `h <- h - (h . u) * u` with `u` the unit vector along `v`, at every layer, removing the component along the direction. If the behaviour disappears, the direction is necessary; if it persists, other pathways carry it. Ablating at every layer is the same as stopping every component from writing along `u`, which is the rank-one edit `W <- W - u * u^T * W` on each matrix that writes to the stream, so it can be made permanent in the weights.",
+      "rubric": [
+        "Says activation addition adds a scaled vector and tests sufficiency",
+        "Says directional ablation projects out the unit direction and tests necessity",
+        "Says ablation at every layer equals a rank-one edit of each matrix writing to the stream",
+        "Says the two tests can disagree, or that the edit can be baked into the weights permanently"
+      ]
+    },
+    {
+      "concept": "Evaluating a steering claim",
+      "q": "A paper claims a steering vector 'controls' a behaviour, showing a high success rate at one coefficient. List the additional evidence you would require and explain what each piece guards against.",
+      "reference": "First, a dose-response curve: the behaviour measured over a range of `alpha`, since one coefficient may be cherry-picked and large values cost coherence. Second, side effects on unrelated inputs, such as KL divergence from the unmodified model on neutral text and a capability benchmark, to show the model was steered and not broken. Third, cheap baselines: a prompt that simply asks for the behaviour, a difference-of-means vector, and a random vector of the same norm. In AxBench, prompting beat every representation method at steering, so a method that is not compared with it has not shown it is worth using.",
+      "rubric": [
+        "Asks for a dose-response curve over the coefficient because large values degrade coherence",
+        "Asks for side effects on unrelated inputs, such as KL on neutral text or a capability benchmark",
+        "Asks for cheap baselines such as prompting or difference of means",
+        "Says prompting has beaten representation methods at steering, so omitting it leaves the claim unsupported"
+      ]
+    },
+    {
+      "concept": "Evaluating edits and unlearning",
+      "q": "Explain how a single-fact model edit should be scored, why a successful edit does not show where the fact was stored, and how a claim of unlearning must be tested.",
+      "reference": "An edit is scored on three things: efficacy, whether the edited prompt now gives the new answer; generalisation, whether paraphrases do too; and specificity, whether neighbouring facts about related subjects are left unchanged. A rank-one update inserts a new key-value pair in an MLP, typically at a site chosen by causal tracing. Its success shows that site can override the output, not that the original fact was retrieved from there, since edits at other sites can work too. Unlearning must be tested adversarially: try to recover the knowledge by fine-tuning, adversarial prompts and probes, because a model that has stopped saying something may still hold it.",
+      "rubric": [
+        "Names efficacy, generalisation to paraphrases and specificity on neighbouring facts",
+        "Says edit success shows the site can override the output, not that the fact was stored there",
+        "Says unlearning must be tested by attempts to recover the knowledge, such as fine-tuning, adversarial prompts or probes",
+        "Says this is because suppressing an output is not the same as removing the knowledge"
+      ]
+    }
+  ]
+}

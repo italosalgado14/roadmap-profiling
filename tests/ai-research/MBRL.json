@@ -1,0 +1,161 @@
+{
+  "course": "MBRL",
+  "label": "Model-based RL & world models",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Background planning (Dyna)",
+      "q": "An agent learns a transition model, uses it to generate extra simulated transitions, and feeds those to the same Q-learning update it applies to real transitions. At action time it just reads its Q-function. What is this pattern?",
+      "options": [
+        "Decision-time planning, because the model is consulted on every step before the agent commits to an action in the real environment",
+        "Background planning, because the model only supplies training data to an ordinary value update",
+        "Model-free learning, because the action is chosen from a Q-function and not from a search",
+        "Value-equivalent modelling, because the model is trained only on reward and value"
+      ],
+      "answer": 1,
+      "why": "This is the Dyna pattern: the model produces simulated experience and a standard value or policy update consumes it, so planning happens in the background of learning. Decision-time planning would run the model when acting. The method is still model-based, since a learned model shapes the Q-function, and nothing here says how the model was trained."
+    },
+    {
+      "concept": "Model-predictive control replans every step",
+      "q": "A model-predictive controller optimises a sequence of `H` actions with the cross-entropy method, executes only the first action, then optimises again from the new state. Why discard the other `H - 1` actions?",
+      "options": [
+        "Because the cross-entropy method can only return one action from each population of sampled sequences that it evaluates",
+        "Because executing the full sequence would require a model of the reward as well as of the dynamics",
+        "Because the later actions were chosen from predicted states, and replanning from the real next state corrects the model's error",
+        "Because replanning lowers the compute spent per action compared with executing the plan"
+      ],
+      "answer": 2,
+      "why": "The plan's later actions rest on states the model predicted, and those predictions drift. Observing the true next state and planning again stops the drift from accumulating. This costs more compute per action, not less; that is the trade. The cross-entropy method returns whole sequences, and reward prediction is needed either way."
+    },
+    {
+      "concept": "Compounding error grows with the horizon",
+      "q": "In a standard bound, the error in predicted return caused by a fixed one-step model error is proportional to `1 / (1 - gamma)^2`, that is, quadratic in the effective horizon `1 / (1 - gamma)`. Moving from `gamma = 0.9` to `gamma = 0.99`, by what factor does that bound grow?",
+      "options": [
+        "By a factor of 1.1",
+        "By a factor of 10",
+        "By a factor of 20",
+        "By a factor of 100"
+      ],
+      "answer": 3,
+      "why": "The effective horizon is 1 / 0.1 = 10 at `gamma = 0.9` and 1 / 0.01 = 100 at `gamma = 0.99`, a tenfold increase. A bound that is quadratic in the horizon therefore grows by 10^2 = 100. A factor of 10 would be linear growth, and the ratio of the discount factors themselves is not what the bound depends on."
+    },
+    {
+      "concept": "Model exploitation",
+      "q": "A planner using a learned dynamics model finds an action sequence with a predicted return far above anything in the training data. Executed in the real environment, it does badly. What is the most likely explanation?",
+      "options": [
+        "The planner optimised too weakly, and a longer search would have found a sequence whose prediction also held in the real environment",
+        "The planner, being an optimiser, sought out states where the model is wrong in its favour",
+        "The model has high aleatoric variance, which makes all predicted returns too high",
+        "The discount factor was too small, so the plan ignored the long-term outcome"
+      ],
+      "answer": 1,
+      "why": "Optimising against an imperfect model selects for the model's optimistic errors: among many candidate plans, the highest predicted return is disproportionately one the model gets wrong. A stronger search makes this worse, not better. Aleatoric noise does not bias predictions upwards, and discounting does not explain a gap between predicted and real return."
+    },
+    {
+      "concept": "Epistemic against aleatoric uncertainty",
+      "q": "In one region of state space, every member of a dynamics ensemble predicts nearly the same mean and the same large variance. What does this tell you, and what will more data from that region do?",
+      "options": [
+        "The uncertainty is aleatoric noise in the environment; more data will not remove it",
+        "The uncertainty is epistemic, as shown by the large variance; more data will remove it",
+        "The ensemble has collapsed and carries no information; more data will make the members disagree",
+        "The region is outside the data, so the planner should prefer it; more data will raise the variance"
+      ],
+      "answer": 0,
+      "why": "Disagreement between members estimates epistemic uncertainty, the kind that comes from lack of data. Here the members agree, so the model is confident about what it knows, and what it knows is that the outcome is noisy. That predicted variance is aleatoric and stays however much data arrives. Agreement is not collapse, and it does not mark unexplored states."
+    },
+    {
+      "concept": "The KL term in a latent world model",
+      "q": "A latent world model is trained as a sequential variational model with reconstruction, reward prediction and a KL term between the posterior (which sees the current observation) and the prior (which does not). What does the KL term make possible?",
+      "options": [
+        "It makes reconstructions sharper by forcing the decoder to use every dimension of the latent state",
+        "It removes the need to predict reward, since the prior already contains the reward signal",
+        "It keeps the encoder frozen so that the latent space does not drift during training",
+        "It trains the prior to predict the next latent state without the observation, which is what rolling the model forward in imagination requires"
+      ],
+      "answer": 3,
+      "why": "During imagination there are no observations, so only the prior can advance the state. The KL term pulls the prior's prediction and the observation-informed posterior together, making the prior a usable dynamics model. It tends to limit, not increase, the information in the latent, and it neither replaces the reward head nor freezes the encoder."
+    },
+    {
+      "concept": "Value-equivalent models (MuZero)",
+      "q": "MuZero trains its latent model only to predict reward, value and policy over several unrolled steps, with no reconstruction loss. What follows from that design?",
+      "options": [
+        "The latent state must still contain everything needed to redraw the observation, or the value head could not be trained",
+        "The model cannot be used with tree search, because search needs predicted observations at every node that it expands and evaluates during lookahead",
+        "The latent need not describe the world at all; it only has to yield the right planning quantities",
+        "The model is exact after training, since reward and value are easier to learn than images"
+      ],
+      "answer": 2,
+      "why": "A value-equivalent model is judged only by whether planning with it gives the right rewards, values and policies. Its latent states may drop anything irrelevant to those and need not be decodable. Tree search runs entirely on the latent and never needs observations. Easier targets do not make the model exact; it is still a learned approximation."
+    },
+    {
+      "concept": "Monte Carlo tree search selection",
+      "q": "In the selection step of Monte Carlo tree search, an upper-confidence rule chooses which child to descend into. What does that rule trade off?",
+      "options": [
+        "A child's value estimate against a bonus that is larger for children visited less often",
+        "A child's depth in the tree against the number of simulations that remain in the budget",
+        "The model's reconstruction error at the child against the reward predicted there",
+        "The real environment's reward against the reward that the learned model predicts for the same action at the same node"
+      ],
+      "answer": 0,
+      "why": "Selection must spend simulations where they matter. The upper-confidence rule adds to each child's estimated value a bonus that shrinks with its visit count, so promising children are deepened while rarely tried ones still get checked. That is how lookahead is built selectively. Depth, reconstruction error and real reward play no part in the rule."
+    },
+    {
+      "concept": "Learning in imagination (Dreamer)",
+      "q": "In Dreamer, the actor and critic are trained entirely on imagined latent rollouts. What, then, is real environment experience used for?",
+      "options": [
+        "For the critic only, since value targets cannot be computed from imagined rewards",
+        "For training the world model, and as the starting states from which imagined rollouts begin",
+        "For nothing after an initial random phase, because the world model replaces the environment once it has been fitted to that first batch",
+        "For the actor only, with the critic learned from the model's predicted values"
+      ],
+      "answer": 1,
+      "why": "Real data keeps the world model accurate on the states the current policy reaches, and imagined rollouts are branched from latent states inferred from real sequences. The behaviour itself is learned from predicted rewards and values in latent space. Stopping real collection would leave the model wrong wherever the improving policy goes next."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Compounding error and its remedies",
+      "q": "Explain why the error of a learned dynamics model compounds over a rollout, and describe two standard remedies and what each one addresses.",
+      "reference": "A rollout feeds each predicted state back in as the next input. A small one-step error moves the state slightly off the data, where the model is less accurate, so the next error is larger; the error in predicted return grows with rollout length, quadratically in the effective horizon in the standard bounds. One remedy is short rollouts branched from real states: each starts where the model is accurate and stops before drift dominates. The other is an ensemble: disagreement between members estimates epistemic uncertainty, so the agent can penalise or truncate rollouts where the model does not know, which also limits model exploitation.",
+      "rubric": [
+        "Says errors compound because each prediction is fed back as the next input, taking the state off the data",
+        "Says the return error grows with rollout length or horizon, quadratically in the standard bounds",
+        "Names short rollouts from real states because they start where the model is accurate",
+        "Names ensembles because their disagreement flags states the model does not know"
+      ]
+    },
+    {
+      "concept": "Background against decision-time planning",
+      "q": "Compare background planning in the Dyna pattern with decision-time planning by model-predictive control: where the model is used, what each costs, and how each copes with model error.",
+      "reference": "Dyna uses the model during learning: it generates simulated transitions that feed an ordinary value or policy update, so acting is as cheap as reading a policy. Model error enters the learned policy and stays there until corrected by real data. Model-predictive control uses the model when acting: it optimises an action sequence over a horizon, for instance by the cross-entropy method, executes the first action and replans. That costs much more compute per action, but replanning from each real state corrects prediction error step by step. Its horizon is finite, so it is short-sighted unless a value estimate closes the plan.",
+      "rubric": [
+        "Says Dyna feeds simulated transitions to a normal learning update, so the model is used in training",
+        "Says model-predictive control optimises a sequence at action time, executes the first action and replans",
+        "Says decision-time planning costs more compute per action while Dyna acts cheaply",
+        "Says replanning from the real state corrects model error, while Dyna bakes model error into the policy"
+      ]
+    },
+    {
+      "concept": "When model-based methods win",
+      "q": "A colleague asks whether to use a model-based or a model-free method for a new control problem. State the conditions under which a model-based method is the better choice, and what it costs.",
+      "reference": "Model-based methods win when real interaction is the scarce resource, as on a physical robot, and when the dynamics are easier to learn than the policy. A model lets each real transition be reused many times through simulated rollouts or planning, which is where the sample efficiency comes from. The costs are more compute per step, for model training and for rollouts or search, and a ceiling set by model error: compounding error and model exploitation can leave the final return below what a model-free method reaches at convergence when samples are cheap. With a fast simulator and hard-to-model dynamics, model-free is usually the sounder choice.",
+      "rubric": [
+        "Says model-based wins when real interaction is scarce or expensive",
+        "Says it requires the dynamics to be easier to learn than the policy",
+        "Says it costs more compute per step",
+        "Says model error can leave final returns below model-free at convergence"
+      ]
+    },
+    {
+      "concept": "Latent world models: Dreamer against MuZero",
+      "q": "Explain why world models predict in a latent space instead of in pixels, and contrast how Dreamer and MuZero train that latent.",
+      "reference": "Predicting images spends capacity on detail that does not matter for control and makes long rollouts slow, so the observation is encoded into a compact state and the model predicts forward there. Dreamer trains the latent as a sequential variational model with three terms: reconstruction of the observation, reward prediction, and a KL term between the posterior and the prior. Its latent therefore describes the observation, and the actor and critic learn from imagined latent rollouts. MuZero drops reconstruction and trains the latent only to predict reward, value and policy over several unrolled steps. It is value-equivalent: sufficient for planning, with no obligation to describe the world.",
+      "rubric": [
+        "Says pixel prediction is wasteful because most image detail is irrelevant to control",
+        "Says Dreamer's losses are reconstruction, reward prediction and a KL between posterior and prior",
+        "Says MuZero trains only on reward, value and policy, with no reconstruction",
+        "Says a value-equivalent latent need not describe the world, only support planning"
+      ]
+    }
+  ]
+}

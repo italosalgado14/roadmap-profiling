@@ -1,0 +1,161 @@
+{
+  "course": "DATAARCH",
+  "label": "Data architecture",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Architecture is the decisions that are expensive to change",
+      "q": "Which of these decisions is architectural in the sense of being expensive to change later?",
+      "options": [
+        "The naming convention for the staging models in one team's own transformation project",
+        "Which system owns the customer record and which stores hold copies derived from it",
+        "The colour scheme and the layout of the dashboards used by the finance department",
+        "The number of retries configured on a single task of the nightly ingestion job"
+      ],
+      "answer": 1,
+      "why": "Architecture is the set of decisions that are costly to reverse. Ownership of an entity shapes every pipeline and consumer built afterwards, so changing it means migrating them all. A naming convention, a dashboard layout and a retry count are local choices that one team can change in an afternoon."
+    },
+    {
+      "concept": "Source of truth",
+      "q": "A CRM and a billing system both let staff edit a customer's address, and a nightly job copies changes in both directions. What should you expect over time?",
+      "options": [
+        "The nightly job keeps the two identical, since each run copies the latest value in both directions",
+        "The two systems converge, because conflicting edits cancel each other out across several runs",
+        "Only performance suffers, since two writable copies double the load placed on the nightly job",
+        "The records diverge, since with two owners no rule says which of two conflicting edits is right"
+      ],
+      "answer": 3,
+      "why": "When two systems both believe they own an entity, the same customer gets edited in both and nothing decides which edit wins, so the copies drift apart. A sync job moves values but cannot settle a conflict without an ownership rule. The cure is one source of truth and copies that are derived from it."
+    },
+    {
+      "concept": "Batch or streaming is decided by the freshness needed",
+      "q": "A finance report is read once each morning. An engineer proposes feeding it from a streaming path. Which judgement is sound?",
+      "options": [
+        "Batch fits, since the consumer needs daily freshness and streaming costs more to build and operate",
+        "Streaming fits, since fresher data is always worth more to a consumer than data that is older",
+        "Streaming fits, since a streaming path becomes cheaper to operate than batch once it is built",
+        "Batch fits, since streaming systems are unable to compute the aggregates that a report needs"
+      ],
+      "answer": 0,
+      "why": "The choice follows from how fresh the consumer actually needs the data. A report read once a day gains nothing from seconds of latency, and a streaming path costs more to build and to run. Streaming engines can compute aggregates perfectly well, so that is not the reason."
+    },
+    {
+      "concept": "Batch or streaming is decided by the freshness needed",
+      "q": "Which consumer requirement justifies the extra cost of a streaming path?",
+      "options": [
+        "The source database is large, with several billion rows in its main tables",
+        "The team wants experience with the tools that other companies are adopting",
+        "A card must be blocked within seconds of a suspicious transaction arriving",
+        "A monthly regulatory report has to be reproducible from all its stored inputs"
+      ],
+      "answer": 2,
+      "why": "Only a consumer that needs the answer within seconds justifies streaming. Data volume is a matter of throughput that batch handles well, a monthly report needs reproducibility and not low latency, and adopting tools because others do is the fashion the decision is supposed to resist."
+    },
+    {
+      "concept": "Central or domain ownership is an organisational question",
+      "q": "A company is deciding whether data should be owned by a central team or by its business domains. What should settle the question first?",
+      "options": [
+        "Whether the chosen warehouse supports separate schemas and compute for each of the domains",
+        "Whether the domains have people who are able and willing to own their data as a product",
+        "Whether the volume of data has passed the size that one central team is able to store",
+        "Whether the vendor's reference architecture for the industry is drawn with domains in it"
+      ],
+      "answer": 1,
+      "why": "Ownership by domains is a question about the organisation before it is one about technology: it works only if the domains have the people, skills and incentive to own what they publish. Warehouse features make it possible and do not make it happen, and data volume or a vendor diagram does not decide who is accountable."
+    },
+    {
+      "concept": "Build or buy",
+      "q": "Which statement weighs building against buying a platform component correctly?",
+      "options": [
+        "Buying lowers the operational burden but adds lock-in and fees; building gives control but you run it",
+        "Buying is right whenever a product exists, since a vendor's engineers will always run it better than you",
+        "Building is right whenever the team is able to, since open source software carries no real cost to run",
+        "The choice comes down to the licence price, since both options carry the same operational effort"
+      ],
+      "answer": 0,
+      "why": "The trade is operational burden and lock-in against cost and control, and both sides have a price. Software you run yourself costs engineer time even when the licence is free, and a managed product ties you to its roadmap and pricing. Reducing the choice to licence price ignores the largest costs on both sides."
+    },
+    {
+      "concept": "Security, governance and cost cannot be added afterwards",
+      "q": "A platform is built with one shared admin identity and no cost attribution, with the plan to add security and cost tracking later. Why does that plan usually fail?",
+      "options": [
+        "Such features are only sold in product editions that must be chosen when a platform is first installed",
+        "Regulators refuse to certify any platform whose controls were not present in its very first release",
+        "Adding them later is easy technically, but by then the team has lost interest in doing the work",
+        "They shape identities, boundaries and tagging everywhere, so a retrofit touches every component"
+      ],
+      "answer": 3,
+      "why": "How the platform is secured, governed and paid for is woven through every job, table and identity. Adding it later means changing how each component authenticates, where boundaries lie and how resources are tagged, which amounts to rebuilding. The obstacle is structural, not a matter of product editions or motivation."
+    },
+    {
+      "concept": "Every answer is a trade",
+      "q": "A design proposal lists the benefits of the chosen approach and states that it has no downsides. How should a reviewer read that?",
+      "options": [
+        "The design is strong, since the absence of downsides shows the options were chosen well",
+        "The design is acceptable provided a vendor's reference architecture has the same parts",
+        "The design has not been examined, since every real choice gives something up",
+        "The design should be rejected, since a sound proposal lists more costs than benefits"
+      ],
+      "answer": 2,
+      "why": "Every architectural answer trades one thing for another, so a claim of no downsides means the costs have not been looked for. That is a reason to ask for the missing analysis, not proof of quality. A proposal is not judged by counting costs against benefits, and matching a vendor diagram does not supply the reasoning."
+    },
+    {
+      "concept": "Favour reversible decisions",
+      "q": "Two options meet today's requirement. Option A stores data in an open table format that several engines can read. Option B is somewhat faster today but stores data in a proprietary format that is slow and costly to export. The requirement is expected to change. Which reasoning is sound?",
+      "options": [
+        "Prefer A: the decision stays reversible, which matters because the requirement will change",
+        "Prefer B: the option that is fastest today will stay the best one as the requirements change",
+        "Prefer B: lock-in is a commercial matter and has no place in a technical design decision",
+        "Prefer A: open formats are always faster than proprietary ones once they have been tuned"
+      ],
+      "answer": 0,
+      "why": "Good architecture favours decisions that can be undone, because the requirement will move. A keeps the choice of engine open at a modest cost in speed. Lock-in is part of the technical trade, since it sets the price of changing course. Open formats are not inherently faster, so that is the wrong reason for A."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The decision record",
+      "q": "Explain what an architecture decision record contains and why the recorded reasoning, and not the diagram, is the deliverable of architecture work.",
+      "reference": "A decision record states the context that forced a decision, the options that were considered, the choice made and its consequences, including what was given up. The reasoning is the deliverable because every answer is a trade that depends on conditions at the time: written down, it can be challenged now by someone who sees a flaw, and understood in three years by someone who must decide whether the conditions still hold. A diagram of boxes shows what was built but not why, or what was rejected, so nobody can tell which parts are safe to change. Without the reasoning it is decoration.",
+      "rubric": [
+        "Lists context, options considered, the choice and its consequences as the contents",
+        "Says the record lets others challenge the decision now, because it gives them something concrete to disagree with",
+        "Says it lets a later reader understand or revisit the decision, because the conditions behind it may have changed",
+        "Says a diagram alone is decoration, because it shows what exists but not why or what was rejected"
+      ]
+    },
+    {
+      "concept": "Batch or streaming",
+      "q": "A product team asks for a real-time dashboard of sales. Describe how you would decide whether the path behind it should be batch or streaming, and what each choice costs.",
+      "reference": "Ask what decision the dashboard supports and how stale the data may be before that decision gets worse. If people look at it a few times a day and act the next day, an hourly or even daily batch meets the need. Streaming is justified only when someone or something acts within seconds or minutes. The choice matters because a streaming path costs more to build and to operate: always-on infrastructure, state, late and out-of-order data, and harder recovery. Batch is simpler and cheaper but bounded by its schedule. The decision follows the freshness actually needed, not the word real-time or what is fashionable.",
+      "rubric": [
+        "Asks how fresh the consumer actually needs the data, because that requirement decides the path",
+        "Says streaming is justified only when action follows within seconds or minutes, because otherwise freshness buys nothing",
+        "Says streaming costs more to build and operate, with at least one concrete reason such as always-on operation or late data",
+        "Says batch is simpler and cheaper but limited by its schedule, so the choice is a trade and not a default"
+      ]
+    },
+    {
+      "concept": "Source of truth and derived copies",
+      "q": "An online shop keeps customers in its web application's database, in a marketing tool and in the warehouse. Marketing staff correct email addresses in the marketing tool. Explain what goes wrong and how the architecture should assign ownership.",
+      "reference": "Two systems now accept edits to the same entity, so both believe they own the customer. A correction in the marketing tool never reaches the application, a change in the application overwrites or contradicts it, and the warehouse receives two versions with no rule for which is right. The copies diverge and every downstream number depends on which copy was read. The architecture should name one source of truth per entity, here the application database, and make every other store a derived copy that is rebuilt or updated from it and is not edited in place. Corrections are made at the source and flow outwards.",
+      "rubric": [
+        "Says two systems both act as owner of the customer, because both accept edits",
+        "Says the copies diverge, because no rule decides which of two conflicting edits is correct",
+        "Names a single source of truth per entity, with the other stores as copies derived from it",
+        "Says corrections are made at the source and flow to the copies, because an edited copy is overwritten or contradicts the owner"
+      ]
+    },
+    {
+      "concept": "Simplest design, loose coupling and reference architectures",
+      "q": "A four-person data team with three source systems and daily reports adopts a vendor's reference architecture unchanged: nine components including a streaming bus, a feature store and a separate serving database. Give your assessment and the principles behind it.",
+      "reference": "A vendor's reference architecture is an example to learn from, not an answer: it is drawn to show the whole product range, for requirements that are not this team's. Daily reports from three sources need ingestion, a warehouse and a transformation layer. Each extra component adds operational burden, cost and failure modes that four people must carry, in exchange for capabilities nobody has asked for. The principle is the simplest design that meets the requirement, because the requirement will change and a small design is easier to change. Keep the components loosely coupled and the decisions reversible, so a streaming path can be added when a consumer actually needs it.",
+      "rubric": [
+        "Says a reference architecture is an example and not an answer, because it was not designed for this team's requirements",
+        "Says the stated requirement needs far fewer components, because daily reports do not need streaming or a feature store",
+        "Says each extra component adds operational burden or cost, because a small team has to run it",
+        "Recommends the simplest design with loose coupling or reversible choices, because the requirement will change"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "LINEAGE",
+  "label": "Data contracts & lineage",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What a contract covers",
+      "q": "A producer changes the column `amount` from dollars to cents. The column name and type stay the same, every schema check passes, and revenue dashboards are now a hundred times too high. Which part of a data contract was broken?",
+      "options": [
+        "None, because a contract describes column names and types and both of those are unchanged",
+        "The meaning of the field, which a contract states alongside the schema and protects from silent change",
+        "The service level for freshness, because the change was deployed without warning the consumers in advance",
+        "The schema, because a change of unit is treated by a schema registry as a change of data type"
+      ],
+      "answer": 1,
+      "why": "A contract covers schema, meaning, quality guarantees and the process for changing them. A unit change keeps the schema intact and breaks the semantics, which is why schema checks alone are not a contract. A registry sees the same type and passes it. Freshness was not affected: the data arrived on time and was wrong."
+    },
+    {
+      "concept": "The failure a contract prevents",
+      "q": "A backend team drops a column from its orders table during a cleanup. A finance dashboard silently shows wrong totals for a month. What is the root cause that a data contract addresses?",
+      "options": [
+        "The producer had no way of knowing that anyone depended on the column, so the change looked safe",
+        "The producer was careless and skipped the code review that would have caught the removal",
+        "The dashboard was built on a table that analysts should never have been given access to",
+        "The warehouse loaded the table without keeping a backup, so the removed column could not be restored later"
+      ],
+      "answer": 0,
+      "why": "The change was made in good faith: nothing told the producer the column was a dependency. The failure is missing information, not negligence, so asking people to be careful does not fix it. A contract makes the dependency explicit and checkable. Access rules and backups do not tell a producer who relies on what."
+    },
+    {
+      "concept": "A technical artifact, not an understanding",
+      "q": "Two teams agree in a meeting that the `events` table will keep its current columns, and write the agreement on a wiki page. Why does this fall short of a data contract?",
+      "options": [
+        "A wiki page cannot describe column types precisely enough for a consumer to parse the data",
+        "An agreement between only two teams does not bind the other consumers who use the table",
+        "Nothing checks a change against it, so it holds only while people remember and reread it",
+        "A contract has to be approved by a governance board before it carries any authority"
+      ],
+      "answer": 2,
+      "why": "The value of a contract is that it is a machine-checkable artifact: a breaking change is detected by a build or at load time, not by someone recalling a page. An understanding decays as people and code change. Precision and the number of signatories are secondary, and a contract needs enforcement, not a board."
+    },
+    {
+      "concept": "Schema compatibility",
+      "q": "Consumers that were built against the old schema stay deployed and must keep reading new data. The producer adds one new optional field to each record, serialized with Avro under a schema registry, and changes nothing else. Is this change safe for those consumers?",
+      "options": [
+        "No, because any difference between the writer's schema and the reader's schema makes the record unreadable",
+        "No, because old consumers will read the new field as null and overwrite their existing values with it",
+        "Yes, but only once every consumer has been redeployed with the new schema before the producer ships",
+        "Yes, because old consumers find every field they expect and skip the one they do not know"
+      ],
+      "answer": 3,
+      "why": "Compatibility asks whether a reader on one schema can read data written with another. Old readers still get all the fields they require, and Avro's schema resolution drops a writer field the reader's schema lacks, so adding an optional field is the safe kind of change. Requiring a coordinated redeploy is what compatibility rules exist to avoid. Readers do not touch fields they do not know."
+    },
+    {
+      "concept": "Schema compatibility",
+      "q": "A producer wants to rename the required field `user_id` to `customer_id`. The format has no alias mechanism, and both old and new consumers will be running for weeks. How should the change be judged?",
+      "options": [
+        "It is safe, because a rename keeps the type and the values, and compatibility is only about types",
+        "It is safe for new consumers and breaks only old ones, so it can ship once the main dashboards are migrated",
+        "It breaks compatibility: a rename is a removal plus an addition, so some readers miss a required field",
+        "It breaks only at the registry, which can be told to accept it since the data itself is unchanged"
+      ],
+      "answer": 2,
+      "why": "To a reader, a renamed field is one field that disappeared and another that appeared. Old readers cannot find `user_id` in new data, and new readers cannot find `customer_id` in old data. The safe route is to add the new field, keep both during migration, then remove the old one. Overriding the registry just moves the break to the consumers."
+    },
+    {
+      "concept": "Enforcement in continuous integration",
+      "q": "What does enforcing a contract in the producer's continuous integration achieve?",
+      "options": [
+        "It repairs incompatible records as they are written, so that consumers never receive a malformed row",
+        "It notifies the consumers after a breaking change is deployed, so that they can adapt their queries",
+        "It measures how often the contract was violated in production over the last month and reports it",
+        "It fails the build of a change that would break the contract, so the change is stopped before deployment"
+      ],
+      "answer": 3,
+      "why": "The check compares the proposed schema and declared guarantees with the contract while the change is still a pull request. A breaking change cannot be merged without going through the change process. That is prevention. Notifying after deployment and measuring violations are detection, and a build check does not touch records in flight."
+    },
+    {
+      "concept": "Enforcement at runtime",
+      "q": "A contract is checked in the producer's CI and every build passes. One night an upstream fault fills the `country` field with empty strings, which the contract forbids. What is still needed, and what should it do?",
+      "options": [
+        "A runtime check on the data itself, which quarantines the violating records instead of loading them",
+        "Nothing, because the schema did not change and so the contract was not broken by this batch",
+        "A stricter CI check, which would have rejected the build that later produced the empty strings",
+        "A consumer-side filter in each dashboard, which hides the rows whose country value is empty"
+      ],
+      "answer": 0,
+      "why": "CI validates code and schema, not the values a run produces. Data can violate a contract with no code change at all, so the contract must also be checked at runtime, with violating data held aside where it can be inspected. Loading it and filtering in each dashboard spreads the fault to every consumer who forgot the filter."
+    },
+    {
+      "concept": "Column-level lineage",
+      "q": "A producer wants to remove the column `discount_code` from a table read by forty downstream models and dashboards. What does column-level lineage provide that table-level lineage does not?",
+      "options": [
+        "The list of everything that reads the table, so that all forty owners can be warned of the change",
+        "The subset of downstream assets that derive from that column, so the impact is a query",
+        "The history of every value the column has held, so the removed data can be restored if needed",
+        "The names of the people who queried the column recently, taken from the warehouse's access log"
+      ],
+      "answer": 1,
+      "why": "Table-level lineage says forty assets depend on the table, which overstates the impact and trains people to ignore warnings. Column-level lineage traces which outputs were computed from `discount_code`, so the affected consumers can be enumerated exactly. Lineage records dependencies between datasets, not past values or individual query history."
+    },
+    {
+      "concept": "Ownership",
+      "q": "A dataset has a complete contract file in the repository, with schema, quality rules and a service level, but no team is named as its owner. What is the practical consequence?",
+      "options": [
+        "The contract works as intended, since the checks run automatically and need no person behind them",
+        "The contract is stronger, because with no owner nobody has the authority to change the dataset",
+        "The contract applies only to the schema, since quality rules need an owner but schema rules do not",
+        "The contract is empty in practice: nobody answers a violation or approves a change"
+      ],
+      "answer": 3,
+      "why": "A contract is an agreement between parties, and the producer side must be someone. When a check fails or a consumer needs a change, an ownerless dataset has nobody accountable, so alerts go unanswered and changes happen anyway. Automation enforces a contract; it cannot be the party that keeps the promise."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why contracts exist",
+      "q": "Explain what a data contract is, what it covers, and the failure it is meant to prevent. Say why good intentions and documentation are not enough.",
+      "reference": "A data contract is an explicit agreement between the producer of a dataset and its consumers. It covers the schema, the meaning of the fields, the quality guarantees such as completeness or freshness, and the process for changing any of these. The failure it prevents is a producer changing something in good faith, because nothing told them anyone depended on it, and a downstream report being silently wrong for weeks. Good intentions fail because the producer lacks the information, and documentation fails because nothing checks a change against it. The contract therefore has to be a technical artifact that a machine evaluates, with a named owner behind it.",
+      "rubric": [
+        "Says a contract is an agreement between producer and consumers covering schema, meaning, quality and the change process",
+        "Says the failure is a good-faith producer change that silently breaks consumers because the dependency was invisible",
+        "Says documentation is not enough because nothing enforces it, so the contract must be machine-checked",
+        "Says a contract needs a named owner to mean anything"
+      ]
+    },
+    {
+      "concept": "Two enforcement points",
+      "q": "A contract must be enforced in two places. Name them, explain what each one catches that the other cannot, and describe what should happen to data that violates the contract at load time.",
+      "reference": "The first place is continuous integration in the producer's repository: a proposed change to the schema or guarantees is compared with the contract and a breaking change fails the build, so it never ships. This catches changes to code and schema before any data exists, but it cannot see the values a run will produce. The second place is runtime: the data itself is validated as it is produced or loaded, which catches violations that involve no code change, such as nulls from an upstream fault. Violating data should be quarantined, held aside and reported to the owner, not loaded, so that consumers never read it and it can be inspected and replayed.",
+      "rubric": [
+        "Names CI in the producer's pipeline, which blocks a breaking change before deployment",
+        "Names runtime validation, which catches bad data that appears with no code change",
+        "Says each is needed because CI cannot see values and runtime checks come too late to stop a schema change",
+        "Says violating data is quarantined and not loaded, so consumers are protected and it can be examined"
+      ]
+    },
+    {
+      "concept": "Lineage",
+      "q": "Explain why lineage is a precondition for data contracts, and what column-level lineage adds when a producer proposes a breaking change to one field.",
+      "reference": "A contract is negotiated with consumers, and you cannot negotiate with consumers you cannot enumerate. Lineage records which jobs read which datasets and write which others, so the downstream dependents of a dataset can be listed instead of discovered when they break. Table-level lineage says who reads the table, which for a wide, popular table is nearly everyone and overstates the impact. Column-level lineage records which input columns produced each output column, so the question of which models and dashboards a change to one field breaks becomes a query with an exact answer. The producer can then contact those owners, plan a migration and know when the old field is safe to remove.",
+      "rubric": [
+        "Says contracts need lineage because consumers must be enumerable to agree anything with them",
+        "Says lineage records which jobs and datasets depend on which, so dependents can be listed",
+        "Says column-level lineage narrows impact to the assets derived from that field, making it a query not a guess",
+        "Says the result is used to notify the affected owners or plan the migration"
+      ]
+    },
+    {
+      "concept": "Compatible change",
+      "q": "A producer must retire the field `legacy_status` from an event that many consumers read, and new and old consumer versions will coexist for some time. Explain what compatibility means here and describe a sequence of steps that removes the field without breaking anyone.",
+      "reference": "Compatibility is the question of whether a reader built against one version of a schema can read data written with another. It has two directions: old readers facing new data, and new readers facing old data, and which direction must hold decides whether a field may be added, renamed or removed. Removing a field that old readers require breaks them the moment new data arrives. The safe sequence is staged. Announce the change through the contract's process and use lineage to find every consumer of the field. Make the field optional or deprecated, migrate each consumer off it, and confirm none remain. Only then remove it, with the contract check in CI confirming the result.",
+      "rubric": [
+        "Says compatibility is whether readers on one schema version can read data written with another, in both directions",
+        "Says removing a field that deployed readers still require breaks those readers",
+        "Describes a staged removal: deprecate or make optional, migrate consumers, then remove",
+        "Says consumers are found through lineage or the change goes through the contract's change process"
+      ]
+    }
+  ]
+}

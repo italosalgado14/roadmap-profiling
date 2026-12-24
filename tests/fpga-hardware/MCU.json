@@ -1,0 +1,161 @@
+{
+  "course": "MCU",
+  "label": "Microcontrollers & bare metal",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Startup code copies initialized data",
+      "q": "You write your own startup code for a microcontroller whose program is stored in flash. A global declared as `int gain = 5;` reads as an arbitrary value at the top of `main`, although constants and code behave correctly. What did the startup code most likely omit?",
+      "options": [
+        "Setting the stack pointer to the top of RAM before the first function call is made",
+        "Copying the initial values of writable globals from flash into their place in RAM",
+        "Enabling the clock of the flash controller so that the stored program can be read out",
+        "Calling the constructors that the compiler generates for every global of integer type"
+      ],
+      "answer": 1,
+      "why": "A writable global lives in RAM, which holds nothing meaningful at power-up, while its initial value is stored in flash. Startup code must copy that block from flash to RAM before `main`. With no stack the program would fail at once, code already runs so flash is readable, and plain integers have no constructors."
+    },
+    {
+      "concept": "The linker script is the memory map",
+      "q": "In a bare-metal linker script, the section holding initialized writable globals is given two addresses: one in flash and one in RAM. Why?",
+      "options": [
+        "The flash address is a backup that the processor falls back to when a RAM read fails its parity check",
+        "The two addresses let the debugger and the program each have their own separate copy of every variable",
+        "The RAM address is used in debug builds and the flash address in release builds to save memory at runtime",
+        "The values must survive power-off in flash, yet the variables must be writable, so they run from RAM"
+      ],
+      "answer": 3,
+      "why": "The initial values need non-volatile storage, so they are loaded into flash, but the program must be able to modify the variables, so every reference is linked to a RAM address. The startup code copies one to the other, using symbols the linker script defines. The script decides where every region lives, which is why it is the memory map."
+    },
+    {
+      "concept": "The reset vector",
+      "q": "On a microcontroller whose vector table begins with the initial stack pointer followed by the reset vector, as on ARM Cortex-M, a firmware image is linked so that the table is not at the address the core reads after reset. What happens at power-up?",
+      "options": [
+        "The core loads meaningless values as its stack pointer and first instruction address, before any of your code runs",
+        "The core searches flash for the symbol `main` and starts executing there with a default stack that it provides",
+        "The core runs correctly but with every interrupt disabled, since only the handler entries of the table are affected",
+        "The core halts and reports a link error on its debug port, since it validates the table before it will start"
+      ],
+      "answer": 0,
+      "why": "Reset is a hardware action: the core reads fixed locations for its stack pointer and entry address and jumps. It knows nothing about symbols and validates nothing. If the linker script placed the table elsewhere, whatever bytes are at those locations are used, and the failure happens before the first line of startup code, which is why it is so confusing."
+    },
+    {
+      "concept": "`volatile` and the main loop",
+      "q": "A handler sets `done = 1`, and the main loop waits with `while (!done) { }`. The program works without optimization and hangs forever with optimization enabled. `done` is a plain global `int`. Why?",
+      "options": [
+        "Optimized code runs so fast that the interrupt has no time to occur between two tests of the variable",
+        "The optimizer placed the variable in flash, where the write performed by the handler has no effect",
+        "The compiler sees nothing in the loop that changes the variable, so it reads it once and never again",
+        "The optimizer removed the handler, since no function in the program contains a call to that handler"
+      ],
+      "answer": 2,
+      "why": "The compiler reasons about the loop as ordinary sequential code. Nothing in it writes `done`, so reading it once and looping forever is a legal transformation. `volatile` tells the compiler the value can change outside the visible flow, forcing a real read each iteration. Interrupts are not blocked by fast code, and the handler stays because the vector table refers to it."
+    },
+    {
+      "concept": "Safe communication between handler and main loop",
+      "q": "On a 32-bit microcontroller, a timer handler increments a 64-bit tick counter declared `volatile`, and the main loop reads it. Occasionally the main loop sees a value that is wildly wrong for one reading. What is the cause?",
+      "options": [
+        "The `volatile` qualifier makes the compiler read the counter from flash, where its value is stale",
+        "The read takes two instructions, and the handler can run between them and carry into the high half",
+        "The handler's stack frame overlaps the counter, so nested interrupts sometimes overwrite it",
+        "The counter overflows 32 bits and the processor traps, leaving an arbitrary value behind"
+      ],
+      "answer": 1,
+      "why": "`volatile` forces real reads but does not make them atomic. A 64-bit value on a 32-bit core is loaded as two words. If the handler fires between the loads when the low word wraps, the main loop pairs an old half with a new half. The fix is something safe to touch concurrently: a brief interrupt mask, a retry on mismatch, or a word-sized variable."
+    },
+    {
+      "concept": "A handler must be short",
+      "q": "A handler for a 1 kHz timer runs a floating-point filter and then a blocking serial transmission, taking 1.5 ms in total. Other interrupts in the system have the same or lower priority. What is the consequence?",
+      "options": [
+        "The scheduler detects the overrun and moves the remaining work of the handler into the main loop",
+        "The handler is preempted by its own next occurrence, which makes it run twice as often as intended",
+        "The main loop speeds up to compensate, because it is given the processor whenever a handler blocks",
+        "The handler overruns its own period and holds off every other interrupt, so events are lost or late"
+      ],
+      "answer": 3,
+      "why": "While a handler runs, interrupts of equal or lower priority stay pending, and the main loop does not run at all. At 1.5 ms per 1 ms period the timer is always pending again, other events wait indefinitely, and a second occurrence of a pending interrupt is simply lost. Bare metal has no scheduler, and an interrupt does not preempt its own handler."
+    },
+    {
+      "concept": "Interrupt priorities",
+      "q": "On a microcontroller with prioritized, nestable interrupts, a high-priority handler is running when a lower-priority interrupt is raised. What happens to the lower-priority one?",
+      "options": [
+        "It is held pending and its handler runs after the higher-priority handler returns",
+        "It is discarded, and the peripheral must raise it again once the processor is idle",
+        "It interrupts the running handler at once, since the most recent request is served first",
+        "It runs at the same time on the same core, with the two handlers sharing the processor"
+      ],
+      "answer": 0,
+      "why": "Priority decides who preempts whom: only a higher-priority interrupt can interrupt a running handler. A lower one is recorded as pending and served when nothing more urgent is active, so it is delayed by the full length of the higher handler, which is another reason handlers must be short. It is not discarded, and one core runs one thing at a time."
+    },
+    {
+      "concept": "DMA and cache coherency",
+      "q": "On a microcontroller with a data cache, a DMA channel fills a buffer with ADC samples. The transfer completes, but the processor reads the values the buffer held before the transfer. What is the cause and the remedy?",
+      "options": [
+        "DMA cannot write to RAM while the cache is enabled, so the transfer must be redone with interrupts off",
+        "The DMA channel wrote to the wrong address, so the buffer's address must be aligned to the page size",
+        "The processor is reading stale cached copies, so the buffer's cache lines must be invalidated first",
+        "The ADC clock is slower than the DMA clock, so the processor must wait one extra sample period"
+      ],
+      "answer": 2,
+      "why": "DMA writes go straight to memory and bypass the processor's cache. If the cache already holds those addresses, the processor keeps reading its own copy, which is old. The buffer must be invalidated after the transfer, or kept in a region that is not cached. The transfer itself succeeded, so address and clocks are not the fault."
+    },
+    {
+      "concept": "Clock configuration and the silent peripheral",
+      "q": "Register-level code configures a UART exactly as the reference manual describes, but nothing appears on the pin, and reading the UART's registers back returns zeros regardless of what was written. What should be checked first?",
+      "options": [
+        "Whether the baud rate divisor was rounded in the wrong direction when it was calculated",
+        "Whether the peripheral's clock has been enabled in the clock control registers",
+        "Whether the transmit buffer has been declared with the `volatile` qualifier in the source",
+        "Whether the interrupt priority of the peripheral is higher than that of the system timer"
+      ],
+      "answer": 1,
+      "why": "A peripheral whose clock is gated off ignores writes and reads back as zero, while the code looks entirely correct. Enabling its clock, and usually the clock of the port that owns its pins, comes before any configuration. A wrong divisor would produce output at the wrong rate, not silence, and neither `volatile` nor priority affects whether registers hold a value."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What runs before `main`",
+      "q": "Describe what happens between reset and the first line of `main` on a bare-metal microcontroller, and explain the linker script's part in it.",
+      "reference": "At reset the core reads the vector table at a fixed location to obtain its starting address, and on some cores its initial stack pointer. Execution begins in the startup code, which sets the stack pointer if the core has not, copies the initial values of writable globals from flash to their RAM addresses, zeroes the region for uninitialized globals, and then calls `main`. The linker script makes this possible: it states where flash and RAM are and how large, places the vector table, code and constants in flash, assigns initialized data a load address in flash and a run address in RAM, and exports the boundary symbols the startup code uses. It is the memory map.",
+      "rubric": [
+        "Says the core starts from the reset vector in the vector table at a fixed location",
+        "Says startup code sets the stack pointer, copies initialized data from flash to RAM and zeroes the rest",
+        "Says the linker script decides where each region is placed, including separate load and run addresses for initialized data",
+        "Says the startup code relies on symbols from the linker script because it must know the region boundaries"
+      ]
+    },
+    {
+      "concept": "Interrupt handlers and the main loop",
+      "q": "A handler must pass received bytes to the main loop. Explain why the handler should be short, what happens when it is entered, and how the two should share data safely, including what `volatile` does and does not provide.",
+      "reference": "When an interrupt is taken, the core finishes the current instruction, saves the interrupted context, such as the program counter, status and some registers, looks up the handler in the vector table and runs it. While it runs, interrupts of equal or lower priority wait, so a long handler delays or loses other events and starves the main loop. The handler should only store the byte and return. Shared data must be safe to touch concurrently. `volatile` makes the compiler really read and write the variable each time instead of caching it in a register. It does not make an access atomic, so anything wider than one word, or a read-modify-write, also needs a brief interrupt mask or a structure such as a ring buffer with one writer per index.",
+      "rubric": [
+        "Says on entry the core saves the interrupted context and finds the handler through the vector table",
+        "Says a long handler blocks equal and lower priority interrupts and the main loop, so events are delayed or lost",
+        "Says `volatile` forces real reads and writes because the compiler cannot see the handler change the variable",
+        "Says `volatile` does not give atomicity, so multi-word or read-modify-write access needs masking or a safe structure"
+      ]
+    },
+    {
+      "concept": "DMA and the cache hazard",
+      "q": "Explain what DMA does and why it is used, and then explain the specific hazard that arises when a DMA buffer is also accessed through a processor data cache. Cover both a buffer the peripheral fills and a buffer the processor fills.",
+      "reference": "DMA lets a peripheral move data to or from memory by itself: the processor sets up address and length once and is interrupted only when the block is done, instead of once per byte. The hazard is that DMA reads and writes memory directly, while the processor sees memory through its cache. When a peripheral fills a buffer, the cache may still hold old copies of those addresses, so the processor reads stale data; the buffer must be invalidated after the transfer. When the processor fills a buffer for the peripheral, its writes may still sit in the cache and not in memory, so the peripheral sends old data; the buffer must be flushed before the transfer. Alternatively the buffer is placed in a region that is not cached.",
+      "rubric": [
+        "Says DMA moves data between peripheral and memory without the processor handling each item",
+        "Says DMA accesses memory directly and bypasses the processor's cache, so the two views can disagree",
+        "Says a buffer filled by DMA needs invalidating before the processor reads it because cached copies are stale",
+        "Says a buffer filled by the processor needs flushing before DMA reads it, or the buffer must be uncached"
+      ]
+    },
+    {
+      "concept": "The silent peripheral",
+      "q": "You configure a timer by writing its registers as the reference manual describes, and nothing happens: no output, no interrupt. The code compiles and looks correct. Explain how you would reason about the fault and why clock and power configuration is the usual explanation.",
+      "reference": "Register-level programming means every behaviour depends on bits you set after reading the reference manual, and nothing is enabled for you. A peripheral needs its bus clock switched on in the clock control registers before it responds at all; with the clock gated, writes are ignored and registers read back as zero, yet the code is correct as written. So the first check is to read the registers back in a debugger. If they did not hold their values, the clock or power domain is off. Next, check the clock source and its frequency, since a wrong prescaler gives wrong timing, then the pin's port clock and its alternate function, and finally that the interrupt is enabled both in the peripheral and in the interrupt controller.",
+      "rubric": [
+        "Says a peripheral with its clock gated off ignores writes, so correct-looking code has no effect",
+        "Says reading registers back shows whether the writes took effect, which separates clock faults from configuration faults",
+        "Says the clock source and prescalers must be checked because they set the peripheral's actual rate",
+        "Says pin function and interrupt enables at both peripheral and controller are separate settings that must also be made"
+      ]
+    }
+  ]
+}

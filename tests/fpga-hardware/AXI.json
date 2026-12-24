@@ -1,0 +1,161 @@
+{
+  "course": "AXI",
+  "label": "AXI & on-chip interconnect",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A transfer happens when valid and ready are both high",
+      "q": "On an AXI channel the source holds `valid` high across clock edges 1, 2, 3 and 4. The destination holds `ready` high at edges 3 and 4 only. How many transfers take place?",
+      "options": [
+        "One",
+        "Two",
+        "Three",
+        "Four"
+      ],
+      "answer": 1,
+      "why": "A transfer occurs on each clock edge at which `valid` and `ready` are both high, and only then. That is true at edges 3 and 4, so two items move. At edges 1 and 2 the source is waiting with its data held. One is the answer for a pulse-style handshake, and four counts `valid` alone."
+    },
+    {
+      "concept": "The source must not wait for ready",
+      "q": "A master is written to assert `valid` only after it has seen `ready` high. It is connected to a slave that raises `ready` only after it sees `valid`, which the protocol allows. What happens, and which side is at fault?",
+      "options": [
+        "Transfers proceed at half speed, and neither side has broken any of the rules",
+        "Transfers proceed normally, as the interconnect inserts the missing signal",
+        "Nothing ever transfers, and the slave is at fault for waiting on `valid`",
+        "Nothing ever transfers, and the master is at fault for waiting on `ready`"
+      ],
+      "answer": 3,
+      "why": "Each side is waiting for the other, so neither signal ever rises: a deadlock. The protocol prevents this with an asymmetry. The source must assert `valid` whenever it has data, without looking at `ready`; the destination is allowed to wait for `valid`. The slave here is compliant, so the fault is the master's. No interconnect repairs it."
+    },
+    {
+      "concept": "The source must not withdraw valid",
+      "q": "A source asserts `valid` with a data word while `ready` is low. On the next cycle, still with `ready` low, its logic would prefer to send a different word. What does the protocol require?",
+      "options": [
+        "Keep `valid` high and the original word unchanged until the transfer completes",
+        "Drop `valid` for one cycle, then raise it again along with the new word",
+        "Change the word freely, as the data is only examined once `ready` has gone high",
+        "Drop `valid` and wait until `ready` is high before offering any more data"
+      ],
+      "answer": 0,
+      "why": "Once `valid` is asserted it is a commitment: `valid` must stay high and the payload must stay stable until the edge where `ready` is also high. A destination may have already begun acting on what it saw, for instance decoding it before raising `ready`. Withdrawing or changing the offer breaks that, and waiting for `ready` is the forbidden dependency."
+    },
+    {
+      "concept": "The asymmetry of the handshake",
+      "q": "Which of these behaviours is permitted by the AXI handshake rules?",
+      "options": [
+        "A source keeps `valid` low until the destination has first raised `ready`",
+        "A source lowers `valid` again before the transfer has taken place",
+        "A destination keeps `ready` low until it sees `valid`, then raises it",
+        "A source changes the data it offers while `valid` is high and `ready` is low"
+      ],
+      "answer": 2,
+      "why": "The rules are deliberately one-sided. The destination may wait for `valid` before raising `ready`, and may also raise `ready` early. The source may not wait for `ready`, may not withdraw `valid`, and may not change the payload while waiting. Because only one side is allowed to wait for the other, the two can never wait for each other."
+    },
+    {
+      "concept": "Three flavours and when each is right",
+      "q": "A filter block produces one sample per clock cycle and must pass them continuously to an FFT block. No addresses are involved. Which interface fits?",
+      "options": [
+        "AXI4-Lite, since each sample can be treated as one small register write to the FFT block",
+        "AXI-Stream, since it carries continuous data with a handshake and no addresses",
+        "Full AXI4, since bursts are the only one of the mechanisms meant for moving data",
+        "None of these, since AXI interfaces only connect a block to a processor"
+      ],
+      "answer": 1,
+      "why": "AXI-Stream is a single channel of data with the valid and ready handshake and no address phase, which is what a dataflow pipeline between processing blocks wants. AXI4-Lite and full AXI4 are memory-mapped: every transfer is addressed, which is overhead with no meaning here. AXI is used between any blocks, not only to a processor."
+    },
+    {
+      "concept": "Three flavours and when each is right",
+      "q": "A peripheral exposes six control and status registers that software reads and writes occasionally. Which interface is the appropriate choice, and why?",
+      "options": [
+        "AXI-Stream, because register values are data and a stream carries data most efficiently",
+        "Full AXI4, because bursts are required for any access that comes from a processor",
+        "Full AXI4, because AXI4-Lite cannot perform read operations, only write operations",
+        "AXI4-Lite, because single addressed transfers are enough and the logic stays small"
+      ],
+      "answer": 3,
+      "why": "A handful of registers needs addressed reads and writes of one word at a time, with no throughput demand. AXI4-Lite provides exactly that, without bursts or identifiers, so the slave logic is simple. A stream has no addresses and cannot select a register. Full AXI4 works but pays for burst support that brings nothing here. AXI4-Lite reads and writes."
+    },
+    {
+      "concept": "The independence of the channels",
+      "q": "In full AXI4, what allows a master to have several transactions outstanding at once, and what is needed as a consequence?",
+      "options": [
+        "Address, data and response use separate channels, so new addresses can be issued before earlier data returns; identifiers and ordering rules match them up",
+        "The clock is multiplied inside the interconnect, so that several of the transactions fit into one cycle; a much faster clock is needed as a direct consequence",
+        "Each of the transactions is given its own copy of the data bus, so that they never overlap; a wider bus is needed as a consequence",
+        "The slave buffers every one of the requests in software, so the master never has to wait; a processor is needed as a consequence"
+      ],
+      "answer": 0,
+      "why": "Because the address channel handshakes independently of the data and response channels, a master can send further addresses while earlier transactions are still in progress. That overlap is where throughput comes from. It also means responses must be attributed to requests, which is why transaction identifiers and rules about ordering exist. No clock multiplication or duplicated bus is involved."
+    },
+    {
+      "concept": "Burst length and alignment as the performance lever",
+      "q": "A block must write 256 consecutive words to memory over full AXI4. Why is one burst of 256 beats far more efficient than 256 single-beat transactions?",
+      "options": [
+        "The burst compresses the data, so that fewer bits have to cross the bus in total",
+        "The burst skips the write response, which single-beat transactions are obliged to wait for",
+        "One address handshake and one response cover all the beats, which flow on successive cycles",
+        "The burst raises the bus clock frequency for as long as the transfer lasts"
+      ],
+      "answer": 2,
+      "why": "A burst sends the address once, then the data beats back to back, then a single response. Single-beat transactions pay an address handshake and a response for every word, and the interconnect and memory controller handle each as a separate request, so the same bytes take many times longer. Nothing is compressed, a burst still has its response, and the clock is unchanged."
+    },
+    {
+      "concept": "DMA moves data without the processor in the loop",
+      "q": "An acquisition block produces 100 million samples per second that must end up in memory. Software reading each sample from a register cannot keep up. What does a DMA engine change?",
+      "options": [
+        "It speeds up the processor's register reads enough to keep pace with the stream",
+        "Hardware moves the stream into memory in bursts; the processor only sets up and is notified",
+        "It stores the samples inside the processor's cache, which avoids the use of memory",
+        "It lowers the sample rate until the software loop is able to follow the data"
+      ],
+      "answer": 1,
+      "why": "With DMA the data path is entirely hardware: the engine takes the stream and writes it to memory with long bursts, while the processor merely programs an address and length and receives an interrupt when the block is done. Taking the processor out of the per-sample loop is the point. The processor does not get faster and the data rate is not reduced."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The valid and ready handshake",
+      "q": "State the rules of the AXI valid and ready handshake for the source and for the destination, and explain how the asymmetry between them prevents the deadlock that beginners create.",
+      "reference": "A transfer happens on a clock edge at which `valid` and `ready` are both high. The source asserts `valid` when it has data, and it must do so without waiting for `ready`. Once `valid` is high it must stay high, with the payload unchanged, until the transfer occurs. The destination asserts `ready` when it can accept, and it is free to wait until it sees `valid` before doing so, or to hold `ready` high in advance. The asymmetry is that only the destination may make its signal depend on the other's. If both sides were allowed to wait, a source waiting for `ready` facing a destination waiting for `valid` would stall for ever. Forbidding the source from waiting removes that possibility.",
+      "rubric": [
+        "Says a transfer occurs when valid and ready are both high on a clock edge",
+        "Says the source must not wait for ready before asserting valid",
+        "Says the source must hold valid and its payload stable until the transfer completes",
+        "Says the destination may wait for valid, and that allowing only one side to wait is what prevents deadlock"
+      ]
+    },
+    {
+      "concept": "The three flavours of AXI",
+      "q": "Describe AXI4-Lite, full AXI4 and AXI-Stream, and give the kind of job each is right for. Explain why a DSP or accelerator pipeline normally uses the third.",
+      "reference": "AXI4-Lite is the minimal memory-mapped form: each transaction reads or writes a single word at an address, with no bursts. It suits a handful of control and status registers, where simplicity matters and throughput does not. Full AXI4 is memory-mapped with bursts, so one address is followed by many data beats, and it supports multiple outstanding transactions. It suits moving blocks of data to and from memory at high throughput. AXI-Stream has no addresses at all: it is a one-directional flow of data with the valid and ready handshake and markers such as end of packet. A DSP or accelerator pipeline is continuous dataflow from one block to the next, where an address has no meaning, so the stream interface matches it with the least logic.",
+      "rubric": [
+        "Says AXI4-Lite is single-word addressed access, suited to a few control registers",
+        "Says full AXI4 adds bursts, suited to moving blocks of data to or from memory",
+        "Says AXI-Stream is unaddressed continuous data with the handshake",
+        "Says a pipeline uses the stream because its data flows block to block and addresses mean nothing there"
+      ]
+    },
+    {
+      "concept": "Independent channels and outstanding transactions",
+      "q": "Explain what it means that AXI's address, data and response channels are independent, why that independence gives throughput, and why it makes identifiers and ordering rules necessary.",
+      "reference": "A memory-mapped AXI interface has separate channels for the read address, read data, write address, write data and write response, each with its own valid and ready handshake. Because the channels handshake separately, a master does not have to finish one transaction before starting the next: it can issue several addresses while data and responses for earlier ones are still in flight. A slave with latency, such as a memory controller, can then be kept busy continuously, where a one-at-a-time protocol would leave idle cycles for every request. The cost is bookkeeping. With several transactions outstanding, each response has to be attributed to its request, so transactions carry identifiers and the protocol defines what order responses may return in.",
+      "rubric": [
+        "Says address, data and response travel on separate channels, each with its own handshake",
+        "Says a master can issue new addresses before earlier transactions complete, so transactions overlap",
+        "Says the overlap raises throughput because a slave's latency is not paid as idle time per transaction",
+        "Says identifiers and ordering rules are needed to match responses to requests"
+      ]
+    },
+    {
+      "concept": "Bursts and DMA",
+      "q": "A design moves a stream of samples into memory. Explain why burst length and alignment are the practical performance lever on the memory side, and why a DMA engine is used and not a software copy loop.",
+      "reference": "Every memory-mapped transaction has a fixed overhead: an address handshake, a response, and arbitration and decoding in the interconnect and memory controller. A long burst pays that overhead once for many data beats, which then flow on consecutive cycles, so the same bytes move many times faster than as single transfers. Alignment matters because a burst that starts on an aligned address and respects the boundaries the protocol and memory impose need not be split or padded into partial transfers. A DMA engine applies this in hardware: it accepts the stream and issues the bursts itself. The processor only programs the destination address and length and takes an interrupt at the end. A software loop would put the processor in the path of every word, capping the rate.",
+      "rubric": [
+        "Says each transaction has fixed address and response overhead that a long burst pays only once",
+        "Says aligned bursts avoid being split into smaller or partial transfers",
+        "Says a DMA engine moves data between stream and memory in hardware without the processor handling each word",
+        "Says the processor only configures the transfer and is notified, because a software loop would limit throughput"
+      ]
+    }
+  ]
+}

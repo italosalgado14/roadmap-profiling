@@ -1,0 +1,161 @@
+{
+  "course": "CRYPTO",
+  "label": "Applied cryptography",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Encryption alone does not stop tampering",
+      "q": "A service stores the text `role=user` in a cookie encrypted with AES in counter mode, with no MAC. An attacker cannot learn the key but can guess the plaintext format. What can they do?",
+      "options": [
+        "Nothing, since changing any bit of the ciphertext makes the decryption step fail",
+        "Recover the key, since counter mode leaks it whenever the plaintext is guessed",
+        "Flip chosen ciphertext bits and change the matching plaintext bits undetected",
+        "Only replay the cookie, since a modified ciphertext decrypts to random bytes"
+      ],
+      "answer": 2,
+      "why": "Counter mode XORs the plaintext with a keystream, so flipping a ciphertext bit flips the same plaintext bit. Knowing the format, the attacker XORs in the difference between `user` and another value of equal length. Nothing in plain encryption detects a change. The key is not exposed; confidentiality held and integrity was never provided."
+    },
+    {
+      "concept": "Authenticated encryption gives both guarantees",
+      "q": "A message is protected with an authenticated encryption scheme such as AES-GCM. One byte of the ciphertext is altered in transit. What does the receiver's decryption do?",
+      "options": [
+        "It fails at the tag check and releases no plaintext at all",
+        "It succeeds and marks the altered bytes in the plaintext",
+        "It succeeds, as the tag covers only the nonce and header",
+        "It repairs the altered byte, using the tag as a checksum"
+      ],
+      "answer": 0,
+      "why": "Authenticated encryption computes a tag over the ciphertext and any associated data under the key. The receiver verifies it first and refuses to return anything when it does not match, so a modified message is rejected whole. The tag detects changes and cannot correct them, and it covers the entire ciphertext."
+    },
+    {
+      "concept": "A reused nonce breaks the scheme",
+      "q": "A system encrypts two different messages with AES-GCM under the same key and the same nonce. What is the consequence?",
+      "options": [
+        "None, provided that the key is random and the two messages differ in content",
+        "Only a small loss of speed, since the cipher has to redo its key schedule",
+        "The second message cannot be decrypted, since receivers reject repeated nonces",
+        "The XOR of the two plaintexts leaks, and forging messages becomes possible"
+      ],
+      "answer": 3,
+      "why": "GCM encrypts with a keystream derived from the key and nonce. Repeating both gives the same keystream, so XORing the two ciphertexts cancels it and leaves the XOR of the plaintexts. The repeat also lets an attacker recover the authentication subkey and forge tags. The scheme does not detect reuse; uniqueness is the caller's duty."
+    },
+    {
+      "concept": "ECB mode leaks structure",
+      "q": "A bitmap image is encrypted with AES in ECB mode under a strong random key. The outline of the picture is still visible in the ciphertext. Why?",
+      "options": [
+        "The key was too short, so a share of the blocks was left unencrypted",
+        "Equal plaintext blocks give equal ciphertext blocks, so patterns survive",
+        "The mode applies no key to a block whose bytes all hold the same value",
+        "The header of the image format was encrypted along with the pixel data"
+      ],
+      "answer": 1,
+      "why": "ECB encrypts each block independently with the same key and no varying input, so identical plaintext blocks always produce identical ciphertext blocks. Large areas of one colour become large areas of one ciphertext value, and the shape shows through. Every block is properly encrypted; the flaw is the mode, not the cipher or the key."
+    },
+    {
+      "concept": "Passwords need a deliberately slow function",
+      "q": "A site stores each password as one round of SHA-256 over the password and a random per-user salt. The table leaks. What is the main weakness?",
+      "options": [
+        "SHA-256 can be inverted mathematically once the attacker has learned the salt",
+        "The salts make equal passwords hash alike, so common ones stand out at once",
+        "The hash is very fast, so an attacker can test guesses at an enormous rate",
+        "The SHA-256 output is too short to hold the entropy of a long passphrase"
+      ],
+      "answer": 2,
+      "why": "General-purpose hashes are built to be fast, and human passwords are guessable, so an attacker with the table tries candidate passwords at billions per second on ordinary hardware. A password hashing function is deliberately slow and memory-hungry, making each guess expensive. The hash is not inverted, and salts do the opposite of making equal passwords match."
+    },
+    {
+      "concept": "A hash gives integrity only against accidents unless it is keyed or trusted",
+      "q": "A download page serves a file and, on the same server, its SHA-256 hash. An attacker gains the ability to change what that server serves. What does the published hash still protect against?",
+      "options": [
+        "Accidental corruption only, since the attacker can replace the hash as well",
+        "Any tampering, since no changed file can be made to match the hash shown",
+        "Tampering by outsiders, since computing the hash needs the server's secret key",
+        "Nothing whatever, since the hash of a file changes with every download"
+      ],
+      "answer": 0,
+      "why": "A plain hash has no key, so anyone can compute a new one for a modified file. It detects changes only if the hash itself arrives by a path the attacker cannot alter. Against an attacker controlling the server it shows nothing; integrity against an adversary needs a MAC with a shared key or a signature."
+    },
+    {
+      "concept": "Key exchange agrees a secret but needs authentication",
+      "q": "Two parties run a Diffie-Hellman key exchange with no authentication over a network that an attacker fully controls. What is the weakness?",
+      "options": [
+        "A passive eavesdropper can compute the shared secret from the public values",
+        "The shared secret is too short to serve as a key for symmetric encryption",
+        "There is none, since the exchange proves the identity of each party to the other",
+        "An attacker in the middle can run a separate exchange with each of the parties"
+      ],
+      "answer": 3,
+      "why": "The exchange resists eavesdropping: seeing the public values does not reveal the secret. It says nothing about who is at the other end, so an active attacker substitutes their own values toward each side and ends up sharing one key with each, relaying and reading everything. Signatures or certificates on the exchange close this, as in TLS."
+    },
+    {
+      "concept": "Randomness is a primitive in its own right",
+      "q": "A server creates session tokens with a general-purpose pseudo-random generator seeded from the current time at start-up. What is the problem?",
+      "options": [
+        "The tokens are too long, which makes them slow to compare on each request",
+        "An attacker who guesses the seed can reproduce the tokens the server issued",
+        "The tokens repeat after a few hundred requests whatever seed was chosen",
+        "There is none, provided that each token is hashed before it is sent out"
+      ],
+      "answer": 1,
+      "why": "A general-purpose generator is deterministic given its seed and is not designed to hide its state. Start-up time has few plausible values, so the attacker tries them and regenerates the token sequence. Hashing a predictable value gives another predictable value. Secrets must come from the operating system's cryptographic random source."
+    },
+    {
+      "concept": "Comparing secrets in non-constant time",
+      "q": "An API verifies a MAC tag with a byte-by-byte comparison that returns at the first mismatch. An attacker can submit many guesses and time the responses precisely. What can they learn?",
+      "options": [
+        "The secret key itself, since each early return reveals one byte of the key",
+        "Nothing, since network jitter always hides time differences that are so small",
+        "How many leading bytes of a guess are right, so the tag is found byte by byte",
+        "The plaintext of the message, since comparison time depends on its length"
+      ],
+      "answer": 2,
+      "why": "The comparison runs longer the more leading bytes match. By varying one byte at a time and averaging timings, the attacker finds each correct byte in at most 256 tries instead of guessing the whole tag, and so forges a valid tag for a chosen message. The key is not revealed, and averaging defeats jitter. Constant-time comparison removes the signal."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Confidentiality, integrity and authenticated encryption",
+      "q": "A developer says: 'The data is encrypted with AES, so nobody can tamper with it.' Explain why this is wrong, what provides integrity, and what the default choice should be.",
+      "reference": "Encryption hides content from someone without the key. It does not, by itself, detect changes: in stream-like modes flipping a ciphertext bit flips the same plaintext bit, and in other modes blocks can be altered, reordered or replaced, with the receiver decrypting whatever arrives. An attacker who knows or guesses the format can make targeted changes without reading anything. Integrity comes from a MAC, computed with a shared key and verified before the data is used, or from a signature when the verifier should not hold the signing key. Authenticated encryption, such as AES-GCM or ChaCha20-Poly1305, provides confidentiality and integrity together and rejects any modified ciphertext, so it is the default to reach for.",
+      "rubric": [
+        "Says encryption provides confidentiality only, because nothing in it detects modification",
+        "Gives a way ciphertext can be altered meaningfully, such as bit flipping in a stream-like mode",
+        "Says a MAC or signature provides integrity because it is verified with a key before use",
+        "Names authenticated encryption as the default because it gives both and rejects altered ciphertext"
+      ]
+    },
+    {
+      "concept": "Hashes and password storage",
+      "q": "Explain what a cryptographic hash is suitable for, why a fast hash is the wrong tool for storing passwords, and what a correct password storage scheme does differently.",
+      "reference": "A cryptographic hash maps any input to a short fixed-size fingerprint that is infeasible to reverse or to collide, so it suits integrity checks and identifying content. It is designed to be fast. Passwords are chosen by people from a small, guessable space, so an attacker with a leaked table does not invert the hash; they hash candidate passwords and compare, at billions of guesses per second. A password hashing function is deliberately slow and often memory-hard, with a tunable cost, so each guess is expensive while a single login stays cheap. A random salt per user makes equal passwords hash differently and prevents one precomputed table or one guess from being tested against every account at once.",
+      "rubric": [
+        "Says hashes suit integrity and fingerprints because they are one-way and collision resistant",
+        "Says fast hashes fail for passwords because attackers guess candidates at very high rates",
+        "Says a password function is deliberately slow or memory-hard so each guess is costly",
+        "Says a per-user salt prevents precomputation and attacking all accounts with one computation"
+      ]
+    },
+    {
+      "concept": "What asymmetric cryptography solves",
+      "q": "Explain the problem that asymmetric cryptography solves, what key exchange and digital signatures each provide, and why a key exchange without authentication is not enough against an active attacker.",
+      "reference": "Symmetric cryptography needs both sides to hold the same secret already, which is the key distribution problem. Asymmetric cryptography solves it. In a key exchange such as Diffie-Hellman, two parties each send a public value over an open channel and derive the same shared secret, which an eavesdropper cannot compute; that secret then keys fast symmetric encryption. A signature is made with a private key and verified by anyone with the public key, binding a message to the key holder. An exchange alone does not say who the other party is, so an active attacker can run one exchange with each side and sit in the middle. Signing the exchange with a key the other side can verify, as TLS does with certificates, prevents this.",
+      "rubric": [
+        "Says asymmetric cryptography solves key distribution, since symmetric schemes need a pre-shared secret",
+        "Says key exchange lets two parties agree a secret over an open channel that an eavesdropper cannot derive",
+        "Says a signature binds a message to the holder of a private key and is verifiable with the public key",
+        "Says an unauthenticated exchange allows an attacker in the middle, so the exchange must be authenticated"
+      ]
+    },
+    {
+      "concept": "Breaks are misuse, so use a vetted high-level library",
+      "q": "It is said that almost every real cryptographic break is misuse and not mathematics. Describe three distinct misuses and what each one gives the attacker, and state the practical rule that follows, with its reason.",
+      "reference": "Reusing a nonce with the same key in a stream-like or GCM mode repeats the keystream, exposing the XOR of plaintexts and enabling forgery. Predictable randomness, such as a general-purpose generator seeded from the time, lets an attacker regenerate keys or tokens. ECB mode encrypts equal blocks to equal blocks, so structure leaks. Encrypting without authentication lets ciphertext be modified undetected. Comparing a tag with an early-exit comparison leaks, through timing, how much of a guess is right. In each case the algorithm is sound and the way it was used is not. The rule is to use a vetted library at its highest-level interface, which picks the mode, generates nonces and verifies tags, and never to assemble primitives yourself.",
+      "rubric": [
+        "Describes one misuse and its consequence correctly, such as nonce reuse exposing plaintext relations",
+        "Describes a second distinct misuse and its consequence, such as predictable randomness or ECB leaking patterns",
+        "Describes a third distinct misuse and its consequence, such as missing authentication or timing leaks in comparison",
+        "States the rule of using a vetted high-level library because it makes these choices correctly for the caller"
+      ]
+    }
+  ]
+}

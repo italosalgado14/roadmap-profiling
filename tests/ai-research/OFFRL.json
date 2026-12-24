@@ -1,0 +1,161 @@
+{
+  "course": "OFFRL",
+  "label": "Offline RL & imitation learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Covariate shift in behaviour cloning",
+      "q": "A behaviour-cloned policy has per-step error `eps`, and its expected cost over horizon `T` is bounded by a term of order `eps * T^2`. If the task horizon is doubled and `eps` is unchanged, what happens to that bound?",
+      "options": [
+        "It stays the same",
+        "It doubles",
+        "It quadruples",
+        "It grows by a factor of 2^T, exponentially"
+      ],
+      "answer": 2,
+      "why": "The bound is quadratic in `T`, so doubling the horizon multiplies it by four. The quadratic comes from covariate shift: one mistake moves the learner to states the expert never visited, where it keeps erring for the rest of the episode. Doubling would be the `eps * T` rate that DAgger restores; nothing here is exponential."
+    },
+    {
+      "concept": "DAgger needs a queryable expert",
+      "q": "DAgger reduces the cost of imitation from order `eps * T^2` to order `eps * T`. What does it require that plain behaviour cloning does not?",
+      "options": [
+        "A reward function, so that the learner can tell which of its own states were actually bad ones and should be avoided on the next iteration",
+        "An expert that can be asked for the correct action in states the learner itself visits",
+        "A learned dynamics model, so that the learner's future states can be predicted offline",
+        "A larger fixed dataset of expert trajectories collected before training starts"
+      ],
+      "answer": 1,
+      "why": "DAgger runs the current learner, records the states it reaches, and has the expert label those states, so training covers the learner's own distribution. That needs an expert available for queries during training, which a fixed log cannot provide. It uses no reward and no dynamics model, and more expert-only data still misses the learner's states."
+    },
+    {
+      "concept": "Inverse RL is ill-posed",
+      "q": "Inverse RL looks for a reward under which the demonstrated behaviour is optimal. Why is this problem ill-posed without further assumptions?",
+      "options": [
+        "Because demonstrations never contain enough states to cover the environment",
+        "Because the expert's policy has to be deterministic for a reward to exist at all, and human demonstrators are rarely deterministic in practice",
+        "Because a reward can be recovered only if the dynamics are known exactly",
+        "Because many rewards make the same behaviour optimal, including the reward that is zero everywhere"
+      ],
+      "answer": 3,
+      "why": "Under a zero reward every policy is optimal, so it explains any demonstration, and so do countless others. The data alone cannot pick one. Maximum-entropy and occupancy-matching formulations exist to add a principle that selects among them. Coverage and unknown dynamics are practical difficulties, but the ambiguity remains even with perfect coverage and known dynamics."
+    },
+    {
+      "concept": "Stitching",
+      "q": "A logged dataset contains trajectories that go from A to B and others that go from B to C, both with good returns, but none that goes from A to C. Which statement is right?",
+      "options": [
+        "Offline RL with a learned value function can combine the two pieces into an A to C policy; behaviour cloning of whole trajectories cannot",
+        "Behaviour cloning can combine the two pieces, since it copies every action in the data; offline RL cannot leave single trajectories",
+        "Neither can reach C from A, because any A to C behaviour is outside the data and must be avoided",
+        "Both do it equally well, since stitching follows from having enough data, not from the method"
+      ],
+      "answer": 0,
+      "why": "A value function propagates the good outcome at C back through B to A by bootstrapping, so the policy can chain the two segments. This is stitching, and it is how offline RL can beat the behaviour policy. The A to C path uses only state-action pairs that are in the data, so it is not out of distribution."
+    },
+    {
+      "concept": "Why naive offline Q-learning fails",
+      "q": "Standard Q-learning is run on a fixed dataset with the target `r + gamma * max_a' Q(s',a')`. The Q-values climb far beyond any return in the data. What is the mechanism?",
+      "options": [
+        "The dataset is too small, so the network memorises the rewards and overfits them",
+        "The discount factor compounds the rewards, which are logged with noise by the behaviour policy, into ever larger values over many sweeps",
+        "The max queries actions absent from the data, picks the largest errors, and bootstrapping spreads them with no new experience to correct them",
+        "The behaviour policy was suboptimal, so the true optimal values really are that much higher"
+      ],
+      "answer": 2,
+      "why": "For actions not in the data, `Q` is unconstrained extrapolation. Taking a max over them selects whichever error is most optimistic, and that value becomes the target for other states. Online, the agent would try the action and be corrected; offline, nothing does. Memorising rewards or reward noise would not produce values that exceed every achievable return."
+    },
+    {
+      "concept": "Three remedies for extrapolation error",
+      "q": "Three families of offline RL methods are: constrain the policy near the behaviour policy, learn a pessimistic Q-function, and learn only in-sample. Which description fits in-sample learning as in IQL?",
+      "options": [
+        "It adds a penalty that pushes Q-values down on actions that are not in the dataset",
+        "It adds a term to the actor loss that keeps the learned policy's actions close to the logged actions for each state in the dataset",
+        "It conditions a sequence model on the return-to-go and clones the action that followed",
+        "It builds its value targets without ever evaluating Q at an action that is not in the dataset"
+      ],
+      "answer": 3,
+      "why": "In-sample methods avoid the problem at its source: the backup never asks for the value of an unseen action, so there is no extrapolated value to overestimate. Pushing Q down on unseen actions is the pessimistic approach of CQL, the actor penalty is policy constraint, and conditioning on return-to-go is a sequence-model policy, not value learning."
+    },
+    {
+      "concept": "Return-conditioned sequence policies",
+      "q": "A Decision Transformer is trained on data from a stochastic environment and then conditioned on a very high return-to-go. Why may the resulting behaviour be poor?",
+      "options": [
+        "High returns in the data may come from lucky outcomes, so the policy copies actions that do not reliably produce that return",
+        "The transformer cannot attend far enough back to see the return-to-go token",
+        "Conditioning on a return forces the policy to stitch trajectories, which is unstable when the transitions and rewards are stochastic",
+        "A return-to-go above the dataset average is always out of distribution and ignored"
+      ],
+      "answer": 0,
+      "why": "The model is conditional cloning: it learns which actions preceded which returns. In a stochastic environment a high return may be due to chance, not to the action, so asking for it reproduces a gamble. These policies also stitch poorly, the opposite of being forced to stitch. Returns above average but inside the data are in distribution."
+    },
+    {
+      "concept": "Importance sampling for off-policy evaluation",
+      "q": "To evaluate a new policy `pi` from logs of `pi_beta`, each trajectory's return is weighted by `prod_t pi(a_t|s_t) / pi_beta(a_t|s_t)`. Assume `pi_beta` is known exactly and gives nonzero probability to every action `pi` can take. What is the main weakness of this estimator?",
+      "options": [
+        "It is biased towards the behaviour policy's value, and the bias grows with the horizon",
+        "It is unbiased, but its variance grows exponentially with the horizon",
+        "It requires a learned Q-function, so it inherits the extrapolation error on unseen actions",
+        "It is valid only when both of the policies are deterministic"
+      ],
+      "answer": 1,
+      "why": "The weight is a product of `T` ratios. With `pi_beta` known and covering `pi`, the estimator is unbiased, yet a few trajectories end up with enormous weights and the rest near zero, giving variance exponential in `T`. It uses no Q-function; the extrapolation bias belongs to fitted Q evaluation. Deterministic policies make it worse, not valid."
+    },
+    {
+      "concept": "Dataset composition and the cloning baseline",
+      "q": "A paper reports that its offline RL method beats plain behaviour cloning on a dataset that mixes good and bad trajectories. Which missing baseline most weakens the claim?",
+      "options": [
+        "Behaviour cloning trained for more epochs on the same mixed data",
+        "The same method run on a narrow dataset of expert-only trajectories",
+        "An online RL agent trained with unlimited interaction in the same environment and for the same number of gradient steps",
+        "Behaviour cloning on only the top fraction of trajectories ranked by return"
+      ],
+      "answer": 3,
+      "why": "On mixed data plain cloning imitates the bad trajectories too, so beating it is easy. Filtering to the highest-return trajectories and cloning those uses the reward in the simplest way and matches or beats many offline RL methods. A method must beat that to show its value learning adds something. Online agents answer a different question."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Covariate shift and DAgger",
+      "q": "Explain why behaviour cloning's cost grows as `O(eps * T^2)` with the horizon, how DAgger brings it back to `O(eps * T)`, and what limits DAgger in practice.",
+      "reference": "Cloning is trained on states the expert visited. With per-step error `eps`, the learner eventually errs, and the error takes it to a state the expert never visited. There its training gives no guidance, so it may keep erring for the rest of the episode: an error at any of `T` steps can cost up to `T` further steps, hence `eps * T^2`. DAgger runs the learner, has the expert label the states the learner actually reaches, adds them to the data and retrains, so training matches the learner's own distribution and errors no longer cascade. It needs an expert that can be queried on arbitrary states, which a fixed log is not.",
+      "rubric": [
+        "Says cloning trains only on the expert's states, so one error leads to states with no guidance",
+        "Says the quadratic term arises because an error at any step can cost the remaining steps",
+        "Says DAgger has the expert label the learner's own visited states and retrains",
+        "Says DAgger needs a queryable expert, so it is not available from logged data alone"
+      ]
+    },
+    {
+      "concept": "Extrapolation error and its remedies",
+      "q": "Describe the specific failure of applying Q-learning to a fixed dataset, and the three families of remedies, saying what each changes.",
+      "reference": "The target `r + gamma * max_a' Q(s',a')` evaluates `Q` at actions the data does not contain. Those values are extrapolations with errors in both directions, and the max picks the most optimistic. Bootstrapping then spreads that overestimate to other states, and with no new experience nothing corrects it. Policy constraint keeps the learned policy near `pi_beta`, so the actions evaluated are ones the data supports. Pessimistic value learning, as in CQL, pushes `Q` down on unseen actions so that errors there cannot win the max. In-sample learning, as in IQL, forms targets only from actions in the dataset and never queries unseen ones.",
+      "rubric": [
+        "Says the target queries actions outside the data and the max selects the largest errors",
+        "Says bootstrapping spreads the errors and no new experience corrects them",
+        "Describes policy constraint as keeping the policy near the behaviour policy",
+        "Describes both pessimistic Q on unseen actions and in-sample learning that never queries them"
+      ]
+    },
+    {
+      "concept": "Evaluating a policy you cannot run",
+      "q": "You have trained several offline RL policies and cannot deploy any of them to test. Compare importance sampling with fitted Q evaluation for choosing among them, and explain why a paper that tunes hyperparameters with online rollouts is not offline.",
+      "reference": "Importance sampling reweights each logged return by the product over time of `pi(a_t|s_t) / pi_beta(a_t|s_t)`. It is unbiased given coverage, but the product makes its variance exponential in the horizon, so on long tasks a few trajectories dominate. Fitted Q evaluation learns the Q-function of the target policy from the data; its variance is low but it is biased by the same extrapolation error as offline RL itself, since it must value actions the data lacks. Neither is reliable, which is why evaluation is the unsolved part. Tuning with online rollouts uses exactly the interaction the setting forbids, so the reported numbers could not be reproduced by someone who truly had only the log.",
+      "rubric": [
+        "Says importance sampling is unbiased but has variance exponential in the horizon because weights are a product of ratios",
+        "Says fitted Q evaluation is biased by extrapolation error on actions outside the data",
+        "Says online tuning uses interaction the offline setting forbids, so the result overstates what is achievable offline",
+        "Concludes that offline policy selection remains unreliable or unsolved"
+      ]
+    },
+    {
+      "concept": "Dataset composition",
+      "q": "Explain why dataset composition decides which offline method works, contrasting narrow expert data with mixed-quality data, and name the simple baseline every offline RL result on mixed data should include.",
+      "reference": "On narrow expert data every logged action is good and there is little coverage away from the expert's path, so behaviour cloning does well and value-based methods have nothing to improve on and little support for estimating alternatives. On mixed data, cloning averages good and bad behaviour, while offline RL can use the reward to prefer the good actions and stitch good segments of different trajectories into something better than any single one. The baseline is cloning only the top fraction of trajectories by return: it uses the reward in the crudest way, needs no value function, and embarrasses many methods.",
+      "rubric": [
+        "Says cloning wins on narrow expert data because all actions are good and coverage is small",
+        "Says on mixed data cloning imitates bad behaviour while offline RL can prefer or stitch good parts",
+        "Names cloning the top fraction of trajectories by return as the required baseline",
+        "Says that baseline matters because it shows whether value learning adds anything beyond filtering"
+      ]
+    }
+  ]
+}

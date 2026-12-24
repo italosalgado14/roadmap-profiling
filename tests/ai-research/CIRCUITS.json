@@ -1,0 +1,161 @@
+{
+  "course": "CIRCUITS",
+  "label": "Circuit analysis & causal interventions",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A circuit claim needs behaviour, distribution and metric",
+      "q": "A paper reports the circuit for a behaviour, found on prompts built from one template and scored by logit difference. A reader tests it on differently phrased prompts and finds that it explains little there. What does this show?",
+      "options": [
+        "The original circuit was wrong, since a real circuit has to hold on every phrasing of the task",
+        "The claim was bound to one prompt distribution and metric, and must be stated with both",
+        "The reader's test was invalid, since a circuit may only be evaluated on its original prompts",
+        "The model contains no circuits, since its mechanism evidently changes from prompt to prompt"
+      ],
+      "answer": 1,
+      "why": "A circuit is a claim that a subgraph implements one behaviour on one distribution of prompts under one metric. Outside that distribution the model may use other components, which does not refute the original finding but limits its scope. The fault is in reporting the circuit as if it were unconditional. Testing on new prompts is legitimate and is exactly how the scope is discovered."
+    },
+    {
+      "concept": "Faithfulness, completeness, minimality",
+      "q": "With everything outside a proposed circuit ablated, the model keeps 95 percent of the behaviour. With only the circuit ablated and the rest intact, the model still keeps 60 percent. Which criterion fails?",
+      "options": [
+        "Faithfulness, since the circuit by itself does not reproduce the behaviour of the full model",
+        "Minimality, since the circuit must contain components that the behaviour does not require",
+        "None of them, since a faithfulness of 95 percent is sufficient evidence for the circuit",
+        "Completeness, since components outside the circuit still produce much of the behaviour"
+      ],
+      "answer": 3,
+      "why": "Faithfulness is satisfied: the circuit alone reproduces the behaviour. Completeness asks that nothing outside it contributes, and a model that retains 60 percent with the circuit removed has other components doing the same job, such as backup paths. Minimality concerns unnecessary parts inside the circuit, which these two numbers do not test. High faithfulness alone can hide redundancy."
+    },
+    {
+      "concept": "Zero ablation is off distribution",
+      "q": "Why can zero ablation overstate the importance of a component?",
+      "options": [
+        "Zero is the component's average value, so the ablation removes nothing and the test is empty",
+        "Zero ablation leaves the component's information in place, so later layers go on using it",
+        "Zero may lie far from any value the component takes, so later layers get inputs never seen",
+        "Zero ablation needs a second prompt, so the effect depends on which prompt was picked for it"
+      ],
+      "answer": 2,
+      "why": "If a component normally outputs values centred well away from zero, setting it to zero feeds downstream layers an input they never met in training. The resulting damage mixes two things: loss of the component's information and breakage from an off-distribution activation. Mean ablation keeps the average and resample ablation uses a real activation from another prompt, which avoid that confound."
+    },
+    {
+      "concept": "Resample ablation removes only what varies",
+      "q": "Every prompt in a dataset is an English sentence about two people. A component that encodes only the fact that the text is English is resample-ablated, taking its activation from another prompt in the same dataset. What is the expected effect on the metric?",
+      "options": [
+        "Almost none, since resampling removes only what varies between prompts, and this does not",
+        "A large drop, since resampling destroys all of the information that the component carries",
+        "A large drop, since the activation now comes from a prompt that contains different names",
+        "An unpredictable change, since resample ablation moves the activations off distribution"
+      ],
+      "answer": 0,
+      "why": "The replacement activation comes from another English prompt, so it still says the text is English. Resample ablation removes only information that differs between the prompts drawn from. A component can therefore be essential to the model yet invisible to this test if what it carries is constant across the dataset. The ablation defines the counterfactual, and with it what the word important means."
+    },
+    {
+      "concept": "Causal scrubbing",
+      "q": "In causal scrubbing, what is done to test a hypothesis about how a model computes a behaviour?",
+      "options": [
+        "Each activation outside the circuit is set to zero, and the loss is compared with the clean loss",
+        "Each activation is replaced by its gradient times its change, and those estimates are summed",
+        "Each edge is removed in turn, from outputs to inputs, when its removal changes the output little",
+        "Each activation is resampled from an input the hypothesis treats as equivalent, and loss is measured"
+      ],
+      "answer": 3,
+      "why": "The hypothesis states, for each activation, which inputs should be interchangeable. Causal scrubbing replaces every activation with one from such an input and measures how much of the loss is recovered. If the hypothesis is right, including its claims about what is irrelevant, behaviour is preserved. Zeroing describes a plain ablation, gradient times change is attribution patching, and removing edges by threshold is ACDC."
+    },
+    {
+      "concept": "Attribution patching: cost and approximation",
+      "q": "A model has 50,000 candidate nodes. Compared with activation patching each node separately, what does attribution patching cost, and what does it give up?",
+      "options": [
+        "One forward pass for each node; it gives up nothing, since both methods compute the same value",
+        "Two forward passes and one backward pass for all nodes; it is only a first-order approximation",
+        "Two forward passes and one backward pass for each node; it is exact but needs far more memory",
+        "One backward pass for each node; it gives up the use of a corrupted prompt as the baseline"
+      ],
+      "answer": 1,
+      "why": "Attribution patching estimates each node's patching effect as `(a_clean - a_corrupt) . dL/da`. The two forward passes give the activations and one backward pass gives every gradient at once, so all 50,000 nodes are scored together, where activation patching needs a forward pass per node. The price is that the estimate is a linearisation, accurate only where the function is close to linear over the change."
+    },
+    {
+      "concept": "Attribution patching fails under saturation",
+      "q": "An attention head attends almost entirely to one token, so its softmax is saturated. Attribution patching gives a near-zero effect to an activation feeding that attention pattern, while full activation patching shows a large effect. Why?",
+      "options": [
+        "The gradient is nearly zero in the saturated region, so a linear estimate misses a large change",
+        "Attribution patching leaves out attention heads, since it is defined for MLP activations only",
+        "Activation patching is wrong here, since a saturated softmax cannot change its output at all",
+        "The clean and corrupted activations are equal, so both methods ought to report zero effect"
+      ],
+      "answer": 0,
+      "why": "In a saturated softmax, small changes to the input barely move the output, so the local gradient is close to zero. A first-order estimate multiplies the activation difference by that gradient and reports almost nothing. A full patch moves the input far enough to leave the saturated region and flip the attention, which the linearisation cannot see. Activation patching is the reference here."
+    },
+    {
+      "concept": "Automated circuit discovery threshold",
+      "q": "In ACDC, an edge is removed when removing it changes a divergence from the full model's output by less than a threshold `tau`. What is the effect of raising `tau`?",
+      "options": [
+        "More edges are kept, so the circuit grows larger and becomes more faithful to the model",
+        "The same edges are kept, since `tau` sets only the order in which the edges are visited",
+        "More edges are removed, so the circuit becomes smaller and can lose some faithfulness",
+        "Fewer prompts are needed, since a higher threshold makes each edge test less noisy to run"
+      ],
+      "answer": 2,
+      "why": "A higher threshold tolerates a larger change per removed edge, so more edges fall below it and are pruned. The result is a sparser circuit, and the tolerated changes accumulate, so faithfulness can decline. The threshold is therefore the knob that trades size against faithfulness, and a reported circuit depends on its value. It has no effect on the order of traversal."
+    },
+    {
+      "concept": "Limits of an attribution graph",
+      "q": "An attribution graph is built for one prompt by replacing MLPs with transcoder features, adding error nodes for whatever the transcoders fail to reconstruct, and freezing attention patterns and normalisation denominators. Which question can the graph not answer?",
+      "options": [
+        "Which upstream features contribute directly to a given feature's input on this prompt",
+        "How much of the computation on this prompt the transcoders have failed to capture",
+        "Which features have the largest direct effect on the output logit for this prompt",
+        "Why the attention heads attend where they do, and what would happen on other prompts"
+      ],
+      "answer": 3,
+      "why": "Freezing attention patterns and normalisation makes each feature's input linear in upstream features for that prompt, so direct effects between features are exact in the replacement model, and error nodes show what the transcoders miss. The price of freezing is that attention patterns are taken as given: the graph does not explain how they were computed, and it describes only the one prompt."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The ablation defines the counterfactual",
+      "q": "Compare zero ablation, mean ablation and resample ablation. For each, say what the replaced activation is and what question the ablation asks, and explain why a faithfulness score means little unless the ablation is stated.",
+      "reference": "Every test of a circuit removes components by replacing their activations, and the replacement defines the counterfactual. Zero ablation sets the activation to zero, which is often a value the model never produces, so it takes later layers off distribution and measures breakage as well as lost information. Mean ablation uses the average activation over a dataset: it stays closer to the distribution and keeps the average information while removing what is specific to the input. Resample ablation draws the activation from another prompt, so it removes only what varies between prompts and leaves everything they share. Because these ask different questions, the same circuit gets different faithfulness scores under each, and published scores change substantially with the choice.",
+      "rubric": [
+        "Says zero ablation takes activations off distribution, because zero may be a value the component never takes",
+        "Says mean ablation keeps average information and removes what is specific to the input",
+        "Says resample ablation uses another prompt's activation and removes only what varies between prompts",
+        "Says faithfulness scores change substantially with the ablation, so the choice must be stated"
+      ]
+    },
+    {
+      "concept": "Causal scrubbing",
+      "q": "Explain how causal scrubbing tests a mechanistic hypothesis, what it tests that an ordinary ablation of the non-circuit components does not, and one way a wrong hypothesis can still pass.",
+      "reference": "A hypothesis in causal scrubbing says, for each activation in the model, which features of the input it depends on, and so which inputs are equivalent as far as that activation is concerned. The test replaces every activation with the one it takes on a different input that the hypothesis calls equivalent, then measures how much of the model's loss is recovered. If the hypothesis is correct the behaviour should survive. This generalises ablation because it tests the whole hypothesis at once, including its claims about what is irrelevant: anything said not to matter is resampled freely. Its weakness is that it scores an aggregate. Errors introduced by the resampling can cancel, some raising the loss and others lowering it, so a wrong hypothesis can still recover the loss.",
+      "rubric": [
+        "Says the hypothesis specifies which inputs are equivalent for each activation",
+        "Says each activation is resampled from an equivalent input and the loss recovered is measured",
+        "Says this also tests the hypothesis's claims about what is irrelevant, because those parts are resampled freely",
+        "Says cancelling errors can let a wrong hypothesis pass, because only the aggregate loss is scored"
+      ]
+    },
+    {
+      "concept": "Attribution graphs",
+      "q": "Describe how an attribution graph is constructed for a prompt, why its edges can be called exact, and three limits on what it tells you about the original model.",
+      "reference": "An attribution graph is built on a replacement model in which each MLP is replaced by transcoder features, sparse units that predict the MLP's output from its input. For the given prompt, attention patterns and normalisation denominators are frozen at their observed values. With those fixed, the input to each feature is a linear function of upstream features, so the contribution of one feature to another is an exact direct effect in the replacement, not an estimate. The limits follow from the construction. Error nodes carry whatever the transcoders fail to reconstruct, and large ones mean the graph omits real computation. The graph is local to one prompt. And because attention is frozen, it is silent on why attention falls where it does.",
+      "rubric": [
+        "Says MLPs are replaced by transcoder features, and attention patterns and normalisation denominators are frozen",
+        "Says freezing makes each feature's input linear in upstream features, so edges are exact direct effects in the replacement",
+        "Says error nodes carry what the transcoders miss, so the graph can omit real computation",
+        "Says the graph is local to one prompt and does not explain why attention falls where it does"
+      ]
+    },
+    {
+      "concept": "Validating a circuit explanation",
+      "q": "A colleague presents a circuit with a faithfulness of 90 percent and an appealing story about what each part does. Describe what further evidence you would ask for before accepting the explanation.",
+      "reference": "First, the scope: which behaviour, which distribution of prompts and which metric, and which ablation produced the 90 percent, since the score depends on it. Second, the other two criteria. Completeness: with the circuit ablated the behaviour should disappear, or else components outside it contribute. Minimality: removing any part should hurt, or else the circuit is padded. Third, a baseline: random circuits of equal size, because a large enough subgraph can score well for no particular reason and 90 percent means little until compared. Fourth, predictions: the story should say what happens under specific interventions on held-out prompts, such as patching one component to change the answer in a stated way, and those predictions should be checked.",
+      "rubric": [
+        "Asks for the behaviour, prompt distribution, metric and ablation, because the claim and its score depend on them",
+        "Asks for completeness and minimality, because faithfulness alone can hide outside contributions and unneeded parts",
+        "Asks for a comparison with random circuits of equal size, because size alone can produce a high score",
+        "Asks for predictions about interventions tested on held-out prompts, because a story must predict and not only describe"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "LINUX",
+  "label": "Linux & CLI",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "SIGHUP when a session ends",
+      "q": "You start a 20-hour training run by typing `python train.py` in a plain SSH session on a remote server, with no terminal multiplexer and no scheduler. Your laptop loses its network connection an hour later. What happens to the run by default?",
+      "options": [
+        "It receives SIGHUP when the session ends and is terminated by that signal's default action",
+        "It keeps running untouched, since a process on the server does not depend on the client",
+        "It is paused by the server and resumes by itself when you next log in from the same laptop",
+        "It keeps running, but its output is lost, since only the terminal was tied to the session"
+      ],
+      "answer": 0,
+      "why": "The process belongs to the login session. When the connection drops, the session's processes are sent SIGHUP, whose default action is to terminate. A `tmux` session or a scheduler job is not owned by the SSH connection, so a run started there survives. The server neither pauses a process for you nor keeps it alive while dropping only the output."
+    },
+    {
+      "concept": "SSH local port forwarding",
+      "q": "A dashboard listens on port 8888 on a remote machine and accepts connections only from that machine itself. You run `ssh -L 8888:localhost:8888 host` on your laptop and open `localhost:8888` in the laptop's browser. Where does the name `localhost` inside the command get resolved?",
+      "options": [
+        "On the laptop, so the command only connects the laptop's port 8888 back to itself",
+        "On both machines in turn, so the port must be open in the remote firewall as well",
+        "On the remote machine, so the tunnel ends at the remote host's own port 8888",
+        "On neither machine, since it is a label for the tunnel and not a network address"
+      ],
+      "answer": 2,
+      "why": "Local forwarding listens on a laptop port and carries each connection through the encrypted SSH session; the destination is then opened from the remote side, so `localhost` there means the remote host. That is why a service bound only to the remote loopback becomes reachable. Nothing extra has to be opened in the firewall, since all traffic travels inside the SSH connection."
+    },
+    {
+      "concept": "Signals that can and cannot be caught",
+      "q": "A training script installs a handler that saves a checkpoint and exits when asked to stop. For which of these signals can that handler never run?",
+      "options": [
+        "SIGINT, since it comes from the keyboard and stops the process at once",
+        "SIGTERM, since it is the kernel's own order to terminate the process",
+        "SIGHUP, since the terminal has gone and no handler has anywhere to run",
+        "SIGKILL, since the kernel ends the process without ever delivering it"
+      ],
+      "answer": 3,
+      "why": "SIGINT, SIGTERM and SIGHUP are delivered to the process, which may install a handler and clean up first. SIGKILL is not delivered to user code at all: the kernel removes the process, so no checkpoint can be written in response. This is why a polite stop uses SIGTERM first and why anything that must survive a kill has to be saved beforehand."
+    },
+    {
+      "concept": "How Slurm ends a job at its time limit",
+      "q": "A Slurm job reaches its time limit while training. The script has no signal handling and writes a checkpoint only when training finishes. With the default configuration, what happens?",
+      "options": [
+        "Slurm pauses the job and puts it back in the queue, and it continues from the same point",
+        "Slurm sends SIGTERM and, after a short grace period, SIGKILL: all progress is lost",
+        "Slurm extends the limit once, for as long as the GPU is still seen to be busy",
+        "Slurm sends SIGKILL at once, so signal handling could never have helped the job"
+      ],
+      "answer": 1,
+      "why": "At the limit Slurm sends SIGTERM, waits a grace period that is 30 seconds by default, then sends SIGKILL. A script that ignores SIGTERM and has no periodic checkpoint loses everything. The grace period is exactly what a handler can use to save state, so signal handling does help. Slurm does not extend limits or transparently resume a process."
+    },
+    {
+      "concept": "Reading an exit code",
+      "q": "A data-loading job on a Linux machine ends with exit code 137 and no Python traceback. What is the most likely reading?",
+      "options": [
+        "The script called `exit(137)` itself, so the cause is an error code defined inside the program",
+        "The process hit an unhandled Python exception, which the interpreter reports to the shell as 137",
+        "The process was killed by signal 9, since 137 is 128 + 9, most often by the out-of-memory killer",
+        "The process was stopped by the user with Ctrl-C, since the shell reports an interrupt as 137"
+      ],
+      "answer": 2,
+      "why": "A shell reports death by signal as 128 plus the signal number, so 137 means signal 9, SIGKILL. With no traceback, the usual sender is the kernel's out-of-memory killer or a memory limit enforced by the scheduler. An unhandled Python exception exits with code 1 and prints a traceback, and Ctrl-C is signal 2, which gives 130."
+    },
+    {
+      "concept": "File systems with different contracts",
+      "q": "A shared cluster documents three file systems: home (small, backed up), scratch (large, purged after weeks without use) and node-local disk (fast, allocated to a job on its compute node). To make training fast, a job writes its checkpoints and final results to node-local disk and completes successfully. The next day the researcher cannot find the files. Why?",
+      "options": [
+        "Node-local disk is wiped when the job ends, so anything to keep must be copied off before that",
+        "Node-local disk is backed up overnight, and files are hidden while the backup is in progress",
+        "Node-local disk is purged only when files have gone unread for some weeks, as scratch space is",
+        "Node-local disk counts against the home quota, so the files were removed once it was exceeded"
+      ],
+      "answer": 0,
+      "why": "Each file system has its own contract. Node-local disk here is allocated to the job, so it exists only for the job's duration and is wiped afterwards. Scratch is purged after weeks without use, not overnight, and home is the one that is backed up and has a small quota. Using local disk for speed is sound, provided the job copies results to scratch or home as its last step."
+    },
+    {
+      "concept": "Inode quotas",
+      "q": "A dataset of 12 million small image files totals 300 GB. Unpacking it into a scratch area with a 2 TB quota fails partway through with a quota error. What is the cause, and the standard remedy?",
+      "options": [
+        "The byte quota is counted on compressed size, which is larger; ask for a quota above 2 TB",
+        "Scratch areas reject files below a minimum size; pad every image up to the block size",
+        "The purge policy removed the first files during unpacking; unpack into the home area instead",
+        "The quota also limits the number of files (inodes); pack the images into a few large shards"
+      ],
+      "answer": 3,
+      "why": "Quotas count inodes as well as bytes, because every file costs the file system metadata work whatever its size. Twelve million files exceed a typical inode limit long before 300 GB troubles a 2 TB byte limit. Packing the examples into a modest number of large archive shards removes the problem and also makes reading faster on a parallel file system."
+    },
+    {
+      "concept": "Time requests and backfill",
+      "q": "Two otherwise identical Slurm jobs are submitted to a busy cluster. One requests 4 hours, the other the maximum of 72 hours, although each would finish in 3. Which tends to start first, and why?",
+      "options": [
+        "The 72-hour job, since the scheduler gives priority to the jobs that reserve the most time",
+        "The 4-hour job, since the scheduler can backfill it into a gap before a larger reservation",
+        "Neither: the start order depends only on the submission time, whatever limit is requested",
+        "The 72-hour job, since a job with a long limit cannot be preempted once it has been queued"
+      ],
+      "answer": 1,
+      "why": "A backfilling scheduler starts a lower-priority job early when it can prove the job will finish before the resources are needed by a waiting higher-priority one. That proof uses the requested time, not the true run time, so a tight request fits into gaps a 72-hour request cannot. Asking for the maximum by habit costs queue time."
+    },
+    {
+      "concept": "The GPU driver bounds usable CUDA builds",
+      "q": "On a cluster where you have no administrator rights, a freshly installed deep learning framework reports that no GPU is available, although `nvidia-smi` on the same node lists the GPU. The framework build targets a newer CUDA version than the one `nvidia-smi` reports as supported. What is the sound fix?",
+      "options": [
+        "Upgrade the GPU driver from inside your own environment so that it matches the framework",
+        "Request more GPU memory in the batch script, since the build needs more than was granted",
+        "Reboot the compute node from the job, since the driver loads the new CUDA only at boot",
+        "Install a framework build made for a CUDA version that the installed driver supports"
+      ],
+      "answer": 3,
+      "why": "The driver is part of the system and fixes the newest CUDA version that can run on the node; a framework build that needs a newer one cannot use the GPU. A user cannot change the driver or reboot nodes, so the lever is the environment: choose a build within the bound and record it in the lock file. Memory requests are unrelated."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Designing a long multi-seed run on a cluster",
+      "q": "You must train one model with 5 seeds on a Slurm cluster. Each run needs about 40 hours and the partition's time limit is 24 hours. Describe how you would submit and structure the work so that no run is lost, covering how the seeds are launched, what the script must do about the time limit, and which signals matter.",
+      "reference": "Submit one array job with five tasks and let each task read its index from the environment and use it as its seed, so the five runs share one script and one submission. Since 40 hours exceed the limit, each run must be resumable: the script writes checkpoints periodically, and at start it looks for the latest checkpoint and continues from it. At the limit Slurm sends SIGTERM and, after a short grace period, SIGKILL. SIGTERM can be caught, so a handler saves a final checkpoint and exits; SIGKILL cannot, so the periodic checkpoints are the real protection. Each task is then resubmitted, or resubmits itself, until done. The batch script declares GPU, CPU, memory and a realistic time.",
+      "rubric": [
+        "Uses a job array with the task index as the seed because it launches the five runs from one script",
+        "Says each run must checkpoint periodically and resume from the latest checkpoint because 40 hours exceed the 24-hour limit",
+        "Says Slurm sends SIGTERM then SIGKILL after a grace period, and that SIGTERM can be caught to save state",
+        "Says SIGKILL cannot be caught, so periodic checkpoints and resubmission are required and not only a handler"
+      ]
+    },
+    {
+      "concept": "Rebuilding an environment",
+      "q": "A collaborator says: 'I do not need a lock file, I remember which packages I installed.' Explain why an environment must be rebuilt from a lock file, and what part of the software stack on a GPU machine a lock file cannot control.",
+      "reference": "Remembering the packages you asked for is not the same as knowing what was installed. Each package pulls in dependencies, and the resolver picks whatever versions are current on the day of installation, so the same list of names gives a different environment a few months later or on another machine. A lock file records the exact version of every package, direct and transitive, so the environment can be rebuilt identically and a result can be tied to it. What it cannot control is the system layer: the GPU driver belongs to the machine and bounds which CUDA builds will run. `nvidia-smi` reports the driver and the supported CUDA version, and the locked build must fall within that bound.",
+      "rubric": [
+        "Says a remembered list is insufficient because transitive dependencies and their versions are resolved at install time and drift",
+        "Says a lock file pins exact versions of every package so the environment can be rebuilt identically",
+        "Says the GPU driver is outside the lock file because it belongs to the system",
+        "Says the driver bounds which CUDA builds can run, so the pinned build must be compatible with it"
+      ]
+    },
+    {
+      "concept": "Using a cluster's file systems",
+      "q": "A shared cluster offers a home directory, a scratch area and node-local disk. For a project with code, a dataset of several million small images, checkpoints and final results, say what belongs where and why, and what must be done to the dataset first.",
+      "reference": "The three areas have different contracts. Home is small and backed up, so it holds what is small and irreplaceable: code, configs, and final results or summaries. Scratch is large but purged after a period without access and is not backed up, so it holds what is large and regenerable or temporary: the dataset and checkpoints, with anything precious copied elsewhere. Node-local disk is the fastest but is wiped when the job ends, so it suits a working copy of the data during a job, with outputs copied off before exit. Quotas count inodes as well as bytes, so millions of small files must first be packed into a modest number of large shards, which also reads faster.",
+      "rubric": [
+        "Puts code and final results in home because it is backed up but small",
+        "Puts the dataset and checkpoints on scratch because it is large, while noting it is purged and not a safe archive",
+        "Says node-local disk is wiped at the end of the job, so anything written there must be copied off",
+        "Says the small files must be packed into shards because quotas count inodes as well as bytes"
+      ]
+    },
+    {
+      "concept": "Failing fast in shell scripts",
+      "q": "A shell script downloads a dataset, unpacks it through a pipeline, preprocesses it and launches training. One night the download fails, yet the script carries on and trains for ten hours on an almost empty directory. Explain why a shell script behaves this way by default and what `set -euo pipefail` changes, part by part.",
+      "reference": "By default a shell runs each line whatever the previous one returned: a non-zero exit status is recorded and ignored unless the script tests it. A failed download therefore does not stop the unpacking, preprocessing and training that follow, and they run on missing data. `set -e` makes the script exit as soon as a command fails. `set -u` makes the use of an unset variable an error, so a mistyped or missing path variable does not silently expand to an empty string. `set -o pipefail` makes a pipeline fail if any stage fails; without it the status of a pipeline is that of its last command only, so a failed download piped into an unpacker counts as success.",
+      "rubric": [
+        "Says the shell continues after a failing command by default because exit statuses are ignored unless tested",
+        "Says `-e` stops the script at the first failing command",
+        "Says `-u` turns an unset variable into an error instead of an empty string",
+        "Says `pipefail` is needed because a pipeline otherwise reports only its last command's status"
+      ]
+    }
+  ]
+}

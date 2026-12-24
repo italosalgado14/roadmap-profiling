@@ -1,0 +1,161 @@
+{
+  "course": "DRIVERS",
+  "label": "Linux drivers & device tree",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Kernel code cannot fail gracefully",
+      "q": "A team wants the driver for a fabric capture block to parse the complex file format in which captures are archived. Why is the driver the wrong place for that code?",
+      "options": [
+        "Kernel code runs more slowly than application code, so parsing there would lower the capture rate",
+        "A fault in kernel code can take down or corrupt the whole system, so complex logic belongs outside it",
+        "The kernel cannot allocate memory, so a parser has no place to hold the structures that it builds",
+        "Kernel code cannot be changed after boot, so a parser there could never be corrected in the field"
+      ],
+      "answer": 1,
+      "why": "A bug in an application kills one process, and the kernel cleans up. A bug in a driver runs with full privilege and no isolation: it can crash the machine or silently damage memory. So a driver stays small and exposes a narrow interface, and complex, changeable logic lives in userspace. Kernel code is not slower, can allocate memory, and can be loaded as modules."
+    },
+    {
+      "concept": "Mechanism in the kernel, policy in userspace",
+      "q": "A fabric block captures ADC data into buffers. Which of these responsibilities belongs in its kernel driver?",
+      "options": [
+        "Choosing a sample rate preset according to the type of experiment the user is running",
+        "Deciding whether a capture is of too low a quality and should be discarded or repeated",
+        "Naming and writing each capture into a dated directory on the storage device",
+        "Handling the capture-complete interrupt and handing the filled buffer to the caller"
+      ],
+      "answer": 3,
+      "why": "The driver provides mechanism: the things only privileged code can do, such as touching registers, handling interrupts and managing the shared buffer. Presets, quality judgements and file naming are policy. They differ between users, change often and need no privilege, so they belong in an application where they can be changed and can fail safely."
+    },
+    {
+      "concept": "The device tree describes hardware as data",
+      "q": "A new FPGA build moves a custom peripheral to a different base address and a different interrupt line. The peripheral's logic is otherwise unchanged. On a system that uses a device tree, what has to change on the software side?",
+      "options": [
+        "The register range and interrupt in the peripheral's device tree node, with the driver left as it is",
+        "The constants for address and interrupt in the driver source, followed by a rebuild of the driver",
+        "The kernel's memory management configuration, followed by a rebuild of the entire kernel",
+        "The application, which passes the new address and interrupt to the driver each time it opens it"
+      ],
+      "answer": 0,
+      "why": "The device tree exists so drivers stay generic. The node tells the kernel where the registers are and which interrupt the device uses, and the driver obtains them from the node at probe time instead of hard-coding them. Moving the peripheral is therefore a change to data. A driver with the address compiled in has defeated the mechanism."
+    },
+    {
+      "concept": "The compatible string and binding",
+      "q": "A driver for a fabric peripheral is loaded, the peripheral's node is present in the device tree with correct register and interrupt entries, but the driver's probe function is never called. What is the most likely cause?",
+      "options": [
+        "The interrupt line named in the node is already in use by another device in the system",
+        "The register range in the node is larger than the range that the peripheral really decodes",
+        "The node's compatible string matches none of the strings the driver declares it supports",
+        "The node appears later in the device tree than the nodes of the devices it depends on"
+      ],
+      "answer": 2,
+      "why": "The kernel pairs a node with a driver by comparing the node's compatible string with the list each driver declares. With no match the kernel has no reason to call that driver, so probe never runs and nothing is logged as an error. Resource problems such as interrupts or ranges show up as failures inside probe, which requires probe to have been called."
+    },
+    {
+      "concept": "One driver, many instances",
+      "q": "A second copy of the same custom peripheral is added to the fabric at another address. The driver was written to take its resources from the device tree. What is needed for the second copy to work?",
+      "options": [
+        "A second driver, compiled from the same source with the new base address and a different name",
+        "A second node with the same compatible string and its own registers; the driver binds again",
+        "A change to the driver so that it scans the address space to find how many copies exist",
+        "A change to the first node to enlarge its register range until it covers both of the copies"
+      ],
+      "answer": 1,
+      "why": "Each node is one device. The kernel matches both nodes to the same driver and calls its probe once per node, each time with that node's register range and interrupt. Nothing is recompiled. This works only because the driver keeps per-device state and hard-codes nothing. Stretching one node over two devices would present them as a single device."
+    },
+    {
+      "concept": "The cache problem: stale, not absent",
+      "q": "On a processor where device DMA does not pass through the processor's cache, fabric logic writes samples into a buffer in memory. The transfer completes, but the driver reads the previous capture's contents from that buffer. The buffer was allocated with an ordinary kernel memory allocation. What went wrong?",
+      "options": [
+        "The fabric wrote to a virtual address, which only the processor's memory management can translate",
+        "The driver read the buffer before the interrupt arrived, so the transfer had not yet started",
+        "The buffer was allocated in userspace memory, which the fabric is not permitted to write into",
+        "The processor read cached copies of the buffer, since nothing told it that memory had changed"
+      ],
+      "answer": 3,
+      "why": "The fabric writes memory directly, while the processor reads through its cache, which still holds the old lines. The buffer must come from a coherent allocation, or the driver must perform explicit cache maintenance around each transfer. The symptom is plausible old data, not an error or zeros, which is why it is hard to diagnose. The stem says the transfer completed."
+    },
+    {
+      "concept": "The cache problem in the other direction",
+      "q": "On the same kind of system, the driver fills a buffer with waveform data and then starts fabric logic that reads the buffer from memory and plays it out. The output is the previous waveform. What is the cause?",
+      "options": [
+        "The driver's new data was still in the processor's cache and had not reached memory when the fabric read it",
+        "The fabric reads memory faster than the processor writes it, so it always runs one waveform behind",
+        "The fabric's read was rejected by the kernel, because the buffer was owned by the driver at that time",
+        "The driver's writes were made with interrupts enabled, so they were postponed until the next interrupt"
+      ],
+      "answer": 0,
+      "why": "The processor's writes can sit in its cache for an arbitrary time. A device reading memory directly sees whatever was there before. Before handing a buffer to the device the driver must flush it, or use memory allocated as coherent. The kernel does not police the fabric's reads, and writes are not deferred by interrupts being enabled."
+    },
+    {
+      "concept": "A character device read copies",
+      "q": "An application reads a 400 MB/s capture stream through a character device with ordinary `read` calls. Profiling shows much of the processor time spent inside the kernel on behalf of those calls. What is the inherent cost of this interface?",
+      "options": [
+        "Each read reprograms the fabric's registers, which involves many slow bus transactions",
+        "Each read forces the kernel to reallocate the capture buffer at a new physical address",
+        "Each read copies the data from the kernel's buffer into the application's buffer",
+        "Each read reloads the device tree so the kernel can confirm the device is still present"
+      ],
+      "answer": 2,
+      "why": "A read hands the application its own copy: the kernel copies bytes from its buffer into memory the application supplied, after checking that memory is valid. That is what makes the interface simple and safe, and at hundreds of megabytes per second the copy becomes a large cost. Mapping the buffer into the application removes the copy, at the price of safety."
+    },
+    {
+      "concept": "Mapping a buffer into userspace",
+      "q": "A driver lets an application map its DMA buffer directly instead of reading through `read`. What does the application gain, and what is given up?",
+      "options": [
+        "It gains automatic cache maintenance, and gives up the ability to use the buffer from more than one thread",
+        "It gains access without a copy, and gives up the kernel's mediation of when and how the buffer is touched",
+        "It gains protection against hardware faults, and gives up roughly half of the achievable transfer rate",
+        "It gains a larger buffer than the driver allocated, and gives up the ability to receive interrupts from it"
+      ],
+      "answer": 1,
+      "why": "With a mapping the application reads the very memory the hardware writes, so nothing is copied. But the kernel no longer stands between them on each access: the application can read a buffer while it is being filled, or write where the device is reading, and no call fails to warn it. Correct sequencing becomes the application's responsibility, which is the loaded weapon."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The kernel boundary and the driver's job",
+      "q": "Explain the split between kernel and userspace as it bears on writing a driver for custom FPGA logic, and what follows for what the driver should and should not contain.",
+      "reference": "Kernel code runs with full privilege: it can touch registers, handle interrupts and manage physical memory, which applications cannot. The price is that it cannot fail gracefully. A fault in a driver is not contained to a process, so it can crash the system or corrupt memory. A driver should therefore be small and expose a narrow, safe interface: validate everything that comes from userspace, do only what needs privilege, such as register access, interrupt handling and buffer management, and offer simple operations like start, stop and deliver a buffer. Policy decisions, such as which mode to use, what to do with the data and how to react to a poor capture, belong in an application, where they can change freely and fail harmlessly.",
+      "rubric": [
+        "Says kernel code can access hardware that userspace cannot, which is why a driver is needed",
+        "Says a fault in kernel code is not contained, so it can crash or corrupt the whole system",
+        "Says the driver should therefore expose a narrow interface and validate what userspace passes in",
+        "Says policy belongs in userspace because it changes often and can fail safely there"
+      ]
+    },
+    {
+      "concept": "How the device tree keeps a driver generic",
+      "q": "Explain what a device tree node for a custom fabric peripheral contains, how the kernel connects it to a driver, and why this makes adding or moving the peripheral a data change and not a code change.",
+      "reference": "The device tree describes hardware that cannot identify itself. A node for a fabric peripheral names a compatible string, which says what kind of device it is, the register range giving its base address and size, and its interrupt. Each driver declares the compatible strings it supports. The kernel compares them, and on a match calls the driver's probe function with that node, from which the driver reads its register range and interrupt. The agreed meaning of the node's properties is the binding. Because the driver takes every board-specific fact from the node, a peripheral that moves to another address, or a second instance, needs only an edited or added node. The same driver binary serves any number of placements.",
+      "rubric": [
+        "Says the node holds a compatible string, a register range and interrupts",
+        "Says the kernel matches the node's compatible string against those a driver declares and then calls its probe",
+        "Says the driver reads its address and interrupt from the node instead of hard-coding them",
+        "Says moving or duplicating the peripheral therefore changes only the device tree, with a reason"
+      ]
+    },
+    {
+      "concept": "Shared buffers and the cache",
+      "q": "A buffer is shared between fabric logic and the processor. Explain the cache problem, the two ways of handling it, and why the resulting bug is harder to diagnose than a transfer that simply fails.",
+      "reference": "The fabric reads and writes physical memory directly, while the processor sees memory through its cache. After the fabric writes a buffer, the cache may still hold old copies of those addresses, so the processor reads the old data. After the processor writes a buffer, its data may still be in the cache and not in memory, so the fabric reads old data. One remedy is coherent allocation: the kernel provides memory guaranteed to look the same to both, typically by mapping it uncached. The other is explicit cache maintenance: flush before the device reads, invalidate after the device writes. The bug is hard to find because nothing fails. The data is plausible but stale, often a previous capture, and may be correct some of the time.",
+      "rubric": [
+        "Says the fabric accesses memory directly while the processor sees it through a cache, so the two can disagree",
+        "Names coherent allocation as one remedy because it gives both sides the same view",
+        "Names explicit cache maintenance, flushing before the device reads and invalidating after it writes, as the other",
+        "Says the failure yields stale but plausible data with no error, which is why it is hard to diagnose"
+      ]
+    },
+    {
+      "concept": "Character device read against mapping",
+      "q": "Compare exposing a capture buffer to applications through a character device `read` with mapping the buffer into the application. State the cost of each and when you would choose each.",
+      "reference": "With `read`, the application calls into the kernel, and the driver copies data from its buffer into memory the application supplied. The interface is simple and safe: the driver decides when data is ready, hands over a consistent copy, and keeps its buffer private. The cost is a copy of every byte and a system call per chunk, which becomes significant at high rates. With a mapping, the driver's buffer appears in the application's address space, so there is no copy. But the application now touches memory the hardware is also using, without the kernel mediating: it can read a half-filled buffer or overwrite data in flight, and must coordinate with the driver about ownership. Choose `read` unless the copy is measured to be the bottleneck.",
+      "rubric": [
+        "Says `read` copies data from the kernel buffer to the application, which costs time at high rates",
+        "Says `read` is simple and safe because the driver controls what is handed over and when",
+        "Says mapping removes the copy because the application accesses the driver's buffer directly",
+        "Says mapping removes the kernel's mediation, so the application can see or damage data in flight and must coordinate ownership"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "ML",
+  "label": "Machine learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Empirical risk against expected risk",
+      "q": "A flexible model reaches an average training loss of zero on 5,000 examples. What does that establish about its expected loss on new examples from the same distribution?",
+      "options": [
+        "It is also near zero, since the training sample was drawn from that same distribution",
+        "It is near zero as long as the model has fewer parameters than training examples",
+        "Nothing by itself: training loss is an optimistic estimate for a model fitted to that sample",
+        "It is certainly high, since a training loss of zero is the definition of overfitting"
+      ],
+      "answer": 2,
+      "why": "Empirical risk is a proxy for expected risk, and the model was chosen to make the proxy small, so on its own training sample the proxy is biased downwards. The gap can be tiny or large and only held-out data measures it. Zero training loss does not prove poor generalisation either, and parameter counts do not settle the question."
+    },
+    {
+      "concept": "Logistic regression has no closed form",
+      "q": "Linear regression can be solved in one step with `w = (X^T X)^{-1} X^T y`. Why is logistic regression fitted with an iterative method instead, and what can be said about the result?",
+      "options": [
+        "Its zero-gradient equation is nonlinear in `w`; the loss is convex, so any minimum iteration finds is global",
+        "Its loss is non-convex, so no formula exists and the iterations may stop in one of many different local minima",
+        "Its loss has no gradient, since the labels are discrete, so the weights have to be found by a search procedure",
+        "It has the same closed form, and iteration is used only for speed when the dataset is too large to invert a matrix"
+      ],
+      "answer": 0,
+      "why": "The negative log-likelihood of logistic regression is convex with gradient `X^T (p - y)`, but `p = sigmoid(X w)` depends on `w` nonlinearly, so the zero-gradient equation has no algebraic solution. Convexity means any minimum that iteration reaches is global, whatever the starting point. With separable data and no penalty no finite minimum exists and the weights grow. The loss is smooth in `w` even though labels are discrete."
+    },
+    {
+      "concept": "Ridge regression",
+      "q": "A regression problem has 200 examples and 1,000 features, so `X^T X` is singular and the ordinary least-squares formula cannot be applied. What does adding the ridge penalty `lambda ||w||^2` with `lambda > 0` do?",
+      "options": [
+        "It deletes features until at most 200 remain, so that `X^T X` becomes an invertible matrix",
+        "It makes `X^T X + lambda I` invertible, giving one solution that is shrunk towards zero",
+        "It leaves the solution undefined, since a penalty cannot change the rank of the matrix `X^T X`",
+        "It makes the model fit the 200 training targets exactly while keeping all of the weights small"
+      ],
+      "answer": 1,
+      "why": "`X^T X` is positive semidefinite, so adding `lambda I` lifts every eigenvalue by `lambda` and the matrix becomes positive definite and invertible: `w = (X^T X + lambda I)^{-1} X^T y`. The price is bias, since weights are shrunk towards zero and the fit is no longer exact. Ridge shrinks but does not delete features; exact zeros are the behaviour of the L1 penalty."
+    },
+    {
+      "concept": "L2 against L1 penalties",
+      "q": "A linear model has 10,000 features and you want the fitted model itself to use only a small subset of them. Which penalty does that, and why?",
+      "options": [
+        "The L2 penalty, since squaring punishes large weights hardest and so removes those features first",
+        "Either one: both shrink weights continuously, and small enough weights are stored as exact zeros",
+        "The L2 penalty, since it corresponds to a Gaussian prior, which places most of its mass at zero",
+        "The L1 penalty, since its pull stays constant as a weight shrinks and drives it exactly to zero"
+      ],
+      "answer": 3,
+      "why": "The L1 penalty has a slope of constant size however small the weight, so for a weakly useful feature the optimum sits exactly at zero. The L2 penalty's pull is proportional to the weight and fades as the weight shrinks, so weights become small but not zero. A Gaussian prior is the Bayesian reading of ridge and does not produce sparsity."
+    },
+    {
+      "concept": "Bias-variance decomposition",
+      "q": "On the same data, a deep unpruned decision tree has lower training error than a linear model but higher test error. In terms of the decomposition of expected squared error, what is the most likely reason?",
+      "options": [
+        "The tree has higher bias: it is too rigid to represent the underlying pattern",
+        "The tree has higher noise: its predictions add irreducible error to the labels",
+        "The tree has higher variance: its fit changes a great deal with the training sample",
+        "The tree has lower variance, but the test set happens to be harder than the training set"
+      ],
+      "answer": 2,
+      "why": "Expected squared error is `bias^2 + variance + noise`. A deep tree can fit almost anything, so its bias is low, but its splits depend heavily on the particular sample, so its variance is high, and that term can outweigh the bias it saved. Noise belongs to the data, not to the model, and cannot be raised or lowered by the choice of model."
+    },
+    {
+      "concept": "Bagging against boosting",
+      "q": "Random forests and gradient boosting both combine many trees. Which description of what each mainly reduces is correct?",
+      "options": [
+        "A forest averages decorrelated deep trees to cut variance; boosting adds trees in sequence to cut bias",
+        "A forest adds trees in sequence to cut bias; boosting averages decorrelated deep trees to cut variance",
+        "Both average independently trained trees, and they differ only in how the features are subsampled",
+        "Both fit each new tree to the errors of the previous trees, and they differ only in the learning rate"
+      ],
+      "answer": 0,
+      "why": "Bagging trains trees independently on resampled data and averages them; averaging leaves bias unchanged and cuts variance, more so when the trees are decorrelated by feature subsampling. Boosting builds trees one after another, each fitted to the gradient of the loss at the current prediction, which removes bias step by step. The two are not variants of one procedure."
+    },
+    {
+      "concept": "Cost of kernel methods",
+      "q": "A kernel method stores the full kernel matrix in `float64` for a training set of 100,000 examples. About how much memory does that matrix need?",
+      "options": [
+        "About 800 KB",
+        "About 80 MB",
+        "About 8 GB",
+        "About 80 GB"
+      ],
+      "answer": 3,
+      "why": "The model is `f(x) = sum_i alpha_i k(x_i, x)`, and training needs every pairwise kernel value: `n^2 = 10^10` entries at 8 bytes each is `8 * 10^10` bytes, about 80 GB. 800 KB would be linear in `n`. Memory grows as `O(n^2)` and training time as `O(n^3)`, which is why exact kernel methods stop at moderate dataset sizes."
+    },
+    {
+      "concept": "Leakage through preprocessing",
+      "q": "A pipeline standardises every feature using the mean and standard deviation of the whole dataset, selects the 50 features most correlated with the label on the whole dataset, and only then splits into training and test sets. What is the effect on the test score?",
+      "options": [
+        "None, since neither step trains the final model, so the test examples remain unseen by it",
+        "It is optimistically biased, since both steps were fitted on data that included the test rows",
+        "It is pessimistically biased, since selecting features removes information the model needs",
+        "It becomes noisier but stays unbiased, since the leak affects training and test rows equally"
+      ],
+      "answer": 1,
+      "why": "Any step fitted on all the data before splitting is leakage. Feature selection that looked at test labels is the severe case: it can produce good test scores from pure noise. Scaling with test statistics leaks less but still leaks. Every fitted step must be learned on the training split alone and then applied to the test split unchanged."
+    },
+    {
+      "concept": "Group boundaries in a split",
+      "q": "A medical dataset holds several scans per patient. Scans are assigned at random to training and test sets, and the classifier scores 97 percent on the test set but far lower at a new hospital. Which flaw in the split best explains the gap?",
+      "options": [
+        "The test set is too small, so 97 percent is a random fluctuation above the true accuracy",
+        "Random assignment changed the class balance, so the test set holds more of the easy class",
+        "Scans of one patient fall on both sides, so the test rewards recognising patients already seen",
+        "The split was not stratified by label, so the model never saw one of the classes in training"
+      ],
+      "answer": 2,
+      "why": "Scans from one patient are far more alike than scans from different patients, so a random split puts near-duplicates of training examples in the test set. The score then measures memory of individuals, not generalisation to new patients. The split must respect the group boundary: all scans of a patient on one side. Sample size and class balance do not create a gap this systematic."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Auditing a validation protocol",
+      "q": "You are reviewing a paper that reports a large improvement on a benchmark. List the leakage and protocol failures you would check for in how the data was split and used, and for each say why it inflates the reported score.",
+      "reference": "First, whether any step was fitted on all the data before splitting: scaling, feature selection, imputation or learned embeddings that saw test rows carry test information into training. Second, whether duplicates and near-duplicates were removed, since a copy of a training example in the test set rewards memorisation. Third, whether the split respects structure: with time-ordered data, training on the future to predict the past; with grouped data, the same patient, user or document on both sides. Fourth, whether hyperparameters, early stopping or model selection used the test split. They belong on a validation split, and the test split is used once; a test set consulted many times becomes a second training set and its score is biased upwards.",
+      "rubric": [
+        "Names preprocessing or feature selection fitted on all the data, because it passes test information into training",
+        "Names duplicates or near-duplicates across the split, because the test then rewards memorisation",
+        "Names an ignored time or group boundary, because related examples sit on both sides of the split",
+        "Names tuning or selecting on the test split, because repeated use makes the test score optimistic"
+      ]
+    },
+    {
+      "concept": "Baselines for a claimed improvement",
+      "q": "A colleague's new neural architecture reaches 86 percent accuracy on a tabular classification task and they want to claim it as a result. Say which baselines the number must be compared against before the claim means anything, and what each one rules out.",
+      "reference": "Three baselines are required. A majority-class predictor shows what accuracy costs nothing: if 84 percent of examples share one class, 86 is almost no skill. A regularised linear model, such as logistic regression with a tuned penalty, shows how much of the task is linear; if it matches the new model, the architecture adds nothing. A tuned gradient-boosted tree ensemble is the strong standard on tabular data and must be given a real hyperparameter search, since an untuned baseline against a tuned new method is not a comparison. On small tabular datasets a tabular foundation model is worth adding, since such models have led recent benchmarks there. All of them must use the same splits and the same protocol as the new model.",
+      "rubric": [
+        "Names the majority-class predictor because it shows the accuracy available with no learning",
+        "Names a regularised linear model because it shows whether the task needs any nonlinearity",
+        "Names a tuned gradient-boosted tree ensemble because it is a strong standard on tabular data",
+        "Says the baselines must be tuned and evaluated on the same splits, or the comparison is unfair"
+      ]
+    },
+    {
+      "concept": "Regression as a probabilistic model",
+      "q": "Explain the probabilistic reading of linear regression and of ridge regression: what assumption makes least squares a maximum likelihood estimate, what the ridge penalty corresponds to, and what ridge trades away to gain what.",
+      "reference": "Assume each target equals `w^T x` plus independent Gaussian noise of fixed variance. The log-likelihood of the data is then a constant minus a multiple of the sum of squared residuals, so maximising it is least squares, with solution `w = (X^T X)^{-1} X^T y` when the inverse exists. Adding a Gaussian prior with mean zero on the weights and maximising the posterior adds a term proportional to `||w||^2`: this is ridge, with solution `(X^T X + lambda I)^{-1} X^T y`, where `lambda` is the ratio of noise variance to prior variance. Ridge trades fit for stability: the estimate is biased towards zero, but it always exists and varies less from sample to sample, which helps with correlated or numerous features.",
+      "rubric": [
+        "Says least squares is maximum likelihood under Gaussian noise because the log-likelihood is a negative sum of squared residuals",
+        "Says ridge corresponds to a zero-mean Gaussian prior on the weights, giving a penalty on `||w||^2`",
+        "Gives or describes the ridge solution with `lambda I` added to `X^T X`, which makes the inverse exist",
+        "Says ridge accepts bias in exchange for lower variance or greater stability"
+      ]
+    },
+    {
+      "concept": "Bias, variance and tree ensembles",
+      "q": "State the decomposition of expected squared error and use it to explain why a single deep decision tree often tests poorly, how a random forest improves on it, and how gradient boosting attacks the problem from the other side.",
+      "reference": "Expected squared error at a point is `bias^2 + variance + noise`. Bias is the error of the average fit over training samples, variance is how much the fit changes from one sample to another, and noise is irreducible. A deep tree splits greedily on one feature at a time until it nearly memorises the sample: low bias, high variance, so it can test worse than a simpler model. A random forest trains many deep trees on bootstrap samples with random feature subsets and averages them; averaging does not change the bias and cuts the variance, more so the less correlated the trees are. Boosting starts from the opposite end: shallow, high-bias trees added in sequence, each fitted to the gradient of the loss, so bias falls step by step.",
+      "rubric": [
+        "States the decomposition into squared bias, variance and irreducible noise",
+        "Says a deep tree has low bias and high variance because it fits the particular sample closely",
+        "Says a forest reduces variance by averaging decorrelated trees while leaving bias about unchanged",
+        "Says boosting reduces bias by adding weak trees in sequence, each fitted to the gradient of the loss"
+      ]
+    }
+  ]
+}

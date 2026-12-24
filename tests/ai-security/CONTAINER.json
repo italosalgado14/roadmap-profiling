@@ -1,0 +1,161 @@
+{
+  "course": "CONTAINER",
+  "label": "Container & Kubernetes security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Containers share the host kernel",
+      "q": "Twenty containers from different teams run on one Linux node with an ordinary container runtime. An attacker in one of them exploits a kernel vulnerability that is reachable through a permitted system call. What is exposed?",
+      "options": [
+        "Only that container, because each container runs on a separate kernel instance of its own",
+        "Only containers built from the same image, since they share the vulnerable code",
+        "The node and every container on it, because they all run on the one kernel that was compromised",
+        "Nothing, because a container's processes cannot make system calls to the host kernel"
+      ],
+      "answer": 2,
+      "why": "A container is an ordinary Linux process given a restricted view; it is not a machine with its own kernel. Every container on the node calls into the same kernel, so a kernel compromise from one of them crosses every boundary the kernel was enforcing. This is the basic difference from a virtual machine, and the reason the kernel-facing settings matter so much."
+    },
+    {
+      "concept": "Namespaces limit sight, control groups limit consumption",
+      "q": "One container on a node allocates memory until the node starts killing other teams' workloads. Each container has its own namespaces. Which control was missing?",
+      "options": [
+        "A control group limit, because namespaces restrict what a process can see and not how much it can consume",
+        "A seccomp profile, because allocating memory is a system call that such a profile would have refused outright",
+        "A further namespace, because a memory namespace gives each container a memory pool of its own",
+        "A dropped capability, because allocating large amounts of memory requires a privileged capability"
+      ],
+      "answer": 0,
+      "why": "The mechanisms divide the work. Namespaces limit what a process can see: its own processes, network and filesystem. Control groups limit what it can consume: memory, processor time, process count. A container with namespaces but no memory limit is invisible to its neighbours and can still starve them. Allocation is an ordinary operation that needs no capability, and blocking it would break every program."
+    },
+    {
+      "concept": "Seccomp limits what a process can ask of the kernel",
+      "q": "What does a seccomp profile applied to a container restrict?",
+      "options": [
+        "Which files and directories of the host the container's processes are able to see and to open",
+        "Which system calls its processes may make, which shrinks the kernel surface they can reach",
+        "How much processor time and memory its processes may use on the node",
+        "Which other pods its processes may open network connections to"
+      ],
+      "answer": 1,
+      "why": "Seccomp filters system calls: a process may only make the ones the profile permits. Because the shared kernel is the real isolation boundary, cutting the set of calls a container can reach removes places where a kernel bug could be triggered. Visibility of files is a matter for mount namespaces, resource use for control groups, and connectivity for network policy."
+    },
+    {
+      "concept": "A mounted runtime socket is root on the node",
+      "q": "A monitoring container has the node's container runtime socket mounted into it so that it can list running containers. An attacker gains code execution inside it. What can they do?",
+      "options": [
+        "Only list containers, because the socket was mounted for reading and so is read-only by nature",
+        "Only stop the monitoring container itself, because the runtime checks which container is asking and limits it to its own",
+        "Nothing beyond the container, as long as its process runs as a non-root user",
+        "Ask the runtime to start a privileged container with the host filesystem mounted, which is root on the node"
+      ],
+      "answer": 3,
+      "why": "The runtime socket is the control interface of the program that creates containers, and that program runs with full power over the node. Whoever can write to the socket can request any container with any settings, including one that is privileged and mounts the host's root. The convenience of listing containers has been paid for with control of the node."
+    },
+    {
+      "concept": "Images: run as a non-root user",
+      "q": "An image runs its service as root inside the container, with no user-namespace remapping in use. The team argues that the container is isolated, so the user does not matter. Why does it matter?",
+      "options": [
+        "It does not, because root inside a container is always mapped to an unprivileged user on the host",
+        "Because a root process uses more memory, which makes the container easier to starve",
+        "Because if isolation fails or a host path is mounted, the process acts there as the host's root",
+        "Because images that run as root cannot be scanned for vulnerabilities"
+      ],
+      "answer": 2,
+      "why": "Without remapping, user 0 in the container is user 0 to the kernel. The other settings are what restrain it, and when one of them fails, through a kernel bug, a mounted host path or an extra capability, the attacker is root where they land. A non-root user means an intruder inherits less, which is the purpose of image hygiene."
+    },
+    {
+      "concept": "Rights to create pods lead further",
+      "q": "In a Kubernetes namespace, a service account is allowed to create pods but is not allowed to read secrets. Can whoever controls that account obtain the namespace's secrets?",
+      "options": [
+        "No, because access control checks the read of each secret and this account would be refused",
+        "Yes, by creating a pod that mounts those secrets and then reading them from inside it",
+        "No, because pods created by a service account inherit only that account's own rights",
+        "Yes, but only if the cluster has no network policies in place at the time"
+      ],
+      "answer": 1,
+      "why": "A pod specification can mount any secret in its namespace and name any service account in it. The API check on reading secrets is not involved, because the node delivers the secret into the pod. Creating pods is therefore an indirect right to read secrets and to act as other accounts, which is why it is treated as a route to cluster admin."
+    },
+    {
+      "concept": "Pods reach each other until a network policy says otherwise",
+      "q": "A cluster has namespaces `dev` and `prod` and no network policies. A pod in `dev` is compromised. Can it open a connection to a database pod in `prod`?",
+      "options": [
+        "Yes, because by default every pod can reach every other pod, and a namespace is not a network boundary",
+        "No, because namespaces isolate network traffic between the teams that own them unless a rule is written to allow it",
+        "No, because pods can only reach services that they declare in their own specification",
+        "Only if the two pods happen to be scheduled on the same node of the cluster"
+      ],
+      "answer": 0,
+      "why": "The default cluster network is flat: any pod may connect to any other pod, on any node, in any namespace. Namespaces organise objects and scope access control; they do not filter traffic. Isolation appears only when a network policy selects pods and restricts their traffic, which is why a default-deny policy per namespace is a normal starting point."
+    },
+    {
+      "concept": "Admission control enforces rules before a workload runs",
+      "q": "A platform team wants to guarantee that no pod in the cluster runs as privileged. Role-based access control already limits who may create pods. Why is admission control the mechanism for this rule?",
+      "options": [
+        "Because access control cannot be applied to pods, only to secrets and to roles",
+        "Because admission control scans images for vulnerabilities, and privileged pods are a vulnerability",
+        "Because admission control watches system calls and kills privileged processes once they start",
+        "Because access control decides who may create a pod, while admission inspects what the pod asks for and can reject it"
+      ],
+      "answer": 3,
+      "why": "Access control answers whether this identity may perform this verb on this kind of object. It does not look inside the object. Admission control runs after that check and before the object is stored, sees the full specification, and can refuse a pod that asks for privilege, host paths or root. It prevents the workload from ever running, unlike runtime detection, which observes afterwards."
+    },
+    {
+      "concept": "Runtime detection",
+      "q": "A cluster enforces the restricted pod profile at admission and scans every image. Why is runtime detection that watches system calls still worth having?",
+      "options": [
+        "Because admission rules stop being applied to a pod once it has been running for more than a short while",
+        "Because image scanners cannot read the layers of images built from a minimal base",
+        "Because a compliant workload can still be exploited, and only its behaviour then shows it",
+        "Because runtime detection prevents exploitation by blocking all unknown system calls"
+      ],
+      "answer": 2,
+      "why": "Admission checks configuration and scanning checks known vulnerabilities, both before the workload runs. An application flaw nobody has catalogued can still be exploited inside a perfectly configured pod. What changes is behaviour: a web server starting a shell, writing to its binaries or connecting somewhere new. Watching system calls for what the image should never do is how that is noticed."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What a container is",
+      "q": "Explain what a container is in terms of the Linux kernel, naming the mechanisms involved and what each restricts. Then explain why its isolation is weaker than that of a virtual machine.",
+      "reference": "A container is an ordinary Linux process, or group of processes, to which the kernel shows a restricted view of the system. Namespaces limit what it can see: its own process tree, network stack, mounts and hostname. Control groups limit what it can consume: memory, processor time, number of processes. Capabilities divide root's powers so that most can be dropped, and seccomp filters which system calls it may make, so both limit what it can ask the kernel to do. All containers on a host share that one kernel, whereas a virtual machine runs its own kernel on virtual hardware. A kernel vulnerability reachable from a container therefore compromises the host and its neighbours, and the isolation is only as good as these settings.",
+      "rubric": [
+        "Says a container is an ordinary process with a restricted view provided by the kernel",
+        "Says namespaces limit what it can see and control groups limit what it can consume",
+        "Says capabilities and seccomp limit what it can ask the kernel to do",
+        "Says containers share the host kernel, so a kernel flaw or weak setting breaks isolation, unlike a virtual machine with its own kernel"
+      ]
+    },
+    {
+      "concept": "Settings that amount to root on the node",
+      "q": "Three pod specifications are submitted: one runs a privileged container, one mounts the host's root directory, and one mounts the container runtime's socket. Explain why each is in effect root on the node.",
+      "reference": "A privileged container keeps all capabilities, drops the system call filtering and has access to the host's devices. Its process can mount the host's disks, load kernel modules and reach other processes, so the restricted view that defines a container is gone. A mounted host root directory gives the container's process, typically root, read and write access to the node's files: it can read credentials and the kubelet's keys, add a login key or a scheduled job, and replace binaries. A mounted runtime socket lets the process instruct the runtime, which runs as root, to start any container it likes, including a privileged one with the host filesystem. In each case a compromise of the pod is a compromise of the node and of every workload on it.",
+      "rubric": [
+        "Says a privileged container has all capabilities and device access, so it can act on the host directly",
+        "Says a mounted host path lets the container read and modify node files such as credentials or binaries",
+        "Says the runtime socket lets the container ask the runtime to create any container, including a privileged one",
+        "Says the consequence in each case reaches the node and the other workloads on it, not only the pod"
+      ]
+    },
+    {
+      "concept": "Access control in Kubernetes",
+      "q": "Explain why access control over the Kubernetes API is decisive for a cluster's security, and why the rights to create pods, to read secrets and to bind roles are each a route to cluster admin.",
+      "reference": "Everything in a cluster is done through the API: what runs, with which privileges, with which secrets and on which nodes. Whoever can call it with enough rights controls the cluster, so the access control on it is the central defence. Reading secrets exposes service account tokens and credentials, which can belong to more powerful identities. Creating pods lets a subject run a pod under any service account in the namespace and mount any secret there, and, where admission does not forbid it, request a privileged pod or a host mount and take a node. Binding roles lets a subject attach a powerful role to itself or to an account it controls. Each is an indirect path to higher privilege, so they are granted narrowly and audited.",
+      "rubric": [
+        "Says the API controls everything in the cluster, so rights on it decide who controls the cluster",
+        "Says reading secrets yields tokens or credentials of more privileged identities",
+        "Says creating pods lets a subject use other service accounts, mount secrets or request node-level privilege",
+        "Says binding roles lets a subject grant itself or an account it controls more rights"
+      ]
+    },
+    {
+      "concept": "Layers: admission, network policy, runtime detection",
+      "q": "A team asks what enforcing the restricted pod standard through admission control buys them, and what it leaves for network policy and runtime detection to do. Explain the role of each of the three and the moment at which it acts.",
+      "reference": "Admission control acts when a workload is submitted, before it runs. Enforcing the restricted pod standard there rejects pods that ask for privilege, host namespaces or host paths, that run as root or keep unneeded capabilities, so the dangerous settings never reach a node. It says nothing about traffic. Pods can reach each other freely until a network policy says otherwise, so policy, starting from default-deny per namespace, acts while the workload runs and limits which pods it can talk to, containing a compromised pod. Neither stops an application flaw being exploited inside a compliant pod. Runtime detection watches system calls for behaviour the image should never show, such as a shell or an unexpected connection, and acts after the compromise. Each layer covers what the others cannot.",
+      "rubric": [
+        "Says admission control enforces rules before a workload runs, and the restricted standard rejects settings such as privilege, host access or running as root",
+        "Says network policy is needed because pods can otherwise reach each other freely, and it limits what a compromised pod can connect to",
+        "Says runtime detection watches system calls for behaviour the image should never show, catching exploitation of a compliant workload",
+        "Says the three act at different moments or cover different gaps, so none replaces the others"
+      ]
+    }
+  ]
+}

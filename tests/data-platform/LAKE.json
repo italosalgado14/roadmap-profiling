@@ -1,0 +1,161 @@
+{
+  "course": "LAKE",
+  "label": "Lakehouse & warehouse",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Files alone give no isolation",
+      "q": "A job is halfway through writing 400 Parquet files into a plain directory in object storage when a query lists that directory. With no table format in place, what does the query see?",
+      "options": [
+        "Nothing new, because object storage hides the files of a job from readers until that job has finished",
+        "An error, because Parquet files hold a lock that stops them being listed while a writer is still active",
+        "Whatever files exist at that instant, so it returns a partial load as if it were the complete table",
+        "The previous version of the directory, because object storage keeps a snapshot for each reader's listing"
+      ],
+      "answer": 2,
+      "why": "A directory of files has no notion of a commit. The table is whatever a listing returns, so a reader that arrives mid-write gets some of the new files and treats them as the whole truth. Object storage knows nothing about jobs, Parquet files carry no locks, and no per-reader snapshot exists. Supplying that missing boundary is what a table format is for."
+    },
+    {
+      "concept": "A commit is an atomic switch to a new snapshot",
+      "q": "The same 400 files are written to a table managed by a table format such as Iceberg or Delta. What makes a reader see either none of them or all of them?",
+      "options": [
+        "The files join the table only when a new snapshot listing them is committed in one atomic metadata switch",
+        "The writer takes a lock on the directory, and the engine makes readers wait until every file is in its place",
+        "The files are written to a temporary directory that is then renamed into the table by one object storage call",
+        "The readers check each file's footer for a completion marker and ignore any file that does not carry one"
+      ],
+      "answer": 0,
+      "why": "In a table format the table is not the directory; it is the list of files named by the current snapshot. Writing data files changes nothing until a new snapshot that lists them replaces the current one in a single atomic step, so a reader uses either the old list or the new one. Readers never wait on a lock, and object storage has no atomic directory rename."
+    },
+    {
+      "concept": "Time travel and rollback",
+      "q": "A load at 09:00 wrote wrong data into a table managed by a table format. How is the table put back, and why is that possible?",
+      "options": [
+        "Restore last night's backup of the bucket, since a table format keeps no earlier state of its own to return to",
+        "Rerun the load with corrected data, since committed snapshots are final and cannot be set aside afterwards",
+        "Delete the files written at 09:00 by hand, since the table is defined as whichever files are present in storage",
+        "Point the table back at the snapshot before the load, since old snapshots and their files are still kept"
+      ],
+      "answer": 3,
+      "why": "Each commit adds a snapshot and leaves earlier ones in place with the files they list. Reading an old snapshot is time travel; making it current again is a rollback, done in metadata without moving data. Deleting files by hand breaks the snapshots that refer to them, and no external backup is needed while the earlier snapshot has not been expired."
+    },
+    {
+      "concept": "Columns tracked by identifier",
+      "q": "A table has columns `id`, `amount` and `region`. The column `region` is dropped, and later a new column also named `region` with a different meaning is added. In a format that tracks columns by identifier, what do the old files return for the new `region`?",
+      "options": [
+        "The old region values, because the reader matches the columns in each file to the table schema by their names",
+        "Null, because the new column has a new identifier that no old file contains, so old values are not reused",
+        "The old amount values, because the reader matches the columns in each file to the table schema by position",
+        "An error, because the old files have to be rewritten before any column of the table can be dropped or added"
+      ],
+      "answer": 1,
+      "why": "Every column gets a permanent identifier when it is created, and data files record that identifier. The new `region` has a different one, so old files hold nothing for it and return null. Matching by name would resurrect dropped data under a new meaning, and matching by position would return the wrong column. No rewrite is needed, which is the point."
+    },
+    {
+      "concept": "Partitioning lives in metadata",
+      "q": "A table was partitioned by month of `event_time`, and as it grew the team changed the partitioning to day. In a table format that keeps the partitioning scheme in metadata, as Iceberg does, what follows?",
+      "options": [
+        "All of the existing data must be rewritten into daily partitions before the table can be queried again",
+        "Every query written against the table must be changed so that it filters on the new daily partition column",
+        "Old data loses partition pruning altogether and is scanned in full by every later query against the table",
+        "Old files keep the monthly layout, new data is written by day, and queries still filter on `event_time`"
+      ],
+      "answer": 3,
+      "why": "Because the scheme is recorded in metadata and derived from a real column, the format knows which files follow which layout and prunes each accordingly. Users filter on the timestamp and never name a partition column, so their queries survive the change. Nothing is rewritten and old files are still pruned by month. With directory-based partitioning all three wrong answers would be closer to true."
+    },
+    {
+      "concept": "Per-file statistics in metadata",
+      "q": "A query filters a table of 10,000 data files on `order_date`. How can an engine using a table format avoid opening most of those files?",
+      "options": [
+        "The table's metadata holds per-file value ranges for each column, so files that cannot match are never opened",
+        "The table's metadata holds a row-level index of every value, so matching rows are fetched directly by position",
+        "The object store sorts the files by their contents, so the engine can binary-search the listing for one date",
+        "The engine keeps the results of earlier queries, so a filter that ran before is answered without any files"
+      ],
+      "answer": 0,
+      "why": "Alongside the list of files, the metadata records statistics such as the minimum and maximum of each column in each file. At planning time the engine discards every file whose range excludes the filter, before touching storage. It is a coarse per-file summary, not a row index, the object store knows nothing of contents, and result caching is a separate feature."
+    },
+    {
+      "concept": "Snapshot expiry and compaction",
+      "q": "A table receives a small commit every minute for a year and no other operation is ever run on it. Storage cost and query planning time climb steadily. Which maintenance was missing?",
+      "options": [
+        "Rebuilding the indexes of the table and refreshing its foreign keys, so the engine can still find the files",
+        "Expiring old snapshots and compacting small files, since both are kept until someone removes them",
+        "Converting the table to a newer format version, since older versions slow down with each commit made",
+        "Moving the metadata to a colder storage tier, since readers only ever need the oldest of the snapshots"
+      ],
+      "answer": 1,
+      "why": "Every commit adds a snapshot and, here, a few small files. Nothing removes them automatically: old snapshots keep their files alive, and half a million tiny files make planning and reading slow. Expiry drops snapshots beyond the retention window and compaction rewrites small files into larger ones. Table formats have no foreign keys to refresh, and readers need the newest snapshot."
+    },
+    {
+      "concept": "Concurrent writers and the atomic commit",
+      "q": "Two jobs try to commit to the same table-format table at the same moment, each having started from snapshot 41. What does the atomic commit ensure?",
+      "options": [
+        "Both commits succeed as snapshot 42, and a reader is served one or the other depending on which it asks for",
+        "The later commit silently replaces the earlier one, whose files remain in storage but drop out of the table",
+        "Only one becomes snapshot 42; the other must notice, check its changes against the new state, then retry or fail",
+        "Neither commit succeeds, because a table accepts writes from just one job over the whole of its lifetime"
+      ],
+      "answer": 2,
+      "why": "The switch from snapshot 41 to its successor can be won by exactly one writer. The loser finds that the table moved, and either reapplies its change on top of the new snapshot if the two do not conflict or fails. That is how two writers are kept from corrupting each other. A table never has two current versions, and a silent overwrite would lose data."
+    },
+    {
+      "concept": "What a managed warehouse adds",
+      "q": "A five-person team with moderate data volumes and no platform engineer must choose between operating open table formats with its own engines and using a managed warehouse. Which argument for the warehouse is sound?",
+      "options": [
+        "Only a warehouse can offer transactions and time travel, which table formats on object storage cannot provide",
+        "It brings a tuned engine, concurrency management and governance that someone else operates for the team",
+        "Its storage is always cheaper per terabyte than object storage, so the total bill is certain to be lower",
+        "Its data is held in an open format by definition, so the team can never become tied to that one vendor"
+      ],
+      "answer": 1,
+      "why": "A table format supplies transactions, time travel and schema evolution, but not an engine, workload management, access control or anyone to run them. A managed warehouse bundles those, and for a small team the saved operating work usually outweighs the rest. Table formats do provide transactions, warehouse storage is not reliably cheaper, and openness is the usual argument for the lakehouse instead."
+    }
+  ],
+  "open": [
+    {
+      "concept": "How a table format turns files into a table",
+      "q": "Files in object storage cannot be changed atomically as a group. Explain how a table format nevertheless gives readers a complete, consistent version of a table while a writer is adding and replacing files, and what happens when two writers commit at once.",
+      "reference": "A table format adds a metadata layer above the data files. Each commit produces a new snapshot, which is an exact list of the files that make up the table at that version. A writer first writes its new data files, which no reader can see because no snapshot lists them, and then switches the table's current snapshot to the new one in a single atomic operation. A reader plans against one snapshot and so sees either the old complete version or the new one, never a mixture. If two writers start from the same snapshot, only one switch succeeds; the other must re-check against the new state and retry or fail.",
+      "rubric": [
+        "Says each commit creates a snapshot that lists exactly which files make up the table",
+        "Says new files are invisible until the snapshot switch, which is one atomic operation",
+        "Says a reader uses a single snapshot and therefore always sees a complete version",
+        "Says only one of two concurrent commits wins and the other must retry or fail"
+      ]
+    },
+    {
+      "concept": "Time travel, rollback and the cost of keeping snapshots",
+      "q": "Explain what makes time travel and rollback possible in a table format, give one practical use of each, and explain why a table cannot simply keep every snapshot for ever and what is lost when snapshots are expired.",
+      "reference": "A commit does not overwrite anything: it adds a snapshot, and earlier snapshots still point at the files they listed. Reading an earlier snapshot is time travel, useful for reproducing a report as it looked on a past date or comparing before and after a change. Making an earlier snapshot current again is rollback, the quick way to undo a bad load. The cost is that files referenced by any retained snapshot cannot be deleted, so storage and metadata grow with every commit and planning slows. Expiring snapshots older than a retention window frees those files, and the price is that the table can no longer be read or rolled back to those versions.",
+      "rubric": [
+        "Says old snapshots are kept and still reference their files, which is what allows reading a past version",
+        "Gives a use of time travel and says rollback undoes a bad load by returning to an earlier snapshot",
+        "Says retained snapshots keep old files alive, so storage and metadata grow until snapshots are expired",
+        "Says expiry removes the ability to time travel or roll back beyond the retention window"
+      ]
+    },
+    {
+      "concept": "Schema and partition evolution",
+      "q": "On plain Parquet files in directories, renaming a column or changing the partitioning usually means rewriting data or breaking readers. Explain how a table format avoids both problems.",
+      "reference": "For columns, the format assigns each column a permanent identifier and data files record identifiers, not just names or positions. A rename changes only the name attached to the identifier in metadata, so old files still resolve; a dropped column's identifier is never reused, so a new column with the same name does not pick up old values. For partitioning, the scheme is stored in metadata as a rule derived from real columns, not encoded in directory names that queries must know. The scheme can therefore change for new data while old files keep their layout, the engine prunes each file by the scheme it was written with, and users keep filtering on the underlying column.",
+      "rubric": [
+        "Says columns are tracked by identifier, not by name or position",
+        "Says a rename or drop is then a metadata change that needs no rewrite and cannot misread old files",
+        "Says the partitioning scheme is held in metadata, so it can change without rewriting old data",
+        "Says users filter on the real column and do not need to know the partitioning"
+      ]
+    },
+    {
+      "concept": "Lakehouse against managed warehouse",
+      "q": "A company is choosing between building on an open table format in object storage and adopting a managed warehouse. State what the table format gives, what the warehouse adds that the format does not, and the kind of team for which each choice is reasonable.",
+      "reference": "The table format gives database behaviour on files: atomic commits and isolation, time travel, safe schema and partition evolution, and file skipping through statistics. It does not give an engine, concurrency management for many users, governance or operations; the team must supply and run those, including expiry and compaction. A managed warehouse provides a tuned engine, workload and concurrency management and access control, and someone else operates it. For a small team without platform engineers the warehouse is usually the simpler and safer answer. The lakehouse is reasonable when several engines must share the same data, when data is very large or varied, and when the team can carry the operating work.",
+      "rubric": [
+        "Says the format provides transactions, time travel, schema evolution or file skipping on top of files",
+        "Says the warehouse adds a tuned engine, concurrency management and governance, operated by someone else",
+        "Says owning a table format includes maintenance such as snapshot expiry and compaction",
+        "Matches each choice to a team, with a reason tied to operating capacity or the need for several engines"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "MARL",
+  "label": "Multi-agent RL & self-play",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Non-stationarity",
+      "q": "Two agents each run ordinary Q-learning in a shared environment, each treating the other as part of the environment. Why does the single-agent convergence argument no longer apply?",
+      "options": [
+        "The joint action space is too large for a tabular Q-function to represent in memory",
+        "Each agent's transitions and rewards depend on the other's changing policy",
+        "The discount factor has to be shared between the agents, and it cannot be in general",
+        "Each agent receives the reward with a delay of one step relative to its own action"
+      ],
+      "answer": 1,
+      "why": "Convergence of Q-learning assumes a fixed MDP. From one agent's view the other agent is part of the transition and reward functions, and since the other is learning too, that environment is a moving target. The problem is not memory or timing: it exists in the smallest games, and it is why multi-agent learning needs its own theory."
+    },
+    {
+      "concept": "Nash equilibrium",
+      "q": "In a general-sum game, a joint policy has this property: both agents would earn more if both switched to another policy, but neither earns more by switching alone. Is the joint policy a Nash equilibrium?",
+      "options": [
+        "No, because an equilibrium must maximise the sum of the agents' payoffs",
+        "No, because an equilibrium cannot be improved on for every agent at once",
+        "Only if the game is zero-sum, where the two definitions happen to coincide",
+        "Yes, because the definition only rules out a gain from deviating alone"
+      ],
+      "answer": 3,
+      "why": "A Nash equilibrium is defined by unilateral deviations: no single agent gains by changing its own policy while the others stay fixed. It says nothing about joint changes, so an equilibrium can be worse for everyone than another outcome, as in the prisoner's dilemma. Maximising total payoff or being unimprovable for all are different concepts."
+    },
+    {
+      "concept": "Zero-sum against general-sum equilibria",
+      "q": "Two teams train separately and each reaches a Nash equilibrium of the same game. One agent from each team is then paired. In which case is the pair guaranteed to be playing an equilibrium with the same value as before?",
+      "options": [
+        "In a two-player zero-sum game, where equilibrium strategies are interchangeable",
+        "In a cooperative common-reward game, since both of the agents want exactly the same outcome",
+        "In any general-sum game, provided both of the teams trained to convergence",
+        "In no case at all, since equilibria found by separate runs are never compatible"
+      ],
+      "answer": 0,
+      "why": "In two-player zero-sum games all equilibria have the same value and any equilibrium strategy of one player can be combined with any of the other. General-sum and even cooperative games can have several equilibria with different payoffs, so two runs may learn incompatible conventions. That is the equilibrium selection problem, and it is absent only in the zero-sum case."
+    },
+    {
+      "concept": "Exploitability",
+      "q": "In a two-player zero-sum game, an agent wins 95% of games against a pool of 20 earlier agents. A new opponent trained only to beat it then wins 90% against it. What is the sound reading?",
+      "options": [
+        "The pool result stands, because one opponent out of 21 hardly changes the average win rate",
+        "The new opponent is overfitted, so its win rate says nothing about the agent's real strength",
+        "The agent is highly exploitable, and the pool only showed it beats those particular opponents",
+        "The agent is at equilibrium, because an equilibrium strategy can still lose to a best response"
+      ],
+      "answer": 2,
+      "why": "Exploitability is what a best-responding opponent gains against you, and at a zero-sum equilibrium it is zero: no opponent can do better than the game value. An opponent winning 90% shows a large gap. Win rate against a pool is relative to that pool. That the exploiter is specialised is the point of the measurement, not a flaw."
+    },
+    {
+      "concept": "Naive self-play can cycle",
+      "q": "An agent learns rock-paper-scissors by repeatedly training a best response to its own latest copy. What behaviour should be expected?",
+      "options": [
+        "It converges to the uniform mixed strategy after a number of iterations",
+        "It converges to always playing one action, whichever happened to win first",
+        "It stops learning after the first iteration, since the game is symmetric",
+        "It cycles through the pure strategies without settling on the equilibrium"
+      ],
+      "answer": 3,
+      "why": "The game is non-transitive: the best response to rock is paper, to paper is scissors, to scissors is rock. Chasing only the latest copy therefore goes round the cycle and each new agent loses to one two steps back. Reaching the uniform equilibrium needs opponents drawn from history, which is what fictitious play and population methods provide."
+    },
+    {
+      "concept": "Fictitious play",
+      "q": "In fictitious play on a two-player zero-sum game, each player repeatedly best-responds to the average of the opponent's past play. What is it that converges to an equilibrium?",
+      "options": [
+        "The most recent best response of each player, which stops changing at some point",
+        "The time-average of each player's strategies, though the latest may keep changing",
+        "The payoff of the first player only, while the second player's strategy keeps diverging",
+        "The opponent pool, which shrinks until a single dominant strategy is left in it"
+      ],
+      "answer": 1,
+      "why": "The guarantee is about the average strategy. In rock-paper-scissors each best response is a pure action and keeps switching, yet the empirical frequencies approach one third each. Deploying the last iterate instead of the average gives an exploitable agent. PSRO and league training extend the same idea to populations of policies with dedicated exploiters."
+    },
+    {
+      "concept": "Centralised training, decentralised execution",
+      "q": "A cooperative team is trained with centralised training and decentralised execution. Which arrangement does that describe?",
+      "options": [
+        "A critic that sees the global state during training; each actor uses only its own observation",
+        "One controller that sees the global state and picks the joint action at execution time",
+        "Actors that share their observations by message at execution, with no critic during training",
+        "Agents that train independently and are merged into a single joint policy before deployment"
+      ],
+      "answer": 0,
+      "why": "Extra information is allowed where it is available, in training, and only in parts that are thrown away afterwards, such as the critic. Each actor conditions on its own observation, so the team can run without a central controller or communication. A central controller at execution is a different setting with a joint action space that grows exponentially."
+    },
+    {
+      "concept": "Value decomposition",
+      "q": "QMIX combines per-agent values `Q_i` into a joint value `Q_tot` through a mixer that is monotonic in each `Q_i`. What does the monotonicity guarantee?",
+      "options": [
+        "That `Q_tot` equals the sum of the individual values, which is the same as in VDN",
+        "That each agent's individual reward can be recovered exactly from the shared team reward",
+        "That each agent choosing the action with its own highest `Q_i` also maximises `Q_tot`",
+        "That any joint value function at all, of any shape, can be represented by the mixer"
+      ],
+      "answer": 2,
+      "why": "If `Q_tot` never decreases when any `Q_i` increases, the joint argmax factorises into per-agent argmaxes, so decentralised greedy execution is consistent with the centrally trained value. A plain sum is the VDN special case. The price is expressiveness: tasks whose best joint action is not monotonic in this sense cannot be represented, and credit assignment remains open."
+    },
+    {
+      "concept": "A learned exploiter is a lower bound",
+      "q": "To estimate the exploitability of a poker agent, a team trains an RL exploiter against it for a fixed compute budget. The exploiter gains only a small amount per hand. What can they conclude?",
+      "options": [
+        "The agent is at equilibrium, since a trained best response gained very little",
+        "The true exploitability equals the amount gained, within sampling error",
+        "The exploitability is at most the amount gained, since RL finds the worst case",
+        "The exploitability is at least the amount gained; a stronger exploiter may gain more"
+      ],
+      "answer": 3,
+      "why": "Exploitability is defined by the true best response. A learned exploiter is an approximation of it, limited by compute, architecture and exploration, so what it gains can only underestimate the real figure. A small gain is weak evidence of robustness and never a certificate, which is why results should report how the exploiter was trained."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Relative evaluation and transitivity",
+      "q": "A paper reports that its self-play agent reaches the highest Elo in a pool of 30 agents and concludes that it is close to optimal. Explain two reasons this conclusion does not follow, and say what evidence would support it better in a two-player zero-sum game.",
+      "reference": "Elo and win rate are relative: they rank the agent against that pool, and a pool of weak or similar agents makes any outsider look strong. Elo also summarises each agent by one number, which assumes strength is transitive. In non-transitive games, where A beats B, B beats C and C beats A, no single number describes the outcomes and a top-rated agent can lose badly to a style the pool lacks. The better metric in the zero-sum case is exploitability, the gain of a best-responding opponent, which is zero at equilibrium. In practice it is estimated by training an exploiter against the frozen agent, and that estimate is only a lower bound.",
+      "rubric": [
+        "Says Elo or win rate is relative to the chosen pool, because a weak or narrow pool inflates it",
+        "Says a single rating assumes transitivity, which fails in games with cyclic strategies",
+        "Proposes exploitability, the gain of a best response, as the metric, because it is zero at a zero-sum equilibrium",
+        "Says a learned exploiter gives only a lower bound on exploitability"
+      ]
+    },
+    {
+      "concept": "From naive self-play to populations",
+      "q": "Explain why training against only the latest copy of oneself can fail, and how fictitious play and its population-based generalisations address the failure.",
+      "reference": "Against only its latest copy an agent learns to beat one strategy and can forget how to beat earlier ones. In a non-transitive game this produces a cycle: each new policy beats its predecessor and loses to an older one, and nothing converges. Fictitious play instead best-responds to the average of all past opponent strategies, and in two-player zero-sum games the average strategy converges to equilibrium even though the latest response keeps changing. PSRO generalises this to large games: keep a population of policies, compute a mixture over them from the table of payoffs between them, and add an approximate best response to that mixture. League training adds dedicated exploiters whose only job is to find weaknesses of the main agents.",
+      "rubric": [
+        "Says latest-copy self-play can cycle in non-transitive games because it responds to one strategy and forgets others",
+        "Says fictitious play best-responds to the average of past opponents",
+        "Says the convergence is of the average strategy in two-player zero-sum games, not of the last iterate",
+        "Describes PSRO or league training as a population with new best responses or exploiters added to it"
+      ]
+    },
+    {
+      "concept": "Cooperative learning and credit assignment",
+      "q": "A team of four agents receives one shared reward. Explain what centralised training with decentralised execution allows, how value decomposition keeps action selection decentralised, and what problem a shared reward leaves unsolved.",
+      "reference": "During training a centralised critic may use the global state and all agents' actions, which removes the non-stationarity each agent would face alone. At execution each actor uses only its own observation, so no central controller is needed. Value decomposition writes the joint value as a function of per-agent values: a sum in VDN, a monotonic mixing network in QMIX. Because the joint value never decreases when an individual value increases, each agent taking its own greedy action yields the joint greedy action, and the argmax over an exponential joint action space is avoided. The shared reward leaves multi-agent credit assignment open: it does not say which agent's action caused the outcome, so an agent can be reinforced for a teammate's contribution.",
+      "rubric": [
+        "Says the critic may see global state in training while each actor uses only its own observation at execution",
+        "Says the joint value is built from per-agent values, a sum in VDN or a monotonic mixer in QMIX",
+        "Says monotonicity makes per-agent greedy choices agree with the joint argmax",
+        "Says a shared reward does not identify which agent contributed, so credit assignment stays open"
+      ]
+    },
+    {
+      "concept": "Testing cooperation and emergent behaviour",
+      "q": "A cooperative agent scores near the maximum when paired with the partner it trained with. A separate paper claims that tool use emerged from a multi-agent autocurriculum. For each claim, say what additional evaluation is needed and why.",
+      "reference": "A high score in self-play may reflect a private convention the two partners developed together, such as an arbitrary signal that only they understand. Cooperative games have many equilibria, and partners from different runs can land on incompatible ones. The agent must therefore be tested with partners it did not train with: other seeds, other algorithms, or people. For the emergence claim, the behaviour must be shown to come from the multi-agent pressure and not from something simpler. That needs controls: the same agent trained without opponents or with a fixed opponent, an intrinsic-motivation baseline, several seeds, and a quantitative test of the behaviour instead of selected videos.",
+      "rubric": [
+        "Says self-play scores can reflect a convention shared only by the training partners",
+        "Requires evaluation with partners not seen in training, because cooperative games have several incompatible equilibria",
+        "Says an emergence claim needs controls or baselines, because the behaviour could arise without the multi-agent curriculum",
+        "Names at least one concrete control: a single-agent or fixed-opponent run, multiple seeds, or a quantitative test"
+      ]
+    }
+  ]
+}

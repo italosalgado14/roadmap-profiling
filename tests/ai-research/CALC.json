@@ -1,0 +1,161 @@
+{
+  "course": "CALC",
+  "label": "Multivariable & matrix calculus",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The Jacobian as a linear map",
+      "q": "A differentiable function `f` maps `R^1000` to `R^10`. In the approximation `f(x + dx) = f(x) + J dx + o(|dx|)`, what is `J`?",
+      "options": [
+        "A `1000 x 10` matrix, with one row for each input and one column for each output",
+        "A vector of length 1000, shaped like `x`, holding the slope along each input",
+        "A `1000 x 1000` matrix, since it has to map a change in `x` to a change in `x`",
+        "A `10 x 1000` matrix, with one row for each output and one column for each input"
+      ],
+      "answer": 3,
+      "why": "`J` must take a displacement `dx` in `R^1000` and return a change of the output in `R^10`, so it has 10 rows and 1000 columns. Row `i` is the gradient of output `i`. A single vector shaped like `x` is the gradient of a scalar function, which is the special case of one output, not the general derivative."
+    },
+    {
+      "concept": "Reverse mode for scalar losses",
+      "q": "A loss is one scalar that depends on 50 million parameters. Roughly what does it cost to obtain the full gradient with each mode of automatic differentiation, in units of one evaluation of the loss?",
+      "options": [
+        "Forward mode: a small constant; reverse mode: about 50 million evaluations",
+        "Forward mode: about 50 million evaluations; reverse mode: a small constant",
+        "Both modes: a small constant, since each applies the chain rule only once",
+        "Both modes: about 50 million evaluations, one per parameter of the model"
+      ],
+      "answer": 1,
+      "why": "Forward mode computes `J v` and needs one pass per input direction, here 50 million. Reverse mode computes `v^T J` and needs one pass per output, and there is one output, so the whole gradient costs a small constant multiple of one evaluation. The two modes multiply the same Jacobians in opposite orders, and that order decides the cost."
+    },
+    {
+      "concept": "Forward against reverse mode",
+      "q": "A simulator maps 3 design parameters to 10,000 output measurements, and the full `10000 x 3` Jacobian is needed. Which mode of automatic differentiation is cheaper, and how many passes does it take?",
+      "options": [
+        "Forward mode, with 3 passes: one for each input direction of the simulator",
+        "Reverse mode, with 3 passes: one for each input parameter of the simulator",
+        "Reverse mode, with 1 pass: it always returns every derivative in one sweep",
+        "Forward mode, with 10,000 passes: one for each output of the simulator"
+      ],
+      "answer": 0,
+      "why": "Forward mode yields one column of the Jacobian per pass, a derivative of all outputs with respect to one input, so 3 passes suffice. Reverse mode yields one row per pass and would need 10,000. Reverse mode gives everything in a single sweep only when there is a single output, which is the situation in training and not here."
+    },
+    {
+      "concept": "Memory cost of reverse mode",
+      "q": "A network of fixed width is made twice as deep. During training with reverse-mode differentiation, what happens to the memory held for activations, and why?",
+      "options": [
+        "It stays about the same, since each layer's activations are freed once the next layer has used them",
+        "It stays about the same, since only the weights and their gradients need to be kept in memory",
+        "It roughly doubles, since every layer's intermediates are stored until the backward pass uses them",
+        "It roughly quadruples, since each layer must store its full Jacobian with respect to its input"
+      ],
+      "answer": 2,
+      "why": "The backward pass visits layers in reverse and each vector-Jacobian product needs values computed on the way forward, so all intermediates are kept: memory grows in proportion to depth. Freeing activations as you go is what inference can do. No layer stores a Jacobian; the point of the vector-Jacobian product is that the Jacobian is never formed."
+    },
+    {
+      "concept": "Vector-Jacobian product of a linear layer",
+      "q": "A layer computes `y = W x`, and backpropagation has delivered `g_y`, the gradient of the loss with respect to `y`. What is the gradient of the loss with respect to `x`?",
+      "options": [
+        "`W g_y`, the same matrix applied again",
+        "`W^T g_y`, the transpose applied to it",
+        "`g_y x^T`, the outer product of the two",
+        "`g_y^T x`, the inner product of the two"
+      ],
+      "answer": 1,
+      "why": "The Jacobian of `y` with respect to `x` is `W`, and reverse mode multiplies from the left: `g_y^T W`, which written as a column vector is `W^T g_y`. Shapes confirm it, since the answer must look like `x`. `g_y x^T` is shaped like `W` and is the gradient with respect to the weights, not the input."
+    },
+    {
+      "concept": "Gradient of softmax with cross-entropy",
+      "q": "A three-class classifier outputs softmax probabilities `p = [0.7, 0.2, 0.1]` for an example whose true class is the second one. The loss is the cross-entropy `-log(p[true class])`. What is its gradient with respect to the three logits?",
+      "options": [
+        "`[0, -5, 0]`",
+        "`[0.7, 0.2, 0.1]`",
+        "`[-0.7, 0.8, -0.1]`",
+        "`[0.7, -0.8, 0.1]`"
+      ],
+      "answer": 3,
+      "why": "For softmax followed by cross-entropy the gradient with respect to the logits is `p - y` with `y` one-hot: `[0.7, 0.2 - 1, 0.1]`. `[0, -5, 0]` is the gradient with respect to the probabilities, before the softmax Jacobian is applied. The sign matters: descent must raise the true logit, so its gradient entry is negative."
+    },
+    {
+      "concept": "Hessian-vector products",
+      "q": "A model has 100 million parameters and an analysis needs the product `H v` of the loss Hessian with a given vector `v`. How is it obtained in practice?",
+      "options": [
+        "By differentiating the scalar `g^T v`, at the cost of about two gradients, without forming `H`",
+        "By building `H` one column per backward pass and multiplying, since no shortcut is available",
+        "By squaring the gradient elementwise and multiplying by `v`, since that equals the Hessian",
+        "By a finite difference of the loss alone along `v`, which returns the full vector `H v`"
+      ],
+      "answer": 0,
+      "why": "With `v` held constant, the gradient of `g^T v` with respect to the parameters is `H v`, so one extra differentiation through the gradient gives the product for about the cost of two gradients. `H` itself would have `10^16` entries. The squared gradient is not the Hessian, and differencing the loss along `v` gives the scalar `v^T H v`, not a vector."
+    },
+    {
+      "concept": "Gradient of a quadratic form",
+      "q": "Let `f(x) = x^T A x` with `A = [[1, 2], [0, 3]]`, which is not symmetric. What is the gradient of `f` at `x = [1, 1]`?",
+      "options": [
+        "`[6, 6]`, from the formula `2 A x`",
+        "`[3, 3]`, from the formula `A x`",
+        "`[4, 8]`, from the formula `(A + A^T) x`",
+        "`[2, 10]`, from the formula `2 A^T x`"
+      ],
+      "answer": 2,
+      "why": "Each `x` in `x^T A x` contributes a term, giving `A x + A^T x`. Expanding checks it: `f = x1^2 + 2 x1 x2 + 3 x2^2`, with partial derivatives `2 x1 + 2 x2 = 4` and `2 x1 + 6 x2 = 8`. The shortcut `2 A x` is correct only when `A` is symmetric, and applying it here is the standard mistake."
+    },
+    {
+      "concept": "Checking gradients by central differences",
+      "q": "A hand-derived gradient is checked against `(f(x + h e) - f(x - h e)) / (2 h)`. In the range where floating-point rounding is still negligible, what happens to the error of this estimate when `h` is made 10 times smaller?",
+      "options": [
+        "It becomes about 100 times smaller, since the error is of order `h^2`",
+        "It becomes about 10 times smaller, since the error is of order `h`",
+        "It does not change, since central differences are exact for smooth `f`",
+        "It becomes about 1000 times smaller, since the error is of order `h^3`"
+      ],
+      "answer": 0,
+      "why": "In the Taylor expansions of `f(x + h e)` and `f(x - h e)` the even-order terms cancel in the difference, leaving an error proportional to `h^2`. The one-sided difference keeps the second-order term and is only of order `h`. The formula is exact only for polynomials up to degree two, and for very small `h` rounding error takes over."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why reverse mode makes deep learning feasible",
+      "q": "The chain rule for a composition of layers is a product of Jacobians. Explain how forward and reverse mode differ in the way they evaluate that product, why reverse mode is the right choice for training a network, and what it costs.",
+      "reference": "For a chain of layers the derivative of the output with respect to the input is the product of the layers' Jacobians. Forward mode multiplies from the input side: it pushes one input direction `v` through, computing `J v`, so it needs one pass per input. Reverse mode multiplies from the output side: it pulls one output weighting back, computing `v^T J`, so it needs one pass per output. A training loss is a single scalar with millions of parameters, so one reverse pass returns the whole gradient for a small constant multiple of the cost of evaluating the loss. The price is memory: every intermediate value of the forward pass is stored for the backward pass, so memory grows with depth.",
+      "rubric": [
+        "Says forward mode computes `J v` and needs one pass per input direction because it multiplies from the input side",
+        "Says reverse mode computes `v^T J` and needs one pass per output because it multiplies from the output side",
+        "Says reverse mode suits training because the loss is one scalar with a very large number of inputs",
+        "Says the cost is memory because forward intermediates are stored for the backward pass and grow with depth"
+      ]
+    },
+    {
+      "concept": "Gradient of a least-squares objective",
+      "q": "Derive the gradient of `f(x) = ||A x - b||^2` with respect to `x`, showing the steps, and state what shape the result has and what setting it to zero gives.",
+      "reference": "Write `r = A x - b`, so `f = r^T r`. A small change `dx` changes the residual by `dr = A dx`, and `df = 2 r^T dr = 2 r^T A dx`. The gradient is the vector `g` with `df = g^T dx`, so `g = 2 A^T r = 2 A^T (A x - b)`. It has the shape of `x`: if `A` is `m x n`, the residual has length `m` and `A^T` brings it back to length `n`. Setting the gradient to zero gives `A^T A x = A^T b`, the normal equations. The same result follows from expanding `x^T A^T A x - 2 b^T A x + b^T b` and using the gradient of a quadratic form.",
+      "rubric": [
+        "Sets up the derivation through the residual or an expansion, using `dr = A dx` or the quadratic-form identity",
+        "Arrives at `2 A^T (A x - b)`, including the factor 2 and the transpose",
+        "Says the gradient is shaped like `x` because `A^T` maps the residual back to the input space",
+        "Says the zero-gradient condition is `A^T A x = A^T b`, the normal equations"
+      ]
+    },
+    {
+      "concept": "The Hessian and Hessian-vector products",
+      "q": "Explain what the Hessian of a scalar loss is, what the second-order Taylor model built from it says, and why in deep learning one works with Hessian-vector products instead of the Hessian. Include how such a product is computed and what it costs.",
+      "reference": "The Hessian `H` is the symmetric matrix of second partial derivatives of the loss. With the gradient `g` it gives the local quadratic model `f(x + d) ~ f(x) + g^T d + 0.5 d^T H d`: the gradient gives the slope along a step `d` and `d^T H d` gives the curvature along it. For `n` parameters `H` has `n^2` entries, which cannot be stored or computed for a network with millions of parameters. What analyses and second-order methods need is usually only `H v` for chosen vectors. That product is the gradient of the scalar `g^T v` with `v` held constant, so it is obtained by differentiating through the gradient computation and costs about two gradient evaluations.",
+      "rubric": [
+        "Says the Hessian is the symmetric matrix of second derivatives, describing curvature",
+        "Writes or describes the quadratic model with the terms `g^T d` and `0.5 d^T H d`",
+        "Says `H` is never formed because it has `n^2` entries for `n` parameters",
+        "Says `H v` is the gradient of `g^T v` and costs about two gradients"
+      ]
+    },
+    {
+      "concept": "Gradient checking",
+      "q": "You have derived by hand the backward pass of a new layer. Describe how you would verify it numerically, why the central difference is preferred to the one-sided difference, and what goes wrong if the step `h` is chosen too large or too small.",
+      "reference": "Pick a small random input, compute the analytic gradient, and for each coordinate (or a random sample of them) compare it with `(f(x + h e) - f(x - h e)) / (2 h)`, where `e` is the unit vector of that coordinate. Compare with a relative error, since gradient scales vary. The central difference is preferred because its error is of order `h^2`, while the one-sided difference has error of order `h`, so it agrees with a correct gradient to many more digits. If `h` is too large the truncation error dominates and a correct gradient looks wrong. If `h` is too small, the two function values agree in most digits and subtracting them leaves mostly rounding error. Double precision makes the check far sharper.",
+      "rubric": [
+        "Describes perturbing one coordinate at a time and comparing the analytic entry with the central-difference quotient",
+        "Says the central difference is preferred because its error is of order `h^2` against order `h` for the one-sided form",
+        "Says too large an `h` fails because truncation error dominates",
+        "Says too small an `h` fails because subtracting nearly equal values leaves rounding error"
+      ]
+    }
+  ]
+}

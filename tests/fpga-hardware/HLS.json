@@ -1,0 +1,160 @@
+{
+  "course": "HLS",
+  "label": "High-level synthesis",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Scheduling and allocation",
+      "q": "A colleague says the high-level synthesis tool compiles their C++ so that the FPGA runs it the way a processor would. What does the tool actually do with the source?",
+      "options": [
+        "It builds a small soft processor in the fabric and stores the compiled program in block memory beside it",
+        "It turns each C++ statement into exactly one clock cycle, executed in the order the source lists them",
+        "It assigns the operations to clock cycles and binds them to hardware units, producing a fixed circuit",
+        "It converts the whole function into one block of combinational logic with registers only at the ports"
+      ],
+      "answer": 2,
+      "why": "The tool schedules operations into clock cycles and allocates hardware to perform them, so the result is a dedicated circuit and the C++ is only a specification of behaviour. There is no processor and no stored program. Statements do not map one to one onto cycles: several may share a cycle and one may span several."
+    },
+    {
+      "concept": "Initiation interval is the performance number",
+      "q": "A pipelined loop is reported with an initiation interval of 2 cycles and a latency of 12 cycles, at a clock of 100 MHz. In steady state, how many inputs per second does it accept?",
+      "options": [
+        "100 million, one on every clock cycle",
+        "50 million, one on every second cycle",
+        "About 8.3 million, one per twelve cycles",
+        "About 7.1 million, one per fourteen cycles"
+      ],
+      "answer": 1,
+      "why": "The initiation interval is the number of cycles between successive inputs, so throughput is the clock rate divided by it: 100 MHz / 2. Latency is how long one input takes to emerge, and in a pipeline several inputs are in flight at once, so dividing by 12 confuses delay with rate."
+    },
+    {
+      "concept": "Loop-carried dependency",
+      "q": "A loop computes an integer running product, `acc = acc * x[i]`, and the multiplier needs 3 cycles at the target clock. You ask for a pipeline that takes a new input every cycle and the tool reports an initiation interval of 3. What is the sound response?",
+      "options": [
+        "Restructure the algorithm, for instance into three interleaved partial products combined at the end",
+        "Partition the array `x` completely, so that all of its elements are available in the same cycle",
+        "Repeat the pipeline directive on the enclosing function, so that the tool applies more effort to it",
+        "Raise the target clock frequency, so that three multiplier cycles take less time than before"
+      ],
+      "answer": 0,
+      "why": "Each iteration needs the previous iteration's `acc`, which is not ready for 3 cycles, so no schedule can start iterations faster. That is a property of the algorithm, and no directive removes it. Memory ports are not the limit here, and a faster clock makes the multiplier span more cycles, not fewer."
+    },
+    {
+      "concept": "Array partitioning",
+      "q": "A loop body reads four different elements of one array in each iteration. The array is implemented as a memory with two read ports. You request an initiation interval of 1 and the tool achieves 2. What is the cause, and the usual fix?",
+      "options": [
+        "The four reads form a loop-carried dependency; the fix is to rewrite the loop as a recursion",
+        "The memory is too deep for the clock period; the fix is to lower the clock frequency a little",
+        "The array index is computed too late in the cycle; the fix is to unroll the loop four times",
+        "Two ports give two reads per cycle; the fix is to split the array into more memories or registers"
+      ],
+      "answer": 3,
+      "why": "An array becomes a memory, and a memory serves only as many accesses per cycle as it has ports. Four reads through two ports need two cycles, so the pipeline cannot start an iteration every cycle. Partitioning the array gives each access its own port. Unrolling alone multiplies the reads per cycle and makes it worse."
+    },
+    {
+      "concept": "Interface choice",
+      "q": "An HLS block that filters video pixels was given a memory-mapped interface for its data, where a bus master writes each input to a register and reads each result back. It must sit between two blocks that pass a continuous stream of pixels with a valid and ready handshake. What is the consequence?",
+      "options": [
+        "Nothing changes, because the integration tool converts between the two interface kinds at no cost",
+        "The block does not fit: every pixel would need bus transactions from some master, not a handshake",
+        "The block fits, but only if the surrounding pipeline is slowed down to half of its pixel clock",
+        "The block computes wrong pixel values, because a memory-mapped port reorders the data it carries"
+      ],
+      "answer": 1,
+      "why": "The interface decides how the block connects. A streaming neighbour offers data with a handshake and expects back-pressure; a memory-mapped block waits to be addressed by a master. Without a master in between, nothing moves, so the choice determines whether the block fits the system at all. The arithmetic inside is unaffected."
+    },
+    {
+      "concept": "Where HLS is weak",
+      "q": "A team plans to write four blocks in C++ for high-level synthesis. For which one is HLS the poorest fit?",
+      "options": [
+        "A 64-tap FIR filter applied to a steady stream of samples",
+        "A matrix multiplication over fixed-size blocks of data",
+        "A bus protocol controller with cycle-exact handshakes",
+        "A 3 by 3 convolution sliding over an image line by line"
+      ],
+      "answer": 2,
+      "why": "HLS is strong on regular computation, where the tool is free to schedule arithmetic, and weak on control-dominated logic, where the designer needs to say exactly what happens in which cycle. A protocol controller is nearly all cycle-exact control. The filter, the matrix product and the convolution are regular dataflow, the cases HLS handles well."
+    },
+    {
+      "concept": "Timing closure still applies",
+      "q": "The HLS tool reports that its design meets a 5 ns clock. After place and route in the full system, the same block fails timing. What is the right reading?",
+      "options": [
+        "The HLS figure was an estimate made before placement and routing; its RTL needs timing closure like any other",
+        "The HLS report is authoritative for its own block, so the failing paths must be in the handwritten logic",
+        "The C++ source has a functional bug, since a correct algorithm always closes timing once it is synthesized",
+        "The place and route tool mishandles generated RTL, so the block should be excluded from timing analysis"
+      ],
+      "answer": 0,
+      "why": "HLS schedules against estimated delays and knows nothing of routing in the final device. Its output is ordinary RTL and has to close timing in place like handwritten code. A timing failure says nothing about functional correctness, and excluding the block from analysis hides the problem without removing it."
+    },
+    {
+      "concept": "C++ specifies behaviour, pragmas constrain the schedule",
+      "q": "The same C++ function is synthesized twice: once with no directives, and once with its loop pipelined and its arrays partitioned. Assuming both runs are correct, what is guaranteed to be the same in the two results?",
+      "options": [
+        "The number of clock cycles between an input and its output",
+        "The count of multipliers, adders and memories that are used",
+        "The maximum clock frequency that the circuit can reach",
+        "The output values that are computed for any given inputs"
+      ],
+      "answer": 3,
+      "why": "The source fixes what is computed; directives only constrain how the computation is scheduled and what hardware it gets. So latency, resource use and achievable clock all move with the directives while the function stays the same. That is why exploring directives is cheap and also why a directive cannot fix an algorithmic limit."
+    },
+    {
+      "concept": "Initiation interval against latency",
+      "q": "A loop is pipelined with an initiation interval of 1 and a latency of 5 cycles. Which description of the running circuit is correct?",
+      "options": [
+        "It accepts one input, works on it for 5 cycles, and only then accepts the next input",
+        "It accepts an input every cycle, and about five iterations are in progress at any moment",
+        "It accepts five inputs in the same cycle, and delivers all five results one cycle afterwards",
+        "It accepts an input every cycle, and delivers each result in the cycle it was accepted"
+      ],
+      "answer": 1,
+      "why": "An interval of 1 means a new iteration starts every cycle. A latency of 5 means each one takes five cycles to finish, so five overlap in different stages. Waiting 5 cycles between inputs would be an interval of 5. Latency delays results; it does not limit the rate at which they arrive."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Loop-carried dependency",
+      "q": "Explain what a loop-carried dependency is, why it limits the initiation interval a pipelined loop can reach, and why adding directives does not help. Say what kind of change does help.",
+      "reference": "A loop-carried dependency exists when an iteration needs a value produced by an earlier iteration, such as an accumulator. If producing that value takes n cycles, the next iteration cannot start its dependent operation until n cycles later, so the initiation interval cannot be lower than n whatever the tool does. Directives constrain the schedule, but this limit comes from the order of the computation itself, so no directive removes it. The fix is to restructure the algorithm: shorten the feedback path to one cycle, or split the recurrence into several independent interleaved ones that are combined afterwards.",
+      "rubric": [
+        "Says an iteration needs a result from a previous iteration, because that is what makes the dependency loop-carried",
+        "Says the initiation interval cannot go below the cycles the feedback computation takes, because the next iteration must wait for it",
+        "Says directives cannot remove it because the limit is in the algorithm and not in the schedule",
+        "Names restructuring the computation as the fix, with an example such as interleaved partial results or a shorter feedback path"
+      ]
+    },
+    {
+      "concept": "Array partitioning",
+      "q": "A loop that reads several elements of an array per iteration will not pipeline at an initiation interval of 1. Explain why arrays cause this, how partitioning fixes it, and what partitioning costs.",
+      "reference": "In hardware an array becomes a memory, and a memory has a small fixed number of ports, typically one or two. Each port serves one access per cycle. A loop body that wants four elements in one cycle from a two-port memory needs two cycles for its reads, so the tool cannot start a new iteration every cycle. Partitioning splits the array into several smaller memories, or fully into registers, so that each access has its own port in the same cycle. The cost is area: several memories in place of one, or registers and multiplexers, which for a large array is expensive.",
+      "rubric": [
+        "Says an array becomes a memory with a limited number of ports, because that is what bounds the accesses per cycle",
+        "Says more accesses per iteration than ports forces extra cycles, because the reads must be spread out",
+        "Says partitioning splits the array into separate memories or registers so each access gets its own port",
+        "Says the cost is more memories, registers or multiplexing, because the single dense memory is lost"
+      ]
+    },
+    {
+      "concept": "Interface choice",
+      "q": "An HLS block can expose its data through a streaming interface or a memory-mapped one. Compare the two and explain why this is a decision about the system and not a detail of the block.",
+      "reference": "A streaming interface passes data items one after another with a handshake, so the block takes input when its neighbour offers it and applies back-pressure when it cannot accept more. It suits a block inside a dataflow pipeline. A memory-mapped interface presents registers or a buffer at addresses, and a bus master such as a processor reads and writes them; it suits control, configuration and data that a processor owns. The choice fixes what the block's neighbours must be. A block with the wrong kind cannot be connected without adapters or a master to drive it, so the choice decides whether it fits the surrounding system at all.",
+      "rubric": [
+        "Says a stream carries successive data with a handshake and back-pressure, because it connects blocks in a pipeline",
+        "Says memory-mapped means addressed access by a bus master, because it suits processor control or processor-owned data",
+        "Says the interface fixes what the neighbours must be, so a wrong choice means the block does not fit the system"
+      ]
+    },
+    {
+      "concept": "The honest limit of HLS",
+      "q": "A manager proposes writing every block of a new design in C++ for high-level synthesis, on the grounds that the engineers then need no hardware knowledge. Give a reasoned reply.",
+      "reference": "HLS is productive for regular dataflow and arithmetic, where the tool can schedule operations and the designer explores trade-offs with directives. It is poor for control-dominated logic such as protocol handling, where cycle-exact behaviour is the specification and is easier to write directly in RTL. Hardware knowledge stays necessary in both cases. The engineer must know that an array is a memory with limited ports, that a feedback path limits the initiation interval, and what a directive asks of the schedule, or the results cannot be understood or repaired. The generated RTL also needs timing closure in the real device like any handwritten block.",
+      "rubric": [
+        "Says HLS suits regular computation and arithmetic, because the tool is free to schedule it",
+        "Says HLS is poor for control-dominated or cycle-exact logic, because exact timing is the specification there",
+        "Says the engineer must still know the hardware produced, such as memory ports or feedback limits, because failures are otherwise not diagnosable",
+        "Says the output still needs timing closure, because it is ordinary RTL placed and routed like any other"
+      ]
+    }
+  ]
+}

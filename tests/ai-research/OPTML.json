@@ -1,0 +1,161 @@
+{
+  "course": "OPTML",
+  "label": "Optimization for machine learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Convexity",
+      "q": "A differentiable function satisfies `f(y) >= f(x) + grad f(x)^T (y - x)` for all `x` and `y`. Gradient descent stops at a point where the gradient is zero. What can be said about that point?",
+      "options": [
+        "It is a local minimum, but another point further away may still have a lower value",
+        "It is a minimum only if the Hessian there is checked and found positive definite",
+        "It may be a saddle point, since a zero gradient cannot tell the two cases apart",
+        "It is a global minimum, since the inequality makes `f(y) >= f(x)` for every `y`"
+      ],
+      "answer": 3,
+      "why": "The inequality says the function lies above each of its tangent planes, which is convexity. At a point with zero gradient the tangent plane is flat, so every other point has a value at least as large: the point is a global minimum. Saddles and inferior local minima cannot occur in a convex function, and no second-order check is needed."
+    },
+    {
+      "concept": "Stability limit of gradient descent",
+      "q": "Gradient descent with learning rate 0.03 is run on a convex quadratic whose largest Hessian eigenvalue is `L = 100`. What happens along the eigenvector of that eigenvalue?",
+      "options": [
+        "The error is multiplied by `1 - 0.03 * 100 = -2` each step: it flips sign and doubles",
+        "The error is multiplied by `0.03 * 100 = 3` each step: it grows with a fixed sign",
+        "The error shrinks, but very slowly, since the rate is far below the best value `1 / L`",
+        "The error shrinks to zero in one step, since the rate exceeds the curvature's inverse"
+      ],
+      "answer": 0,
+      "why": "On a quadratic, each step multiplies the error along an eigenvector with eigenvalue `lambda` by `1 - lr * lambda`. Stability needs that factor inside `(-1, 1)`, which means `lr < 2 / L = 0.02`. At 0.03 the factor is -2: the iterate overshoots the minimum and lands twice as far on the other side. The oscillating, growing loss is the signature of a learning rate above the limit."
+    },
+    {
+      "concept": "Convergence rate and conditioning",
+      "q": "A convex quadratic has Hessian eigenvalues between `mu = 1` and `L = 9`. Gradient descent is run with the best fixed learning rate. What is that rate, and by what factor does the error contract per step?",
+      "options": [
+        "Rate `1 / 9`, about 0.11; contraction factor 0.5",
+        "Rate `2 / 10 = 0.2`; contraction factor 0.8",
+        "Rate `2 / 9`, about 0.22; contraction factor 0",
+        "Rate `1 / 1 = 1`; contraction factor 0.89"
+      ],
+      "answer": 1,
+      "why": "The best fixed rate is `2 / (L + mu) = 0.2`, which balances the two extreme directions: the factors `1 - 0.2 * 1 = 0.8` and `1 - 0.2 * 9 = -0.8` have equal size. The contraction is `(kappa - 1) / (kappa + 1) = 8 / 10` with `kappa = 9`. A rate of `2 / L` sits on the stability limit, and a rate of 1 diverges."
+    },
+    {
+      "concept": "Momentum",
+      "q": "On a quadratic with condition number `kappa = 100`, gradient descent with the best fixed rate contracts the error by about 0.98 per step. What does optimally tuned momentum achieve, and what does that mean for the number of steps?",
+      "options": [
+        "About 0.98 as well: momentum smooths the path but cannot change the contraction rate",
+        "About 0.96: the factor is squared, so the number of steps needed is roughly halved",
+        "About 0.82: the rate depends on `sqrt(kappa)`, so roughly ten times fewer steps are needed",
+        "Exactly 0: momentum cancels the conditioning, so the minimum is reached in one step"
+      ],
+      "answer": 2,
+      "why": "Momentum replaces `kappa` by its square root in the rate: `(sqrt(kappa) - 1) / (sqrt(kappa) + 1) = 9 / 11`, about 0.82. Since `log(0.82)` is about ten times `log(0.98)`, the same accuracy takes about a tenth of the steps. The gain grows with the condition number, which is why momentum matters most on ill-conditioned problems."
+    },
+    {
+      "concept": "Minibatch gradient noise",
+      "q": "Examples are sampled independently, and the batch size is raised from 32 to 128. What happens to the minibatch gradient as an estimate of the full gradient?",
+      "options": [
+        "It stays unbiased; its variance falls by 4, so its standard deviation halves",
+        "It stays unbiased; its variance falls by 16, so its standard deviation falls by 4",
+        "It was biased at 32 and becomes unbiased only once the batch is large enough",
+        "It stays unbiased, and its variance does not depend on the batch size at all"
+      ],
+      "answer": 0,
+      "why": "A minibatch gradient is an average of independent per-example gradients, so it is unbiased at any batch size and its variance is proportional to `1 / B`. Four times the batch gives a quarter of the variance and half the standard deviation. Noise falls slowly with batch size, which is why larger batches bring diminishing returns per unit of compute."
+    },
+    {
+      "concept": "The noise ball of constant-rate SGD",
+      "q": "SGD with a constant learning rate drives the training loss down quickly, then the loss fluctuates around a plateau and stops improving. When the learning rate is cut by ten, the loss drops to a lower plateau. What explains this?",
+      "options": [
+        "The first plateau was a local minimum, and the smaller rate let the iterates climb out of it",
+        "The gradient estimates were biased at the larger rate and become unbiased at the smaller one",
+        "The larger rate was above the stability limit `2 / L`, so the iterates had been diverging slowly",
+        "Gradient noise keeps the iterates in a ball whose size scales with the rate; a smaller rate shrinks it"
+      ],
+      "answer": 3,
+      "why": "With noisy gradients, a constant-rate method cannot settle: each step adds noise in proportion to the learning rate, and the iterates hover at a distance from the minimum that scales with it. Reducing the rate shrinks that ball, which is why schedules decay. The noise is unbiased at every rate, and a rate above the stability limit would make the loss grow, not plateau."
+    },
+    {
+      "concept": "Adam's step size",
+      "q": "A loss is multiplied by 1,000, so every gradient becomes 1,000 times larger. The learning rate is left unchanged and Adam's `eps` is negligible. How do the update sizes of plain SGD and of Adam change?",
+      "options": [
+        "Both become 1,000 times larger, since both updates are proportional to the gradient",
+        "SGD's become 1,000 times larger; Adam's stay about the same, near `lr` per coordinate",
+        "SGD's stay the same; Adam's become about 32 times larger, the square root of 1,000",
+        "Both stay about the same, since any optimiser adapts to the scale of the loss function"
+      ],
+      "answer": 1,
+      "why": "Adam steps by `lr * m_hat / sqrt(v_hat)`. Scaling the gradient by a constant scales `m_hat` by it and `sqrt(v_hat)` by the same constant, so the ratio is unchanged and each coordinate moves about `lr`. SGD's step is `lr` times the gradient and scales with it. This is why Adam's learning rate transfers across problems far better than SGD's."
+    },
+    {
+      "concept": "Newton's method",
+      "q": "Newton's step is `x - H^{-1} g`. On a strictly convex quadratic it reaches the minimum in a single step from any starting point. What prevents its direct use for a network with 100 million parameters?",
+      "options": [
+        "It needs a tuned learning rate for each parameter, which is impractical at that scale",
+        "It converges more slowly than gradient descent whenever the problem is ill-conditioned",
+        "It needs an `n x n` matrix, here `10^16` entries, to be formed and solved against",
+        "It requires third derivatives of the loss, which automatic differentiation cannot give"
+      ],
+      "answer": 2,
+      "why": "The Hessian of a model with `n` parameters has `n^2` entries, and solving a linear system with it costs far more still, so the exact step is out of reach. Practical methods approximate the curvature instead, for example with a diagonal or low-rank estimate. Newton's method is immune to ill-conditioning, which is its attraction, and it uses only second derivatives."
+    },
+    {
+      "concept": "Bias correction in Adam",
+      "q": "Adam keeps exponential moving averages `m` of the gradient and `v` of its square, both started at zero, and divides each by `1 - beta^t` at step `t`. What is that division for?",
+      "options": [
+        "It decays the learning rate over time, since `1 - beta^t` grows towards 1 as `t` increases",
+        "It removes the bias towards zero of the early averages, which have seen too few gradients",
+        "It clips the update whenever a gradient is much larger than the recent average of gradients",
+        "It converts the L2 penalty into decoupled weight decay, the change that defines AdamW"
+      ],
+      "answer": 1,
+      "why": "An average started at zero and updated with weight `1 - beta` is, after `t` steps, the true average scaled by `1 - beta^t`, which is far below one at first. Dividing by that factor undoes the bias, and the correction fades as `t` grows. It is not a schedule, performs no clipping, and has nothing to do with how weight decay is applied."
+    }
+  ],
+  "open": [
+    {
+      "concept": "L2 penalty in Adam against AdamW",
+      "q": "Explain the difference between adding an L2 penalty to the loss when training with Adam and using AdamW. What goes wrong with the first, and how does the second fix it?",
+      "reference": "With plain SGD an L2 penalty and weight decay are the same thing: the penalty adds a term proportional to the weight to the gradient, and the step shrinks every weight by the same fraction. In Adam the penalty's gradient is added to the loss gradient before the adaptive scaling, so it too is divided by `sqrt(v)`. A weight whose gradients have been large has a large `v`, so its decay is divided by a large number: heavily updated weights are decayed less and rarely updated ones more, which is not what regularisation intends. AdamW decouples the two: the adaptive step uses the loss gradient alone, and the decay `w <- w - lr * wd * w` is applied separately, so every weight shrinks at the same relative rate.",
+      "rubric": [
+        "Says the L2 term enters the gradient and is therefore divided by `sqrt(v)` like any other gradient in Adam",
+        "Says the effective decay then differs per weight, with heavily updated weights decayed less",
+        "Says AdamW applies the decay `lr * wd * w` outside the adaptive step, so it is uniform across weights",
+        "Says the two coincide for plain SGD because there is no per-coordinate scaling"
+      ]
+    },
+    {
+      "concept": "Conditioning, gradient descent and momentum",
+      "q": "Using a quadratic with Hessian eigenvalues between `mu` and `L`, explain why gradient descent is slow on an ill-conditioned problem. Include the limit on the learning rate, the contraction factor at the best fixed rate, and what momentum changes.",
+      "reference": "Along an eigenvector with eigenvalue `lambda`, each gradient step multiplies the error by `1 - lr * lambda`. The steepest direction sets the limit: stability needs `lr < 2 / L`. But with a rate that small, the flattest direction, with eigenvalue `mu`, contracts by a factor close to one, so progress there is slow. The best fixed rate, `2 / (L + mu)`, balances the two extremes and gives a contraction of `(kappa - 1) / (kappa + 1)` per step with `kappa = L / mu`, so the number of steps grows in proportion to `kappa`. Momentum accumulates velocity along the consistent flat directions and damps the oscillation along steep ones, improving the factor to `(sqrt(kappa) - 1) / (sqrt(kappa) + 1)`: steps proportional to `sqrt(kappa)`.",
+      "rubric": [
+        "Says the learning rate must stay below `2 / L` because the steepest direction would otherwise diverge",
+        "Says the flattest direction then converges slowly because its factor `1 - lr * mu` is close to one",
+        "Gives the contraction `(kappa - 1) / (kappa + 1)` at the best fixed rate, or says steps scale with `kappa`",
+        "Says momentum improves the dependence to `sqrt(kappa)`"
+      ]
+    },
+    {
+      "concept": "Sharpness and generalisation",
+      "q": "A paper argues that its optimiser generalises better because it finds flatter minima, measured by the largest Hessian eigenvalue. Define the measure and explain why the claim that flat minima generalise better is contested.",
+      "reference": "Sharpness is usually measured by the largest eigenvalue of the Hessian of the training loss at the solution: how quickly the loss rises along its steepest direction. The intuition for the claim is that a flat minimum tolerates perturbations of the weights, so a small shift between training and test loss surfaces costs little. The difficulty is that sharpness is not a property of the function the network computes. In a ReLU network, one layer's weights can be scaled up and the next layer's scaled down by the same factor without changing any output, yet the Hessian eigenvalues change, so the same function can be made to look arbitrarily sharp or flat. A measure that varies while predictions stay fixed cannot by itself explain generalisation.",
+      "rubric": [
+        "Defines sharpness as the largest Hessian eigenvalue of the loss at the solution",
+        "Says the measure changes under reparametrisations that leave the network's function unchanged",
+        "Gives or describes such a reparametrisation, for example rescaling consecutive layers in opposite directions",
+        "Concludes that the link to generalisation is contested because identical functions can have different sharpness"
+      ]
+    },
+    {
+      "concept": "Warmup and learning rate decay",
+      "q": "A typical schedule for training with Adam raises the learning rate from near zero over the first steps, then decays it for the rest of training. Explain the reason for each of the two phases.",
+      "reference": "Warmup addresses the start of training. Adam's second-moment estimate `v` is built from very few gradients in the first steps, so the per-coordinate scaling is unreliable and can produce steps that are too large in some coordinates. The loss surface also tends to have high curvature early on, and the stable learning rate is bounded by `2 / L`, so a full-size rate can exceed the limit. Starting small and increasing lets the statistics settle and the curvature fall. Decay addresses the end. Minibatch gradients are noisy, and at a constant rate the iterates do not converge but hover in a noise ball whose size scales with the learning rate. Lowering the rate shrinks the ball and lets the loss keep falling.",
+      "rubric": [
+        "Says warmup is needed because early second-moment estimates rest on few gradients and are unreliable",
+        "Says early curvature is high, so a large initial rate can exceed the stable range",
+        "Says constant-rate SGD reaches a noise ball because gradient noise does not vanish",
+        "Says decay shrinks the noise ball because its size scales with the learning rate"
+      ]
+    }
+  ]
+}

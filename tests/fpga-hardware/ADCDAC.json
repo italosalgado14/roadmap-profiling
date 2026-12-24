@@ -1,0 +1,161 @@
+{
+  "course": "ADCDAC",
+  "label": "Data converters & signal chain",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Effective number of bits",
+      "q": "A 16-bit converter is tested with a full-scale sine wave and shows a signal to noise and distortion ratio of 74 dB. Using `ENOB = (SINAD - 1.76) / 6.02`, what resolution does it actually deliver, and how should that be read?",
+      "options": [
+        "About 16 bits, since the bit count is fixed by the architecture and the test only confirms it",
+        "About 14 bits, which means the part is faulty and should be returned to the manufacturer",
+        "About 13 bits, which shows that the sine source used in the test was not clean enough",
+        "About 12 bits, which is an ordinary result for a real part and not a sign of a defect"
+      ],
+      "answer": 3,
+      "why": "(74 - 1.76) / 6.02 is 12.0 effective bits. The nominal bit count only sets the quantization floor; the part's own noise, its distortion and the sampling clock's jitter all consume resolution, so several bits below nominal is normal. Effective bits is the measurement, and the count of output bits says only how the result is formatted."
+    },
+    {
+      "concept": "The noise budget and its dominant term",
+      "q": "A signal chain has three uncorrelated noise contributions referred to the converter input: 100 uV rms from the sensor amplifier, 30 uV rms from the converter and 20 uV rms from the reference. An engineer proposes halving the reference noise to 10 uV. By about how much does the total fall?",
+      "options": [
+        "By about 10 uV, because the rms contributions of separate sources add directly",
+        "By about 1 percent, because the total is dominated by the 100 uV contribution",
+        "By about 7 percent, because the reference supplies about that share of the sum",
+        "By about half, because the reference sets the scale of every sample that is taken"
+      ],
+      "answer": 1,
+      "why": "Uncorrelated noise adds as the root of the sum of squares: sqrt(100^2 + 30^2 + 20^2) is about 106.3 uV, and with 10 uV in place of 20 it is about 104.9 uV, a drop near 1 percent. The largest term dominates so strongly that improving the others is wasted. Adding rms values linearly is the mistake behind the other figures."
+    },
+    {
+      "concept": "Aperture jitter grows with input frequency",
+      "q": "The same converter and sampling clock give a signal to noise ratio of 80 dB with a 1 MHz full-scale sine input and 58 dB with a 100 MHz full-scale sine input. What explains the loss?",
+      "options": [
+        "Timing uncertainty in the sampling instant becomes a voltage error that scales with the input's slew rate",
+        "Quantization noise rises with input frequency because each code is occupied for a shorter time",
+        "The reference voltage sags at high input frequencies because the input draws more charge from it",
+        "The anti-alias filter attenuates the 100 MHz input, and the lost amplitude appears as added noise"
+      ],
+      "answer": 0,
+      "why": "If the sample is taken slightly early or late, the error is the timing error times how fast the input is moving. A 100 MHz sine slews 100 times faster than a 1 MHz sine of equal amplitude, so the same jitter produces 100 times the error and it becomes the dominant noise. Quantization noise does not depend on input frequency."
+    },
+    {
+      "concept": "A fast input needs a clean clock",
+      "q": "A 14-bit converter sampling a 100 MHz input delivers a signal to noise ratio that matches what the sampling clock's jitter alone predicts. Which upgrade will improve the measurement?",
+      "options": [
+        "Replacing the converter with a 16-bit part that has the same aperture characteristics as before",
+        "Replacing the voltage reference with one that has a lower temperature coefficient than before",
+        "Replacing the sampling clock source and its distribution with one that has lower jitter",
+        "Replacing the anti-alias filter with one that has a steeper roll-off above the input band"
+      ],
+      "answer": 2,
+      "why": "When jitter sets the noise, the error is created at the sampling instant, before any bits are resolved. More bits only describe that error more finely, so the 16-bit part delivers the same effective resolution. A better reference fixes drift and a steeper filter fixes aliasing, neither of which is the limit here. Only a cleaner clock lowers the dominant term."
+    },
+    {
+      "concept": "The reference defines the measurement",
+      "q": "A 24-bit converter measures a stable DC source with heavy averaging. The readings are extremely quiet, yet they shift by 0.05 percent as the enclosure warms up. What is the most likely cause, and why does averaging not help?",
+      "options": [
+        "Quantization error is accumulating over time, and averaging spreads it across samples without removing it",
+        "The voltage reference is drifting with temperature, and every reading is a ratio of input to reference",
+        "The sampling clock's jitter is increasing as it warms, and averaging cannot remove timing error from DC",
+        "The anti-alias filter's cutoff is moving with temperature, and averaging acts only above that cutoff"
+      ],
+      "answer": 1,
+      "why": "A converter reports the input as a fraction of its reference, so a reference that moves 0.05 percent moves every reading 0.05 percent. That is a slow, systematic gain error, and averaging removes only random noise. Jitter has no effect on a DC input because the slew rate is zero, and quantization error does not accumulate."
+    },
+    {
+      "concept": "Anti-alias filtering belongs before the converter",
+      "q": "A system samples at 1 MS/s with no analogue filter ahead of the converter. An interferer at 900 kHz is present, and the signal of interest lies below 200 kHz. An engineer proposes removing the interferer with a digital low-pass filter at 400 kHz after the converter. What happens?",
+      "options": [
+        "It works, because a digital filter removes anything above its cutoff regardless of how it was sampled",
+        "It works partly, because the interferer is attenuated by half each time the data passes the filter",
+        "It fails, because a digital filter cannot run at a cutoff below half of the sampling rate being used",
+        "It fails, because the interferer has already folded to 100 kHz and passes through with the signal"
+      ],
+      "answer": 3,
+      "why": "Sampling at 1 MS/s folds 900 kHz to 1000 - 900 = 100 kHz. After sampling there is no way to tell it from a real 100 kHz component, and it sits inside the passband of the proposed filter. Aliasing must be prevented by an analogue filter before the converter, which is why the front end is part of the converter."
+    },
+    {
+      "concept": "Oversampling and averaging buy resolution with time",
+      "q": "A converter's samples carry random noise that is uncorrelated from sample to sample and spans several codes. Blocks of 16 samples are averaged into one output value. About how much resolution is gained?",
+      "options": [
+        "About 2 bits",
+        "About 4 bits",
+        "About 1 bit",
+        "About 8 bits"
+      ],
+      "answer": 0,
+      "why": "Averaging N uncorrelated samples reduces rms noise by sqrt(N). For N = 16 the noise falls by 4, and each halving of noise is one bit, so the gain is 2 bits. Equivalently each factor of 4 in samples buys one bit. Four bits assumes noise falls in proportion to N, which holds for no random source."
+    },
+    {
+      "concept": "When averaging buys nothing",
+      "q": "A very quiet DC input sits steadily between two code thresholds of a converter, and every sample returns the same code. The engineer averages 1,024 samples to resolve the input more finely. What is the result?",
+      "options": [
+        "Five extra bits, because 1,024 is 4 to the power 5 and each factor of 4 yields one bit",
+        "Ten extra bits, because each doubling of the number of samples averaged yields one bit",
+        "No improvement, because the average of identical codes carries no new information",
+        "A worse result, because averaging identical codes accumulates their rounding errors"
+      ],
+      "answer": 2,
+      "why": "The gain from averaging comes from random noise moving samples across code boundaries, so that the proportion of each code encodes where the input sits. With no noise the error is a fixed quantization offset, identical in every sample, and the average equals each sample. Noise or deliberate dither of about one code is needed. Nothing accumulates, so it is not worse either."
+    },
+    {
+      "concept": "Gain in the front end",
+      "q": "A sensor produces 10 mV full scale and the converter's input range is 2.5 V. To save a part, an engineer connects the sensor directly and multiplies the samples by 250 in the fabric. Compared with an amplifier of gain 250 ahead of the converter, what is the effect?",
+      "options": [
+        "The two are equivalent, because multiplication is linear whether it is done before or after sampling",
+        "The digital version is better, because digital multiplication adds no noise of its own to the signal",
+        "The digital version aliases, because multiplying samples by a constant moves energy above half the rate",
+        "The digital version scales the converter's noise with the signal and leaves about 8 bits of range unused"
+      ],
+      "answer": 3,
+      "why": "The converter's noise and quantization steps are fixed in volts. A 10 mV signal uses 1/250 of the range, about 8 bits less than full scale, and multiplying afterwards scales signal and converter noise together, so the ratio stays poor. Gain before the converter lifts the signal above that floor. Multiplying by a constant does not create new frequencies."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Bit count against effective bits",
+      "q": "A colleague selects a converter because it is a 16-bit part and is then surprised to measure about 12 effective bits. Explain the difference between the two numbers, what consumes the missing resolution, and whether the part is defective.",
+      "reference": "The bit count is the width of the output word and sets only the ideal quantization floor. The effective number of bits is derived from a measurement: the ratio of a full-scale signal to all noise and distortion at the output, expressed as the resolution of an ideal converter with that ratio. Real parts fall short because of their own thermal noise, their nonlinearity, which adds distortion products, and jitter on the sampling clock, which grows with input frequency. The reference, amplifier and board add more. A 16-bit part delivering 12 effective bits is ordinary, especially at high input frequencies, so the part is not defective. Selection should be on effective bits at the frequency of use.",
+      "rubric": [
+        "Says the bit count is the output word width and gives only the ideal quantization floor",
+        "Says effective bits is computed from measured signal to noise and distortion, so it is the real resolution",
+        "Names noise, distortion and clock jitter as what consumes the difference",
+        "Says the result is ordinary and not a defect, and that parts should be compared on effective bits under the conditions of use"
+      ]
+    },
+    {
+      "concept": "Assembling a noise budget",
+      "q": "Describe how you would assemble a noise budget for a signal chain from sensor to converter output, how the terms combine, and what the budget tells you about where to spend effort.",
+      "reference": "List every source and express each in the same units at the same point, usually volts rms at the converter input: the quantization floor, the converter's own noise, the amplifier's noise multiplied by its gain, the reference noise, and what the board couples in from supplies and digital signals. Uncorrelated sources combine as the root of the sum of squares, not as a plain sum. Because of the squares, the largest term dominates: a source one third the size of the biggest adds only about 5 percent. So effort belongs only on the dominant term, and the budget must be checked against a measurement, because the dominant term is often coupled interference nobody listed.",
+      "rubric": [
+        "Lists the contributors: quantization, converter noise, amplifier, reference and board coupling",
+        "Says they must be referred to one point in the same units before combining",
+        "Says uncorrelated sources add as root sum of squares, so the largest term dominates",
+        "Says effort should go to the dominant term and the budget be checked by measurement because that term is often unexpected"
+      ]
+    },
+    {
+      "concept": "Aperture jitter",
+      "q": "Explain why jitter on the sampling clock limits a converter at high input frequencies but hardly matters at low ones, and what this means when choosing between a converter with more bits and a better clock.",
+      "reference": "Jitter is uncertainty in the instant at which a sample is taken. If the sample is taken a little early or late, the value captured differs from the intended one by the timing error multiplied by the rate at which the input is changing. The voltage error is therefore proportional to the signal's slew rate, which for a sine rises with frequency and amplitude. A slow input barely moves during the timing error, so the error is negligible; a fast input moves a lot, and the resulting noise can exceed quantization and thermal noise by a wide margin. Beyond that point extra bits only resolve the jitter error more finely. A fast input needs a cleaner clock before it needs more bits.",
+      "rubric": [
+        "Defines jitter as uncertainty in when the sample is taken",
+        "Says the voltage error is the timing error times the input's slew rate",
+        "Says the error grows with input frequency because slew rate does, so it is negligible for slow inputs",
+        "Says that once jitter dominates, more bits do not help and a cleaner clock does"
+      ]
+    },
+    {
+      "concept": "Oversampling, averaging and their limits",
+      "q": "Explain how oversampling and averaging increase resolution, what the cost is, and name two kinds of error that averaging does not reduce.",
+      "reference": "If the noise on successive samples is random and uncorrelated, averaging N samples leaves the signal unchanged and reduces rms noise by the square root of N. Each factor of 4 in samples therefore gains one bit of resolution. The cost is time or bandwidth: the output rate falls by N, so the method suits signals much slower than the sampling rate. It reduces only random error. It does nothing for systematic errors that are the same in every sample: reference drift, offset and gain error, and nonlinearity. It also fails when the input is so quiet that every sample gives the same code, since noise of about one code is what lets the average interpolate between codes.",
+      "rubric": [
+        "Says averaging N uncorrelated samples reduces noise by sqrt(N), about one bit per factor of 4",
+        "Says the cost is output rate or bandwidth, so resolution is bought with time",
+        "Names a systematic error it does not reduce, such as reference drift, offset or nonlinearity, because it is identical in every sample",
+        "Names a second limit, such as a noiseless input giving identical codes or correlated noise"
+      ]
+    }
+  ]
+}

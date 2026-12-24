@@ -1,0 +1,161 @@
+{
+  "course": "TRANSF",
+  "label": "Transformers from scratch",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Scaling attention logits by sqrt(d_k)",
+      "q": "Queries and keys of dimension `d_k = 256` are initialised with independent entries of unit variance. The division by `sqrt(d_k)` is removed from the attention logits. What happens at initialisation?",
+      "options": [
+        "The logits have a spread near 16, so the softmax saturates on one position and gradients are tiny",
+        "The logits have a spread near 1/16, so the softmax is nearly uniform and attention carries no signal",
+        "The logits are unchanged, since the softmax is invariant to multiplying its inputs by a constant",
+        "The logits overflow to infinity, since the dot products of 256 terms exceed the range of floats"
+      ],
+      "answer": 0,
+      "why": "A dot product of `d_k` independent unit-variance terms has variance `d_k`, so its standard deviation is `sqrt(256) = 16`. Logits that far apart make the softmax nearly one-hot, where its gradient is close to zero. Dividing by `sqrt(d_k)` restores unit scale. The softmax is invariant to adding a constant, not to multiplying by one."
+    },
+    {
+      "concept": "Multiple attention heads",
+      "q": "A layer with `d_model = 768` uses 12 attention heads. What does each head work with, and what is gained over a single head of the same total size?",
+      "options": [
+        "Each head uses all 768 dimensions, so the layer costs 12 times as much and is 12 times as accurate",
+        "Each head uses a 64-dimensional subspace and all share one attention pattern, which saves parameters",
+        "Each head uses a 64-dimensional subspace with its own attention pattern, so 12 relations are read at once",
+        "Each head attends to a different twelfth of the sequence, so the cost falls from `O(T^2)` to `O(T^2 / 12)`"
+      ],
+      "answer": 2,
+      "why": "The model dimension is split, `768 / 12 = 64` per head, and each head computes its own softmax over positions. One head yields one weighting per query; several heads let a position attend to different places for different reasons in the same layer, at about the same total cost. Heads do not share a pattern, and each still attends over the whole sequence."
+    },
+    {
+      "concept": "Attention is permutation equivariant",
+      "q": "A stack of self-attention and feed-forward layers is built with no attention mask and no positional information of any kind. The tokens of an input sentence are shuffled. What happens to the outputs?",
+      "options": [
+        "They are entirely different, since each output depends on which tokens come before it",
+        "They are the same vectors as before, shuffled in the same way as the input tokens were",
+        "They are the same vectors in the original order, since attention sorts its inputs internally",
+        "They are all identical to one another, since without positions every token looks the same"
+      ],
+      "answer": 1,
+      "why": "Attention computes each output from the set of keys and values, with weights that depend only on content, and the feed-forward layer acts on each position separately. Reordering the inputs therefore just reorders the outputs: the model cannot tell `dog bites man` from `man bites dog`. This is why order has to be injected. Outputs still differ between tokens, since their content differs."
+    },
+    {
+      "concept": "Rotary position embeddings",
+      "q": "Rotary embeddings rotate each pair of query and key coordinates by an angle proportional to the token's position. What property of the attention score follows?",
+      "options": [
+        "The score no longer depends on position at all, since rotations preserve the length of every vector",
+        "The score depends on the absolute positions of both tokens, as it does with a learned position table",
+        "The score is reduced for distant tokens by a fixed penalty that grows linearly with their distance",
+        "The score depends on positions only through the offset between the two tokens, not on where they sit"
+      ],
+      "answer": 3,
+      "why": "The dot product of two rotated vectors depends on the difference of their rotation angles. With angles proportional to position, that difference is proportional to the offset between query and key, so shifting both tokens by the same amount leaves the score unchanged. Rotations preserve lengths, yet the angle between query and key still changes with offset. No fixed distance penalty is added."
+    },
+    {
+      "concept": "Pre-norm against post-norm",
+      "q": "In a pre-norm Transformer block the layer norm is applied to the input of each sublayer, inside the residual branch. In the original post-norm design it is applied after the residual addition. What practical difference does this make in deep models?",
+      "options": [
+        "Pre-norm keeps the residual path free of normalisation, so it trains stably without a long warmup",
+        "Pre-norm removes the residual path altogether, so its gradients must pass through every sublayer",
+        "Post-norm trains more stably, since normalising after the addition bounds every activation",
+        "Neither differs in training; pre-norm is preferred only because it uses fewer parameters"
+      ],
+      "answer": 0,
+      "why": "With pre-norm, the residual stream runs from input to output with nothing but additions, so the gradient has an unobstructed identity path through any depth. Post-norm places a normalisation on that path at every block, which made deep models hard to train without careful, long warmup. Bounded activations did not buy stability there, and the parameter counts are essentially the same."
+    },
+    {
+      "concept": "The causal mask",
+      "q": "A decoder-only language model is trained on a window of 1,025 tokens: the first 1,024 are the inputs, and the target at each position is the token that follows it. With a causal mask, how many next-token prediction losses does one forward pass provide, and what makes that valid?",
+      "options": [
+        "One: only the last position predicts a token, since the earlier positions lack the full context",
+        "1,024, valid since each token is predicted from the entire sequence, later tokens included",
+        "1,024, valid since the output at position `t` can attend only to positions up to `t`",
+        "1,024, valid only if the sequence is fed in 1,024 separate passes of growing length"
+      ],
+      "answer": 2,
+      "why": "The mask prevents each position from seeing anything after it, so the output at position `t` is a legitimate prediction of token `t + 1` from its prefix alone. All positions are computed in parallel in one pass, which gives a training signal everywhere and is what makes training efficient. Without the mask the model would simply copy the answer from the future."
+    },
+    {
+      "concept": "Loss at initialisation",
+      "q": "A language model with a vocabulary of 50,000 tokens is initialised and evaluated before any training. With the cross-entropy measured in nats, about what loss should it report?",
+      "options": [
+        "About 0.69",
+        "About 4.7",
+        "About 50,000",
+        "About 10.8"
+      ],
+      "answer": 3,
+      "why": "An untrained model should predict close to uniformly, and the cross-entropy of a uniform guess is `log(V) = ln(50,000)`, about 10.8 nats. The perplexity, the exponential of the loss, is then about 50,000, the vocabulary size. 4.7 is the base-10 logarithm. A starting loss far from `log(V)` signals a bug such as a bad initial scale or mismatched targets."
+    },
+    {
+      "concept": "Comparing losses across tokenisers",
+      "q": "Model A reports 3.0 nats per token with a tokeniser that averages 4.0 bytes per token. Model B reports 2.4 nats per token with a tokeniser that averages 3.0 bytes per token. Both are evaluated on the same text. Which model predicts the text better?",
+      "options": [
+        "Model B, since its loss per token is lower and both were scored on the same text",
+        "Model A, since it needs 0.75 nats per byte while model B needs 0.80 nats per byte",
+        "Model B, since shorter tokens are harder to predict and it still has the lower loss",
+        "Neither can be said, since losses from two different tokenisers can never be compared"
+      ],
+      "answer": 1,
+      "why": "A per-token loss depends on how much text a token covers, so it is comparable only after normalising by a unit both models share. Per byte, A pays `3.0 / 4.0 = 0.75` nats and B pays `2.4 / 3.0 = 0.80`, so A assigns the text higher probability. The comparison is possible, just not per token."
+    },
+    {
+      "concept": "The key-value cache",
+      "q": "During autoregressive generation with a key-value cache, the model has already produced `T` tokens. What attention work is needed in each layer to produce the next one?",
+      "options": [
+        "The full `T x T` attention matrix is recomputed, since every position's output changes with a new token",
+        "No attention is computed at all, since the cache already holds the outputs for every future position",
+        "One new row: the new token's query against the stored keys and values, a cost proportional to `T`",
+        "A fixed amount of work independent of `T`, since only the most recent key and value are kept"
+      ],
+      "answer": 2,
+      "why": "Under a causal mask, earlier positions never attend to later ones, so their keys, values and outputs do not change when a token is appended. The cache stores those keys and values; the new token computes its query and attends over them, one row of attention, linear in `T`. Without the cache each step would redo quadratic work. The whole past is kept, not only the latest entry."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Attention as a soft lookup",
+      "q": "Describe scaled dot-product self-attention as a lookup: what queries, keys and values are, how the output at one position is computed, and why the logits are divided by `sqrt(d_k)`.",
+      "reference": "Each position produces three vectors from its current representation: a query, saying what it is looking for; a key, saying what it offers; and a value, the content it would pass on. For a given position, its query is compared with every position's key by a dot product, the scores are divided by `sqrt(d_k)` and passed through a softmax, and the output is the average of all the values weighted by those probabilities. It is a soft lookup: instead of retrieving the one best-matching entry, it blends all entries in proportion to how well they match, which keeps it differentiable. The scaling is needed because a dot product of `d_k` terms has a spread that grows like `sqrt(d_k)`; unscaled, the softmax would saturate at initialisation and pass almost no gradient.",
+      "rubric": [
+        "Says each position emits a query, a key and a value, with the roles of asking, matching and content",
+        "Says scores are dot products of the query with all keys, turned into weights by a softmax",
+        "Says the output is the weighted average of the values, a soft and differentiable form of retrieval",
+        "Says dividing by `sqrt(d_k)` keeps logits at unit scale because unscaled dot products saturate the softmax"
+      ]
+    },
+    {
+      "concept": "Injecting order",
+      "q": "Explain why a Transformer needs positional information at all, and compare absolute position embeddings with rotary embeddings: how each injects position and what the attention score ends up depending on.",
+      "reference": "Self-attention weights positions by content alone, and the feed-forward layers act on each position separately, so the stack is equivariant to permutation: shuffling the input tokens merely shuffles the outputs, and word order would be invisible. Order must be injected. Absolute embeddings, learned or sinusoidal, add a vector determined by the position index to each token embedding at the input, so position enters the residual stream as content and scores can depend on the absolute positions of both tokens. Rotary embeddings act inside attention instead: each pair of query and key coordinates is rotated by an angle proportional to the token's position. The dot product of two rotated vectors depends on the difference of the angles, so the score is a function of the relative offset only.",
+      "rubric": [
+        "Says attention without positional information is permutation equivariant, so word order would be lost",
+        "Says absolute embeddings add a position-dependent vector to the token representation",
+        "Says rotary embeddings rotate query and key coordinates by an angle proportional to position",
+        "Says the rotary score depends only on the relative offset because the dot product depends on the angle difference"
+      ]
+    },
+    {
+      "concept": "Tokenisation",
+      "q": "Describe how byte-pair encoding builds a vocabulary, what trade-off the vocabulary size controls, and why the per-token losses of two models with different tokenisers cannot be compared directly. Say what should be compared instead.",
+      "reference": "Byte-pair encoding starts from a base vocabulary of bytes or characters and repeatedly finds the most frequent adjacent pair of symbols in the training corpus, merges it into a new symbol and adds it to the vocabulary, until the target size is reached. Frequent words become single tokens and rare words are split into pieces, so any text can still be encoded. The vocabulary size trades sequence length against vocabulary size: more merges give shorter sequences, which matters because attention costs `O(T^2)`, but a larger embedding table and rarer tokens with fewer examples each. Since a token covers a different amount of text under each tokeniser, a loss per token measures different things; losses must be converted to a per-byte or per-character basis before comparison.",
+      "rubric": [
+        "Says BPE repeatedly merges the most frequent adjacent pair into a new vocabulary symbol",
+        "Says the vocabulary size trades shorter sequences against a larger vocabulary",
+        "Says per-token losses are not comparable because tokens cover different amounts of text under different tokenisers",
+        "Says the comparison must be made per byte or per character"
+      ]
+    },
+    {
+      "concept": "The causal mask and loss sanity checks",
+      "q": "You implement a decoder-only language model. At initialisation the loss is close to `log(V)`, as expected, but within a few hundred steps the training loss falls almost to zero on ordinary text. Explain what the causal mask is for, what this symptom indicates, and how you would confirm it.",
+      "reference": "The causal mask restricts position `t` to attend only to positions up to `t`, so its output is a prediction of the next token from the prefix alone. That is what lets one forward pass produce a valid training signal at every position. Natural text is not predictable to near-zero loss: a perplexity close to one means the model is not predicting but reading the answer. The likely cause is a leak of future tokens, through a mask that is missing, has the wrong orientation or is off by one, or through targets that are not shifted relative to inputs. To confirm, change a token late in a sequence and check that outputs at all earlier positions are unchanged; any change proves that information flows backwards.",
+      "rubric": [
+        "Says the mask limits position `t` to positions up to `t`, making each output a prediction from the prefix alone",
+        "Says near-zero loss on real text is implausible because next tokens are not that predictable",
+        "Diagnoses leakage of future tokens, through a wrong or missing mask or unshifted targets",
+        "Proposes a test, such as perturbing a later token and checking that earlier outputs do not change"
+      ]
+    }
+  ]
+}

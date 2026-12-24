@@ -1,0 +1,161 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Scripting the build and the test run",
+      "q": "A regression run consists of six steps that an engineer performs by hand from memory. What does putting them in one script chiefly buy the project?",
+      "options": [
+        "Each individual step executes faster, since a script has less overhead than a person typing commands",
+        "The run happens the same way every time, for anyone and for an automated job, with no step skipped",
+        "The simulator's results become more accurate, since a script removes rounding in the comparisons",
+        "The steps no longer need to be understood, since the script documents the design's intent in full"
+      ],
+      "answer": 1,
+      "why": "A scripted run is repeatable: the same commands in the same order with the same options, whoever starts it, including a machine with nobody watching. That is what makes a result comparable from one day to the next. The steps themselves run no faster, and a script changes nothing about the numerical results it launches."
+    },
+    {
+      "concept": "Generated files have one source",
+      "q": "A register map is defined in one file, and a script emits a C header, an HDL package and a documentation page from it. An engineer fixes a wrong offset by editing the generated C header directly. What follows?",
+      "options": [
+        "The fix is complete, since the HDL package and the documentation read their offsets from the C header",
+        "The generator detects the manual edit on its next run and copies it back into the definition file",
+        "The fix is safe provided the header is committed, because committed files are not regenerated",
+        "The three artifacts now disagree, and the next run of the generator silently restores the wrong offset"
+      ],
+      "answer": 3,
+      "why": "Generation runs one way, from the definition to the artifacts. Editing an output changes one of three copies, so firmware and hardware now use different offsets, and the edit is overwritten the next time the script runs. The correction belongs in the definition, after which all three are regenerated together. Committing the file does not stop it being regenerated."
+    },
+    {
+      "concept": "NumPy's array model: views",
+      "q": "With NumPy, `a` is a one-dimensional array of ten samples. The code runs `b = a[2:5]` and then `b[0] = 99`. What is the state of `a` afterwards?",
+      "options": [
+        "`a[2]` is now 99, because a basic slice is a view onto the same underlying buffer",
+        "`a` is unchanged, because slicing an array always produces an independent copy",
+        "`a[0]` is now 99, because the index into `b` is applied to the original array",
+        "`a` is unchanged, and the assignment raises an error, since slices of an array are read-only"
+      ],
+      "answer": 0,
+      "why": "A NumPy array is a description of a block of memory: a data buffer plus shape, type and strides. A basic slice makes a new description of the same buffer, not a copy, so writing through `b` writes into `a` at the corresponding position, index 2. This differs from a Python list, where a slice copies, and it is a common source of corrupted reference data."
+    },
+    {
+      "concept": "NumPy's array model: fixed-width element types",
+      "q": "With NumPy, two arrays are created with `dtype=np.uint8`, holding 200 and 100 in their first elements. What is the first element of their sum, `a + b`?",
+      "options": [
+        "300, because NumPy promotes the result to a wider integer type whenever a sum does not fit",
+        "255, because NumPy integer arithmetic saturates at the largest representable value",
+        "44, because the elements are 8-bit and the sum wraps around modulo 256 without warning",
+        "An exception is raised, because NumPy checks every element of the result for overflow"
+      ],
+      "answer": 2,
+      "why": "Every element of an array has the same fixed-width machine type, and adding two `uint8` arrays gives a `uint8` array. 300 does not fit in 8 bits, so the result is 300 minus 256, which is 44, with no error. This is unlike a Python integer, which grows as needed. A model that should not wrap must use a wider type deliberately."
+    },
+    {
+      "concept": "A golden reference must model the hardware's arithmetic",
+      "q": "A testbench compares a fixed-point hardware filter against a NumPy model written in double-precision floating point, requiring exact equality. The outputs differ in the last bit on many samples. What is the sound conclusion?",
+      "options": [
+        "The hardware has an arithmetic bug, since a double-precision model is always the more exact of the two",
+        "NumPy is unsuitable as a reference for hardware, so the model has to be rewritten in the HDL instead",
+        "The comparison should be run with fewer samples, since the last-bit errors come from the length of the test",
+        "The model does not reproduce the hardware's word lengths and rounding, so exact equality was never due"
+      ],
+      "answer": 3,
+      "why": "A floating-point model computes a slightly different function from a fixed-point datapath, which quantises and rounds at defined places. For a bit-exact comparison the model must apply the same word lengths and rounding in integers. Otherwise the check needs a justified tolerance. A mismatch against an idealised model proves nothing about the hardware, and rewriting the model in HDL removes its independence."
+    },
+    {
+      "concept": "Plotting as an instrument",
+      "q": "A capture of 4096 converter samples of a clean sine wave is suspected of containing a small interfering tone 60 dB below the signal. Which view of the data is most likely to make it visible?",
+      "options": [
+        "A time plot of all 4096 samples, where the tone appears as a slow ripple along the peaks of the sine",
+        "A spectrum of the capture on a logarithmic scale, where the tone stands as its own line",
+        "A printed table of the minimum, maximum, mean and standard deviation of the capture",
+        "A time plot zoomed to the first 20 samples, where each sample can be read off exactly"
+      ],
+      "answer": 1,
+      "why": "A tone 60 dB down has one thousandth of the signal's amplitude, far too small to see against the sine in the time domain at any zoom. In the frequency domain the signal and the interferer occupy different bins, and a logarithmic axis shows a line a thousand times smaller clearly. Summary statistics hardly change at all."
+    },
+    {
+      "concept": "Plotting to tell one bug from another",
+      "q": "A hardware block's output differs from the model's on almost every sample. Plotting both on the same axes shows two identical waveforms, with the hardware trace three samples later. What is the sound reading?",
+      "options": [
+        "The comparison ignores the block's pipeline latency; aligning the two streams is the first fix to try",
+        "The arithmetic in the hardware is wrong on nearly every sample and the datapath has to be redesigned",
+        "The model has a rounding error that happens to grow over the first three samples of each run",
+        "The capture lost three samples at the start, so the hardware is dropping data at its input port"
+      ],
+      "answer": 0,
+      "why": "A count of mismatches says only that the streams differ. The plot shows how: the same shape with a constant shift means the values are right and the alignment is wrong, which is what pipeline registers produce. An arithmetic fault would change the shape. Dropped samples are possible but would be a secondary guess, since a fixed delay is the expected behaviour of a pipeline."
+    },
+    {
+      "concept": "Quantising a value to fixed point",
+      "q": "A filter coefficient of 0.7 is to be stored as a signed fixed-point number with 7 fractional bits, rounding to the nearest representable value. Which integer is stored?",
+      "options": [
+        "70",
+        "89",
+        "90",
+        "179"
+      ],
+      "answer": 2,
+      "why": "Seven fractional bits mean the stored integer is the value times 2^7. 0.7 times 128 is 89.6, which rounds to 90, representing 90/128, about 0.7031. Truncating would give 89. The value 179 comes from scaling by 256, which is 8 fractional bits, and 70 confuses a decimal scale with a binary one."
+    },
+    {
+      "concept": "Deciding word lengths in simulation",
+      "q": "A design needs the narrowest coefficient width that still meets a stated error limit against the ideal filter. Which experiment settles it at the least cost?",
+      "options": [
+        "Build the hardware at the widest width the device allows, and reduce it later only if resources happen to run short",
+        "Quantise the model at a range of widths, measure the output error for each, and take the narrowest that passes",
+        "Synthesize the design once at each candidate width and compare the resource reports that the tool produces",
+        "Take the width of the converter that feeds the filter, since coefficients need no more bits than the data"
+      ],
+      "answer": 1,
+      "why": "The question is about numerical error, and a fixed-point model answers it in seconds per width: quantise, run the same stimulus, compare with the floating-point result. Synthesis reports give cost but say nothing about error, and each run is slow. Starting wide wastes resources by default, and the coefficient width needed is not determined by the data width."
+    }
+  ],
+  "open": [
+    {
+      "concept": "One definition, several generated artifacts",
+      "q": "A block's register map is needed by the firmware as a C header, by the hardware as an HDL package and by users as documentation. Explain why these should be generated from a single definition by a script, what goes wrong when they are maintained by hand, and one rule the team must follow for generation to keep working.",
+      "reference": "The three artifacts state the same facts: names, offsets, field positions, reset values. Kept by hand they are three copies edited by different people at different times, and nothing forces them to agree, so sooner or later the firmware writes to an offset the hardware decodes differently, and the documentation describes neither. That class of bug is silent and is found late, on a board. Defining the map once in a simple data file and emitting all three with a script makes agreement structural: a change is made in one place and every artifact follows. The rule is that generated files are never edited by hand; a correction goes into the definition or the generator, and the outputs are regenerated.",
+      "rubric": [
+        "Says the three artifacts carry the same information, so separate hand-kept copies can diverge because nothing forces agreement",
+        "Says the consequence is firmware, hardware or documentation disagreeing on an offset or field, found late",
+        "Says generating all outputs from one definition makes them consistent because a change is made in one place",
+        "Says generated outputs must not be hand-edited, because the next generation overwrites the edit or the copies diverge again"
+      ]
+    },
+    {
+      "concept": "The NumPy golden reference",
+      "q": "Explain what a golden reference model is for a DSP or accelerator block, why it is usually written with NumPy arrays, and what the model must reproduce before its output can be compared bit for bit with the hardware.",
+      "reference": "A golden reference is an independent, simple implementation of what the block is supposed to compute. The same stimulus is fed to the model and to the hardware simulation, and the outputs are compared; a difference means one of them is wrong. NumPy suits this because a filter, a transform or a matrix operation over a whole array of samples is a few lines, short enough to be checked by reading, and it runs quickly on long test vectors. For a bit-exact comparison the model must mirror the hardware's arithmetic: the same word lengths, the same rounding or truncation at the same points, and the same overflow behaviour, using integer types on purpose. The block's latency must also be accounted for when aligning the streams.",
+      "rubric": [
+        "Says the reference is an independent implementation of the intended function whose output is compared with the hardware's for the same stimulus",
+        "Says NumPy fits because whole-array operations make the model short enough to trust and fast enough for long vectors",
+        "Says a bit-exact comparison needs the model to reproduce word lengths, rounding and overflow, because floating point computes a slightly different result",
+        "Says the hardware's latency must be accounted for, or says a floating-point comparison needs a justified tolerance"
+      ]
+    },
+    {
+      "concept": "Plotting as an instrument",
+      "q": "A capture from a board is reported as failing: 3 percent of samples differ from the expected values. Explain why that number is a poor basis for debugging, and describe two plots you would make and what each could reveal.",
+      "reference": "A mismatch count says that something is wrong and nothing about what. Very different faults give similar counts: a fixed delay, a stuck bit, an overflow at the peaks, an interfering tone, a slow drift. Plotting turns the capture into a shape that can be recognised. The error against time, expected minus captured, shows whether errors cluster at signal peaks, which suggests overflow, appear at regular intervals, which suggests a counter or a clock relationship, or grow steadily, which suggests accumulation. Overlaying both waveforms shows a shift or a scaling error at once. A spectrum on a logarithmic scale shows spurious tones, harmonics from clipping and a raised noise floor that are invisible in the time domain.",
+      "rubric": [
+        "Says a mismatch count does not distinguish causes, because different faults produce similar counts",
+        "Describes a time-domain plot, error over time or an overlay, and says what pattern it reveals such as a shift, errors at peaks or periodic errors",
+        "Describes a spectrum and says it reveals tones, harmonics or noise floor that cannot be seen in the time domain",
+        "Links at least one visible pattern to a specific hardware cause such as overflow, latency or interference"
+      ]
+    },
+    {
+      "concept": "Fixed-point simulation before hardware",
+      "q": "Describe how you would use Python to choose the word lengths of a fixed-point filter before writing any HDL, and explain why this decision is made in Python and not in the hardware description.",
+      "reference": "Start from a floating-point model that meets the specification and treat its output as the ideal. Then build a fixed-point version in integers: scale the coefficients and data by a power of two, round them to a chosen number of bits, and apply the same truncation or rounding and the same overflow behaviour the hardware would have at each stage. Run both on representative stimulus, including worst-case amplitudes, and measure the error, as a maximum, a noise level or a spectrum. Repeat over a range of widths and keep the narrowest that meets the requirement with margin. This belongs in Python because each trial takes seconds and the error is easy to measure and plot, whereas a width fixed in hardware costs area and timing and is slow to revisit.",
+      "rubric": [
+        "Says a floating-point model serves as the ideal against which the fixed-point version is measured",
+        "Says the fixed-point model uses scaled integers with the hardware's rounding and overflow behaviour applied explicitly",
+        "Says the widths are swept and the error measured, choosing the narrowest that meets the requirement",
+        "Says Python is the place because trials are fast and cheap, while widths committed to hardware cost resources and are slow to change"
+      ]
+    }
+  ]
+}

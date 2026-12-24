@@ -1,0 +1,161 @@
+{
+  "course": "SUPPLY",
+  "label": "Software supply chain & SBOM",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "An SBOM answers what is in the artifact",
+      "q": "A critical vulnerability is announced in a widely used logging library. Company A keeps a software bill of materials for every release it ships; company B keeps none. What is the practical difference on that day?",
+      "options": [
+        "A's products are unaffected, since an SBOM blocks vulnerable components outright",
+        "A can find which of its products contain the affected version in minutes",
+        "A's SBOMs patch the library automatically in every deployed product",
+        "A can prove that the library was not tampered with on its way to deploy"
+      ],
+      "answer": 1,
+      "why": "An SBOM is an inventory: components, versions and hashes for each artifact, including indirect dependencies. It turns the question of exposure into a lookup, where company B must inspect every product by hand. It fixes nothing, blocks nothing and makes no statement about tampering, which is what signatures and provenance address."
+    },
+    {
+      "concept": "An SBOM answers what is in the artifact",
+      "q": "Every release of a product ships with an accurate SBOM that lists each component with its version and licence. Which question can these SBOMs not answer?",
+      "options": [
+        "Which version of a given library is shipped inside one particular release of it",
+        "Which of the releases include the component named in a newly published advisory",
+        "Which licences apply to the components that this product bundles together",
+        "Whether each release was built by the trusted pipeline from the stated source"
+      ],
+      "answer": 3,
+      "why": "The three questions of supply chain defence have different answers. Contents, and therefore versions, vulnerability matching and licences, come from the SBOM. Origin, meaning which source and which build process produced the artifact, comes from provenance. A list of ingredients can be perfectly accurate for an artifact that was built somewhere it should not have been."
+    },
+    {
+      "concept": "Provenance answers where the artifact came from",
+      "q": "An attacker with stolen registry credentials uploads a binary built on their own laptop under a project's name. Which control lets consumers detect that it was not produced by the project's build system?",
+      "options": [
+        "Provenance signed by the build platform, which this binary cannot present",
+        "An SBOM that lists the components which the binary claims to contain",
+        "A checksum published in the same registry next to the uploaded binary",
+        "A lockfile in the source repository that pins the project's dependencies"
+      ],
+      "answer": 0,
+      "why": "Provenance is a statement signed by the build platform naming the source and the process that produced an artifact. A binary built elsewhere has none that verifies, so a consumer who requires it rejects the upload. The attacker can write any SBOM and publish any checksum next to their own file, and a lockfile governs builds, not uploads."
+    },
+    {
+      "concept": "A signature answers whether it was altered since",
+      "q": "A company's source repository is clean, but its build server is compromised and inserts malicious code during compilation. The output is then signed with the company's release key. What does a valid signature tell customers?",
+      "options": [
+        "That the binary matches the reviewed source, since signing verifies the build",
+        "That the binary holds no malicious code, since signing includes a scan",
+        "Only that the binary is the one the company signed, unchanged since then",
+        "Nothing at all, since a signature on a compromised build fails to verify"
+      ],
+      "answer": 2,
+      "why": "A signature binds exact bytes to a signer. It verifies perfectly on a malicious binary if that binary is what was signed, which is how a compromised build system reaches customers through a trusted channel. It says nothing about how the bytes were produced. That is why provenance and a hardened build are separate requirements."
+    },
+    {
+      "concept": "SLSA levels grade how hard provenance is to forge",
+      "q": "What do higher SLSA build levels express about an artifact?",
+      "options": [
+        "How few known vulnerabilities there are among the artifact's dependencies",
+        "How hard it is to forge or tamper with the provenance of the artifact",
+        "How complete the artifact's bill of materials is, taken field by field",
+        "How strong the encryption applied to the artifact while in transit is"
+      ],
+      "answer": 1,
+      "why": "The build levels describe the trustworthiness of the provenance: from merely existing, to being signed by a hosted build platform, to coming from a platform hardened so that the build itself cannot falsify it. A higher level means a consumer can rely more on the claim of origin. It measures neither vulnerabilities nor SBOM completeness nor transport."
+    },
+    {
+      "concept": "Keyless signing ties a signature to an identity",
+      "q": "In keyless signing of the Sigstore kind, what takes the place of a long-lived private signing key?",
+      "options": [
+        "A shared password that each maintainer types in when publishing a release",
+        "A permanent key held by the registry, which signs releases on behalf of the project",
+        "No key of any kind, since the hash of the artifact serves as the signature",
+        "A one-time key, certified for a few minutes against the signer's OIDC identity"
+      ],
+      "answer": 3,
+      "why": "The signer proves an identity through OIDC, a certificate authority issues a certificate valid for minutes that binds a freshly generated key to that identity, the artifact is signed and the key is discarded. There is still a key, but none that lives long enough to be stolen. Verification then asks which identity signed, not which key."
+    },
+    {
+      "concept": "The transparency log",
+      "q": "What role does the public transparency log play in keyless signing?",
+      "options": [
+        "It records each signing event publicly, so misuse of an identity can be found",
+        "It stores the private keys, so that any lost signature can be regenerated later on",
+        "It encrypts the artifacts, so that only verified consumers can pull them",
+        "It scans every signed artifact for malware before the entry is accepted"
+      ],
+      "answer": 0,
+      "why": "Because the certificate expires within minutes, the verifier needs proof the signature was made while it was valid; the log entry provides that. Being public and append-only, it also lets an owner see every signature made under their identity, so a forged or unexpected one is discoverable. It holds no private keys and inspects no content."
+    },
+    {
+      "concept": "Nothing helps unless it is verified at deploy time",
+      "q": "An organisation signs every image and generates provenance for it. Its deployment step pulls images by name and checks nothing. An attacker pushes an unsigned image under an existing name. What happens?",
+      "options": [
+        "The registry refuses it, since unsigned images cannot be stored next to signed ones",
+        "The cluster refuses it, since container runtimes verify signatures by default",
+        "It is deployed, since no step checked the signature and refused the failure",
+        "It is deployed, but the missing signature leaves it with no network access"
+      ],
+      "answer": 2,
+      "why": "Signatures and provenance are evidence, and evidence has an effect only where something examines it and acts. Without an enforcement point that verifies before admitting an artifact and rejects what fails, signed and unsigned images are treated alike. Registries and runtimes do not enforce this by default; a policy has to be put in place."
+    },
+    {
+      "concept": "Verify by identity, not merely by validity",
+      "q": "With keyless signing in use, a deploy-time policy accepts any image that carries a cryptographically valid signature, whoever made it. Why is this insufficient?",
+      "options": [
+        "Keyless signatures expire in minutes, so no image can pass the check later on",
+        "Anyone can sign with their own identity, so the policy must name the expected signer",
+        "A valid signature cannot be checked without access to the signer's private key",
+        "Transparency logs are private, so the cluster cannot look the signature up"
+      ],
+      "answer": 1,
+      "why": "Keyless signing is open to anyone with an identity, so an attacker can produce a perfectly valid signature as themselves. Validity shows that someone signed. The policy must state who is expected, typically the identity of the project's build workflow and its issuer. Signatures stay verifiable through the log, using public information only."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Three questions: contents, origin, alteration",
+      "q": "Supply chain defence can be organised around three questions about an artifact. State the three questions, the mechanism that answers each, and for each mechanism one thing it does not tell you.",
+      "reference": "What is in this artifact? A software bill of materials lists its components, versions and hashes, including transitive dependencies, so a newly announced vulnerability can be matched to affected products quickly. It does not tell you where the artifact was built or whether it is safe. Where did it come from? Provenance is a statement signed by the build platform of which source and which process produced the artifact, and the SLSA levels grade how hard that statement is to forge. It does not tell you the source itself was benign. Has it been altered since? A signature binds the bytes to a signer, so any later change is detected. It does not tell you how those bytes were produced, so a compromised build can yield a validly signed artifact.",
+      "rubric": [
+        "Says an SBOM answers what is inside by listing components, versions and hashes, and names a limit",
+        "Says provenance answers where it came from as a signed statement by the build platform of source and process, and names a limit",
+        "Says a signature answers whether it was altered since signing, and names a limit",
+        "Says the three are complementary because none covers what the others establish"
+      ]
+    },
+    {
+      "concept": "Keyless signing",
+      "q": "Explain how keyless signing works and what problem it removes compared with a project that signs releases with one long-lived private key. Say what a verifier checks.",
+      "reference": "With a long-lived key, whoever steals the key can sign anything as the project until the theft is noticed and every consumer is told to distrust it; the key must be stored, protected and rotated. In keyless signing the signer authenticates through OIDC, for example as a specific build workflow. A certificate authority issues a certificate valid for a few minutes that binds a freshly generated key pair to that identity. The artifact is signed, the event is recorded in a public append-only transparency log and the private key is thrown away. There is no standing key to steal. A verifier checks that the signature matches the artifact, that the certificate names the expected identity and issuer, and that the log shows the signing occurred while the certificate was valid.",
+      "rubric": [
+        "Says a long-lived key is a liability because theft lets an attacker sign as the project until revoked",
+        "Says keyless signing binds a short-lived certificate and one-time key to an OIDC identity",
+        "Says the signing is recorded in a public transparency log, which proves timing and exposes misuse",
+        "Says the verifier checks the expected identity and issuer, not just that a signature is valid"
+      ]
+    },
+    {
+      "concept": "Verification at deploy time",
+      "q": "A team generates SBOMs, provenance and signatures for all its container images but has seen no change in its security. Explain what is missing and describe what the deploy-time check should verify and do.",
+      "reference": "Producing evidence changes nothing unless something examines it and acts on the result. If the deployment path pulls whatever image a name points at, a tampered, unsigned or externally built image is admitted exactly as a legitimate one. The missing piece is an enforcement point, such as an admission control in the cluster or a gate in the deploy pipeline, that verifies before running. It should check that the image digest carries a valid signature from the expected identity, not from anyone; that its provenance shows the expected source repository and build workflow; and it should refuse to deploy on any failure, with the refusal logged. Policy can also consult the SBOM to block components with known critical vulnerabilities.",
+      "rubric": [
+        "Says signatures and provenance have no effect because nothing verifies them before deployment",
+        "Says an enforcement point at deploy time must check the signature against the expected signer identity",
+        "Says it should check provenance against the expected source and build process",
+        "Says the check must reject artifacts that fail, not merely report them"
+      ]
+    },
+    {
+      "concept": "Attacks on the assembly line; pinning and lockfiles",
+      "q": "Describe three different points at which the software supply chain has been attacked. Then explain what dependency pinning with a lockfile protects against, and what it does not.",
+      "reference": "Software is mostly other people's code assembled by automated builds, and each stage is a target. The build system: an attacker inside it inserts code during compilation, so clean source yields a malicious, properly signed release. A maintainer account or a trusted maintainer: malicious changes enter an upstream project that many others depend on. Public registries: packages with look-alike names, or new malicious versions of real ones, are published and pulled in by builds. A lockfile records the exact version and hash of every dependency, direct and transitive, so each build uses the same reviewed inputs and a newly published malicious version or a swapped file is not picked up silently. It does not help if the pinned version was already malicious, and updates still need review.",
+      "rubric": [
+        "Names compromise of the build system as one point of attack, where code is inserted during the build",
+        "Names compromise of a maintainer or upstream project, and malicious packages on public registries",
+        "Says a lockfile fixes exact versions and hashes so builds do not silently pull new or altered packages",
+        "Says pinning does not protect when the pinned version is itself malicious, so updates must be reviewed"
+      ]
+    }
+  ]
+}

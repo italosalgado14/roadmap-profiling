@@ -1,0 +1,161 @@
+{
+  "course": "SYSDES",
+  "label": "Distributed systems",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Partial failure",
+      "q": "A pipeline sends a write request to a remote service and the request times out. What does the caller know about the write?",
+      "options": [
+        "Nothing certain: it may have succeeded, failed, or still be in flight",
+        "That it failed, since a successful write always returns its reply in time",
+        "That it succeeded, since a timeout can only occur on the way back",
+        "That it will be rolled back by the service once the timeout expires"
+      ],
+      "answer": 0,
+      "why": "A timeout means only that no reply arrived in time. The request may have been lost, may be queued, or may have been applied with the reply lost on the way back, and from the caller's side these look the same. This is the defining difficulty of partial failure, and the reason retried operations must be safe to repeat."
+    },
+    {
+      "concept": "Operations must be safe to repeat",
+      "q": "A client sends \"add 100 to account 7\", gets a timeout, and retries. Which design makes the retry safe?",
+      "options": [
+        "Shortening the timeout, so that fewer requests are still in doubt when the retry is sent out",
+        "Waiting for twice the timeout before the retry, by which time the first attempt has surely failed",
+        "Attaching a unique request identifier that the server records, so that a repeat is not applied again",
+        "Sending the retry to a different replica, which has not seen the first attempt and so cannot repeat it"
+      ],
+      "answer": 2,
+      "why": "The first attempt may have been applied, so the retry can add 100 twice. An identifier that the server remembers turns the operation into one that can be repeated without a second effect. No waiting time proves the first attempt failed, a shorter timeout creates more doubtful requests, and another replica would simply apply the addition again."
+    },
+    {
+      "concept": "Bounded retries with backoff and jitter",
+      "q": "A thousand clients lose a dependency at the same moment and all retry with the same exponential backoff schedule. Why add random jitter to the delays?",
+      "options": [
+        "It shortens the average wait, so that each client gets its reply sooner than without jitter",
+        "It spreads the retries over time, so clients that failed together do not return in waves",
+        "It lets the server tell retried requests from new ones, so that it can discard the duplicates",
+        "It removes the need to cap the number of retries, since random delays cannot overload a server"
+      ],
+      "answer": 1,
+      "why": "Without jitter every client waits the same time and the whole crowd retries at once, again and again, hitting a recovering service with spikes. Randomising the delay spreads the same load evenly. Jitter does not make any one client faster, does not identify duplicates, and does not replace a limit on retries, which is still needed to stop load multiplying."
+    },
+    {
+      "concept": "What a reader sees when replicas disagree",
+      "q": "A database replicates asynchronously from a leader to followers. A user saves a profile change, which is written to the leader, and the next page load reads from a follower and shows the old profile. What explains it?",
+      "options": [
+        "The write was lost, since asynchronous replication discards writes when a follower is busy",
+        "The follower rejected the change, since it conflicted with a value the follower held",
+        "The leader has not committed the write and will only do so when a follower asks for it",
+        "The follower has not yet applied the change, so for a moment it serves an older state"
+      ],
+      "answer": 3,
+      "why": "With asynchronous replication the leader confirms a write before followers have it, so a follower can lag and serve stale data. The write is safe on the leader and will arrive: the copies converge, which is eventual consistency. Reading your own writes needs a stronger guarantee, for instance routing that user's reads to the leader for a while."
+    },
+    {
+      "concept": "Linearizability",
+      "q": "What does a linearizable store promise its clients?",
+      "options": [
+        "That all replicas will come to hold the same value at some point after the writes have stopped",
+        "That each transaction runs as if no other transaction were running at the same time",
+        "That once a write completes, every later read returns it or a newer value, as with one copy",
+        "That a confirmed write survives the loss of any single machine in the cluster"
+      ],
+      "answer": 2,
+      "why": "Linearizability makes a replicated store behave like a single copy: after a write finishes, no client anywhere can read an older value. Convergence at some later point is eventual consistency, a much weaker promise. Running transactions as if alone is serializability, a property of isolation, and surviving machine loss is durability. They are separate guarantees."
+    },
+    {
+      "concept": "Stronger guarantees cost latency or availability",
+      "q": "A network fault cuts a three-replica store into a side with two replicas and a side with one. The store is configured to stay linearizable. What must the single isolated replica do?",
+      "options": [
+        "Refuse or delay requests, since it cannot know what the other two have accepted",
+        "Keep accepting reads and writes, and merge its changes when the network heals",
+        "Serve reads from its local copy, since reads can never violate linearizability",
+        "Elect itself leader, so that clients on its side of the fault are still served"
+      ],
+      "answer": 0,
+      "why": "The isolated replica cannot tell whether the majority side has accepted newer writes, so anything it serves might be stale and anything it accepts might conflict. To keep the single-copy illusion it must stop answering, which is availability paid for consistency. Serving local reads can return old values, and accepting writes or electing itself gives two diverging histories."
+    },
+    {
+      "concept": "Sharding makes cross-shard operations harder",
+      "q": "A database is sharded by `customer_id` across twenty machines. Which operation is now markedly harder than it was on one machine?",
+      "options": [
+        "Reading all orders of one customer, looked up by that customer's `customer_id`",
+        "Inserting a new order for an existing customer into that customer's shard",
+        "Updating two rows of the same customer inside a single local transaction",
+        "Atomically moving credit between two customers that live on different shards"
+      ],
+      "answer": 3,
+      "why": "Sharding keeps each customer's data on one machine, so anything addressed by one `customer_id` stays a local operation. A transfer between customers on different shards must change two machines atomically, which needs coordination across them and can fail halfway. Operations that span shards, including queries over all customers, are the price of the added capacity."
+    },
+    {
+      "concept": "Consensus",
+      "q": "What does a consensus algorithm provide to a cluster that keeps a replicated log?",
+      "options": [
+        "Agreement of all machine clocks, so that events can be ordered by their timestamps",
+        "Agreement on a single value, such as who leads, despite failures, while a majority can communicate",
+        "Faster writes, because any machine may accept a write without contacting the others",
+        "Continued progress even when most of the machines are down, for as long as one of them still survives"
+      ],
+      "answer": 1,
+      "why": "Consensus lets a group decide one value and never two, for example one leader per term or one entry per log position, even when machines crash or messages are lost. It needs a majority, so it stops making progress when most machines are unreachable, and it costs extra round trips. It does not synchronise clocks."
+    },
+    {
+      "concept": "Clocks disagree",
+      "q": "Two machines accept writes to the same key, and the store keeps whichever write has the later wall-clock timestamp. Machine A's clock runs two seconds fast and machine B's clock is accurate. A writes a value, and one second later in real time B writes a newer value. What happens?",
+      "options": [
+        "Both values are kept, since the store detects that the two clocks disagree",
+        "B's write wins, since it arrived at the store after A's write had arrived",
+        "The store rejects both writes until the two clocks have been synchronised",
+        "B's newer write is silently discarded, since A's timestamp is the later one"
+      ],
+      "answer": 3,
+      "why": "A's timestamp is two seconds ahead of real time and B's write comes one second later, so A's still looks newer by one second and B's update is dropped with no error. Clocks on different machines always differ somewhat, so ordering by timestamp is unsafe. Ordering should come from something the system controls, such as a log position or a version number."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Partial failure, timeouts and safe retries",
+      "q": "A pipeline step calls a remote service to record a batch as loaded. Explain what partial failure means for this call, and why the call needs all three of a timeout, a bounded retry with backoff, and an operation that is safe to repeat.",
+      "reference": "Partial failure means one part of the system fails while the rest runs, and the caller cannot see which part. If no reply comes, the request may have been lost, may still be in flight, or may have succeeded with the reply lost. A timeout is needed because otherwise the caller waits for ever on a reply that will never come. A retry is needed because many failures are transient, but it must be bounded and spaced with backoff, ideally with jitter, or retries from many callers multiply load on a struggling service and keep it down. Since the first attempt may have succeeded, the retry can apply the operation twice, so it must be idempotent, for example keyed by the batch identifier.",
+      "rubric": [
+        "Says a missing reply leaves three possibilities, succeeded, failed or in flight, that the caller cannot tell apart",
+        "Says a timeout is needed because without one the caller can wait indefinitely",
+        "Says retries must be bounded and backed off because unlimited immediate retries multiply load on a failing service",
+        "Says the operation must be idempotent because a retry may repeat an attempt that already succeeded"
+      ]
+    },
+    {
+      "concept": "Replication and consistency models",
+      "q": "Explain why replicating data raises the question of consistency, contrast linearizable and eventual consistency by what a reader may see, and state what the stronger guarantee costs.",
+      "reference": "Replication keeps copies on several machines for durability and read capacity. Copies cannot be updated at the same instant, so at any moment they may disagree, and the system must define what a reader sees then. Linearizable consistency promises the behaviour of a single copy: once a write completes, every later read returns that value or a newer one, whichever replica answers. Eventual consistency promises only that the copies converge if writes stop; meanwhile a reader may see stale data, or a newer value followed by an older one from another replica. The stronger guarantee costs coordination: writes and often reads must wait for several replicas, which adds latency, and during a network partition replicas that cannot reach a majority must refuse requests, which costs availability.",
+      "rubric": [
+        "Says replicas can disagree because copies are not updated at the same instant, so the reader's view must be defined",
+        "Says linearizable means that after a write completes every later read sees it or newer, as if there were one copy",
+        "Says eventual means copies converge later, so a reader can meanwhile see stale values",
+        "Says the stronger guarantee costs latency from coordination, or availability during a partition"
+      ]
+    },
+    {
+      "concept": "Backpressure",
+      "q": "A producer emits 50,000 events per second and its consumer can process 20,000. Explain what happens when nothing limits the producer, what backpressure is, and what choices a system has when the consumer cannot keep up.",
+      "reference": "The consumer falls behind by 30,000 events every second, and the difference has to go somewhere. In an in-memory queue it grows until memory runs out and the process crashes, losing what was queued; in a durable log the lag grows until data ages out of retention before it is read. Either way latency rises without limit. Backpressure is a signal that travels from the slow consumer back to the producer and makes it slow down, so the system runs at the rate of its slowest stage with bounded buffers. When the producer cannot be slowed, the remaining choices are explicit: buffer up to a limit on durable storage, drop or sample events deliberately, or add consumer capacity. What must not happen is an unbounded buffer hiding the problem.",
+      "rubric": [
+        "Says the backlog grows without bound, ending in memory exhaustion, data loss or ever-increasing lag",
+        "Says backpressure is a signal from consumer to producer that slows the producer to the consumer's rate",
+        "Says buffers must be bounded because an unbounded buffer only postpones the failure",
+        "Names the alternatives when the producer cannot slow: bounded durable buffering, deliberate dropping, or more consumer capacity"
+      ]
+    },
+    {
+      "concept": "Consensus",
+      "q": "Explain what problem consensus solves, using leader election as the example. Say what it guarantees, what it requires in order to make progress, and where a data engineer meets it without implementing it.",
+      "reference": "A replicated system needs its machines to agree on certain single facts, above all who the leader is. Without agreement, a network fault can leave two machines each believing it leads and each accepting writes, and the two histories diverge. Consensus is the mechanism by which a group decides one value despite crashes and lost messages: at most one value is ever chosen, and once chosen it stays chosen. It requires a majority of the machines to be able to communicate, so a minority that is cut off cannot elect a leader or accept writes, and it makes no progress while most machines are down. A data engineer meets it underneath coordination services, replicated logs such as a streaming platform's metadata and partition leadership, and distributed databases.",
+      "rubric": [
+        "Says consensus makes a group of machines agree on one value, such as a single leader, despite failures",
+        "Says without it two machines can both act as leader and accept conflicting writes",
+        "Says it requires a reachable majority, so a minority side or a mostly-down cluster cannot make progress",
+        "Names where it sits in practice, such as coordination services, replicated logs or distributed databases"
+      ]
+    }
+  ]
+}

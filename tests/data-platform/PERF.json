@@ -1,0 +1,161 @@
+{
+  "course": "PERF",
+  "label": "Query & Spark performance tuning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A filter wrapped in a function defeats pruning",
+      "q": "A table is partitioned by `event_date`. A query filters with `WHERE to_char(event_date, 'YYYY-MM') = '2026-03'` and the profile shows every partition scanned. The engine prunes only on direct comparisons with the partition column. What is the fix?",
+      "options": [
+        "Add a `LIMIT` to the query, so that the scan can stop as soon as enough rows have been found",
+        "Compare the column directly: `event_date >= '2026-03-01' AND event_date < '2026-04-01'`",
+        "Raise the number of shuffle partitions, so that each scan task has less data to read",
+        "Cache the whole table in memory, so that the full scan only has to be paid for once"
+      ],
+      "answer": 1,
+      "why": "The engine prunes by comparing the filter with each partition's value. Wrapped in a function, the column must be computed row by row, so every partition is read first. A range on the bare column gives the same rows and lets all other months be skipped. The other options leave the full scan in place and treat its symptoms."
+    },
+    {
+      "concept": "Scanning too much",
+      "q": "A table is partitioned by date. A query filters only on `customer_id = 42`, and the profile shows every file read although 0.1 percent of rows match. Why, and what is the structural remedy?",
+      "options": [
+        "The join strategy is wrong, and the remedy is to broadcast the customer table to all executors",
+        "One customer holds most of the rows, and the remedy is to salt the `customer_id` values",
+        "Memory is too small for the scan, and the remedy is to give each executor a larger heap",
+        "The layout does not follow that filter, and the remedy is to cluster the data on `customer_id`"
+      ],
+      "answer": 3,
+      "why": "Partitioning by date groups rows by date, so one customer's rows are spread over every file and nothing can be skipped. Clustering or sorting on `customer_id` puts those rows together, and file statistics then let the engine skip the rest. There is no join in the query, 0.1 percent is the opposite of skew, and memory does not change what is read."
+    },
+    {
+      "concept": "Moving too much: shuffle against broadcast",
+      "q": "A Spark job joins a fact table of two billion rows with a dimension table of 500 rows. The plan shows both sides shuffled into a sort-merge join. What would avoid most of the work?",
+      "options": [
+        "Sorting the dimension table by the join key before the job starts, so the merge is quicker",
+        "Doubling the number of shuffle partitions, so that each of the sorted partitions is smaller",
+        "Broadcasting the dimension table to every executor, so the fact table is joined where it lies",
+        "Repartitioning the fact table by the join key first, so that the join finds it already grouped"
+      ],
+      "answer": 2,
+      "why": "A shuffle sends every one of the two billion rows across the network so that matching keys meet. With a 500-row side, a copy can be given to each executor and each fact partition joined in place, with no shuffle of the large table. More partitions and pre-sorting keep the shuffle, and repartitioning the fact table is itself the shuffle."
+    },
+    {
+      "concept": "Choosing the join strategy",
+      "q": "An engineer forces Spark to broadcast a 30 GB table in a join, because broadcast joins were faster elsewhere. What is the likely outcome?",
+      "options": [
+        "Out-of-memory failures, since the broadcast side must be held whole in memory on each executor",
+        "A faster join, since broadcasting removes the shuffle whatever the size of the tables may be",
+        "The same plan as before, since the engine always ignores a strategy that the user asks for",
+        "Wrong results, since a broadcast join drops the rows that do not fit in the executor's available memory"
+      ],
+      "answer": 0,
+      "why": "Broadcasting collects one side and ships a full copy to every executor, where it is kept in memory. That is cheap for a small table and fatal for a large one. A broadcast avoids a shuffle only when the small side really is small. A join never silently drops rows to fit memory; it fails or spills."
+    },
+    {
+      "concept": "The signature of skew",
+      "q": "In the Spark UI a join stage has 200 tasks. 199 finish in about 10 seconds; one runs for 40 minutes and reads fifty times the median amount of shuffle data. What is this?",
+      "options": [
+        "Spill, because one task ran out of memory by chance and had to write its data to disk",
+        "A failing machine, because one executor is slower than the rest whatever data it is given",
+        "Too few partitions, because the 200 tasks of the stage are each given too much data",
+        "Skew, because one key holds most of the rows and all rows of a key go to the same task"
+      ],
+      "answer": 3,
+      "why": "The decisive detail is that the slow task received fifty times the data of the others. A shuffle puts all rows with one key in one partition, so a dominant key makes one task do most of the work. A slow machine would be slow on a normal amount of data, and too few partitions would make all 200 tasks heavy, not one."
+    },
+    {
+      "concept": "Why more machines do not cure skew",
+      "q": "A skewed join stage spends 40 minutes in a single task. The team doubles the number of executors and the stage still takes 40 minutes. Why?",
+      "options": [
+        "The new executors are idle because Spark only uses added machines after a restart of the cluster",
+        "All rows of the hot key still form one task on one executor, and added machines cannot split it",
+        "The driver, not the executors, performs the join, so only a larger driver would have helped",
+        "The shuffle now has to write to twice as many executors, which cancels the gain exactly"
+      ],
+      "answer": 1,
+      "why": "Parallelism helps only work that can be divided, and the partition holding the hot key is one indivisible task. More executors finish the other 199 tasks no sooner than before and leave the long one untouched. The remedy is structural: split the hot key across partitions, let the engine split skewed partitions, or avoid the shuffle with a broadcast."
+    },
+    {
+      "concept": "Spilling",
+      "q": "An aggregation stage is slow. Its tasks all take a similar time and read similar amounts of data, and each reports several gigabytes spilled to disk. What happened, and what is a fitting remedy?",
+      "options": [
+        "Each task's data did not fit in memory; use more, smaller partitions or give tasks more memory",
+        "One key dominates the data; split that key over several partitions by adding a salt value to it",
+        "The scan read files it did not need; cluster the table on the column that the query filters",
+        "The small side of the join was shuffled; broadcast it so that the large side stays in place"
+      ],
+      "answer": 0,
+      "why": "Spill means an operation needed more memory than its task had and moved data to disk, which is far slower. Even task sizes rule out skew. The remedy is less data per task, through more partitions or earlier filtering, or more memory per task. The other three answers are the right remedies for skew, over-scanning and shuffling, which have different signatures."
+    },
+    {
+      "concept": "Cost measured beside runtime",
+      "q": "A job takes 60 minutes on a cluster that costs 10 dollars per hour. On a cluster that costs 30 dollars per hour it takes 30 minutes. What happens to the cost of one run?",
+      "options": [
+        "It falls from 10 dollars to 5 dollars",
+        "It stays unchanged at 10 dollars",
+        "It rises from 10 dollars to 15 dollars",
+        "It rises from 10 dollars to 30 dollars"
+      ],
+      "answer": 2,
+      "why": "The first run costs 1 hour times 10 dollars, which is 10 dollars. The second costs half an hour times 30 dollars, which is 15 dollars. Runtime halved and cost rose by half, since the price tripled while the time only halved. Whether that is worth it depends on what the saved half hour is worth, so runtime alone cannot settle it."
+    },
+    {
+      "concept": "The faster query can be the more expensive one",
+      "q": "On a warehouse billed by bytes scanned, query A returns in 4 seconds after scanning 2 TB. Query B returns the same result in 25 seconds after scanning 40 GB, thanks to pruning. Which statement is true?",
+      "options": [
+        "A is cheaper, because it holds the warehouse's compute for a much shorter time than B does",
+        "B is far cheaper although slower, because the bill follows bytes scanned and not elapsed time",
+        "Both cost the same, because the two queries return the same rows and the bill follows the result",
+        "A is cheaper, because a full scan avoids the overhead of reading the metadata used for pruning"
+      ],
+      "answer": 1,
+      "why": "Under this billing model the charge is proportional to data read, so B, which reads one fiftieth of the bytes, costs about one fiftieth as much. A is faster only because the engine threw a great deal of parallel work at a large scan. Elapsed time and the size of the result do not enter the bill, which is why both are measured."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The four places time goes",
+      "q": "Performance problems in a query engine nearly always come from one of four things. Name them, and for each say what it means and what its signature looks like in a query profile or the Spark UI.",
+      "reference": "Scanning too much: the query read files or partitions it did not need. The signature is bytes or partitions scanned far above what the result requires, for instance all partitions read for a narrow filter. Moving too much: a shuffle sent every row across the network for a join or aggregation. The signature is a large shuffle read and write on a stage, often a sort-merge join where one side is small. Skew: one key holds most of the rows. The signature is one or a few tasks running far longer and reading far more than the median task of the stage. Spilling: an operation did not fit in memory. The signature is spill-to-disk reported on the tasks or operators, with tasks slow across the board.",
+      "rubric": [
+        "Names scanning too much and gives its signature: bytes, files or partitions read far beyond what the filter needs",
+        "Names moving too much and gives its signature: large shuffle volumes on a join or aggregation stage",
+        "Names skew and gives its signature: a few tasks far slower and larger than the median",
+        "Names spilling and gives its signature: disk spill reported because an operation did not fit in memory"
+      ]
+    },
+    {
+      "concept": "Why pruning fails and how to restore it",
+      "q": "A query on a large table reads the whole table although it returns a small fraction of the rows. Give the two usual reasons why pruning could not apply, and the remedy for each.",
+      "reference": "Pruning skips files or partitions by comparing the filter with what is known about each of them: the partition value, or the minimum and maximum of a clustering column. The first reason it fails is layout: the filter column is not the partition or clustering key, so matching rows are scattered through every file and none can be excluded. The remedy is structural, to partition or cluster the table on the columns that queries actually filter by. The second reason is the form of the predicate: the column is wrapped in a function or cast, so the engine cannot compare it with the stored values and must evaluate every row. The remedy is to rewrite the filter as a direct comparison or range on the bare column.",
+      "rubric": [
+        "Says pruning works by comparing the filter with per-partition or per-file information, so it skips data without reading it",
+        "Says pruning fails when the filter column is not the partition or clustering key, because matching rows are in every file",
+        "Says the remedy for that is to partition or cluster on the filtered columns",
+        "Says a function around the column prevents pruning, and the remedy is a direct comparison on the bare column"
+      ]
+    },
+    {
+      "concept": "Shuffles, broadcast and filtering early",
+      "q": "A Spark job joins a very large events table to a small lookup table, then filters to one country and selects three columns. It spends most of its time shuffling. Explain why a shuffle is expensive and describe the structural changes that reduce the data moved.",
+      "reference": "A shuffle redistributes rows so that all rows with the same key land in the same partition. Every row is serialised, written, sent across the network and usually sorted, which makes it the costliest step of most jobs. Two changes reduce it here. First, choose the join strategy: the lookup table is small, so it can be broadcast to every executor and each events partition joined in place, removing the shuffle of the large table. The small side must fit in memory. Second, filter and project early: applying the country filter and selecting only the needed columns before the join means fewer and narrower rows enter any later shuffle. Where the filter can reach the scan, it also reduces what is read.",
+      "rubric": [
+        "Says a shuffle is expensive because every row is moved across the network, and typically serialised or sorted",
+        "Says broadcasting the small table avoids shuffling the large one because each partition is joined where it is",
+        "Says broadcast applies only when the small side fits in memory",
+        "Says filtering and projecting before the join reduces the rows and columns that are moved"
+      ]
+    },
+    {
+      "concept": "Method: read the plan, change one thing, measure cost",
+      "q": "An engineer is given a slow, expensive job and starts by changing a dozen configuration settings at once. Describe the method you would follow instead, and explain why cost has to be measured beside runtime.",
+      "reference": "Start by reading what the engine did: the query profile or Spark UI shows which stage or operator took the time and whether it was scanning, shuffling, skew or spill. Settings changed before that are guesses, and most of them do not touch the actual cause. Then change one thing, aimed at that cause, and measure again against a recorded baseline. If several things change together, an improvement cannot be attributed and a harmful change can hide behind a helpful one. Record cost beside runtime, because they can move in opposite directions: on a warehouse billed by bytes scanned the faster query may scan more and cost more, and a larger cluster that halves runtime at triple the price raises the cost of each run.",
+      "rubric": [
+        "Says to read the plan or profile first because the cause must be identified before anything is changed",
+        "Says tuning many settings blindly is wasted effort because most do not address the actual cause",
+        "Says to change one thing at a time and measure against a baseline because otherwise effects cannot be attributed",
+        "Says cost and runtime can diverge, with an example such as billing by bytes scanned or a larger, pricier cluster"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "PQC",
+  "label": "Post-quantum cryptography",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What a quantum computer breaks",
+      "q": "A cryptographic inventory lists four uses: AES-256 for disk encryption, SHA-384 for file integrity, an elliptic-curve Diffie-Hellman key exchange in TLS, and an HMAC on API requests. Which one would a large quantum computer break?",
+      "options": [
+        "The AES-256 disk encryption, since symmetric ciphers are the kind of algorithm that quantum computers attack most efficiently",
+        "The elliptic-curve key exchange, since public-key schemes of that kind are what the quantum attack defeats",
+        "The SHA-384 integrity check, since a quantum computer can invert any hash function in practical time",
+        "The HMAC on requests, since message authentication depends on the same mathematics as RSA signatures"
+      ],
+      "answer": 1,
+      "why": "The threat is to today's public-key algorithms: RSA, Diffie-Hellman and elliptic curves all fall to a large quantum computer. Symmetric ciphers and hashes are left essentially intact, losing some margin that adequate key and output sizes absorb. An HMAC is built from a hash and a shared key, so it belongs to the intact group, not with RSA."
+    },
+    {
+      "concept": "Elliptic curves are not an exception",
+      "q": "A colleague argues: 'We moved from RSA to elliptic curves years ago. Elliptic curves are newer and use shorter keys for the same strength, so we are already protected against quantum attack.' What is the accurate reply?",
+      "options": [
+        "That is right, since the quantum attack applies to factoring and elliptic curves do not rely on factoring at all",
+        "That is right for signatures only, since elliptic-curve key exchange is weak while the signatures remain safe",
+        "That is wrong only for curves with short keys, since doubling the curve size restores the full margin",
+        "That is wrong, since elliptic-curve schemes are broken by the same quantum attack as RSA and Diffie-Hellman"
+      ],
+      "answer": 3,
+      "why": "Elliptic curves resist classical attacks better per bit, which is why their keys are short, but against a quantum computer they share the fate of RSA and Diffie-Hellman. The break is structural, so larger curves do not restore security in the way a longer key does for a symmetric cipher. Both key exchange and signatures on curves are affected."
+    },
+    {
+      "concept": "Harvest now, decrypt later",
+      "q": "No quantum computer able to break today's public-key cryptography exists. Why is some data nonetheless already exposed?",
+      "options": [
+        "Because encrypted traffic recorded today can be stored and decrypted once such a machine exists, if it still matters then",
+        "Because small quantum computers can already break the shorter keys that most deployed systems still rely on",
+        "Because the standards bodies have withdrawn the classical algorithms, which makes their continued use insecure",
+        "Because classical computers are expected to break the same algorithms within a few years in any case"
+      ],
+      "answer": 0,
+      "why": "An adversary can capture ciphertext now and wait. If the key exchange protecting it is later broken, the recorded session is opened. So the exposure depends on how long the data must stay secret: anything needing a decade of confidentiality is at risk today. No current machine breaks deployed key sizes, and the argument does not depend on classical progress."
+    },
+    {
+      "concept": "Why key agreement was migrated first",
+      "q": "Migration to post-quantum algorithms began with key agreement and left signatures for later. What justifies that order?",
+      "options": [
+        "Signatures are not affected by quantum attack, so there was never any need to replace them at all",
+        "Post-quantum signatures were standardised years before the key establishment schemes, so they were already in place",
+        "A recorded session can be decrypted later, while forging a signature needs the machine at the time of use",
+        "Key agreement is used far less often than signatures, so changing it first disturbed fewer systems"
+      ],
+      "answer": 2,
+      "why": "Harvest-now, decrypt-later applies to confidentiality: today's recorded key exchange can be broken in the future. Authentication works differently. Forging a signature in a handshake is only useful while the handshake is happening, so it requires a quantum computer at that moment. Signatures are broken by the attack too, but the risk begins later, which sets the order."
+    },
+    {
+      "concept": "Matching a primitive to its role",
+      "q": "A team needs to replace the elliptic-curve Diffie-Hellman step of a handshake, whose job is to give both sides a shared secret. Which kind of standardised post-quantum primitive fills that role?",
+      "options": [
+        "A hash-based signature scheme such as SLH-DSA, since hashes are the part of cryptography that survives quantum attack",
+        "A lattice-based signature scheme such as ML-DSA, since it is the general replacement for elliptic curves",
+        "A longer symmetric key, since doubling the key length is the standard answer to quantum attack",
+        "A key encapsulation mechanism such as ML-KEM, since it is the scheme standardised for key establishment"
+      ],
+      "answer": 3,
+      "why": "The replacements divide by function. ML-KEM establishes a shared secret between two parties, which is the job Diffie-Hellman did. ML-DSA and SLH-DSA are signature schemes: they authenticate, and cannot produce a shared secret. A longer symmetric key protects data once a secret is shared, but does not solve how two parties come to share it."
+    },
+    {
+      "concept": "Why hybrids are used",
+      "q": "Post-quantum key establishment is commonly deployed in hybrid form, combining a classical algorithm with a post-quantum one. What is the reason?",
+      "options": [
+        "The post-quantum schemes are young and may hide an undiscovered flaw, so a well-studied algorithm is kept beside them",
+        "The classical algorithm speeds up the post-quantum one, so the hybrid is faster than either part alone",
+        "The post-quantum algorithm cannot produce a shared secret alone and needs a classical exchange beside it in order to do so",
+        "The combination halves the size of the handshake, since each algorithm carries only part of the key"
+      ],
+      "answer": 0,
+      "why": "The new schemes have had far less scrutiny than the classical ones, and a break by ordinary means cannot be ruled out. Combining the two so the result holds if either holds means such a break costs nothing today, while the post-quantum part covers the future. A hybrid is larger and slower than either alone; that cost buys insurance."
+    },
+    {
+      "concept": "What an attacker must do against a hybrid",
+      "q": "A session key is derived from a correctly built hybrid of a classical key exchange and a post-quantum one. What must an attacker do to recover the key?",
+      "options": [
+        "Break whichever of the two is weaker, since a combination is only as strong as its weakest component",
+        "Break the classical exchange only, since the post-quantum part is there for authentication and not secrecy",
+        "Break both exchanges, since the key stays secret as long as either one of them remains unbroken",
+        "Break neither, since observing the two public values together is enough to compute the combined key"
+      ],
+      "answer": 2,
+      "why": "A hybrid is built so that the derived key depends on both secrets: knowing one of them is not enough. That is the opposite of a weakest-link arrangement and is the whole purpose of the design. Today the classical part still stands; after a quantum computer the post-quantum part should. Both parts contribute to secrecy."
+    },
+    {
+      "concept": "Size, and why authentication is the slower half",
+      "q": "Post-quantum keys and signatures are measured in kilobytes where elliptic-curve ones are tens of bytes. Why does this make migrating authentication harder than migrating key agreement in a protocol like TLS?",
+      "options": [
+        "Key agreement does not transmit any public values, so the larger sizes affect only the signature side of the handshake",
+        "A handshake carries a chain of certificates, each with a public key and a signature, so the size increase is paid several times",
+        "Signatures have to be recomputed for every record sent, while key agreement takes place only once in each session",
+        "Large signatures cannot be verified by existing processors, so new hardware is required before they are used"
+      ],
+      "answer": 1,
+      "why": "Key agreement adds one larger exchange per handshake. Authentication sends a certificate chain: several public keys and several signatures, each now kilobytes, which strains handshake size, round trips and constrained devices, and requires the certificate infrastructure itself to change. Key agreement does send public values, signatures are not per record, and ordinary processors verify them."
+    },
+    {
+      "concept": "Inventory and agility",
+      "q": "An organisation is told to migrate to post-quantum algorithms. It discovers that a signature algorithm is fixed in the firmware of devices with a fifteen-year service life and cannot be changed without replacing them. What property was missing from the design?",
+      "options": [
+        "A longer key for the existing algorithm, which would have kept the devices safe against quantum attack",
+        "A hardware random number generator, which is what post-quantum algorithms need and older devices lack",
+        "A second classical algorithm kept in reserve, which could have been switched on in place of the first",
+        "Cryptographic agility: the ability to change the algorithm in use through configuration or an update"
+      ],
+      "answer": 3,
+      "why": "The engineering deliverable of this migration is inventory and agility: knowing where each algorithm is used, what it protects and for how long, and being able to change it without redesign. An algorithm fixed in long-lived firmware is the opposite. A longer key does not rescue a public-key scheme, and a second classical algorithm would be broken in the same way."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Harvest now, decrypt later and prioritisation",
+      "q": "Explain the harvest-now, decrypt-later argument and use it to decide which of an organisation's systems should migrate first. Include which classes of algorithm are affected and which are not.",
+      "reference": "A large enough quantum computer would break the public-key algorithms in use today, RSA, Diffie-Hellman and elliptic curves, while leaving symmetric ciphers and hashes essentially intact. No such machine exists, but an adversary can record encrypted traffic now and decrypt it once one does. The exposure therefore depends on how long the data must remain secret: anything that needs a decade or more of confidentiality is already at risk, while data that is worthless next month is not. Priority goes to key agreement protecting long-lived secrets, such as health records, state or legal material and long-term keys, over channels an adversary can record. Signatures matter later, since forging them requires the machine to exist at the time of use.",
+      "rubric": [
+        "Says RSA, Diffie-Hellman and elliptic curves are broken while symmetric ciphers and hashes stay essentially intact",
+        "Says traffic recorded now can be decrypted later, so the threat applies before the machine exists",
+        "Says priority depends on how long the data must stay secret",
+        "Says key agreement comes before signatures, because recorded sessions can be opened later but forgery needs the machine at the time"
+      ]
+    },
+    {
+      "concept": "Hybrid deployment",
+      "q": "Explain what a hybrid key establishment is, why post-quantum algorithms are deployed that way and what it costs. Address the objection that 'a chain is only as strong as its weakest link'.",
+      "reference": "A hybrid runs a classical key exchange and a post-quantum one in the same handshake and derives the session key from both results, so that the key stays secret if either algorithm holds. The reason is that the post-quantum schemes are young: they have had far less analysis than the classical ones, and a flaw found by ordinary means would otherwise expose everything that relied on them. With a hybrid, such a flaw leaves today's security unchanged, and the post-quantum part covers a future quantum attacker. The weakest-link objection does not apply, because the attacker must break both parts, not either one. The cost is a larger and somewhat slower handshake, and more complexity to implement correctly.",
+      "rubric": [
+        "Says a hybrid combines a classical and a post-quantum algorithm into one derived key",
+        "Says the result holds if either algorithm holds, so an attacker must break both",
+        "Says the reason is that the new schemes are young and may have undiscovered flaws",
+        "Names the cost: larger messages, more computation or more complexity"
+      ]
+    },
+    {
+      "concept": "Why authentication is the slower half",
+      "q": "Explain why migrating authentication to post-quantum signatures is expected to be slower and harder than migrating key agreement. Cover both the technical cost and the reason it was less urgent.",
+      "reference": "The technical cost is size. Post-quantum public keys and signatures are kilobytes where elliptic-curve ones are tens of bytes. Key agreement pays that once per handshake. Authentication pays it many times: a handshake carries a certificate chain, and each certificate holds a public key and a signature, so the total grows by many kilobytes, which strains handshakes, packet limits and small devices. Changing signatures also means changing the certificate infrastructure: authorities, roots embedded in devices and software, and anything that stores or parses certificates. It was less urgent because a signature must be forged at the moment it is verified, which requires the quantum computer to exist, whereas a recorded key exchange can be attacked retroactively.",
+      "rubric": [
+        "Says post-quantum keys and signatures are kilobytes in size instead of tens of bytes",
+        "Says certificate chains carry several keys and signatures, so the cost multiplies in a handshake",
+        "Says the certificate infrastructure or embedded roots must change, or that constrained devices are strained",
+        "Says signatures were less urgent because forgery cannot be done retroactively on recorded traffic"
+      ]
+    },
+    {
+      "concept": "Inventory and agility",
+      "q": "It is said that the deliverable of a post-quantum migration is 'not mathematics but inventory and agility'. Explain what each of those two words requires an organisation to produce, and why both are needed.",
+      "reference": "Inventory means knowing where every cryptographic algorithm is used: in protocols, libraries, certificates, stored data, devices and vendor products. For each use it records what it protects and for how long that protection must last. Without it, nobody can say what is exposed to harvest-now, decrypt-later or in what order to migrate. Agility means being able to change an algorithm by configuration or routine update, without redesigning the system or replacing hardware. It is needed because the algorithms will change again: the new schemes are young and parameters may be revised. Both are needed together. Inventory without agility produces a list of things that cannot be fixed; agility without inventory leaves uses nobody knew about. Regulators' dates make this a planned programme.",
+      "rubric": [
+        "Says inventory means knowing where every algorithm is used",
+        "Says inventory records what each use protects and for how long, because that sets the priority",
+        "Says agility means changing an algorithm by configuration, without redesign or hardware replacement",
+        "Says why both are needed, for example that algorithms may change again or that unknown uses cannot be migrated"
+      ]
+    }
+  ]
+}

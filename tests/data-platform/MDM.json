@@ -1,0 +1,161 @@
+{
+  "course": "MDM",
+  "label": "Master & reference data",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Why systems disagree on shared entities",
+      "q": "The sales report says the company has 48,000 customers and the finance report says 41,500. Both queries are correct against their own system. What is the most likely underlying cause?",
+      "options": [
+        "One of the two systems loads its data later in the day, so the counts differ by the customers added since then",
+        "Finance rounds its customer counts to the nearest five hundred, while sales reports the exact figure it holds",
+        "Each system keeps its own copy of customers with its own keys, so one customer is counted differently",
+        "The two reports use different SQL dialects, and `count` treats null values differently in each of the two"
+      ],
+      "answer": 2,
+      "why": "Master data problems come from every system holding its own version of a shared entity with its own key and spelling. A customer entered twice in the sales system, or two branches billed as one legal entity in finance, makes each count internally right and mutually inconsistent. Timing differences explain small gaps, not a persistent difference of thousands."
+    },
+    {
+      "concept": "Deterministic matching",
+      "q": "Two source systems are matched on exact equality of email address. One holds `Maria Gonzalez, m.gonzalez@acme.cl`; the other holds `Maria Gonzales, mgonzalez@gmail.com`, with the same phone number and postal address. What does deterministic matching on email do with this pair?",
+      "options": [
+        "It leaves them as two customers, because the single key it compares is not identical",
+        "It merges them, because the names and addresses agree closely enough to outweigh the email",
+        "It sends them to manual review, because exact-key matching flags every near match it finds",
+        "It merges them only if the phone numbers also agree, which they do in this particular case"
+      ],
+      "answer": 0,
+      "why": "Deterministic matching compares the chosen key exactly and looks at nothing else. That makes it precise, since two records with the same email are rarely different people, and blind to anything with a typo, a second address or a missing field. Weighing other fields and routing near matches to review are features of probabilistic matching."
+    },
+    {
+      "concept": "Field weights in probabilistic matching",
+      "q": "In probabilistic matching, agreement on tax number shifts the odds of a match far more than agreement on surname. What justifies the difference?",
+      "options": [
+        "Tax numbers are numeric, and numeric fields can be compared exactly while text fields are always fuzzy",
+        "Tax numbers are legally required, so agreement on a mandatory field has to outrank an optional one",
+        "Surnames are longer than tax numbers, so they carry more typing errors and deserve a lower weight",
+        "Two different people rarely share a tax number by chance, while many unrelated people share a surname"
+      ],
+      "answer": 3,
+      "why": "A field's weight reflects how much more likely agreement is among true matches than among non-matches. Unrelated records almost never agree on a tax number, so agreement is strong evidence. Thousands of unrelated people share a common surname, so agreement there says little. Data type, legal status and length are not what the weight measures."
+    },
+    {
+      "concept": "Two thresholds and the review band",
+      "q": "A matching process uses an upper threshold of 0.90 and a lower threshold of 0.60 on the match score. A pair of supplier records scores 0.74. What should happen to it?",
+      "options": [
+        "It is merged automatically, since its score is closer to the upper threshold than the lower one",
+        "It is sent to a person for review, since it falls between the two thresholds",
+        "It is rejected automatically, since only pairs above the upper threshold count as matches",
+        "It is rescored with the surname field removed, since middle scores indicate a faulty weight"
+      ],
+      "answer": 1,
+      "why": "Two thresholds create three zones: confident matches are merged, confident non-matches are rejected, and the uncertain band between goes to a human. The band exists because automatic decisions there would be wrong too often in one direction or the other. Where the thresholds sit decides how much review work there is and how many errors slip through."
+    },
+    {
+      "concept": "Blocking makes comparison tractable",
+      "q": "A customer file has 1,000,000 records. Comparing every unordered pair is the baseline. With blocking on postal code, the records fall into 10,000 blocks of exactly 100 records each and only pairs within a block are compared. Roughly how many comparisons are needed in each case?",
+      "options": [
+        "About 1 trillion without blocking, and about 1 million with it",
+        "About 500 billion without blocking, and about 5 billion with it",
+        "About 500 billion without blocking, and about 50 million with it",
+        "About 1 million without blocking, and about 10,000 with it"
+      ],
+      "answer": 2,
+      "why": "All unordered pairs of n records is `n(n-1)/2`, about 5 times 10^11 for a million. One block of 100 has `100 * 99 / 2 = 4,950` pairs, and 10,000 blocks give 49.5 million. Blocking cuts work by a factor of about ten thousand. Its price is that true matches placed in different blocks, for example after a move, are never compared."
+    },
+    {
+      "concept": "False merges against missed matches",
+      "q": "To reduce the manual review queue, a team lowers the automatic-merge threshold. Which consequence should worry them most?",
+      "options": [
+        "More false merges, each of which mixes two real entities into one record and is hard to pull apart later",
+        "More missed matches, since a lower merge threshold makes the process stricter about what counts as a match",
+        "Slower matching, since a lower threshold increases the number of pairs the process must score",
+        "Fewer golden records overall, which lowers the customer count that is reported to management"
+      ],
+      "answer": 0,
+      "why": "Lowering the merge threshold accepts weaker evidence, so more pairs that are really different entities get merged. A false merge corrupts two entities at once: orders, balances and contacts become entangled, and undoing it needs the original records and their history. A missed match merely leaves a duplicate. The number of pairs scored does not depend on the threshold."
+    },
+    {
+      "concept": "Survivorship and the golden record",
+      "q": "Three source records have been resolved to the same customer. The CRM has the most recently confirmed email, billing has the legally verified company name, and the support system has an old address. How is the golden record built?",
+      "options": [
+        "By taking the whole record from the system that was updated most recently and discarding the other two",
+        "By keeping all three records side by side under one identifier and letting each consumer choose among them",
+        "By taking the value that appears most often across the three systems for each of the attributes",
+        "By applying a rule per attribute that states which source wins, so the result combines several sources"
+      ],
+      "answer": 3,
+      "why": "Survivorship is decided attribute by attribute, because no single system is the best source for everything: billing is authoritative for the legal name, the CRM for contact details. Taking one whole record throws away better values elsewhere. Majority voting rewards systems that copy each other, and leaving the choice to consumers recreates the original disagreement."
+    },
+    {
+      "concept": "A stable identifier for the golden record",
+      "q": "Downstream systems store the identifier of each golden customer record. Why must that identifier be stable and owned by the master data process, and not simply be the key of one of the source systems?",
+      "options": [
+        "Because source keys are usually text while downstream systems can only store numeric identifiers",
+        "Because source keys change or vanish when sources are replaced or re-matched, breaking every reference to them",
+        "Because a master identifier lets downstream systems skip entity resolution and edit the golden record directly",
+        "Because regulations forbid one system from holding a primary key that was generated by another system"
+      ],
+      "answer": 1,
+      "why": "References made by other systems must survive a source migration, a merge of two records and a later correction of a wrong merge. A key borrowed from one source is tied to that system's lifecycle and to one of several records behind the entity. A separate, stable identifier with a mapping to source keys absorbs those changes without breaking consumers."
+    },
+    {
+      "concept": "Reference data needs an owner and versioning",
+      "q": "An order status code `C` meant 'closed' for five years. An application team redefines it to mean 'cancelled' and introduces `D` for closed, updating the code list in place. What happens to a report of closed orders by year?",
+      "options": [
+        "Nothing changes, because historical rows keep the description they had when they were written",
+        "Only reports for the current year are affected, because code lists apply from their change date",
+        "Past years now show closed orders as cancelled, because old rows are read with the new meaning",
+        "The report fails with an error, because a code list cannot hold two codes with overlapping meanings"
+      ],
+      "answer": 2,
+      "why": "Fact rows store the code, not its meaning, and the meaning is looked up in the code list. Changing what `C` means in place silently reinterprets five years of rows. This is why reference data needs an owner who controls changes and versioning that records what a code meant when. Effective dating only helps if the list was versioned, which here it was not."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Deterministic against probabilistic matching",
+      "q": "Explain how deterministic and probabilistic matching each decide that two records refer to the same entity, and what kind of error each is prone to.",
+      "reference": "Deterministic matching declares a match when chosen keys are exactly equal, for example the same tax number or the same normalised email. It is precise and easy to explain, but it misses every pair where the key has a typo, a different format or is missing, so its typical error is the missed match. Probabilistic matching compares several fields and scores the pair: each field that agrees or disagrees shifts the odds of a match by an amount that depends on how discriminating the field is, so a shared tax number counts far more than a shared surname. The total is compared with thresholds. It finds matches despite imperfect data, at the price of possible false merges and a band needing human review.",
+      "rubric": [
+        "Says deterministic matching requires exact equality on a key and is precise",
+        "Says deterministic matching misses pairs with typos or missing fields, so it under-matches",
+        "Says probabilistic matching scores pairs across several fields, weighting each by how strongly it discriminates",
+        "Says probabilistic matching can produce false merges or needs thresholds and a review band"
+      ]
+    },
+    {
+      "concept": "Thresholds and the cost of errors",
+      "q": "Describe the two-threshold scheme used with probabilistic match scores, the trade made when either threshold is moved, and why the two kinds of error are not equally costly.",
+      "reference": "Pairs scoring above the upper threshold are merged automatically, pairs below the lower threshold are rejected, and pairs in between go to a person. Lowering the upper threshold or raising the lower one shrinks the review band and saves labour but pushes uncertain pairs into automatic decisions, increasing false merges or missed matches respectively. The errors are not symmetric. A missed match leaves a duplicate, which is untidy but leaves both records intact and can be merged later. A false merge fuses two real entities: their transactions, balances and contact details mix, downstream systems act on the wrong party, and separating them requires the original records and history. So the merge threshold is set conservatively.",
+      "rubric": [
+        "Says above the upper threshold pairs merge, below the lower they are rejected, and between them a person reviews",
+        "Says moving a threshold trades review effort against more automatic errors of one kind",
+        "Says a false merge corrupts two entities at once and is hard to undo",
+        "Says a missed match only leaves a duplicate that can be fixed later, so merging should be the more cautious decision"
+      ]
+    },
+    {
+      "concept": "Survivorship, golden record and stable identifier",
+      "q": "Once matching has grouped several source records as one supplier, what still has to be decided to produce something other systems can use? Explain survivorship rules, the golden record and the role of its identifier.",
+      "reference": "Grouping only says the records are the same supplier; they still disagree on name, address, bank details and so on. Survivorship rules decide, for each attribute separately, which source wins, for example the procurement system for the legal name, the finance system for bank details, the most recently verified value for contacts. Applying the rules yields the golden record, a single best version of the entity. That record needs an identifier that the master data process owns and never reuses or changes, with a cross-reference to each source key, so other systems can refer to the supplier and keep working when a source is replaced, records are re-matched or a wrong merge is split.",
+      "rubric": [
+        "Says matched records still conflict on attribute values, so a choice is needed",
+        "Says survivorship rules pick the winning source per attribute, not one whole record",
+        "Says the golden record is the resulting single best version of the entity",
+        "Says a stable identifier with a mapping to source keys lets other systems reference it through source changes or re-matching"
+      ]
+    },
+    {
+      "concept": "Definitions and ownership before tooling",
+      "q": "A company plans to buy a master data product to 'fix the customer data'. Explain what must be agreed before the purchase can help, and how reference data fits into the same discipline.",
+      "reference": "A tool can match and merge only according to rules somebody has decided. Before buying, the business must agree what a customer is: a legal entity, a billing account, a site or a person, and whether prospects and former customers count. It must name an owner who decides disputed cases and survivorship, and agree which system is authoritative for which attribute. Without this the product is configured with one department's assumptions and the reports keep disagreeing, now at greater cost. Reference data needs the same discipline in simpler form: code lists such as countries, currencies and statuses need an owner and versioning, because changing what a code means in place silently rewrites the history that uses it.",
+      "rubric": [
+        "Says a shared definition of the entity must be agreed first, because the tool only applies rules it is given",
+        "Says an owner is needed to decide disputes, authoritative sources or survivorship",
+        "Says buying the product before these are settled is the usual failure, since inconsistency persists",
+        "Says reference data such as code lists needs an owner and versioning because a code that changes meaning alters history"
+      ]
+    }
+  ]
+}

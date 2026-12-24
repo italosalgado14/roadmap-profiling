@@ -1,0 +1,161 @@
+{
+  "course": "MLOPS",
+  "label": "MLOps fundamentals",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Code, data and model version independently",
+      "q": "A team checks out the exact commit used for a training run eight months ago and reruns it with the same seed and environment. The training query reads a table that is appended to and corrected every day. The metric differs clearly from the recorded one. What is the most likely cause?",
+      "options": [
+        "Training is never repeatable, so two runs of one commit always differ by this much",
+        "The model registry altered the old model version when newer versions were registered",
+        "The commit hash does not cover the training code, only the configuration files beside it",
+        "The data was not pinned: the same query now returns different rows than it did then"
+      ],
+      "answer": 3,
+      "why": "Code, data and model change independently, and a commit pins only the code. A query over a table that keeps changing returns a different training set today, so the run is a different experiment. Reproduction needs the dataset version or snapshot recorded with the run. With seed and environment fixed, ordinary run-to-run variation does not explain a clear difference."
+    },
+    {
+      "concept": "What experiment tracking must record",
+      "q": "Which set of recorded items lets a platform reproduce a past training run on demand?",
+      "options": [
+        "The final metric, the model file and the name of the engineer who launched the run",
+        "The code commit, the dataset version, the parameters and the environment, linked to the model produced",
+        "The model file and its hyperparameters, since the trained weights already encode the data",
+        "The notebook as it was saved after the run, together with the plots of the training curves"
+      ],
+      "answer": 1,
+      "why": "A run is a function of code, data, parameters and environment, and reproducing it means pinning every input and linking them to the output. A metric and a model file describe the result, not how to obtain it. Weights cannot be turned back into the training set, and a saved notebook does not record which data it read."
+    },
+    {
+      "concept": "Training and serving skew",
+      "q": "For training, the feature `purchases_last_30_days` is computed in SQL over the full warehouse history. In production the application computes it from a cache that holds 7 days of purchases. Offline metrics are excellent, live predictions are poor, and no error is logged. What is this?",
+      "options": [
+        "Training and serving skew: at serving the feature is computed differently from the one it learned on",
+        "Concept drift: the relationship between purchases and the target has changed since the model was trained",
+        "Overfitting: the model memorised its training set and would also fail on a held-out validation split",
+        "Label leakage: the feature contains information about the target that is not available at prediction time"
+      ],
+      "answer": 0,
+      "why": "The same named feature has two implementations that return different values, so the model is fed inputs unlike those it trained on, and nothing fails loudly. That is skew. Concept drift would need the world to change, and overfitting or leakage would show up differently: here the offline evaluation is honest about the offline feature, and the fault lies in the serving path."
+    },
+    {
+      "concept": "Skew is a data-platform problem",
+      "q": "What is the structural remedy for training and serving skew?",
+      "options": [
+        "Retraining the model more frequently, so that it adapts to the values seen in production",
+        "Choosing a model with more capacity, so that it is robust to small feature differences",
+        "One definition of each feature that both the training path and the serving path use",
+        "Monitoring serving latency closely, so that slow feature computation is noticed early"
+      ],
+      "answer": 2,
+      "why": "Skew comes from computing a feature twice in two places, so the remedy is to compute it once: a single definition, with the platform delivering its values to both training and serving. Retraining on correct offline features leaves the serving path just as wrong, and model capacity or latency monitoring do not touch the cause. This is why skew is the platform's problem."
+    },
+    {
+      "concept": "Data drift against concept drift",
+      "q": "A fraud model's input distributions look the same as at training time: amounts, countries and merchants are unchanged. Fraudsters have changed tactics, so transaction patterns that used to be legitimate are now often fraud. What has happened?",
+      "options": [
+        "Data drift, because the model's inputs are now arriving from a different population",
+        "Training and serving skew, because features are computed differently in production",
+        "No drift, because unchanged input distributions mean the model is still valid",
+        "Concept drift, because the relationship between the inputs and the label has moved"
+      ],
+      "answer": 3,
+      "why": "The inputs did not move; what moved is the meaning of those inputs, the mapping from features to label. That is concept drift, and it is invisible to monitoring that watches only input distributions, which is why the two kinds are kept apart. Data drift would show as shifted inputs, and skew concerns how features are computed."
+    },
+    {
+      "concept": "The two kinds of drift call for different responses",
+      "q": "Concept drift has been confirmed for a churn model. Why is retraining on a larger sample of the old labelled data the wrong response?",
+      "options": [
+        "A larger training set makes the model slower to serve, and the added accuracy never repays that cost",
+        "The old examples encode the relationship that no longer holds, so fresh labels are what is needed",
+        "Old data is fine, but it must be re-split so that validation uses a different random seed",
+        "Retraining is never a response to drift; only a different model architecture can help"
+      ],
+      "answer": 1,
+      "why": "Under concept drift the old labels teach the old relationship, so more of them reinforces what is now wrong. The response is recent, freshly labelled data, with old data discounted or dropped. Data drift is different: the relationship still holds and the task is to cover the new region of inputs. Retraining is a valid response when it uses the right data."
+    },
+    {
+      "concept": "An offline metric is a proxy",
+      "q": "A new recommender beats the current one by two points of validation accuracy. In a controlled online experiment it lowers purchases. How should the team read this?",
+      "options": [
+        "As a normal outcome: the offline metric is a proxy, and the online result is the one that decides",
+        "As a faulty experiment, since validation uses far more data than a live test and so is more reliable",
+        "As proof that the validation set leaked, the only way offline and online results can disagree",
+        "As overfitting, which stronger regularisation will remove so that the two results agree"
+      ],
+      "answer": 0,
+      "why": "Validation accuracy measures agreement with past labels, which stands in for the outcome the product wants. The proxy can improve while the outcome worsens, for instance when the model predicts clicks better and surfaces things nobody buys. The online measurement is the truth being approximated. Leakage and overfitting are possible causes of a gap, but not the only ones."
+    },
+    {
+      "concept": "Shadow runs and canaries",
+      "q": "A team wants to see how a new model behaves on real production inputs before any user is exposed to one of its predictions. Which technique does that?",
+      "options": [
+        "A canary release, which serves the new model's predictions to a small share of the live users first",
+        "A switch of all traffic to the new model, with the old one kept ready as a standby",
+        "A shadow run, where the new model scores a copy of live requests and its outputs are only logged",
+        "A rerun of the offline evaluation on last year's validation set with a different seed"
+      ],
+      "answer": 2,
+      "why": "In a shadow run the new model receives real traffic but its predictions are recorded, not returned, so users carry no risk while latency, errors and output distribution are observed. A canary does expose a small share of users, which is the next step up in risk. An offline rerun does not use production inputs or the serving path."
+    },
+    {
+      "concept": "Rollback",
+      "q": "A canary shows that a new model version is harming users. What must already be in place for rollback to take minutes?",
+      "options": [
+        "The previous version still registered unchanged, and serving that picks its version through a pointer",
+        "The full training pipeline, so that the previous model can be trained again from its data",
+        "A larger canary group, so that the harm is confirmed with statistical confidence first",
+        "A second validation set, so that the previous model can be re-evaluated before it returns"
+      ],
+      "answer": 0,
+      "why": "Rollback is fast only if the last good model still exists as an immutable version and serving chooses its model by a reference that can be moved back. Retraining takes hours and may not give the same model. Enlarging the canary or re-evaluating first prolongs the harm; deployment as risk management means the exit is prepared before the release."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Reproducing a past training run",
+      "q": "Someone asks you to reproduce a training run from eight months ago. Explain what the platform must have captured at the time for this to be possible, and why a saved notebook plus the model file is not enough.",
+      "reference": "Three things version independently: the code, the data and the trained model. Reproducing a run means pinning all of them. The platform must have recorded, per run, the code commit, the exact dataset version or snapshot that was read, the parameters and seed, and the environment such as library versions or the container image, all linked to the resulting model version and its metrics. A notebook does not do this. Its result depends on which cells ran in which order and on hidden in-memory state, and it reads whatever the tables contain today, not what they contained then. The model file is only the output. Without the recorded inputs, the run can be imitated but not reproduced or audited.",
+      "rubric": [
+        "Says code, data and model version independently, so all three must be pinned to reproduce a run",
+        "Says the run must record code commit, dataset version, parameters and environment, linked to the model produced",
+        "Says a notebook is insufficient because its result depends on execution order, hidden state or data that has since changed",
+        "Says the model file is only the output and cannot recover the inputs that produced it"
+      ]
+    },
+    {
+      "concept": "Training and serving skew",
+      "q": "Explain what training and serving skew is, why it is called a silent failure, and why it is a data-platform problem more than a modelling one.",
+      "reference": "Skew is a difference between the feature values a model was trained on and the values it receives when serving, caused by the same feature being computed in two ways in two places: for example a batch SQL job for training and application code for serving. It is silent because nothing errors. The model returns predictions, offline metrics stay good because they are measured on the offline features, and only the live results degrade. A better model does not fix it, since the model is correct for the inputs it learned. The fix is in how data is produced and delivered: one definition per feature used by both paths, and logging of served features so they can be compared with training values.",
+      "rubric": [
+        "Defines skew as the same feature computed differently for training and for serving, so the model sees unfamiliar inputs",
+        "Says it is silent because nothing fails and offline metrics stay good while live quality drops",
+        "Says modelling changes do not fix it because the model is right for the features it was trained on",
+        "Says the remedy is a platform one: a single feature definition for both paths, or comparing logged serving features with training"
+      ]
+    },
+    {
+      "concept": "Data drift against concept drift",
+      "q": "Define data drift and concept drift, give an example of each for a model of your choice, and explain why the distinction decides what you do next.",
+      "reference": "Data drift means the distribution of the inputs has moved while the relationship between inputs and target still holds: a credit model starts receiving applicants from a new region or a younger population. Concept drift means the relationship itself has moved: the same applicant profile now defaults at a different rate after an economic shock. The responses differ. For data drift, first check whether performance suffered at all, then extend training data to cover the new inputs; old data stays valid. For concept drift the old labels are misleading, so new labels must be collected and the model retrained on recent data. Detection differs too: input monitoring reveals data drift, while concept drift appears only once outcomes are known.",
+      "rubric": [
+        "Defines data drift as a change in the input distribution with the input-to-target relationship intact, with a fitting example",
+        "Defines concept drift as a change in the relationship between inputs and target, with a fitting example",
+        "Says data drift is answered by covering the new inputs while old data remains valid",
+        "Says concept drift needs fresh labels and retraining on recent data because old labels teach the old relationship"
+      ]
+    },
+    {
+      "concept": "Deployment as risk management",
+      "q": "A model with a better offline metric is ready to replace the one in production. Explain why the offline result does not settle whether to deploy, and describe how shadow runs, canaries and rollback each reduce the risk of the release.",
+      "reference": "An offline metric is a proxy: it measures agreement with historical labels on held-out data, not the effect on the product. A model can improve it and still degrade the online outcome. So the release is treated as a risk to be limited step by step. A shadow run feeds the new model real requests and logs its predictions without returning them, exposing serving problems at no user risk. A canary serves a small share of users and compares online metrics with the current model, limiting the harm of a bad model. Rollback, a kept previous version and a quick way to switch back, bounds how long any harm lasts.",
+      "rubric": [
+        "Says the offline metric is a proxy and the online metric is the truth, so improvement offline can coincide with a worse product",
+        "Says a shadow run scores real traffic without serving the predictions, so problems appear with no user exposure",
+        "Says a canary exposes a small share of traffic so that online harm is measured while limited in reach",
+        "Says rollback needs the previous version kept and switchable, because it bounds how long a bad release lasts"
+      ]
+    }
+  ]
+}

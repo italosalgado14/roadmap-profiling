@@ -1,0 +1,161 @@
+{
+  "course": "AUTHZ",
+  "label": "AuthN/AuthZ & session security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Passwords stored with a slow function",
+      "q": "A site stores each password as a salted SHA-256 hash. Its database is stolen. Why is this storage still considered inadequate?",
+      "options": [
+        "SHA-256 can be reversed with enough computing power, so the attacker simply decrypts each stored hash",
+        "A salt makes the hash predictable, so the attacker can compute the password directly from the salt",
+        "SHA-256 output is too short, so many different passwords collide and any one of them will log in",
+        "SHA-256 is fast, so the attacker can test billions of guesses per second against each stored hash"
+      ],
+      "answer": 3,
+      "why": "A general-purpose hash is built for speed, which is what an attacker guessing offline wants. Purpose-built password functions such as Argon2id or bcrypt are deliberately slow and costly in memory, so each guess is expensive. Hashes are not reversed or decrypted, collisions are not practical, and the salt does its own job correctly here."
+    },
+    {
+      "concept": "Passwords stored with a salt",
+      "q": "What does a unique random salt per user achieve in password storage?",
+      "options": [
+        "It must be kept secret, and as long as it stays secret the stored hashes cannot be attacked at all",
+        "Equal passwords get different hashes and precomputed tables are useless, so each hash is attacked alone",
+        "It slows down each individual guess, which is why a salted fast hash is as good as a slow function",
+        "It lets the site recover a user's original password from the hash when the user has forgotten it"
+      ],
+      "answer": 1,
+      "why": "The salt is stored next to the hash and is not secret. Its effect is that the attacker cannot hash a guess once and compare it against every account, nor use a table computed in advance. It does not make a single guess slower; that is the slow function's job. Nothing about a salt makes hashing reversible."
+    },
+    {
+      "concept": "Length and breach checks over composition rules and rotation",
+      "q": "A password policy demands eight characters with an upper-case letter, a digit and a symbol, and forces a change every 90 days. Which revision best follows current guidance?",
+      "options": [
+        "Require more length, screen new passwords against breached ones, and change only on compromise",
+        "Keep the composition rules but shorten the forced rotation to every 30 days for better protection",
+        "Add a fourth character class and a rule that forbids any repeated characters, keeping the 90 days",
+        "Drop every requirement, since a slow hash function makes the strength of the password irrelevant"
+      ],
+      "answer": 0,
+      "why": "Composition rules and forced rotation push people to predictable patterns, such as a capital first letter and an incremented digit, without adding real strength. Length raises guessing cost, and rejecting passwords found in breaches removes the ones attackers try first. A slow hash helps only if the password is not among those first guesses."
+    },
+    {
+      "concept": "A second factor matters most when it is phishing resistant",
+      "q": "A user is lured to a convincing copy of their bank's login page, which relays whatever they type to the real site in real time. The user enters a password and a six-digit one-time code from an authenticator app. What happens?",
+      "options": [
+        "The attack fails, because a one-time code is valid only on the device that generated it",
+        "The attack fails, because the real site can tell that the code was typed into a different page",
+        "The attacker logs in, because the user can be tricked into handing the code to anyone",
+        "The attacker gets the password but not the session, because a code cannot be forwarded in time"
+      ],
+      "answer": 2,
+      "why": "A one-time code proves possession only to whoever receives it, and the user has no reliable way to know that the page is false. The relay submits both secrets within the code's validity and receives the session. Codes defeat reuse of a stolen password later, not real-time phishing. Nothing ties the code to a device or page."
+    },
+    {
+      "concept": "Passkeys are phishing resistant",
+      "q": "A user is lured to a convincing copy of their bank's login page that relays everything typed to the real site. The account is protected by a passkey. Why does the attack fail?",
+      "options": [
+        "The passkey is a longer secret than a one-time code, so the user cannot type it into a false page",
+        "The passkey is sent over a separate encrypted channel that a relaying site is unable to observe",
+        "The bank's servers recognise the look of a false login page and refuse the session it requests",
+        "The credential is bound to the real site's origin, so the false site obtains nothing usable"
+      ],
+      "answer": 3,
+      "why": "With a passkey the browser and authenticator sign a challenge for the origin actually being visited, using a key registered to the real site. On a look-alike domain there is no matching credential, and any signature produced would name the wrong origin. The user is not asked to judge the page, which is what makes it phishing resistant."
+    },
+    {
+      "concept": "The session token must be unpredictable",
+      "q": "An application issues session identifiers formed by encoding the user name together with the login time in base64. What is the problem?",
+      "options": [
+        "Base64 output is too long for a cookie, so browsers will truncate the identifier and log users out",
+        "The identifier can be built by anyone who knows or guesses those inputs, so sessions can be forged",
+        "The identifier changes at every login, so the server is unable to recognise a returning user",
+        "Base64 is encryption with a known key, so the only fix needed is to rotate that key regularly"
+      ],
+      "answer": 1,
+      "why": "A session token is the credential for the rest of the session, so it must be infeasible to guess: a long value from a cryptographically secure random generator, with no meaning. Base64 is an encoding, not encryption, and offers no secrecy. A user name and an approximate time are easy to obtain, which lets an attacker mint valid sessions."
+    },
+    {
+      "concept": "After login the session token is the credential",
+      "q": "A user signs in with a password and a strong second factor. Malware on their laptop then copies the session cookie, which the server accepts with no expiry and no further checks. What can the attacker do?",
+      "options": [
+        "Use the account for as long as the token is accepted, without the password or the factor",
+        "Nothing, because the second factor is verified again by the server on every request in the session",
+        "Only read public pages, because a copied cookie carries the identity but none of the permissions",
+        "Nothing until the user logs out, because one token cannot be used from two places at one time"
+      ],
+      "answer": 0,
+      "why": "Authentication happens once; afterwards each request is accepted on the token alone. Whoever presents it is the user, so stealing it bypasses every factor used at login. This is why tokens need protection from script and other sites, a limited lifetime and a way to revoke them. Servers do not re-verify factors per request, and tokens work from anywhere."
+    },
+    {
+      "concept": "Hiding a button is not a control",
+      "q": "The 'Delete user' button is shown only to administrators. The endpoint behind it checks that the caller is logged in and nothing else. What is the consequence?",
+      "options": [
+        "None, because a user who cannot see the button has no means of discovering the endpoint's address",
+        "None, because the browser refuses to send requests to endpoints for which no button was rendered",
+        "Only administrators can call it, because being logged in implies holding the role the page required",
+        "Any logged-in user can call the endpoint directly, since the server never checks the role"
+      ],
+      "answer": 3,
+      "why": "The interface is under the user's control: requests can be crafted with any tool, and endpoint addresses are found in scripts, documentation or by guessing. The server confirmed identity but never asked whether that identity may delete users. Authorisation has to be decided on the server for every request. The browser applies no such restriction."
+    },
+    {
+      "concept": "The object-level check",
+      "q": "A server-side rule states that any user with the role `customer` may call `GET /orders/{id}`. Customer A requests an order belonging to customer B and receives it. Which check is missing?",
+      "options": [
+        "An authentication check, because the server did not establish who customer A was before answering",
+        "A stronger role check, because customers should not hold a role that is able to read any orders",
+        "An object-level check that this particular order belongs to the customer who is asking for it",
+        "A check in the interface that removes other customers' order numbers from the pages A can see"
+      ],
+      "answer": 2,
+      "why": "The role rule answers whether this kind of user may use this function, and customers must be able to read orders. It cannot say which orders. That needs a check tying the specific object to the requester, on every access. Authentication worked, and hiding identifiers in the interface does not stop a request that names one directly."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Password storage",
+      "q": "Describe how passwords should be stored so that a stolen database is not a list of credentials. Explain the separate jobs of the salt and of the slow function, and what the attacker can still do.",
+      "reference": "The server stores, per user, a random salt and the output of a deliberately slow password hashing function such as Argon2id or bcrypt applied to the password and salt. It never stores the password or anything reversible. The salt, which need not be secret, makes equal passwords produce different hashes and defeats precomputed tables, so each account has to be attacked separately. The slow, memory-hard function makes every single guess costly, cutting an attacker's rate from billions per second to a small number. The attacker can still guess offline, so weak or previously breached passwords fall first, which is why length and breach checks matter alongside the storage scheme.",
+      "rubric": [
+        "Says only a salted output of a slow password function is stored, never the password itself",
+        "Says the salt makes each hash unique and defeats precomputation, so accounts are attacked one by one",
+        "Says the slow function limits the guess rate because each attempt is made expensive",
+        "Says offline guessing remains possible, so weak or breached passwords are still recovered"
+      ]
+    },
+    {
+      "concept": "Phishing-resistant second factors",
+      "q": "Compare one-time codes and passkeys as second factors against a real-time phishing site. Explain why one fails and the other holds, and what one-time codes are nonetheless good for.",
+      "reference": "A one-time code is a short secret the user reads and types. A phishing page that relays input to the real site in real time receives the password and the code, submits them while the code is valid, and obtains the session. The user has no dependable way to tell the page is false. A passkey is a key pair registered to the real site's origin; the browser and authenticator will only sign a challenge for the origin actually visited, so a look-alike domain gets nothing the real site accepts, and the user's judgement is not involved. One-time codes still stop an attacker who holds only a leaked or guessed password, which defeats credential stuffing.",
+      "rubric": [
+        "Says a one-time code can be relayed because the user can be tricked into typing it into any page",
+        "Says a passkey is bound to the site's origin, so a false site cannot obtain a valid response",
+        "Says passkeys do not depend on the user recognising the false page",
+        "Says one-time codes still protect against use of a stolen or guessed password alone"
+      ]
+    },
+    {
+      "concept": "The session token is the credential",
+      "q": "After login, the session token stands in for the user's credentials. State three properties the token and its cookie must have, and for each explain the attack it prevents.",
+      "reference": "First, the token must be unpredictable: a long random value from a secure generator, so that an attacker cannot guess or construct a valid session. Second, its cookie must carry attributes that keep others away from it: one that hides it from page script, so injected script cannot copy it; one that restricts it to encrypted connections, so the network cannot read it; and one that limits sending it on cross-site requests, so another site cannot ride the session. Third, it must expire and be revocable, with a new token issued at login, so that a stolen token is useful only briefly and logout truly ends the session. Without these, stealing the token bypasses the password and any second factor.",
+      "rubric": [
+        "Says the token must be unpredictable because a guessable token lets sessions be forged",
+        "Says cookie attributes keep script, plain HTTP or other sites from the token, naming at least two of these",
+        "Says the token must expire or be revocable because a stolen token otherwise stays valid",
+        "Says the token alone grants access, so its theft bypasses the login factors"
+      ]
+    },
+    {
+      "concept": "Authentication against authorisation",
+      "q": "Distinguish authentication from authorisation, and explain where and how often authorisation must be checked. Describe the roles that role-based and attribute-based models play and why the object-level check is singled out.",
+      "reference": "Authentication establishes who is making a request; authorisation decides what that identity may do. Authorisation must be evaluated on the server, for every request and for every object the request touches, because anything in the client, such as a hidden button or a disabled field, can be bypassed by sending the request directly. Role-based models group permissions by job function, and attribute-based models decide from properties of the user, the resource and the context; both are ways of organising the checks, not replacements for making them. The object-level check asks whether this specific record belongs to or is shared with this user. It is the one roles cannot express, and its absence lets one user read another's data.",
+      "rubric": [
+        "Says authentication identifies the requester and authorisation decides what they may do",
+        "Says authorisation must be enforced on the server for every request because client-side restrictions can be bypassed",
+        "Says role-based and attribute-based models organise the checks by role or by attributes",
+        "Says the object-level check ties a specific record to the user and stops one user reading another's data"
+      ]
+    }
+  ]
+}

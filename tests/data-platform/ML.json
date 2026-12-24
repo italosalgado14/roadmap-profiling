@@ -1,0 +1,160 @@
+{
+  "course": "ML",
+  "label": "Machine learning",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A model is judged on examples it has not seen",
+      "q": "A model scores 99% on the examples it was trained on. Why does this say little about how it will perform in production?",
+      "options": [
+        "Training accuracy is computed with a different formula from the one that is used for production accuracy",
+        "A score on training examples is always higher by a fixed margin, which has to be subtracted beforehand",
+        "Production data is always noisier than training data, so no score computed offline can be informative",
+        "It may have memorised those examples, and only examples it has not seen show whether it generalises"
+      ],
+      "answer": 3,
+      "why": "A model that simply stored its training examples would score perfectly on them and know nothing about anything else. What matters is the mapping it learned, and that can only be measured on data kept out of training, which is the whole reason for a separate test set. The formula is the same, the gap is not fixed, and offline scores are informative when the split is honest."
+    },
+    {
+      "concept": "Leakage: a feature from after the prediction moment",
+      "q": "A churn model predicts on the 1st of each month whether a customer will cancel during that month. One feature is `support_tickets_this_month`, aggregated over the full month. The offline score is excellent and production results are poor. Why?",
+      "options": [
+        "The feature uses information from after the prediction moment, which will not exist when the model is used",
+        "The feature is an aggregate, and a model cannot learn from aggregated values as well as from raw event rows",
+        "The feature has too many distinct values, so the model overfits to it in training and ignores the others",
+        "The feature is correlated with the label, and any feature that correlates with the label must be removed"
+      ],
+      "answer": 0,
+      "why": "On the 1st, the tickets of the coming month have not happened. In the historical data they have, and they are closely tied to cancelling, so the model learned to read the answer from the future. In production the feature holds almost nothing and the model fails. Aggregates are fine, and correlation with the label is what a legitimate feature should have."
+    },
+    {
+      "concept": "Leakage: preprocessing fitted on the full dataset",
+      "q": "A pipeline computes the mean and standard deviation of every feature over the whole dataset, scales the features with them, and only then splits the rows into training and test sets. What is wrong?",
+      "options": [
+        "Nothing, since scaling is a fixed transformation that carries no information about any individual row",
+        "Scaling has to happen after the model is trained, since scaled inputs prevent a model from learning",
+        "The test rows shaped the statistics used in training, so the test set is no longer truly unseen data",
+        "The training rows shaped the statistics applied to the test set, which should be scaled by its own"
+      ],
+      "answer": 2,
+      "why": "Anything fitted to data is part of the model, including a mean and a standard deviation. Fitting them on all rows lets the test set influence training, so the test score is optimistic. The split comes first, the statistics are fitted on the training rows only, and the same values are then applied to the test rows, never statistics of the test set itself."
+    },
+    {
+      "concept": "Leakage: a random split of time-ordered rows",
+      "q": "Two years of daily sales per store are split 80/20 at random by row, and a model is trained to predict a day's sales. Its test score is far better than what it later achieves in production. Why?",
+      "options": [
+        "A random split leaves too few rows in the test set, so the score is an average over too small a sample",
+        "Training rows from the days around and after each test day give its answer away, which the future never does",
+        "A random split always assigns the two sets different stores, so the model is tested on shops it never saw",
+        "Time-ordered rows cannot be used for training at all, since every row depends on the one that came before"
+      ],
+      "answer": 1,
+      "why": "With a random split, the test row for 14 March sits between training rows for 13 and 15 March from the same store, and neighbouring days are very alike, so the model interpolates instead of forecasting. In production it only has the past. An honest split trains on an earlier period and tests on a later one, mirroring how the model is used."
+    },
+    {
+      "concept": "Leakage is introduced by joins and aggregations",
+      "q": "A training table joins each historical loan application to the applicant's row in a `customers` table that is overwritten nightly with current state, including a count of missed payments. Why is training on this a problem?",
+      "options": [
+        "The join attaches today's customer state to past applications, including facts learned after each decision",
+        "The join multiplies the number of rows, so the model is trained on duplicates and gives them extra weight",
+        "The join brings in columns of several types, and a model can only be trained on columns of one single type",
+        "The join runs nightly, and features refreshed more often than the labels are what make training unstable"
+      ],
+      "answer": 0,
+      "why": "An application from two years ago is being described with what is known about the customer today, including missed payments that happened after the loan was granted. The model learns from the outcome itself. A correct join takes the customer's state as it was at the time of each application. The leak is created in the pipeline, long before any modelling code runs."
+    },
+    {
+      "concept": "Overfitting",
+      "q": "As a model is made more complex, its error on the training set keeps falling while its error on held-out data starts to rise. What is happening?",
+      "options": [
+        "The held-out data has drifted away from the training data during the time the model was being trained",
+        "The model is too simple for the problem, so it is failing to capture the pattern in either of the two sets",
+        "The model is memorising particulars of the training set that do not carry over to any new examples",
+        "The held-out set has leaked into training, which always makes its error rise as the training continues"
+      ],
+      "answer": 2,
+      "why": "Falling training error with rising held-out error is the signature of overfitting: extra capacity is spent fitting noise and quirks of the training examples, which hurts on anything new. A model that is too simple would do badly on both sets. Leakage would make the held-out error look better, not worse, and static data does not drift during training."
+    },
+    {
+      "concept": "The metric must match the decision",
+      "q": "In a payments dataset 0.2% of transactions are fraudulent. A fraud model is reported to have 99.8% accuracy. What should a reviewer conclude?",
+      "options": [
+        "The model is excellent, since it is wrong on only two of every thousand transactions that it scores",
+        "Nothing yet, since a model that never flags fraud scores the same; how much fraud it catches is what counts",
+        "The model is overfitted, since an accuracy that high can only come from memorising the training set",
+        "The test set is too small, since an accuracy above 99% cannot be measured on fewer than a million rows"
+      ],
+      "answer": 1,
+      "why": "Labelling every transaction as legitimate is right 99.8% of the time and catches no fraud at all, so this accuracy cannot distinguish a useful model from a useless one. The decision is about the rare class, so the measure must be too: what share of fraud is caught and what share of alerts are real. High accuracy alone implies neither excellence nor overfitting."
+    },
+    {
+      "concept": "Drift in the relationship between inputs and outcome",
+      "q": "A demand model's input features look statistically the same as at training time, but since a competitor opened nearby the same inputs now go with lower sales. Which change is this?",
+      "options": [
+        "Input drift: the distribution of the features has moved away from what the model saw during its training",
+        "Overfitting: the model memorised its training set and was never able to predict new examples at all well",
+        "Leakage: a feature held information from the future in training, and that is now missing in production",
+        "A changed relationship between inputs and outcome, which monitoring of the inputs alone will not reveal"
+      ],
+      "answer": 3,
+      "why": "The stem says the inputs have not moved, which rules out input drift. What changed is the world's mapping from those inputs to sales, so the mapping the model learned is now out of date. Because the inputs look normal, only comparing predictions with actual outcomes exposes it. The model worked before the competitor arrived, so it is neither overfitting nor leakage."
+    },
+    {
+      "concept": "Models degrade silently, so their data is monitored",
+      "q": "An upstream change makes a feature column arrive in cents instead of dollars. Every job still succeeds. What happens to the model served on that data, and how is the problem found?",
+      "options": [
+        "It raises a validation error on the first request, since a model checks its inputs against the training range",
+        "It keeps returning predictions, now worse, and only monitoring of its input data or its outcomes shows it",
+        "It adapts on its own within a few requests, since a deployed model continues to learn from what it serves",
+        "It is unaffected, since a model responds only to the ordering of feature values and never to their scale"
+      ],
+      "answer": 1,
+      "why": "A model is a function: given numbers, it returns a number, and a value a hundred times too large is still a valid input. Nothing fails, the predictions simply become wrong. A deployed model does not check or retrain itself, and what it learned is tied to the scale it was trained on. Only a check on the feature's distribution or on outcomes catches this."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Leakage",
+      "q": "Define leakage, describe three distinct ways a data pipeline can introduce it, and explain why its typical symptom is a model that scores very well offline and fails in production.",
+      "reference": "Leakage is a break in the separation between what the model learns from and what it is judged on, or between what is known at prediction time and what is only known later. A feature can be computed with information from after the prediction moment, such as an aggregate over a window that extends past it. A preprocessing step, such as a normalisation, can be fitted on the full dataset before the split, so test rows shape training. Time-ordered rows can be split at random, so the model trains on days around and after its test days. In each case the model effectively sees the answer during evaluation, so the offline score is inflated; in production that information does not exist, and it fails.",
+      "rubric": [
+        "Defines leakage as information reaching the model that it would not have at prediction time or that belongs to the test set",
+        "Names a feature computed with information from after the prediction moment",
+        "Names preprocessing fitted on the full dataset or a random split of time-ordered rows",
+        "Says the offline score is inflated because the answer was visible, and production lacks that information"
+      ]
+    },
+    {
+      "concept": "Building a training set without leakage",
+      "q": "You must build the training data for a model that, on a given day, predicts whether a customer will cancel in the following 30 days. The sources are an events table and a customer table that holds only current state. Explain how you would compute features, attach labels and split the data so that the evaluation is honest.",
+      "reference": "Fix a prediction date for every training row. Features for that row may use only events with a timestamp before that date, so every aggregation window ends at the prediction date. The label is taken from the 30 days after it. The customer table is a trap: it holds today's state, so joining it to past rows attaches facts learned later; use a history of the customer's state as of each prediction date, or leave those columns out. Split by time, training on earlier prediction dates and testing on later ones, because that is how the model will be used. Fit any scaling or encoding on the training period only and apply it unchanged to the test period.",
+      "rubric": [
+        "Says features use only data from before each row's prediction date because later data does not exist at prediction time",
+        "Says joining the current-state customer table leaks later facts, so state as of the prediction date is needed",
+        "Says to split by time, training on earlier dates and testing on later ones, because random splitting leaks",
+        "Says preprocessing is fitted on the training portion only"
+      ]
+    },
+    {
+      "concept": "Choosing an evaluation metric",
+      "q": "A model flags machines likely to fail in the next week; about 1 machine in 500 does. The team reports 99.8% accuracy. Explain why that number is meaningless here and how the metric should be chosen instead.",
+      "reference": "With one failure in 500, a model that never predicts a failure is correct 99.8% of the time, exactly the reported figure, while being useless. Accuracy is dominated by the common class and says nothing about the rare one the decision is about. The metric should describe the decision: of the machines that really failed, what share was flagged (recall), and of the machines flagged, what share really failed (precision). Which matters more depends on costs: a missed failure may mean an outage, a false alarm an unnecessary inspection. The threshold and the headline metric should be chosen from those costs, and compared with a trivial baseline.",
+      "rubric": [
+        "Says a model that never predicts failure reaches the same 99.8%, so accuracy cannot separate useful from useless",
+        "Says the metric must measure the rare class, such as the share of failures caught and the share of alerts that are real",
+        "Says the choice between them depends on the cost of a missed failure against the cost of a false alarm"
+      ]
+    },
+    {
+      "concept": "Drift and monitoring after deployment",
+      "q": "A model that performed well at launch is noticeably worse nine months later, although no job has failed and no code has changed. Describe the two kinds of change that can cause this, why no error was raised, and what the platform should monitor.",
+      "reference": "First, the inputs can drift: the distribution of the features moves away from what the model was trained on, because the customer mix changed, a new product launched, or an upstream pipeline changed a unit or began sending nulls. Second, the relationship between inputs and outcome can change: the same inputs now go with different results, because behaviour, prices or competitors changed. Neither raises an error, since a model is a function that returns a prediction for any well-formed input. The platform should monitor the data feeding the model, meaning feature distributions, null rates and volumes compared with training, and the model's outputs and, once actual outcomes arrive, its real performance, since only that reveals a changed relationship.",
+      "rubric": [
+        "Says the input distribution can move away from the training data, including through upstream pipeline changes",
+        "Says the relationship between inputs and outcome can change while the inputs look the same",
+        "Says no error is raised because the model returns a prediction for any well-formed input",
+        "Says to monitor feature distributions and, when outcomes arrive, actual performance"
+      ]
+    }
+  ]
+}

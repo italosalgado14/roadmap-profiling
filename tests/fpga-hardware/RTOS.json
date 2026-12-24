@@ -1,0 +1,161 @@
+{
+  "course": "RTOS",
+  "label": "RTOS & real-time scheduling",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Worst case, not average",
+      "q": "A control task has a deadline of 1 ms. System A responds in 50 microseconds on average and 4 ms in the worst case. System B responds in 300 microseconds on average and 400 microseconds in the worst case. Which is suitable, and why?",
+      "options": [
+        "B, because its worst case is inside the deadline, and the worst case is what decides",
+        "A, because its average is six times better, and rare outliers can be filtered out later",
+        "A, because a faster average leaves more idle time to recover from an occasional late response",
+        "B, because a slower average means the processor is less loaded and therefore runs cooler"
+      ],
+      "answer": 0,
+      "why": "Real-time means provably meeting the deadline every time. System A misses whenever its worst case occurs, and a control loop that is late once has failed, however good its average. A missed deadline cannot be filtered out afterwards, because the output was already late. System B is slower on average and correct, which is the only property that counts."
+    },
+    {
+      "concept": "Priority inversion",
+      "q": "A high-priority task H waits for a mutex held by a low-priority task L. A medium-priority task M, which never uses the mutex, becomes ready and runs for a long time. H misses its deadline. What has happened?",
+      "options": [
+        "H was starved because the scheduler divides time equally between the ready tasks of every priority",
+        "M was wrongly given the mutex ahead of H, because it became ready after H had started to wait",
+        "M preempted L, so L could not release the mutex, and H ended up waiting on a lower-priority task",
+        "L was deleted by the scheduler while holding the mutex, so the mutex could never again be released"
+      ],
+      "answer": 2,
+      "why": "L must run to release the mutex, but M outranks L and keeps the processor, so H waits for as long as M chooses to run. The highest-priority task is delayed by a task that shares nothing with it. This is priority inversion. M never touched the mutex, and a preemptive priority scheduler does not share time across priorities."
+    },
+    {
+      "concept": "Priority inheritance",
+      "q": "With priority inheritance enabled on the mutex in a system of tasks H (high), M (medium) and L (low), where L holds the mutex and H is waiting for it, what does the mechanism do?",
+      "options": [
+        "It takes the mutex away from L at once and gives it to H, and L restarts its critical section later",
+        "It suspends M until H has finished its work, since M is the task that is causing the delay",
+        "It lowers H to the priority of L, so that the two share the processor until the mutex is free",
+        "It raises L to the priority of H while L holds the mutex, so that M cannot preempt L"
+      ],
+      "answer": 3,
+      "why": "The holder temporarily inherits the priority of the highest task waiting on it. L then runs ahead of M, finishes its critical section and releases the mutex, and drops back. H's blocking is bounded by the length of L's critical section. Taking the mutex away would leave shared data half-updated, and the scheduler has no reason to single out M."
+    },
+    {
+      "concept": "Unbounded operations in a real-time path",
+      "q": "A real-time task calls a general-purpose heap allocator inside its periodic loop. In testing the call always returns quickly. Why is it still ruled out?",
+      "options": [
+        "Its average time is too long for a loop that runs at a rate of several kilohertz",
+        "Its time depends on the state of the heap and has no bound that can be guaranteed",
+        "Its memory is returned uninitialized, which makes the task's output unpredictable",
+        "Its use of memory prevents the compiler from analysing the task's stack depth"
+      ],
+      "answer": 1,
+      "why": "A real-time guarantee needs a bound on every step. A general allocator searches structures whose shape depends on the history of allocations, may take a lock, and can fail, so its worst case is unknown or very long even when typical calls are fast. Passing tests show the typical case only. Fixed pools allocated in advance give the same service with a bound."
+    },
+    {
+      "concept": "Jitter is separate from latency",
+      "q": "In a control loop, design A delivers each actuator update exactly 200 microseconds after the sample. Design B delivers it between 0 and 200 microseconds after the sample, varying from cycle to cycle. Which is easier to make perform well, and why?",
+      "options": [
+        "B, because its average delay is half as long, and average delay determines loop stability",
+        "B, because random variation in delay averages out to zero over a large number of cycles",
+        "A, because a constant delay can be modelled and compensated, while a varying one cannot",
+        "A, because a longer delay gives the actuator more time to settle before the next update"
+      ],
+      "answer": 2,
+      "why": "A fixed delay is a known part of the plant: the controller can be designed around it. A delay that changes every cycle is a disturbance the controller cannot predict, so it behaves like noise injected into the loop. Latency and jitter are separate properties, and the smaller average of B does not make up for its variation."
+    },
+    {
+      "concept": "Worst-case execution time is measured and bounded",
+      "q": "A task's execution time is measured over 1,000 runs during normal operation, and the longest is 80 microseconds. The engineer enters 80 microseconds as the worst-case execution time in the schedulability analysis. What is wrong with that?",
+      "options": [
+        "The runs may never have exercised the longest path or the worst cache and interrupt conditions",
+        "The figure should be the average of the runs, since the analysis is based on typical load",
+        "The figure is too pessimistic, since the longest of many runs overstates the real worst case",
+        "The runs should have been made with the scheduler stopped, since scheduling adds to the time"
+      ],
+      "answer": 0,
+      "why": "The longest time observed is only a lower bound on the worst case. The worst path may need a rare input, and cache state and interference add to it. A usable figure comes from identifying and forcing the worst path, measuring under adverse conditions and adding margin, or from static analysis. The analysis is a proof only if its inputs are true bounds."
+    },
+    {
+      "concept": "Rate-monotonic priority assignment",
+      "q": "Three periodic tasks have periods of 10 ms (task A), 50 ms (task B) and 5 ms (task C), each with a deadline equal to its period. How does rate-monotonic assignment order their priorities, from highest to lowest?",
+      "options": [
+        "B, then A, then C",
+        "A, then B, then C",
+        "A, then C, then B",
+        "C, then A, then B"
+      ],
+      "answer": 3,
+      "why": "Rate-monotonic assignment gives the highest priority to the shortest period: C at 5 ms, then A at 10 ms, then B at 50 ms. The task that must run most often has the least slack to wait for others. Priority here follows period only. Ordering by how important a task feels is the common mistake, and it gives up the guarantee the analysis provides."
+    },
+    {
+      "concept": "Rate-monotonic analysis as a proof",
+      "q": "Three independent periodic tasks under rate-monotonic priorities have worst-case execution time and period (1 ms, 4 ms), (2 ms, 8 ms) and (3 ms, 20 ms), with deadlines equal to periods. The utilisation bound for three tasks is about 0.78. What does the analysis conclude?",
+      "options": [
+        "Utilisation is 0.30, so the set is schedulable only if the tasks never become ready together",
+        "Utilisation is 0.65, which is under the bound, so every deadline is guaranteed to be met",
+        "Utilisation is 0.65, which is over one half, so the test fails and deadlines will be missed",
+        "Utilisation is 0.90, which is over the bound, so the test cannot say whether deadlines are met"
+      ],
+      "answer": 1,
+      "why": "Utilisation is the sum of execution time over period: 1/4 + 2/8 + 3/20 = 0.25 + 0.25 + 0.15 = 0.65. That is below the bound of about 0.78, and a set under the bound is proven schedulable in the worst case, including all tasks released together. The proof holds only if the execution times are true worst cases."
+    },
+    {
+      "concept": "What the utilisation bound does not say",
+      "q": "A set of three independent periodic tasks under rate-monotonic priorities has a total utilisation of 0.85. The bound for three tasks is about 0.78. What follows?",
+      "options": [
+        "The set will certainly miss deadlines, because the bound is the highest load that can be scheduled",
+        "The test is inconclusive: the set may still be schedulable, and an exact analysis is needed",
+        "The set is certainly schedulable, because any utilisation below 1.0 leaves the processor idle time",
+        "The test must be repeated using average execution times, which will bring the figure under the bound"
+      ],
+      "answer": 1,
+      "why": "The bound is sufficient, not necessary. Below it the set is proven schedulable. Above it and below 1.0 nothing is proven either way: some sets, such as those with harmonic periods, are schedulable up to full utilisation, and others are not. An exact response-time analysis decides. Substituting average execution times would destroy the meaning of the test."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What real-time means",
+      "q": "A colleague says their system is real-time because \"it responds in 50 microseconds on average, which is very fast\". Explain what is wrong with that statement and what would have to be shown instead.",
+      "reference": "Real-time is not about speed. It means provably meeting a deadline every time, so the relevant figure is the worst-case response time, not the average. A system that is fast on average and occasionally very slow fails, because a control loop that meets its deadline 999 times in 1,000 has still delivered one late output, and the physical process does not wait. A slower system with a bounded worst case inside the deadline is the real-time one. What must be shown is a deadline for each task, a bound on each task's worst-case execution time, bounds on every source of blocking and interference, and an analysis demonstrating that the worst-case response is within the deadline.",
+      "rubric": [
+        "Says real-time means meeting a deadline every time, not being fast on average",
+        "Says the worst-case response time is the figure that matters because one late response is a failure",
+        "Says a slower system with a bounded worst case is preferable to a faster one with rare long delays",
+        "Says what must be shown: bounded execution and blocking times and an analysis that the worst case meets the deadline"
+      ]
+    },
+    {
+      "concept": "Priority inversion and inheritance",
+      "q": "Describe, step by step, how priority inversion arises under preemptive priority scheduling with three tasks and one shared resource. Then explain how priority inheritance changes the outcome and what bound it gives.",
+      "reference": "A low-priority task L takes a mutex. A high-priority task H becomes ready, preempts L, and tries to take the same mutex, so it blocks and L resumes. Now a medium-priority task M becomes ready. M outranks L and preempts it, and M does not need the mutex, so it runs for as long as it likes. L cannot run to release the mutex, so H waits behind M: the highest-priority task is delayed for an unbounded time by a task unrelated to it. With priority inheritance, when H blocks on the mutex, L is raised to H's priority until it releases it. M can no longer preempt L, and H waits at most for L's critical section.",
+      "rubric": [
+        "Says the low-priority task holds a resource that the high-priority task then blocks on",
+        "Says a medium-priority task preempts the low one, so the resource is not released and the high task waits on it indirectly",
+        "Says the resulting delay is unbounded because it depends on how long the medium task runs",
+        "Says inheritance raises the holder to the waiter's priority, bounding the blocking to the critical section"
+      ]
+    },
+    {
+      "concept": "Unbounded blocking and bounded execution",
+      "q": "List three kinds of operation that must be kept out of a real-time path and explain, for each, why it destroys the guarantee. Then explain how a worst-case execution time should be obtained.",
+      "reference": "A guarantee requires a bound on every step of the path. Dynamic memory allocation is excluded because its time depends on the heap's state and it can fail. Loops whose iteration count depends on data without a fixed maximum are excluded because no bound on their time exists. Lock contention is excluded, or tightly controlled, because the wait depends on what other tasks do while holding the lock. In each case typical behaviour is fast and the worst case is unknown, and the worst case is what counts. Worst-case execution time is not assumed from a few runs. It is measured on the longest path under adverse conditions, with margin, or bounded by analysis of the code, and the path is written so that such a bound exists.",
+      "rubric": [
+        "Names dynamic allocation and says its duration depends on heap state, so it has no guaranteed bound",
+        "Names unbounded loops and says their duration depends on data with no fixed maximum",
+        "Names lock contention or blocking calls and says the wait depends on other tasks",
+        "Says worst-case execution time is measured on the worst path with margin or bounded by analysis, not assumed from typical runs"
+      ]
+    },
+    {
+      "concept": "Rate-monotonic analysis",
+      "q": "Explain what rate-monotonic analysis takes as input, how priorities are assigned, what it concludes and under which assumptions, and why this is what makes a real-time guarantee real.",
+      "reference": "The input is a set of periodic tasks, each with a period and a worst-case execution time, with deadlines equal to periods. Priorities are assigned by rate: the shorter the period, the higher the priority. The analysis computes each task's utilisation, execution time divided by period, and sums them. If the total is under a bound that depends on the number of tasks, roughly 0.69 for many tasks, every deadline is met even in the worst alignment of releases. Above the bound the test is inconclusive and an exact response-time analysis is needed. The result assumes independent tasks, or bounded blocking added in, and true worst-case execution times. It replaces testing and hoping with a proof that covers cases testing may never produce.",
+      "rubric": [
+        "Says the inputs are each task's period and worst-case execution time",
+        "Says priority is assigned by period, shortest period highest",
+        "Says the summed utilisation is compared with a bound, and under it all deadlines are proven met",
+        "Says the proof depends on true worst-case times and bounded blocking, and covers cases testing may not reach"
+      ]
+    }
+  ]
+}

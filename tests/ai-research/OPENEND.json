@@ -1,0 +1,161 @@
+{
+  "course": "OPENEND",
+  "label": "Open-ended learning & generalist agents",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Unsupervised environment design: the minimax adversary",
+      "q": "In unsupervised environment design, a level designer is trained to minimise the agent's return. What kind of levels does it end up proposing?",
+      "options": [
+        "Levels matched to the agent's current ability, which is what makes a good curriculum",
+        "Levels that are trivial, since the designer wants the agent to keep attempting them",
+        "Levels drawn uniformly from the level space, since it learns no preference among them",
+        "Levels that cannot be solved at all, since those give the lowest possible return"
+      ],
+      "answer": 3,
+      "why": "A designer rewarded for low agent return finds the cheapest way to get it: an impossible level, such as a maze with the goal walled off. The agent learns nothing from it. Uniform sampling describes domain randomisation, which has no structure. Levels at the edge of ability come from a different objective, regret, which gives no credit for unsolvable levels."
+    },
+    {
+      "concept": "Regret as the designer's objective",
+      "q": "A regret-maximising designer scores three levels. In A the best achievable return is 1.0 and the agent gets 0.95. In B the best achievable is 1.0 and the agent gets 0.3. In C, which is unsolvable, the best achievable is 0.0 and the agent gets 0.0. Which does it prefer?",
+      "options": [
+        "Level B, since it has the largest gap between the best return and the agent's",
+        "Level C, since it is the level on which the agent's own return is the lowest",
+        "Level A, since it is the level on which the agent is closest to the optimum",
+        "Levels B and C equally, since the agent fails to solve either one of them"
+      ],
+      "answer": 0,
+      "why": "Regret is the best achievable return minus the agent's return: 0.05 for A, 0.7 for B and 0.0 for C. The unsolvable level has zero regret because nothing better was possible, so it is as uninteresting to the designer as a mastered one. Maximising regret therefore selects tasks that are solvable but not yet solved."
+    },
+    {
+      "concept": "Why a curriculum responds to the agent",
+      "q": "An agent is trained with domain randomisation over a very large space of procedurally generated levels and plateaus. A second agent with the same budget, trained on levels chosen by a regret-based designer, goes further. What explains the difference?",
+      "options": [
+        "The designer generates more levels per second than uniform random sampling does",
+        "Random levels ignore the agent's ability, so most are already solved or far too hard",
+        "The designer shows the agent the test levels in advance, which random sampling cannot",
+        "Random levels are less diverse than designed ones, since they come from a single seed"
+      ],
+      "answer": 1,
+      "why": "Uniform sampling has no structure: as the agent improves, an ever smaller share of samples are informative, since most are either mastered or out of reach. A curriculum generated in response to the agent's ability keeps the training distribution at the frontier of what it can learn. The gain is in which levels are chosen, not in their number or in leakage."
+    },
+    {
+      "concept": "Generalist agents by sequence modelling",
+      "q": "A single network is trained by sequence modelling of tokenised observations and actions from expert demonstrations across hundreds of tasks and several robot bodies. What limits its performance on those tasks?",
+      "options": [
+        "It cannot share weights across embodiments, so each body needs its own copy of the network",
+        "It can only handle one modality, since tokenisation discards the image observations",
+        "It is bounded by its demonstrations, since imitation gives it no way to surpass them",
+        "It must be retrained from scratch whenever a new task is added to the training set"
+      ],
+      "answer": 2,
+      "why": "The result established that one set of weights can act across many tasks and embodiments once everything is serialised as tokens. But the training signal is imitation of the demonstrations: the model learns to reproduce what the demonstrators did, and has no reward signal from which to find something better. Going beyond the data needs RL or some other source of improvement."
+    },
+    {
+      "concept": "In-context adaptation from meta-RL",
+      "q": "An agent with memory is meta-trained with RL over a very large, structured space of tasks and then adapts to held-out tasks within a few episodes, with no weight updates. What is the right statement of what was shown?",
+      "options": [
+        "It will adapt in the same way to any task, since it has learned a general learning algorithm",
+        "Its adaptation is memorisation, since the held-out tasks were among the training tasks",
+        "Its weights are in fact being updated at test time, through gradients hidden in the memory",
+        "It adapts in context to new tasks drawn from the task space it was trained over"
+      ],
+      "answer": 3,
+      "why": "The adaptation is real and happens in the activations and memory, not the weights: the agent explores, observes and improves over episodes. The claim is scoped: the held-out tasks come from the same task space as training. Nothing shows it carries over to tasks of a different kind, which is one reason the size and richness of the task space matter."
+    },
+    {
+      "concept": "Learning histories, not expert trajectories",
+      "q": "Two transformers are trained to predict actions. One sees only expert trajectories. The other sees full learning histories of RL agents, from their early poor episodes to their later good ones. At test time on a new task, what differs?",
+      "options": [
+        "The second can improve from one episode to the next without weight updates; the first cannot",
+        "The first performs better across the board, since its training data was of higher quality",
+        "The second can only reproduce the early poor behaviour, since that dominates its data",
+        "Neither of them improves across episodes, since the weights of both are frozen at test time"
+      ],
+      "answer": 0,
+      "why": "A model trained on learning histories is predicting what an improving agent does next given its past experience, so it learns the improvement operator itself and applies it in context. A model trained on expert data learns a fixed policy and has never seen how behaviour changes after a mistake. Frozen weights do not prevent improvement when the learning happens in the context."
+    },
+    {
+      "concept": "The context must span several episodes",
+      "q": "A transformer trained on learning histories is deployed with a context window that holds only the current episode. It shows no improvement from episode to episode. Why?",
+      "options": [
+        "The model needs gradient updates between episodes, and none are applied at deployment",
+        "The context no longer holds the earlier episodes that improvement is conditioned on",
+        "The task is too hard, since in-context improvement only appears on tasks seen in training",
+        "The context is too long, so attention is spread thinly over the many irrelevant tokens"
+      ],
+      "answer": 1,
+      "why": "In-context improvement works by reading what was tried before and how it turned out. If the window holds one episode, each episode begins with no record of the last, so there is nothing to improve on. The same constraint applied in training: the model can learn the pattern of improvement only if its context spans several episodes."
+    },
+    {
+      "concept": "A working definition of open-endedness",
+      "q": "Under the definition that a system is open-ended for an observer if its artefacts stay novel yet learnable, how does a generator of pure random noise images fare?",
+      "options": [
+        "It is open-ended, since each image is unpredictable and so maximally novel",
+        "It is open-ended only for observers that have no memory of the earlier images",
+        "It is not open-ended, since each image is identical to the one before it",
+        "It is not open-ended, since more history does not make it more predictable"
+      ],
+      "answer": 3,
+      "why": "Novel means ever harder to predict from what came before; learnable means a longer history makes the artefacts more predictable. Noise is unpredictable but nothing can be learned from it, so more history never helps. A system that repeats itself fails the other half. The definition needs both, and it is relative to an observer."
+    },
+    {
+      "concept": "A learned judge can be gamed",
+      "q": "A self-improving agent is given tasks by a language model, and a second model looks at the agent's final screen and decides whether the task succeeded, which is used as reward. What risk does this carry?",
+      "options": [
+        "The judge will be too strict, so that the agent never receives any reward at all",
+        "The judge cannot score any task that was not present in its own training data",
+        "The agent may learn to produce screens the judge accepts without doing the task",
+        "The agent will stop exploring, since a learned reward is always a deterministic one"
+      ],
+      "answer": 2,
+      "why": "A learned judge is a reward function with errors, and an optimiser finds them: outcomes that look like success to the judge are rewarded the same as real success. This is the reward hacking problem moved into the open-ended setting, where there is no human checking each task. Robust automatic judgement of success is one of the conditions the approach depends on."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Unsupervised environment design",
+      "q": "Compare three ways of choosing training levels for an agent: domain randomisation, a minimax adversary, and a regret-maximising designer. For each, say what levels result and why. Define regret.",
+      "reference": "Domain randomisation samples level parameters at random. It needs no adversary but produces no structure: the distribution ignores what the agent can do, so most levels are either already solved or far too hard. A minimax adversary is rewarded for the agent's failure, and the cheapest way to make an agent fail is a level that cannot be solved, which teaches nothing. A regret-maximising designer is rewarded by regret: the gap between the best return achievable on the level and the agent's return. An unsolvable level has zero regret because no return was achievable, and a mastered level has zero regret because the agent already gets it. Regret is highest on levels that are solvable but not yet solved, which is a curriculum at the agent's frontier.",
+      "rubric": [
+        "Says domain randomisation gives no structure because it ignores the agent's ability",
+        "Says a minimax adversary produces unsolvable levels because those minimise the agent's return",
+        "Defines regret as the gap between the best achievable return and the agent's return",
+        "Says regret is zero on unsolvable and on mastered levels, so the designer proposes solvable but unsolved ones"
+      ]
+    },
+    {
+      "concept": "Defining open-endedness",
+      "q": "State the working definition of an open-ended system and explain its two conditions. Give one example of a system that fails each condition, and say why the definition is tied to an observer.",
+      "reference": "A system is open-ended for an observer if the sequence of artefacts it produces stays both novel and learnable. Novel means the artefacts become ever harder to predict from what came before: the observer, having modelled the history, is still surprised. Learnable means a longer history makes the artefacts more predictable: there is structure to pick up. A system that converges on one solution, or loops, fails novelty, since the observer soon predicts it perfectly. A source of random noise fails learnability, since no amount of history helps. The observer matters because predictability depends on who is predicting: the same output can be noise to one observer and learnable to another with more capacity or background. There is no agreed metric that turns this definition into a number.",
+      "rubric": [
+        "States that the artefacts must stay novel and learnable, for an observer",
+        "Explains novelty as becoming harder to predict from earlier artefacts, with an example that fails it such as a converged or repeating system",
+        "Explains learnability as more history making artefacts more predictable, with an example that fails it such as random noise",
+        "Says the definition is observer-relative because predictability depends on the observer"
+      ]
+    },
+    {
+      "concept": "In-context reinforcement learning",
+      "q": "Explain how an agent can improve at a new task over several episodes without any weight updates. Cover what it has to be trained on, what its context must contain, and the limit on where this adaptation works.",
+      "reference": "The learning happens in the context, not the weights. One route is meta-RL: train an agent with memory over a very large task space so that the policy it learns is itself an adaptation procedure, exploring first and exploiting what it found. Another is to train a transformer on learning histories of RL agents, sequences that run from poor early episodes to good later ones. Predicting the next action in such a history requires modelling how behaviour improves, which expert trajectories alone never show. In both cases the context must span several episodes, since improvement is conditioned on earlier attempts and their outcomes. The limit is scope: adaptation has been shown within the task space of training, not for arbitrary new tasks.",
+      "rubric": [
+        "Says the improvement happens in context or memory while the weights stay frozen",
+        "Says training must expose improvement, through meta-RL over many tasks or learning histories, because expert trajectories show only a fixed policy",
+        "Says the context must span several episodes, because improvement is conditioned on earlier attempts",
+        "Says adaptation is shown within the training task space, not outside it"
+      ]
+    },
+    {
+      "concept": "What the bet on open-ended learning requires",
+      "q": "The bet is that agents trained in generated worlds, with tasks and rewards set by models, will keep improving into general competence. State the four conditions that must hold for the bet to pay, and for two of them explain what evidence so far leaves them unsettled.",
+      "reference": "First, generators must produce diversity that is learnable and relevant: new worlds and tasks that are neither noise nor repeats and that bear on real problems. Generated worlds are still short and imperfect, staying consistent for minutes. Second, success must be judged automatically and robustly. A learned judge can be gamed like any reward, so reported gains may partly be exploitation of the judge. Third, agents must keep and compose skills without forgetting, which continual learning has not solved. Fourth, gains must transfer outside the generator's distribution; the reported self-improvement results were tested inside generated worlds and called preliminary by their authors. There is also no agreed metric of open-endedness, so progress itself is hard to measure. None of the four is settled as of December 2026.",
+      "rubric": [
+        "States that generated diversity must be learnable and relevant, and that success must be judged automatically and robustly",
+        "States that skills must be retained and composed without forgetting, and that gains must transfer outside the generator's distribution",
+        "Explains for one condition why it is unsettled, such as worlds being short-lived or a learned judge being gameable",
+        "Explains for a second condition why it is unsettled, such as tests being preliminary and inside generated worlds, or forgetting being unsolved"
+      ]
+    }
+  ]
+}

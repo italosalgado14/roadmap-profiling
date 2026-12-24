@@ -1,0 +1,161 @@
+{
+  "course": "LMPRE",
+  "label": "Language model pretraining",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Causal against masked objectives",
+      "q": "A team pretrains a model with the masked objective, corrupting about 15% of positions and predicting them from context on both sides. They then want to generate long text left to right by sampling. What is the obstacle?",
+      "options": [
+        "None: a masked model defines `p(x_t | x_<t)` as a special case, so it samples text just as a causal model does",
+        "It learned to fill positions given both sides, so it gives no next-token distribution to sample from directly",
+        "It saw only 15% of the tokens during training, so its vocabulary coverage is too small for fluent generation",
+        "Its loss is higher than a causal model's, and a model can generate only once its loss is under a threshold"
+      ],
+      "answer": 1,
+      "why": "The causal objective trains exactly the conditional that sampling needs, one token given its prefix. The masked objective trains an encoder that predicts a hidden token using context from left and right, which is a different distribution and does not factor into a left-to-right generator. Every token is seen as context; only the prediction targets are 15%."
+    },
+    {
+      "concept": "Bits per byte across tokenisers",
+      "q": "On the same validation text, model A uses a tokeniser averaging 4.0 bytes per token and reaches 3.0 nats per token. Model B uses a tokeniser averaging 4.8 bytes per token and reaches 3.3 nats per token. Which model fits the text better?",
+      "options": [
+        "Model A, since 3.0 nats per token is the lower loss and the validation text is identical",
+        "Neither can be said, since losses under two different tokenisers can never be put on one scale",
+        "They are equal, since the longer tokens of model B exactly offset its higher loss per token",
+        "Model B, since it spends about 0.69 nats per byte against 0.75 nats per byte for model A"
+      ],
+      "answer": 3,
+      "why": "Loss per token depends on how much text a token covers, so it must be converted to a unit of text. A spends `3.0 / 4.0 = 0.75` nats per byte and B spends `3.3 / 4.8`, about 0.69, so B is better. Dividing by `ln 2` gives bits per byte and does not change the ordering."
+    },
+    {
+      "concept": "Document-level held-out split",
+      "q": "A corpus of long documents is cut into fixed-length token windows. The windows are shuffled and divided at random into training and validation sets. What is the consequence?",
+      "options": [
+        "Validation windows come from documents also seen in training, so validation loss understates held-out loss",
+        "Validation loss is unbiased, since no validation window is identical token for token to a training window",
+        "Training loss becomes much noisier, since shuffled windows no longer arrive in their document order",
+        "Validation loss overstates held-out loss, since windows cut from a document lose their surrounding context"
+      ],
+      "answer": 0,
+      "why": "Neighbouring windows of one document share topic, names, style and repeated phrases, so a model that has trained on the neighbours finds the validation window easier than new text. The split must be made by document before windowing. Exact identity is not needed for leakage, and shuffling windows is what training wants anyway."
+    },
+    {
+      "concept": "Decoupled weight decay in AdamW",
+      "q": "Why does AdamW shrink the weights in a separate step instead of adding an `L2` penalty to the loss, as is done with plain SGD?",
+      "options": [
+        "Because an `L2` penalty on a weight matrix cannot be differentiated by automatic differentiation in practice",
+        "Because the separate step is cheaper to compute, and the two forms are otherwise identical under Adam",
+        "Because Adam would divide the penalty's gradient by its adaptive scale, so decay strength would vary by parameter",
+        "Because an `L2` penalty makes Adam's second-moment estimate negative, which breaks the update rule"
+      ],
+      "answer": 2,
+      "why": "Adam divides each gradient by a running estimate of its magnitude. If decay enters through the gradient it is divided too, so parameters with large gradients are decayed less than intended. Decoupling applies the same proportional shrink everywhere. The two forms coincide for SGD and differ under Adam, which is the whole point."
+    },
+    {
+      "concept": "Warmup",
+      "q": "A transformer language model trained with Adam uses a linear learning-rate warmup over the first few thousand steps. Which failure is the warmup there to prevent?",
+      "options": [
+        "Overfitting in the first steps, when the model has seen each training window only once or twice",
+        "Large damaging updates in the first steps, when Adam's second-moment estimates are still noisy",
+        "Slow progress late in training, when the learning rate would otherwise have decayed too far",
+        "The effect of a rare bad batch at any point in training, which warmup bounds to a fixed norm"
+      ],
+      "answer": 1,
+      "why": "Early on, Adam's variance estimates rest on a handful of gradients and the loss surface is sharp, so a full-size step can throw the model into a region it does not recover from. A small initial rate avoids that. Settling late in training is the job of the decay, and bounding a bad batch is the job of gradient clipping."
+    },
+    {
+      "concept": "The starting loss is log(V)",
+      "q": "A causal language model with vocabulary size `V = 32,000` is initialised correctly. Its cross-entropy loss is measured in nats before any update. About what value should it show?",
+      "options": [
+        "About 10.4",
+        "About 15.0",
+        "About 4.5",
+        "About 0.7"
+      ],
+      "answer": 0,
+      "why": "A fresh model predicts close to uniform over the vocabulary, so its loss is `ln(32000)`, about 10.4 nats. The value 15.0 is the same quantity in bits, and 4.5 is the base-10 logarithm; both are unit mistakes. A starting value far from 10.4 signals a fault in initialisation or in the loss."
+    },
+    {
+      "concept": "The unigram plateau",
+      "q": "Early in a pretraining run the loss falls quickly from `log(V)` and then sits for a while near 7.5 nats. You compute the entropy of the corpus token frequencies and it is also about 7.5 nats. How should the plateau be read?",
+      "options": [
+        "As a bug: the loader is feeding the same batch again and again, so there is nothing more to learn",
+        "As divergence: the learning rate is too high and should be cut before the loss starts to rise",
+        "As normal: the model has learned token frequencies and has not yet learned to use context",
+        "As convergence: the model has reached the entropy of the language, so training can be stopped"
+      ],
+      "answer": 2,
+      "why": "Predicting each token by its overall frequency, ignoring context, costs exactly the unigram entropy, and it is the first thing a model learns because the output bias alone can do it. Using context takes longer, so a short pause there is expected. A repeated batch would drive the loss toward zero, not hold it at 7.5."
+    },
+    {
+      "concept": "Compute accounting",
+      "q": "Take training cost as about `6 * N * D` floating-point operations. A model has `N = 1e8` non-embedding parameters and trains on `D = 1e10` tokens. On this workload your GPU sustains a measured `5e13` operations per second. About how long is the run?",
+      "options": [
+        "About 5.6 GPU-hours",
+        "About 11 GPU-hours",
+        "About 333 GPU-hours",
+        "About 33 GPU-hours"
+      ],
+      "answer": 3,
+      "why": "`6 * 1e8 * 1e10 = 6e18` operations; dividing by `5e13` per second gives `1.2e5` seconds, about 33 hours. Eleven hours uses a factor of 2, which counts the forward pass only and leaves out the 4 for the backward pass. The value 5.6 drops the factor altogether."
+    },
+    {
+      "concept": "Decoding",
+      "q": "A well-trained causal model is used with greedy decoding for long continuations, and the output falls into loops that repeat the same phrase. What explains this, and what addresses it?",
+      "options": [
+        "The model is undertrained, and more pretraining steps are the only way to remove the loops from its output",
+        "The context window is too short, so the model cannot see the phrase it has already written and repeats it",
+        "Always taking the most likely token degenerates into repetition; sampling from a truncated distribution avoids it",
+        "Greedy decoding picks low-probability tokens by mistake; beam search with a wide beam removes the loops"
+      ],
+      "answer": 2,
+      "why": "Maximising probability step by step leads to text more predictable than any real text, and once a phrase repeats, repeating it again is the most likely move. Temperature, top-k or nucleus sampling trade some coherence for diversity and break the loop. Beam search also maximises likelihood and shows the same degeneration."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The optimisation recipe",
+      "q": "The standard pretraining recipe combines AdamW, linear warmup, cosine decay and gradient-norm clipping. For each of the four, state the failure it is there to prevent.",
+      "reference": "AdamW applies weight decay as a separate shrink of the weights. If decay entered through the gradient, Adam's adaptive scaling would weaken it for parameters with large gradients. Decay is applied to weight matrices and not to biases or normalisation gains. Linear warmup keeps the first steps small, when Adam's second-moment estimates are noisy and the loss surface is sharp, so an early step does not wreck the run. Cosine decay lowers the learning rate over training so the loss can settle instead of bouncing at a noise floor set by a large step. Clipping the global gradient norm bounds the size of any one update, so a rare bad batch cannot undo earlier progress.",
+      "rubric": [
+        "Says AdamW decouples weight decay from the adaptive step, because Adam would otherwise rescale the decay per parameter",
+        "Says warmup protects early steps, because second-moment estimates are noisy or the surface is sharp at the start",
+        "Says cosine decay lowers the rate late in training, because a large step keeps the loss from settling",
+        "Says clipping the global gradient norm bounds the damage of a rare bad batch"
+      ]
+    },
+    {
+      "concept": "What a loss curve hides",
+      "q": "A colleague shows a training and validation loss curve from a pretraining run and says the run is healthy. List the things you would check before agreeing, and what each check could reveal.",
+      "reference": "Check the starting value: it should be `log(V)` for vocabulary size `V`, and anything else points to a fault in initialisation or the loss. Expect an early plateau near the unigram entropy, which is normal and not a stall. Check how the validation split was made: if windows from the same documents are in both sets, validation loss tracks training loss and says nothing about held-out text, so the split must be at document level. Finally, remember that the curve is an average over tokens. It can fall because frequent, easy tokens are learned while rare or hard ones are not, so a breakdown by token type or a look at samples is needed.",
+      "rubric": [
+        "Says the initial loss should equal `log(V)`, because a fresh model predicts near-uniformly",
+        "Says an early plateau at the unigram entropy is expected, because frequencies are learned before context",
+        "Says validation is meaningful only with a document-level split, because shared documents leak into validation",
+        "Says the average hides which tokens are learned, so a breakdown or samples are needed"
+      ]
+    },
+    {
+      "concept": "The tokeniser as unit of account",
+      "q": "Explain what the choice of vocabulary size trades off, and why two models with different tokenisers cannot be compared by loss per token. State what is compared instead.",
+      "reference": "A larger vocabulary represents the same text in fewer tokens, so sequences are shorter and each step covers more text, but the embedding and output matrices grow with the vocabulary. A smaller vocabulary does the reverse: fewer embedding parameters and longer sequences, which cost more compute per document and use more of the context window. Because a token covers a different amount of text under each tokeniser, loss per token is not a common unit: a model with longer tokens has a harder prediction at each step and a higher loss per token even if it models the text better. The comparison is made per unit of text, in bits per byte: total loss in nats divided by the number of bytes and by `ln 2`.",
+      "rubric": [
+        "Says a larger vocabulary gives shorter sequences at the cost of more embedding parameters, or the reverse for a smaller one",
+        "Says loss per token is not comparable, because a token covers a different amount of text under each tokeniser",
+        "Says the comparison is made in bits per byte or another per-text unit",
+        "Gives the conversion: total nats divided by bytes and by `ln 2`"
+      ]
+    },
+    {
+      "concept": "Compute accounting",
+      "q": "Before launching a pretraining run you must say what it will cost. Explain how you estimate the compute from the model and the data, where the estimate's constant comes from, and how you turn it into GPU-hours.",
+      "reference": "The cost of training is about `6 * N * D` floating-point operations, where `N` is the number of non-embedding parameters and `D` the number of training tokens. The 6 is 2 for the forward pass, since each parameter takes part in roughly one multiply and one add per token, plus 4 for the backward pass, which costs about twice the forward. Embedding parameters are left out because a lookup does no arithmetic per parameter. To get time, measure the throughput the hardware actually achieves on this workload, in operations or tokens per second, and not its peak rating. Dividing total operations by achieved throughput gives seconds, hence GPU-hours, to be fixed before launch.",
+      "rubric": [
+        "States the estimate `6 * N * D` with `N` as non-embedding parameters and `D` as tokens",
+        "Says the 6 is 2 for the forward pass plus 4 for the backward pass",
+        "Says the total is divided by measured throughput to get GPU-hours, because achieved speed differs from peak rating",
+        "Says the accounting is done before launch, because it decides whether the run fits the budget"
+      ]
+    }
+  ]
+}

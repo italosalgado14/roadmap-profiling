@@ -1,0 +1,161 @@
+{
+  "course": "SAE",
+  "label": "Dictionary learning & sparse autoencoders",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Decoder norm constraint",
+      "q": "A sparse autoencoder is trained with an L1 penalty on its latents `f` and no constraint on the decoder. The L1 term falls steadily, the reconstruction error does not change, and the latent values become tiny. What is happening?",
+      "options": [
+        "The encoder is finding sparser features, so fewer latents are needed to explain each activation",
+        "The latents are dying one by one, so the penalty falls as fewer of them fire on any given token",
+        "The decoder bias is absorbing the reconstruction, so the latents no longer need to carry anything",
+        "The model is scaling `f` down and the decoder columns up, which lowers the penalty at no cost"
+      ],
+      "answer": 3,
+      "why": "The reconstruction depends on the product of a latent and its decoder column, while the penalty sees only the latent. Halving `f` and doubling the column leaves `x_hat` unchanged and halves the penalty, so the sparsity term stops measuring sparsity. Unit-norm columns, or weighting the penalty by the column norm, close the loophole. Nothing became sparser, and a bias alone could not keep the reconstruction."
+    },
+    {
+      "concept": "Shrinkage and TopK",
+      "q": "With decoder columns held at unit norm, an L1-trained sparse autoencoder reconstructs active features at consistently lower magnitude than their true size. What causes this, and what does a TopK activation change?",
+      "options": [
+        "The ReLU clips large values; TopK swaps it for a linear unit that never clips any latent",
+        "L1 penalises magnitude, so active latents shrink; TopK fixes the count and frees magnitudes",
+        "The unit-norm constraint caps the output; TopK lifts the constraint from the decoder columns",
+        "The encoder's learning rate is too high; TopK lowers it for the `k` largest latents alone"
+      ],
+      "answer": 1,
+      "why": "The L1 term charges for the size of every active latent, so the optimum trades a little reconstruction for smaller activations: shrinkage. TopK enforces sparsity by keeping only the `k` largest latents, with no charge on their size, so the bias goes away. A ReLU does not clip large values, and unit-norm columns do not cap the output because the latent can grow."
+    },
+    {
+      "concept": "Loss recovered",
+      "q": "A model's clean next-token loss is 3.0. With one layer's activations zero-ablated it is 8.0, and with a dictionary's reconstruction spliced into that layer it is 3.5. What is the loss recovered, defined as `(L_zero - L_sae) / (L_zero - L_clean)`?",
+      "options": [
+        "0.90",
+        "0.10",
+        "0.86",
+        "0.56"
+      ],
+      "answer": 0,
+      "why": "The numerator is `8.0 - 3.5 = 4.5` and the denominator is `8.0 - 3.0 = 5.0`, giving 0.90. The value 0.10 is the fraction not recovered. 0.86 is the ratio of clean loss to spliced loss, and 0.56 divides by the zero-ablation loss instead of by the gap between the two anchors."
+    },
+    {
+      "concept": "The reconstruction residual is not noise",
+      "q": "A dictionary explains 96 percent of the variance of a layer's activations, yet splicing its reconstruction into the model raises next-token loss clearly. What is the sound reading?",
+      "options": [
+        "The splice must be implemented wrongly, since 4 percent of unexplained variance cannot move the loss",
+        "The dictionary is too sparse, and that alone accounts for any gap between the two measurements",
+        "The unexplained residual holds directions the model relies on, so a small error is not just noise",
+        "The model is overfitted to its own activations, so any perturbation at all raises its loss equally"
+      ],
+      "answer": 2,
+      "why": "Squared error weights directions by their variance, while the model weights them by what later layers read. A low-variance direction can matter a great deal downstream, so a small residual can carry real computation. That is why loss recovered is reported next to variance explained. The pattern is common, not a sign of a bug, and random perturbations of that size do far less harm."
+    },
+    {
+      "concept": "Three metrics read together",
+      "q": "On the same layer, dictionary A has `L0 = 20` and loss recovered 0.88, and dictionary B has `L0 = 400` and loss recovered 0.99. Which conclusion is justified?",
+      "options": [
+        "B is the better dictionary, since loss recovered is the number that measures faithfulness to the model",
+        "Neither ranks above the other on one number: B buys fidelity with density, so compare at matched `L0`",
+        "A is the better dictionary, since a lower `L0` always means that its latents are more interpretable",
+        "The two are equivalent, since both recover most of the loss and sparsity affects only the running cost"
+      ],
+      "answer": 1,
+      "why": "Sparsity and fidelity trade against each other: with enough active latents any dictionary reconstructs well, and with very few it cannot. A dictionary is therefore judged on `L0`, unexplained variance and loss recovered together, and two dictionaries are compared at matched sparsity or along the whole frontier. Neither number alone ranks them, and sparsity is the point of the method, not a cost detail."
+    },
+    {
+      "concept": "Feature splitting",
+      "q": "A dictionary of 4,000 latents has one latent for a concept. A dictionary of 64,000 latents trained on the same layer has five latents that divide that concept into finer cases. What follows?",
+      "options": [
+        "The small dictionary was wrong, and the large one reveals the model's five true features",
+        "The large dictionary is overfitted, and the small one reveals the model's one true feature",
+        "The five latents are duplicates, and four of them should be pruned away as dead capacity",
+        "The units found depend on dictionary size, so neither size yields the canonical features"
+      ],
+      "answer": 3,
+      "why": "Feature splitting is the regular behaviour of these dictionaries: more latents divide a direction into finer ones, and a still larger dictionary would divide again. The decomposition is therefore relative to the size chosen, and no size can be called the model's true feature set. The five latents fire on different cases, so they are not duplicates and not dead."
+    },
+    {
+      "concept": "Absorption",
+      "q": "A latent seems to detect words that begin with the letter S: its top examples are all such words. It does not fire on the word `snake`, where a latent specific to snakes fires instead. What is this, and why does it matter?",
+      "options": [
+        "A dead latent: it has stopped firing, so it should be resampled before the dictionary is used",
+        "Feature splitting: the general latent has divided into two finer latents of the same meaning",
+        "Absorption: the specific latent covers the case, so the general one has gaps in its recall",
+        "Shrinkage: the L1 penalty pushed the general latent's activation just below zero on that word"
+      ],
+      "answer": 2,
+      "why": "The sparsity objective prefers one active latent to two, so where a specific latent already carries the information the general one is switched off. The general latent then looks clean on its top examples yet misses cases it should cover, which makes it an unreliable detector. It still fires elsewhere, so it is not dead, and shrinkage lowers magnitudes without selecting particular words."
+    },
+    {
+      "concept": "Transcoders",
+      "q": "How does a transcoder differ from a sparse autoencoder trained on the output of an MLP layer?",
+      "options": [
+        "It predicts the MLP's output from the MLP's input, so its latents stand in for the computation",
+        "It rebuilds the MLP's input from the MLP's output, so that its latents invert the computation",
+        "It shares one dictionary across many layers, so its latents follow a feature through the depth",
+        "It rebuilds the same activation with a deeper encoder, so its latents are simply more accurate"
+      ],
+      "answer": 0,
+      "why": "An autoencoder reconstructs an activation from itself, so it describes what is represented at one point. A transcoder reads the MLP's input and writes the MLP's output through a sparse bottleneck, so it replaces the layer's computation with interpretable units. Sharing a dictionary across layers or across two models describes a crosscoder. Nothing is inverted, and depth of the encoder is not the distinction."
+    },
+    {
+      "concept": "Top-activating examples need a causal test",
+      "q": "The twenty highest-activating examples of a latent all concern legal contracts. What does this justify claiming about the latent?",
+      "options": [
+        "That it represents legal contracts wherever it fires, since the strongest cases define what it means",
+        "That the model uses it to process legal text, since a latent that fires on a topic is used for it",
+        "Only that its strongest firings go with such text; weaker firings and its causal role are untested",
+        "Nothing at all, since activating examples carry no information about what a latent responds to"
+      ],
+      "answer": 2,
+      "why": "Top examples show the tail of the activation distribution, where latents look cleanest. Most firings are weaker and may be on other content, and the examples say nothing about recall either. Whether the model uses the latent is a causal question, answered by ablating or steering it and measuring behaviour. The examples are still evidence, just evidence that overstates interpretability."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Superposition and the dictionary bet",
+      "q": "Explain what superposition is and why an overcomplete dictionary with sparse codes might undo it. Refer to the roles of the encoder, the decoder and the two terms of the training loss.",
+      "reference": "Superposition is the hypothesis that a layer stores more features than it has dimensions by giving each a direction, with the directions nearly orthogonal and each feature active only rarely, so interference stays small. Individual neurons then mix many features. A sparse autoencoder bets that this structure can be recovered: it has many more latents than the layer has dimensions, its decoder columns are the candidate feature directions, and its encoder computes how active each one is. The squared reconstruction error forces the latents to explain the activation, and the sparsity term forces each activation to be explained by few of them, matching the assumption that few features are active at once.",
+      "rubric": [
+        "Says superposition stores more features than dimensions as sparse, nearly orthogonal directions",
+        "Says the dictionary is overcomplete because there are more features to recover than dimensions",
+        "Says decoder columns act as feature directions and the encoder gives their activations",
+        "Says the loss combines reconstruction error with a sparsity penalty, because few features are active at once"
+      ]
+    },
+    {
+      "concept": "Judging a dictionary",
+      "q": "You are handed a trained sparse autoencoder and asked whether it is good. Describe the measurements you would take and why no single one is enough, including what dead and dense latents are.",
+      "reference": "Three numbers are read together. `L0`, the average number of active latents, measures sparsity. The fraction of variance unexplained measures reconstruction of the activation. Loss recovered, `(L_zero - L_sae) / (L_zero - L_clean)`, measures what happens to the model's own loss when the reconstruction is spliced in. Any one can be gamed: reconstruction improves trivially as `L0` rises, and low reconstruction error can coexist with a clear rise in next-token loss, because the residual holds directions the model uses. The latent population is also checked: dead latents never fire and dense latents fire on most tokens, and both waste capacity, since neither behaves as a sparse feature.",
+      "rubric": [
+        "Names sparsity `L0`, unexplained variance and loss recovered as the three measures read together",
+        "Says reconstruction can be bought with more active latents, because sparsity and fidelity trade off",
+        "Says low reconstruction error can coexist with a rise in spliced loss, because the residual is not noise",
+        "Says dead latents never fire and dense latents fire on most tokens, and that both waste capacity"
+      ]
+    },
+    {
+      "concept": "Two faults of the L1 penalty",
+      "q": "The basic sparse autoencoder is trained on `||x - x_hat||^2 + lambda * ||f||_1`. Explain two distinct problems the L1 term creates and how each is handled.",
+      "reference": "The first problem is a loophole. The reconstruction depends on the product of a latent and its decoder column, while the penalty sees only the latent, so the model can shrink `f` and grow `W_dec` to lower the penalty for free. The remedy is to hold decoder columns at unit norm or to weight each latent's penalty by its column norm. The second problem is shrinkage: because L1 charges for magnitude, active latents settle below their true values, a systematic downward bias. TopK, which keeps only the `k` largest latents, and thresholded activations such as JumpReLU enforce sparsity through whether a latent is active instead of through its size.",
+      "rubric": [
+        "Says the model can shrink latents and grow decoder weights, because the penalty sees only the latents",
+        "Says unit-norm decoder columns or a norm-weighted penalty close that loophole",
+        "Says L1 biases active latents downwards, because it charges for magnitude",
+        "Says TopK or a thresholded activation avoids shrinkage, because sparsity no longer comes from penalising size"
+      ]
+    },
+    {
+      "concept": "Limits of a latent as a feature",
+      "q": "A colleague writes: we found the model's feature for X, see its top-activating examples. Using feature splitting, absorption and the need for causal tests, explain what is wrong with this statement and what evidence would support a more careful claim.",
+      "reference": "Three things undercut the statement. Feature splitting: a larger dictionary would divide this latent into several finer ones, so the unit is relative to the dictionary size and cannot be called the model's feature. Absorption: where a more specific latent covers a case the general one stops firing, so a latent that looks clean can miss many instances of X, and its recall must be measured on labelled examples. Third, top-activating examples show only the strongest firings and overstate interpretability. A careful claim reports precision and recall across the whole activation range and a causal test: ablating or steering the latent changes behaviour related to X as predicted.",
+      "rubric": [
+        "Says a larger dictionary would split the latent, so no dictionary size gives canonical features",
+        "Says absorption can leave a clean-looking latent with poor recall, because a specific latent takes over some cases",
+        "Says top-activating examples overstate interpretability, because they show only the strongest firings",
+        "Says a causal test such as ablation or steering is needed, because activation patterns alone do not show use"
+      ]
+    }
+  ]
+}

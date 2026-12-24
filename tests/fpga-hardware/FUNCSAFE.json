@@ -1,0 +1,161 @@
+{
+  "course": "FUNCSAFE",
+  "label": "Functional safety hardware",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The argument starts from hazards",
+      "q": "In a functional safety argument, what determines the integrity level that a safety function is required to meet?",
+      "options": [
+        "The complexity of the hardware that implements the function, counted in gates or in lines of code",
+        "The failure rate of the components chosen for the function, as given in the component datasheets",
+        "The amount of redundancy and self-test the design already contains, as assessed by the design team",
+        "The harm the system could cause: how severe, how likely the situation is, and how avoidable it is"
+      ],
+      "answer": 3,
+      "why": "The argument starts from hazards, not from the design. The severity of the possible harm, the likelihood of the situation and how easily a person could avoid it set the required level, and that level then sets the quantitative targets. Component failure rates and redundancy are how the design meets the targets, not where they come from."
+    },
+    {
+      "concept": "Systematic failure",
+      "q": "A state machine in an FPGA design deadlocks whenever two particular events arrive in the same clock cycle. Every unit shipped has this behaviour. What kind of failure is it, and how is this kind handled?",
+      "options": [
+        "A random failure, handled by estimating its rate and adding redundant copies of the state machine",
+        "A systematic failure, handled by process, review and verification, since redundant copies share it",
+        "A random failure, handled by periodic self-tests that detect the deadlock at power-on in each unit",
+        "A systematic failure, handled by accumulating operating hours until its rate is low enough to accept"
+      ],
+      "answer": 1,
+      "why": "The design itself is wrong, identically in every unit, and the fault appears whenever its trigger occurs: that is systematic. It has no failure rate to estimate, operating time does not reveal it unless the trigger happens, and identical redundant copies deadlock together. It is prevented by how the design is specified, reviewed and verified."
+    },
+    {
+      "concept": "What lockstep does and does not cover",
+      "q": "A design runs two identical copies of a processor in lockstep and compares their outputs every cycle. Against which fault does this give protection?",
+      "options": [
+        "A bit flipped by radiation in one copy, because the two copies then disagree and the comparison fails",
+        "An error in the processor's logic design, because the comparison checks the outputs against the intent",
+        "A wrong requirement in the specification, because two copies implement it in two independent ways",
+        "A bug in the software that both copies execute, because each copy runs the program independently"
+      ],
+      "answer": 0,
+      "why": "Comparison detects anything that makes the copies differ, which is what a random hardware fault in one of them does. A design error, a wrong requirement or a software bug is present in both identical copies, so they agree on the wrong answer and the comparison passes. Lockstep addresses random failures and leaves systematic ones to process."
+    },
+    {
+      "concept": "Diagnostic coverage as a number",
+      "q": "A block has a dangerous failure rate of 500 FIT (failures per billion hours). Its self-test has a diagnostic coverage of 99 percent. What is the rate of dangerous failures that go undetected?",
+      "options": [
+        "495 FIT",
+        "50 FIT",
+        "5 FIT",
+        "0.5 FIT"
+      ],
+      "answer": 2,
+      "why": "Diagnostic coverage is the fraction of dangerous failures the diagnostics detect, so 1 percent escape: 0.01 x 500 = 5 FIT. The 495 FIT are the detected ones, which the system can respond to by entering its safe state. The undetected remainder is what counts against the quantitative target, so coverage is the central metric."
+    },
+    {
+      "concept": "What diagnostic coverage measures",
+      "q": "A team reports that its built-in self-test exercises 95 percent of the logic in a block, and therefore claims a diagnostic coverage of 95 percent. What is wrong with the claim?",
+      "options": [
+        "Nothing is wrong, because exercising the logic and detecting its failures are the same thing by definition",
+        "Coverage is the fraction of dangerous failures actually detected, which exercising logic does not establish",
+        "Coverage refers to the fraction of the requirements that have tests, which is a different kind of count",
+        "Coverage can be claimed only for memories, since failures in logic cannot be detected by any self-test"
+      ],
+      "answer": 1,
+      "why": "Diagnostic coverage asks, for each way the hardware can fail dangerously, whether the diagnostic notices. Activating a piece of logic does not show that its failure would change something the test observes, nor that the failure modes considered are the dangerous ones. The figure has to come from failure-mode analysis, often backed by fault injection."
+    },
+    {
+      "concept": "Failure-mode analysis",
+      "q": "An analyst prepares a failure-mode analysis by listing every component of a board with its function and confirming that each one works in simulation. What is missing from this as a failure-mode analysis?",
+      "options": [
+        "For each part, what happens when it breaks in each possible way, and whether that is dangerous and detected",
+        "For each part, a measurement of its performance on the bench, so that simulation results can be confirmed",
+        "For each part, the name of a second supplier, so that a shortage of components cannot stop production",
+        "For each part, the timing margin of its paths, so that the failures caused by slow signals are excluded"
+      ],
+      "answer": 0,
+      "why": "A failure-mode analysis is an exercise in asking what each part does when it breaks: stuck high, stuck low, open, drifted. For each mode it records the effect on the system, whether the effect is dangerous, and whether a diagnostic detects it. Showing that parts work when healthy says nothing about this, and the coverage figure comes from it."
+    },
+    {
+      "concept": "Safe state",
+      "q": "In a motor drive, two redundant channels compute the same command and a comparator finds that they disagree. Neither channel has reported an internal error. What should the system do?",
+      "options": [
+        "Continue with the first channel, since the one designated as primary is much the more likely to be correct",
+        "Continue with the average of the two commands, since that halves the error whichever channel is wrong",
+        "Enter its defined safe state, such as gate drives off, since it cannot tell which channel is the wrong one",
+        "Continue with whichever channel is closer to its own previous value, since faults cause sudden changes"
+      ],
+      "answer": 2,
+      "why": "Two channels with comparison can detect a fault but cannot identify which channel has it. Continuing on either one, or on a blend, risks acting on the faulty value. The sound response is to fall into a predefined state in which the system cannot cause harm. Defining that state is usually the cheapest real protection a design has."
+    },
+    {
+      "concept": "Redundancy and its cost",
+      "q": "A design must keep operating correctly after a single random hardware fault, not merely stop safely. Why is duplication with comparison not enough, and what does the requirement cost?",
+      "options": [
+        "Duplication misses about half of all faults, so a better comparator is needed, at little extra hardware cost",
+        "Duplication detects faults too slowly, so a faster clock is needed, at the cost of more dynamic power",
+        "Duplication covers only memories, so error-correcting codes are needed, at the cost of a few extra bits",
+        "Duplication detects a disagreement but cannot pick the good copy, so three copies and a voter are needed"
+      ],
+      "answer": 3,
+      "why": "With two copies a mismatch shows that something failed, but gives no way to choose, so the only safe response is to stop. To continue, a majority is needed: three copies and a voter, about three times the logic plus a voter that itself must be trusted. That cost is why stopping in a safe state is preferred wherever the application permits it."
+    },
+    {
+      "concept": "Assumptions of use",
+      "q": "A team buys a safety-certified IP core. Its safety manual states that the integrator must provide an external watchdog and an independent clock monitor. To save cost the team omits both. What is the status of the certification in their product?",
+      "options": [
+        "It still holds in full, because the certificate applies to the IP core and not to the system it is placed in",
+        "It no longer supports their safety case, because the certificate was granted under assumptions they violated",
+        "It still holds for the random failures, and is lost only for the systematic failures the watchdog would catch",
+        "It transfers to the product automatically, because using a certified part certifies the product that contains it"
+      ],
+      "answer": 1,
+      "why": "A component is certified out of context, under stated assumptions about how it will be used. The assessed failure rates and coverage are valid only if those assumptions hold. Omit a required external measure and the argument no longer applies, so the certification paid for is void for that use. A certified part never certifies the product by itself."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Random against systematic failure",
+      "q": "Explain the distinction between random hardware failures and systematic failures, and why it governs how each is dealt with. Include one measure that works against one kind and is useless against the other.",
+      "reference": "A random hardware failure is a component breaking during operation: a transistor wearing out, a bit flipped by radiation. Such failures occur at rates that can be estimated, so they are treated quantitatively and handled with redundancy and diagnostics that detect or tolerate them. A systematic failure is the design being wrong: a specification error, a logic bug, a bad constraint. It is present in every unit and appears whenever its trigger occurs, so it has no meaningful rate and no amount of operating time reveals it. It is handled by process, review and verification. Duplicating a block with comparison catches a random fault in one copy but not a design bug, which both copies share.",
+      "rubric": [
+        "Says a random failure is a component breaking at an estimable rate",
+        "Says a systematic failure is a design or specification error present in every unit, which operating time does not reveal",
+        "Says random failures are handled with redundancy and diagnostics, and systematic ones with process, review and verification",
+        "Gives a measure that addresses one kind only, such as identical redundancy failing against a shared design bug"
+      ]
+    },
+    {
+      "concept": "From hazards to targets",
+      "q": "Describe the order of reasoning in a functional safety argument, from its starting point to the requirements placed on the hardware. Explain why starting from the design is the wrong way round.",
+      "reference": "The argument begins with hazards: what harm the system could cause to people. Each hazard is assessed for how severe the harm would be, how likely the situation in which it could arise is, and how easily those exposed could avoid it. From that assessment follows a required integrity level for the function that prevents the hazard. The level then determines the quantitative targets the hardware must meet, such as limits on the rate of undetected dangerous failures and required diagnostic coverage, and the rigour of the development process. Starting from the design is wrong because a list of safety features does not show that the features address the actual hazards or are sufficient for them.",
+      "rubric": [
+        "Says the argument starts by identifying hazards, meaning the harm the system could cause",
+        "Says each hazard is assessed by severity, likelihood and avoidability",
+        "Says the integrity level follows from that assessment and sets the quantitative hardware targets",
+        "Says features chosen first do not show that the real hazards are covered or that the measures are sufficient"
+      ]
+    },
+    {
+      "concept": "Diagnostic coverage and failure-mode analysis",
+      "q": "Define diagnostic coverage and explain how a failure-mode analysis produces it. Say why the number cannot be taken from an ordinary test-coverage report.",
+      "reference": "Diagnostic coverage is the fraction of dangerous failures that the system's self-tests and monitors actually detect. It comes from a failure-mode analysis, which goes through the hardware part by part and asks what each part does when it breaks in each plausible way. For each failure mode the analysis records its rate, its effect on the system, whether that effect is dangerous or safe, and whether a diagnostic detects it in time. Summing the detected dangerous rates over the total dangerous rate gives the coverage, and what remains undetected counts against the target. A test-coverage report shows which logic was exercised when healthy. It says nothing about whether a failure would be noticed, so it cannot stand in.",
+      "rubric": [
+        "Defines diagnostic coverage as the fraction of dangerous failures that diagnostics detect",
+        "Says the analysis asks what each part does when it breaks, mode by mode",
+        "Says each mode is classified by effect, by whether it is dangerous and by whether it is detected, and the rates are combined",
+        "Says exercising logic is not detecting its failure, so test coverage is a different quantity"
+      ]
+    },
+    {
+      "concept": "Mitigations and the safe state",
+      "q": "Describe redundancy with comparison, lockstep execution and a defined safe state as safety mechanisms. Give the cost of each, and explain why the safe state is usually called the cheapest real protection.",
+      "reference": "Redundancy with comparison builds a function twice and compares the results; a mismatch reveals a random fault in one copy. It costs at least double the logic plus a comparator, and it cannot say which copy is wrong. Lockstep execution applies this to a processor: two cores run the same program cycle by cycle, often with a small delay between them, and their outputs are compared. It costs a second core and gives no protection against bugs both cores share. A safe state is a defined condition in which the system cannot cause harm, such as outputs off, entered whenever a check fails. It needs little hardware and turns every detected fault into a harmless outcome, which is why it is the cheapest protection, where the application allows stopping.",
+      "rubric": [
+        "Says redundancy with comparison detects a fault in one copy at about twice the hardware, without identifying the faulty copy",
+        "Says lockstep runs two processors on the same program and compares them, and does not catch faults common to both",
+        "Says a safe state is a defined harmless condition entered when a check fails",
+        "Says the safe state is cheap because it needs little hardware and makes any detected fault harmless"
+      ]
+    }
+  ]
+}

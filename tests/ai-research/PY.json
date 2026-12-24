@@ -1,0 +1,161 @@
+{
+  "course": "PY",
+  "label": "Python",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Views against copies",
+      "q": "`data` is a 2-D NumPy float array and `mask` is a boolean array that selects some of its rows. The code runs `rows = data[mask]` and then, on the next line, `rows -= rows.mean(axis=0)`. What is the state of `data` afterwards?",
+      "options": [
+        "The selected rows of `data` are now centred, since `rows` shares its memory with them",
+        "`data` is unchanged, since indexing with a boolean array gave `rows` its own copy",
+        "Every row of `data` is now centred, since an in-place operator ignores the mask used",
+        "`data` is unchanged, since `-=` on an array always rebinds the name to a new array"
+      ],
+      "answer": 1,
+      "why": "Indexing with a boolean or integer array returns a copy, so the in-place subtraction changes only `rows`. Had the selection been a basic slice such as `data[2:5]`, `rows` would be a view and `data` would change silently. The operator `-=` does write in place on an array; it is the copy, not the operator, that leaves `data` untouched here."
+    },
+    {
+      "concept": "Broadcasting shapes",
+      "q": "A regression script computes `loss = ((pred - y) ** 2).mean()` where `pred` has shape `(n, 1)` and `y` has shape `(n,)`. No error is raised. What number was computed?",
+      "options": [
+        "The intended mean squared error over the n examples, since NumPy drops a trailing axis of length 1",
+        "The intended mean squared error, but computed n times over and so n times slower than necessary",
+        "The squared error of the first example alone, since `y` is cut down to match the axis of length 1",
+        "The mean over an `(n, n)` array of squared differences between every prediction and every target"
+      ],
+      "answer": 3,
+      "why": "Shapes align from the trailing dimension, so `(n,)` is read as `(1, n)` and each side is stretched along its axis of length 1. The difference is `(n, n)`: every prediction against every target. Its mean is a finite, plausible number, which is why the bug survives. NumPy never drops an axis or truncates an operand to make shapes fit."
+    },
+    {
+      "concept": "The two rules of einsum",
+      "q": "`A` and `B` both have shape `(n, d)`. What does `np.einsum('ij,ij->i', A, B)` return?",
+      "options": [
+        "A vector of length n: the dot product of each row of `A` with the same row of `B`",
+        "An `(n, d)` array: the elementwise product, since both indices appear in both inputs",
+        "An `(n, n)` matrix: the dot product of every row of `A` with every single row of `B`",
+        "A single scalar: every index that is repeated across the two inputs is summed away"
+      ],
+      "answer": 0,
+      "why": "A repeated index means the entries are multiplied along it, and an index absent from the output is summed. Here `j` is multiplied and summed while `i` is kept, giving one dot product per row. The elementwise product would need `->ij`, all pairs of rows would need different row letters as in `'ij,kj->ik'`, and a scalar would need an empty output."
+    },
+    {
+      "concept": "Exact integers in float32",
+      "q": "A script keeps a running count of tokens in a `float32` scalar and adds 1.0 for each token. The count stops growing at 16,777,216 although tokens keep arriving. Why?",
+      "options": [
+        "The count has reached the largest finite value `float32` can hold, so further additions saturate there",
+        "NumPy converted the counter to a 24-bit integer type behind the scenes, and that type cannot go higher",
+        "Above `2**24` neighbouring `float32` values are 2 apart, so adding 1 rounds back to the same number",
+        "Rounding errors near `1e-7` per addition built up until they were cancelling each new increment of 1"
+      ],
+      "answer": 2,
+      "why": "`float32` has a 24-bit significand, so it represents every integer only up to `2**24`. Beyond that the gap between adjacent values is 2, and `2**24 + 1` rounds to `2**24`. The largest finite `float32` is near `3.4e38`, nowhere close. No integer conversion takes place, and each earlier addition was exact, so there was no accumulated error."
+    },
+    {
+      "concept": "Stable log-sum-exp",
+      "q": "In `float64`, let `x = np.array([1000.0, 1000.0])`. The direct `np.log(np.sum(np.exp(x)))` returns `inf`. What does `m + np.log(np.sum(np.exp(x - m)))` with `m = x.max()` return?",
+      "options": [
+        "Also `inf`, since adding `m` back at the end restores the overflow the subtraction removed",
+        "Exactly 1000, since subtracting the maximum throws away what the other terms contributed",
+        "About 2000, since two exponents of 1000 add together once the logarithm has been applied",
+        "About 1000.69, since each exponent is now `exp(0) = 1` and the rewrite is an exact identity"
+      ],
+      "answer": 3,
+      "why": "Factoring `exp(m)` out of the sum gives `m + log(sum(exp(x - m)))`, the same value mathematically. Every shifted exponent is at most 0, so nothing overflows: the sum is 2 and the result is `1000 + log(2)`, about 1000.69. No term is discarded, and adding `m` happens outside the exponential, where 1000 is an ordinary number."
+    },
+    {
+      "concept": "Explicit random generators",
+      "q": "A script calls `np.random.seed(0)` once at the top. An augmentation function draws from the global NumPy state for the first batch, and the weights are then initialised from the same global state. A colleague adds one extra random draw to the augmentation. What happens to the initial weights, and which design prevents it?",
+      "options": [
+        "They stay the same, since a global seed pins the draws of each function separately; no redesign needed",
+        "They change, since both share one stream; give each component its own generator, passed as an argument",
+        "They change, since a global seed lapses after one draw; call `np.random.seed(0)` before every function",
+        "They stay the same, since NumPy keeps one global stream per module; keep the single seed at the top"
+      ],
+      "answer": 1,
+      "why": "The global state is one stream, so an extra draw anywhere shifts every later number, and a run comes to depend on call order and even import order. A generator made with `np.random.default_rng(seed)` and passed to each component isolates them. Reseeding before every call hides the coupling and makes unrelated components produce identical numbers."
+    },
+    {
+      "concept": "Vectorisation pays in memory",
+      "q": "`X` and `Y` are `float64` arrays of shape `(10000, 64)`. All pairwise squared distances are computed as `((X[:, None, :] - Y[None, :, :]) ** 2).sum(-1)`. What is the main obstacle?",
+      "options": [
+        "The subtraction builds a temporary of shape `(10000, 10000, 64)`, about 51 GB, before any sum is taken",
+        "The shapes `(10000, 1, 64)` and `(1, 10000, 64)` cannot be broadcast together, so NumPy raises an error",
+        "The expression makes NumPy loop over 10^8 pairs in the interpreter, so it is slow but light on memory",
+        "The result of shape `(10000, 10000)`, about 800 MB, is the largest array that the expression allocates"
+      ],
+      "answer": 0,
+      "why": "Vectorising moves the loop into compiled code but materialises intermediates. The difference array holds `10^4 * 10^4 * 64` values of 8 bytes, about 51 GB, and the squaring makes a second one. The shapes broadcast without complaint, the loop is compiled and fast, and the 800 MB result is small next to the temporaries. The cure is chunking or an algebraic rewrite."
+    },
+    {
+      "concept": "Mutable defaults in config dataclasses",
+      "q": "An experiment config is a dataclass with a list-valued field for layer widths. Python's `dataclasses` module rejects a literal list written as that field's default and requires a factory (`field(default_factory=list)`). Why does that rule exist?",
+      "options": [
+        "A dataclass cannot store a list at all, and the factory is what converts it to a tuple on creation",
+        "A literal default would be evaluated again at every attribute read, which makes configs slow to use",
+        "A literal default is one object made once, so every instance would share and mutate the same list",
+        "A literal default hides the element type, and the factory is what lets a type checker verify it"
+      ],
+      "answer": 2,
+      "why": "A default written in the class body is evaluated once, when the class is defined. If it were allowed, every instance that does not override it would hold the same list, so appending in one config would change all the others. Dataclasses therefore raise an error for it; a factory is called per instance and returns a fresh list. Neither storage, speed nor type checking is involved."
+    },
+    {
+      "concept": "Hidden state in notebooks",
+      "q": "A notebook shows a test accuracy of 91.2 percent. After restarting the kernel and running every cell from top to bottom, with the same seed cell, it shows 88.7 percent. Which explanation fits how notebooks work?",
+      "options": [
+        "A notebook kernel uses a different floating-point rounding mode once restarted, so sums differ",
+        "The first number relied on state from cells run out of order or later edited, absent in a clean run",
+        "Restarting a kernel reseeds every generator from the clock, which overrides the seed cell above it",
+        "The notebook cached cell outputs, so the second run reused predictions from an older trained model"
+      ],
+      "answer": 1,
+      "why": "A kernel keeps every variable ever defined, whatever the order of execution and whether or not the defining cell still exists. A number can therefore depend on code that is no longer on the page. Only a run from top to bottom in a fresh process is evidence, which is why reported numbers come from scripts. Kernels do not change arithmetic, reseed or reuse old outputs."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Broadcasting rule and its classic bug",
+      "q": "State the rule NumPy uses to decide whether two shapes broadcast. Apply it to an operation between arrays of shape `(n, 1)` and `(n,)`, explain why the resulting bug in a loss computation is dangerous, and say how you would guard against it.",
+      "reference": "Shapes are aligned from the trailing dimension, and a shape with fewer dimensions is treated as if it had leading dimensions of 1. Two aligned dimensions are compatible when they are equal or when one of them is 1, in which case that one is stretched. So `(n,)` is read as `(1, n)`, and against `(n, 1)` the result is `(n, n)`: every element of one array combined with every element of the other. In a loss, the mean of that array is a finite, plausible number, so nothing fails and the model is trained on the wrong objective. The guard is to make the shapes agree explicitly, by reshaping or squeezing one side, and to assert shapes before reducing.",
+      "rubric": [
+        "Says shapes are aligned from the trailing dimension and two dimensions are compatible when equal or when one is 1",
+        "Derives the `(n, n)` result because `(n,)` is treated as `(1, n)` and both sides are stretched",
+        "Says the bug is dangerous because the reduced result is a plausible number and no error is raised",
+        "Names a guard, such as an explicit reshape or a shape assertion, because the fix is to make shapes agree on purpose"
+      ]
+    },
+    {
+      "concept": "Stable log-sum-exp",
+      "q": "Explain why `log(sum(exp(x)))` fails when computed directly on large positive or large negative values, how the form `m + log(sum(exp(x - m)))` with `m = max(x)` fixes it, and why the rewrite does not change the value.",
+      "reference": "The exponential leaves the floating-point range quickly: in `float32` it overflows to infinity for arguments near 89 and in `float64` near 710, so the sum and its logarithm become infinite although the true answer is an ordinary number close to the largest element. For very negative inputs every exponential underflows to zero and the logarithm returns minus infinity. The rewrite is an identity: `sum(exp(x)) = exp(m) * sum(exp(x - m))`, and taking the logarithm turns the factor into an added `m`. After the shift every exponent is at most zero and the largest term is exactly 1, so the sum lies between 1 and the number of terms: no overflow, and the logarithm never sees zero.",
+      "rubric": [
+        "Says the direct form overflows because `exp` exceeds the largest representable float for moderately large arguments",
+        "Says very negative inputs fail too because every term underflows to zero and the log of zero is minus infinity",
+        "Shows the rewrite is exact because `exp(m)` factors out of the sum and becomes `+ m` under the logarithm",
+        "Says the shifted sum is safe because every exponent is at most 0 and the largest term equals 1"
+      ]
+    },
+    {
+      "concept": "Notebooks against scripts",
+      "q": "A collaborator wants to copy the final accuracy for a paper table out of a notebook they have been working in for a week. Explain the risk and what you would require before the number is reported.",
+      "reference": "A notebook kernel holds hidden state: every variable assigned since the kernel started is still alive, cells can be run in any order, and a cell can be edited or deleted after it has run. The number on the screen may therefore depend on an old version of a function, a dataset filtered by a cell that no longer exists, or a model trained with other settings, and nobody can tell from the page. A notebook is a tool for exploration. Before the number is reported it must come from a script run top to bottom in a fresh process, with its configuration and seed fixed in the code or a config object, so that a second run regenerates it.",
+      "rubric": [
+        "Says the kernel keeps hidden state because variables persist independently of the cells currently on the page",
+        "Says cells can run out of order or be edited after running, so the visible code may not be what produced the number",
+        "Requires a script run top to bottom in a fresh process because only that proves the number follows from the code",
+        "Says the notebook remains suitable for exploration, with the config and seed recorded for the reported run"
+      ]
+    },
+    {
+      "concept": "Vectorisation and profiling",
+      "q": "A colleague replaces a slow double Python loop with a single vectorised NumPy expression, and the job now dies from memory exhaustion. Explain the trade that vectorisation makes, what you would do about the memory, and how you would have decided what to optimise in the first place.",
+      "reference": "Vectorisation moves the loop out of the interpreter into compiled code, which removes the per-element overhead, but each operation in the expression produces a full temporary array. A broadcast over two large axes can create an intermediate far larger than either input or the result, so memory replaces time as the constraint. The remedies are to process the data in chunks so the temporary is bounded, to rewrite the expression algebraically so the large intermediate never exists, or to use in-place operations and a smaller dtype where precision allows. Before any of this, profile: measure where the time goes, because the slow line is rarely the suspected one and effort spent elsewhere is wasted.",
+      "rubric": [
+        "Says vectorisation is fast because the loop runs in compiled code instead of the interpreter",
+        "Says the cost is temporary arrays, because each operation materialises a full intermediate that can exceed inputs and output",
+        "Proposes a remedy such as chunking or an algebraic rewrite because it bounds or removes the large intermediate",
+        "Says to profile first because the slow line is rarely the one suspected"
+      ]
+    }
+  ]
+}

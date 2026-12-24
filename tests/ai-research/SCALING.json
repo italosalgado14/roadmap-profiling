@@ -1,0 +1,161 @@
+{
+  "course": "SCALING",
+  "label": "Scaling laws & training dynamics",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The irreducible loss must be subtracted",
+      "q": "A team plots raw loss against parameter count on log-log axes, using well-tuned runs that are not limited by data. The line bends and flattens for the largest models, and they conclude the scaling law has broken down. What is the more likely explanation?",
+      "options": [
+        "The irreducible loss was not subtracted, and only the reducible part follows a straight line",
+        "The largest models are too deep to train, and a power law holds only for shallow networks",
+        "The axes should be linear, since a power law shows up as a straight line on linear axes",
+        "The exponent has changed sign, since models past a certain size begin to lose from scale"
+      ],
+      "answer": 0,
+      "why": "The law is `L(x) = L_inf + a * x^(-alpha)`. Only the second term is a power of `x`, so only `L - L_inf` is straight on log-log axes. Raw loss approaches the floor `L_inf` and its curve must flatten, even when the law holds exactly. A power law is curved on linear axes, and flattening towards a floor does not mean the exponent changed."
+    },
+    {
+      "concept": "Small exponents",
+      "q": "With `L(N) = L_inf + a * N^(-alpha)` and `alpha = 0.076`, ten times more parameters multiplies the reducible loss by about `10^(-0.076) = 0.84`. About what fraction of the reducible loss is removed by 1,000 times more parameters?",
+      "options": [
+        "About 48 percent",
+        "About 16 percent",
+        "About 41 percent",
+        "About 84 percent"
+      ],
+      "answer": 2,
+      "why": "Each factor of ten multiplies the reducible loss by 0.84, so three factors give `0.84^3`, about 0.59, and about 41 percent is removed. Adding 16 percent three times gives 48, which treats a multiplicative law as additive. 16 percent is the gain from a single factor of ten, and 84 percent confuses what remains after one step with what is removed."
+    },
+    {
+      "concept": "Training compute estimate",
+      "q": "Using the estimate of `6 * N * D` FLOPs, roughly how much training compute does a model with `N = 10^9` parameters need on `D = 2 * 10^10` tokens?",
+      "options": [
+        "About 2 * 10^19 FLOPs",
+        "About 1.2 * 10^19 FLOPs",
+        "About 6 * 10^20 FLOPs",
+        "About 1.2 * 10^20 FLOPs"
+      ],
+      "answer": 3,
+      "why": "The product is `6 * 10^9 * 2 * 10^10 = 12 * 10^19 = 1.2 * 10^20` FLOPs. Dropping the factor of 6 gives `2 * 10^19`, and `1.2 * 10^19` loses a power of ten. This estimate is the constraint under which compute-optimal allocation trades parameters against tokens: at fixed compute, more of one means less of the other."
+    },
+    {
+      "concept": "Compute-optimal allocation",
+      "q": "Under the finding that compute-optimal `N` and `D` are each proportional to `C^0.5`, a compute budget grows 100 times. How should the extra compute be spent?",
+      "options": [
+        "On about 100 times more parameters, with the number of tokens unchanged",
+        "On about 10 times more parameters and about 10 times more tokens",
+        "On about 29 times more parameters and about 3.5 times more tokens",
+        "On about 50 times more parameters and about 50 times more tokens"
+      ],
+      "answer": 1,
+      "why": "`100^0.5 = 10`, so parameters and tokens each grow ten times, and their product grows 100 times, matching `C = 6 * N * D`. The split of 29 and 3.5 is what `N` proportional to `C^0.73` implies, the earlier finding that favoured larger models on less data. Fifty times each would use 2,500 times the compute."
+    },
+    {
+      "concept": "A law is conditional on tuning",
+      "q": "A scaling study tunes the learning rate on its smallest model and reuses that value for every larger model. What does the fitted exponent then measure?",
+      "options": [
+        "The true exponent, since one learning rate for every size is the properly controlled comparison",
+        "An upper bound on the true exponent, since larger models always gain from a shared learning rate",
+        "Nothing about scale, since the exponent depends on the dataset alone and not on the model sizes",
+        "Partly the tuning mismatch, since each larger model ran at a rate that was chosen for a small one"
+      ],
+      "answer": 3,
+      "why": "The best learning rate usually falls as models grow, so a value tuned for the smallest model handicaps the larger ones by an amount that grows with size. That handicap is folded into the slope, so the exponent reflects the tuning as well as scale. Holding a hyperparameter fixed is not a control when its optimum moves; each point must be tuned."
+    },
+    {
+      "concept": "Testing extrapolation",
+      "q": "A team fits `L_inf`, `a` and `alpha` to six small runs and wants to forecast a model 100 times larger. Which procedure tests whether the forecast deserves trust?",
+      "options": [
+        "Check that the fitted curve passes close to all six points, since a close fit implies a good forecast",
+        "Refit with a higher-degree polynomial in log space, since extra terms can capture the curvature",
+        "Fit the smaller runs, predict a held-out larger run, and attach intervals from resampling the runs",
+        "Average the six runs into a single point, since that removes the noise from the fitted exponent"
+      ],
+      "answer": 2,
+      "why": "A three-parameter fit to few points is fragile: many combinations of floor and exponent fit the same points and diverge when extended. The honest test is out of sample: fit on small runs, predict a larger one that was held out, and see whether it falls inside intervals obtained by resampling. In-sample fit says little, and a polynomial extrapolates worse."
+    },
+    {
+      "concept": "Gradient noise scales with lr / B",
+      "q": "Gradient noise in SGD scales with `lr / B`. A run moves from batch size 256 to 1,024 and wants to keep the noise scale unchanged. What follows for the learning rate?",
+      "options": [
+        "It should be divided by 4, since a larger batch produces larger gradients",
+        "It should be multiplied by 4, since the ratio `lr / B` is what is preserved",
+        "It should be multiplied by 2, since noise falls with the square root of `B`",
+        "It should be left unchanged, since batch size does not enter the noise scale"
+      ],
+      "answer": 1,
+      "why": "The batch grew by a factor of 4, so keeping `lr / B` constant means raising the learning rate by 4. This is the reasoning behind raising the learning rate with batch size. Averaged gradients do not grow with the batch. The square root describes the standard error of the gradient estimate, not the noise scale of the resulting dynamics as given in the stem."
+    },
+    {
+      "concept": "Edge of stability",
+      "q": "In full-batch training with learning rate `lr`, the sharpness, meaning the largest Hessian eigenvalue, rises until it reaches about `2 / lr` and hovers there. The loss shows brief spikes yet keeps falling over the long run. What is the right interpretation?",
+      "options": [
+        "Expected behaviour at the edge of stability, so the spikes need not indicate any bug",
+        "A data pipeline bug, since full-batch gradient descent must lower the loss every step",
+        "A learning rate that is too low, since sharpness ought to stay far above `2 / lr`",
+        "Numerical overflow in the Hessian, since sharpness cannot depend on the learning rate"
+      ],
+      "answer": 0,
+      "why": "On a quadratic, gradient descent is stable only while sharpness is below `2 / lr`. Real networks tend to sharpen during training until they reach that threshold and then hover around it: the loss rises briefly when the threshold is crossed and the dynamics pull sharpness back. Monotone decrease is guaranteed only well below the threshold. Warmup and gradient clipping are the usual ways to manage the spikes."
+    },
+    {
+      "concept": "Grokking",
+      "q": "On a small algorithmic task trained with weight decay, the training loss is near zero and validation accuracy has stayed at chance for thousands of steps. What does the grokking phenomenon warn?",
+      "options": [
+        "That the model has memorised its data, so its validation accuracy can never improve from here",
+        "That weight decay ought to be removed, since it is what stops the model from generalising",
+        "That generalisation may still arrive far later, so a flat curve does not show training is over",
+        "That the validation set is mislabelled, since zero training loss implies correct generalisation"
+      ],
+      "answer": 2,
+      "why": "In grokking, generalisation appears long after the training loss has reached almost zero, and the effect is sensitive to weight decay, which pushes the model from a memorising solution towards a simpler one. A long flat validation curve is therefore not proof that nothing more will happen. Memorisation now does not rule out later generalisation, and removing weight decay tends to delay or prevent it."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Two answers to compute-optimal allocation",
+      "q": "Two well-known studies disagreed about how to split a compute budget between model size and data. Describe the two findings, the explanation offered for the gap, and the general lesson about scaling laws.",
+      "reference": "Training compute is about `6 * N * D` FLOPs, and the compute-optimal allocation minimises `L(N, D)` on that constraint. Kaplan et al. found the optimal `N` proportional to `C^0.73`, so most additional compute should go into a larger model. Hoffmann et al. found `N` and `D` each proportional to `C^0.5`, about 20 tokens per parameter, which implied that large models of the time were undertrained. Hoffmann et al. attribute the gap partly to protocol: a learning-rate schedule that was not matched to each run length distorts the comparison between short and long runs. The lesson is that a scaling law is conditional on how each point was tuned. If only one size or length was tuned, the exponent measures the tuning.",
+      "rubric": [
+        "Says one study found model size growing as about `C^0.73`, favouring parameters over data",
+        "Says the other found parameters and tokens growing equally, each as `C^0.5`, about 20 tokens per parameter",
+        "Says the gap is attributed partly to protocol, such as a learning-rate schedule not matched to each run length",
+        "Says a law is conditional on how each point was tuned, because otherwise the exponent measures the tuning"
+      ]
+    },
+    {
+      "concept": "Fitting and validating a scaling law",
+      "q": "You have budget for about ten small training runs and want to predict the loss of a model far larger than any of them. Describe how you would fit a scaling law and how you would check that its extrapolation can be trusted.",
+      "reference": "The form is `L(x) = L_inf + a * x^(-alpha)`, with an irreducible term that must be fitted, because the law is a straight line on log-log axes only after `L_inf` is subtracted. Each run must be tuned for its own size, at least its learning rate and schedule, or the fitted exponent will measure the tuning. A three-parameter fit to few points is fragile, since floor and exponent trade off against each other, so a good in-sample fit proves little. The check is out of sample: fit the smaller runs, predict the largest one, which is held out, and compare. Intervals come from resampling the runs and refitting, and the forecast is reported with that interval.",
+      "rubric": [
+        "Gives the form with an irreducible term and says the power law is straight on log-log axes only after subtracting it",
+        "Says each point must be tuned for its own size, because otherwise the exponent measures the tuning",
+        "Says to fit small runs and predict a held-out larger run, because in-sample fit does not test extrapolation",
+        "Says intervals come from resampling, because a three-parameter fit to few points is fragile"
+      ]
+    },
+    {
+      "concept": "Edge of stability and loss spikes",
+      "q": "A colleague sees occasional loss spikes in a training run and assumes a bug. Using the stability condition for gradient descent on a quadratic and what is observed in real training, explain why spikes are not always bugs and how they are managed.",
+      "reference": "For gradient descent on a quadratic, the step is stable only if the sharpness, the largest eigenvalue of the Hessian, is below `2 / lr`; above that, the iterate overshoots along the sharpest direction and the loss grows. In real full-batch training the sharpness does not stay safely below the threshold: it rises during training until it reaches about `2 / lr` and then hovers there, the edge of stability. Each crossing produces a brief rise in loss, after which the dynamics reduce sharpness and progress resumes, so the loss is non-monotone but still falls over time. Spikes are therefore partly intrinsic. Warmup keeps the learning rate small while early sharpness is high, and gradient clipping bounds the size of a step when a spike occurs.",
+      "rubric": [
+        "States that stability on a quadratic requires sharpness below `2 / lr`",
+        "Says in real training sharpness rises to about that threshold and hovers there, the edge of stability",
+        "Says crossing the threshold causes brief loss spikes while the loss still falls over time, so spikes are not always bugs",
+        "Says warmup and gradient clipping manage the spikes"
+      ]
+    },
+    {
+      "concept": "What small exponents and changing optima imply",
+      "q": "Scaling exponents for language models are small, on the order of 0.08 to 0.1. Explain what that implies for the cost of improving a model, and why the learning rate and batch size cannot simply be carried over from a small model to a large one.",
+      "reference": "With an exponent near 0.076, ten times more parameters removes only about 16 percent of the reducible loss, and nothing can go below the irreducible term. Since training compute is about `6 * N * D`, each constant fractional gain costs a multiplicative increase in compute, so progress by scale alone is steady but expensive, and forecasts must be made in ratios, not differences. Hyperparameters do not carry over because their optima move with scale. Gradient noise scales with `lr / B`, so a change in batch size calls for a matching change in learning rate, and the best learning rate usually falls as models grow. A study that reuses one setting across sizes handicaps some of them, and its exponent then partly measures that handicap.",
+      "rubric": [
+        "Says a small exponent means a tenfold increase removes only a small fraction of the reducible loss, about 16 percent",
+        "Says gains therefore cost multiplicative increases in compute, with compute about `6 * N * D`",
+        "Says gradient noise scales with `lr / B`, so the learning rate must move with the batch size",
+        "Says the best learning rate usually falls as models grow, so reusing one setting distorts the comparison"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "PRIVACY",
+  "label": "Data privacy & PETs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Removing names does not anonymise",
+      "q": "A hospital releases patient records for research after deleting names and national identity numbers. Postcode, full date of birth and sex are kept. What is the main privacy risk?",
+      "options": [
+        "None, because once the direct identifiers are gone the remaining fields cannot point to any one person",
+        "Only that hospital staff could recognise their own patients, which is an internal matter",
+        "Only that the records could be decrypted, since the deleted fields can be recovered from the rest",
+        "The remaining fields can be joined to another source, such as a public register, to re-identify people"
+      ],
+      "answer": 3,
+      "why": "The combination of postcode, birth date and sex is unique for a large share of a population, and the same fields appear with names in other sources. Joining the two re-attaches identities to the medical data. Anonymisation fails through linkage of the attributes that remain, not through the identifiers that were removed, and nothing here involves decryption."
+    },
+    {
+      "concept": "Generalisation degrades under repeated releases",
+      "q": "A table is generalised so that every record matches at least five others on age band and region, and it is published. Six months later an updated version is published with the bands drawn differently, again with groups of at least five. What can an attacker who has both do?",
+      "options": [
+        "Nothing more than with one release, because each release on its own meets the group-size guarantee",
+        "Intersect the groups a person falls into across the releases, which can shrink them to one record",
+        "Only learn the size of the table, since the groups in the two releases cannot be matched",
+        "Recover the names, because generalised bands are reversible given two samples"
+      ],
+      "answer": 1,
+      "why": "A guarantee of looking like several others holds for one release considered alone. A second release with different groupings gives a second set of candidates for the same person, and the intersection can be much smaller than either. Guarantees of this kind do not compose, so they erode with every release, which is the weakness differential privacy was designed to avoid."
+    },
+    {
+      "concept": "Membership inference",
+      "q": "A model is trained on the records of patients of an HIV clinic. An attacker holds one person's full record and can query the model. The model's loss on that record is unusually low compared with similar records. What does the attacker learn?",
+      "options": [
+        "That the record was probably in the training set, and therefore that the person is a patient of the clinic",
+        "The other fields of the person's record, since a low loss reveals the values the model has stored",
+        "Nothing about the person, because the attacker already possessed the whole record before querying",
+        "The model's weights, since the loss on a known record determines them"
+      ],
+      "answer": 0,
+      "why": "Models tend to fit their training examples better than unseen ones, so an unusually low loss is evidence of membership. Here membership is the sensitive fact: being in this training set means being a patient of this clinic. The attacker already had the record's contents; what the model leaked is one additional bit that the attacker did not have."
+    },
+    {
+      "concept": "Models memorise training text",
+      "q": "A large language model is fine-tuned on customer support tickets. Given the opening words of one ticket, it completes the text with the customer's real phone number. Its accuracy on held-out tickets is good. What does this show?",
+      "options": [
+        "The model is badly overfitted, which is contradicted by the held-out accuracy, so the result must be a coincidence",
+        "The phone number was in the prompt, because models can only repeat what they are given",
+        "The model has memorised a training sequence and can reproduce it, which happens even in models that generalise well",
+        "The fine-tuning data was anonymised incorrectly, which is the only way a number could appear"
+      ],
+      "answer": 2,
+      "why": "Large generative models can store and reproduce rare training sequences verbatim while still generalising well on average, so good held-out accuracy does not rule memorisation out. A phone number is exactly the kind of rare, specific string that is memorised. The leak comes from the model itself, which is why access to a model trained on personal data is itself a privacy question."
+    },
+    {
+      "concept": "What differential privacy guarantees",
+      "q": "Which statement captures the guarantee of differential privacy for an analysis or a trained model?",
+      "options": [
+        "The data is encrypted during the computation, so that the analyst never sees any individual record in the clear",
+        "All identifying fields are removed or generalised before the computation runs",
+        "No information about the population in the data can be learned from the output",
+        "The output is almost as likely whether or not any one person's data is included"
+      ],
+      "answer": 3,
+      "why": "Differential privacy bounds how much any single person's data can change the distribution of the output, by adding calibrated noise. An observer therefore cannot tell with confidence whether a given person took part. It is a property of the computation, not of encryption or of field removal, and it deliberately still lets population-level patterns be learned."
+    },
+    {
+      "concept": "What differential privacy does not promise",
+      "q": "A study run with strong differential privacy concludes that smoking greatly raises the risk of a disease. An insurer who knows that a particular person smokes raises that person's premium. The person took part in the study. Was the differential privacy guarantee violated?",
+      "options": [
+        "Yes, because the person was harmed by a study that contained their data",
+        "No, because the same conclusion would have been reached without their data",
+        "Yes, because differential privacy promises that outputs cannot be used against any participant",
+        "No, because differential privacy does not cover data about a person's health"
+      ],
+      "answer": 1,
+      "why": "The guarantee is about the effect of one person's participation: the output would be nearly the same with or without their record. The finding is a fact about the population, and it applies to the person whether or not they took part. Differential privacy protects against what is learned from your data specifically, not against what is learned about people like you."
+    },
+    {
+      "concept": "Composition and the privacy budget",
+      "q": "A dashboard answers one differentially private query on the same dataset each day, each with epsilon 0.1. Under basic sequential composition, what is the total privacy loss after 100 days, and what does it imply?",
+      "options": [
+        "Epsilon stays at 0.1, because each day's query is independent of all the queries made on the other days",
+        "Epsilon falls to 0.001, because averaging over many releases strengthens the guarantee",
+        "Epsilon is 10, so the guarantee is far weaker than any single day's figure suggests",
+        "Epsilon is 1, because losses add as the square root of the number of queries"
+      ],
+      "answer": 2,
+      "why": "Under basic composition the epsilons of releases on the same data add: 100 times 0.1 is 10. Each release spends part of a finite budget, and an attacker who sees all of them can average the noise away. Quoting the per-query epsilon hides this. Tighter accounting methods give smaller totals, but the loss still grows with every release and never shrinks."
+    },
+    {
+      "concept": "Clipping and noise in private training",
+      "q": "In differentially private training, each example's gradient is clipped to a maximum norm before noise is added to the sum. Why is the clipping needed?",
+      "options": [
+        "It bounds the influence any one example can have, so that noise of a fixed scale is enough to mask it",
+        "It speeds up training, which compensates for the time that is lost to generating the random noise at each step",
+        "It removes outliers from the data, which are the only examples that can leak",
+        "It encrypts each gradient, so the noise can be added without revealing it"
+      ],
+      "answer": 0,
+      "why": "The noise must be calibrated to the largest change one person's data could cause. An unclipped gradient has no bound, so no finite noise would hide it. Clipping fixes that maximum, and noise proportional to it then masks any single example's contribution. Both steps distort the true gradient, which is the source of the accuracy cost that has to be weighed and stated."
+    },
+    {
+      "concept": "Federated learning does not by itself stop leakage",
+      "q": "A keyboard application trains a model with federated learning: raw text stays on each phone and only model updates are sent to the server. The vendor states that the system is therefore private. What is the flaw in that claim?",
+      "options": [
+        "There is none, because data that never leaves the device cannot be learned by anyone else",
+        "Federated learning sends the raw data to the server as well, in a compressed form",
+        "The updates are too small to train a useful model, so the raw data will be collected later",
+        "The updates are computed from the data and can reveal it, so more protection is needed"
+      ],
+      "answer": 3,
+      "why": "A model update is a function of the user's data, and gradients can leak membership and sometimes allow inputs to be reconstructed. Keeping raw data on the device reduces what the server holds, but it is not a privacy guarantee. That takes additional measures, such as aggregation the server cannot look inside, or differential privacy applied to the updates."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Why de-identification fails",
+      "q": "A colleague plans to share a customer dataset with a partner after removing names, emails and identity numbers, and calls the result anonymous. Explain why it is not, and why generalising the remaining fields until records look alike is also a weak guarantee.",
+      "reference": "Removing direct identifiers leaves attributes such as postcode, birth date, sex or purchase times, and a combination of these is often unique to one person. The same attributes appear, with names, in other sources: public registers, social media, a previous breach. Joining the two re-identifies the records, so the dataset is still personal data. Generalising the fields so that each record matches several others reduces this for a single release, but it degrades in use. It says nothing about what the attacker already knows, a group whose members share the same sensitive value reveals that value anyway, and repeated or updated releases with different groupings can be intersected to shrink the groups. The guarantee does not compose, so every further release weakens it.",
+      "rubric": [
+        "Says the remaining attributes in combination can be unique to a person",
+        "Says the records can be re-identified by linking those attributes to another source that has names",
+        "Says generalisation into groups helps for a single release only, because it does not account for outside knowledge or shared sensitive values",
+        "Says repeated releases can be combined to shrink the groups, so the guarantee weakens with each release"
+      ]
+    },
+    {
+      "concept": "Differential privacy in plain terms",
+      "q": "Explain differential privacy to an engineer who has not met it: what it bounds, how the bound is achieved, what epsilon measures, and what composition means for a system that releases results repeatedly.",
+      "reference": "Differential privacy is a property of a computation. It bounds how much the presence or absence of any single person's data can change the probability of any output, so an observer cannot confidently tell whether a given person took part. It is achieved by adding noise calibrated to the largest effect one person could have. Epsilon measures the bound: the probability of any output can differ by at most a factor of `e^epsilon` between the two cases, so a small epsilon is a strong guarantee and a large one is weak. Guarantees compose: each release on the same data spends part of a finite privacy budget and the losses accumulate, so a system must track the total and stop or coarsen releases when the budget is spent.",
+      "rubric": [
+        "Says it bounds how much any one person's data can change the output or its probability",
+        "Says the bound is achieved by adding noise calibrated to the maximum influence of one person",
+        "Says epsilon measures the strength of the bound, with smaller meaning stronger",
+        "Says releases compose, so each one spends part of a finite budget that must be tracked"
+      ]
+    },
+    {
+      "concept": "Private training and what an epsilon promises",
+      "q": "A team trains a model on personal data with differentially private training and reports an epsilon of 8. Describe how private training works, what it costs, and what you would tell a decision-maker that an epsilon of 8 does and does not promise, compared with an epsilon near 0.1.",
+      "reference": "In private training the gradient of each example is clipped to a maximum norm, the clipped gradients are summed, and noise scaled to that norm is added before the update. Clipping bounds one person's influence and the noise masks it; the accounting over all steps gives the final epsilon. The cost is accuracy, and often more computation, and it must be measured against a non-private baseline and stated. Epsilon bounds the ratio of output probabilities with and without one person by `e^epsilon`. Near 0.1 that factor is about 1.1, a strong formal guarantee. At 8 it is about 3,000, so the formal bound is weak, although in practice such training still reduces memorisation and membership inference. An honest report gives epsilon, the accuracy lost and what the number means.",
+      "rubric": [
+        "Says per-example gradients are clipped and noise is added, because clipping bounds one person's influence and noise masks it",
+        "Says there is a real cost in accuracy that has to be measured and stated",
+        "Says epsilon bounds the change by a factor of `e^epsilon`, so 0.1 is strong and 8 is a weak formal guarantee",
+        "Says what should be reported to the decision-maker: the epsilon, its meaning and the accuracy cost, without overstating the promise"
+      ]
+    },
+    {
+      "concept": "What federated learning protects",
+      "q": "A product team proposes federated learning as the answer to a privacy review of a model trained on users' messages. Assess the proposal: what federated learning does protect, what it leaves exposed, and what you would add.",
+      "reference": "Federated learning trains on each device and sends only model updates to a server, so raw messages are never centralised. That removes a large store of personal data that could be breached or misused, which is a real gain. It is not a privacy guarantee by itself. Each update is computed from the user's data and can leak it: gradients can reveal membership and sometimes allow reconstruction of inputs, and the server sees individual updates. The final model can also memorise and reproduce training text, wherever it was trained. To close these gaps, add aggregation that prevents the server from seeing any single update, and differential privacy, with clipped and noised updates, so that one user's contribution is bounded, and state the resulting epsilon and accuracy cost.",
+      "rubric": [
+        "Says federated learning keeps raw data on devices, which avoids centralising personal data",
+        "Says updates are derived from the data and can leak it, for example by membership inference or reconstruction",
+        "Says the trained model can still memorise or leak training data regardless of where training happened",
+        "Proposes an addition with its reason: aggregation that hides individual updates, or differential privacy to bound one user's influence"
+      ]
+    }
+  ]
+}

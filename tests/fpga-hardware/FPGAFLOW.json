@@ -1,0 +1,161 @@
+{
+  "course": "FPGAFLOW",
+  "label": "FPGA toolchain & synthesis",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Synthesis produces a netlist of device primitives",
+      "q": "What does the synthesis stage of an FPGA flow hand to the next stage?",
+      "options": [
+        "A netlist of device primitives such as LUTs, flip-flops, block RAMs and DSP blocks, with no locations",
+        "A list of physical sites on the device, one for each of the signals named in the HDL source files",
+        "The configuration bits for the logic, with the routing bits left to be filled in at a later stage",
+        "A cycle-accurate simulation model of the design, with the final wire delays annotated onto each of its nets"
+      ],
+      "answer": 0,
+      "why": "Synthesis translates the HDL into the primitives the target device offers and connects them logically. It decides what the logic is, not where it sits: sites are chosen by placement, wires by routing, and configuration bits are produced only at the end. It can only estimate wire delay, because no wire has been chosen yet."
+    },
+    {
+      "concept": "Placement decides the physical site of each primitive",
+      "q": "Which decision belongs to the placement stage?",
+      "options": [
+        "Whether a multiplication in the HDL is built from a DSP block or from general LUT logic",
+        "Which of the switch points in the routing fabric are closed in order to connect one net to another",
+        "Which physical LUT, flip-flop or block RAM site on the device each netlist primitive occupies",
+        "Whether an incomplete `if` in a combinational block becomes a latch or a multiplexer"
+      ],
+      "answer": 2,
+      "why": "Placement assigns each primitive of the netlist to a specific site on the device. What primitives exist, including DSP versus logic and latch inference, was settled by synthesis. Which switches connect the placed primitives is the router's job. Keeping the stages distinct tells you where a given problem can and cannot be fixed."
+    },
+    {
+      "concept": "Routing is where the delay appears",
+      "q": "A design synthesizes with no timing concerns in the synthesis estimate, yet fails timing after place and route. What is the most likely explanation?",
+      "options": [
+        "The router rewrote parts of the logic and added levels that the synthesis stage had not produced itself",
+        "The synthesis estimate ignores the clock constraints, which only start to apply after routing",
+        "Bitstream generation inserts its own delays, which only the final report can take into account",
+        "Real wire delays through the fixed switch fabric are known only once the design is placed and routed"
+      ],
+      "answer": 3,
+      "why": "On an FPGA a large share of path delay is in the routing, through programmable switches and fixed wire segments. Synthesis can only estimate it. Once primitives have real positions and nets have real routes, some paths turn out much longer than estimated. The router does not add logic levels, and bitstream generation adds no delay."
+    },
+    {
+      "concept": "What each stage can and cannot fix",
+      "q": "A path with fourteen levels of logic between two registers fails timing by a wide margin, and most of its delay is logic delay. An engineer hopes a higher router effort setting will close it. Why is that unlikely?",
+      "options": [
+        "The router works on only one clock domain per run, so this path may never be visited at any effort",
+        "The router can only choose wires; the logic depth was fixed earlier by the HDL and synthesis",
+        "The router gives up on any path with more than a small fixed number of logic levels in it",
+        "The router may only improve hold slack, while setup slack is always left to the placer"
+      ],
+      "answer": 1,
+      "why": "Each stage optimises only what it owns. The router selects routes between primitives already chosen and placed, so it can trim wire delay but cannot remove logic levels. A path dominated by fourteen levels of logic has to be changed where the logic is defined: restructure or pipeline the HDL, or let synthesis retime it."
+    },
+    {
+      "concept": "The utilization report shows what the tool inferred",
+      "q": "A 1024-word by 32-bit memory was meant to use block RAM. The design works in simulation and on the board, but the utilization report shows no block RAM and about 32,000 more flip-flops than expected. What has happened?",
+      "options": [
+        "The tool optimised the memory, which shows that flip-flops are the cheaper resource for a memory of this size",
+        "The report counts each block RAM bit as one flip-flop, so the figures are what one should expect",
+        "The HDL did not match a pattern the tool maps to block RAM, so it built the memory from registers",
+        "The placer ran out of block RAM sites and moved the memory into flip-flops during placement"
+      ],
+      "answer": 2,
+      "why": "Synthesis maps an array to block RAM only when the description fits what the primitive can do, for example a registered read. Otherwise it builds the memory from flip-flops and multiplexers, which works functionally and costs enormous area and timing. Nothing fails, so the utilization report is the only place this design error is visible. Placement does not change primitive types."
+    },
+    {
+      "concept": "The reports are the real output alongside the bitstream",
+      "q": "A build finishes and a bitstream is produced without errors. What does that fact alone establish?",
+      "options": [
+        "That the flow completed; whether the tool inferred what you intended and met timing is in the reports",
+        "That every timing constraint was met, since a bitstream is never written for a design that fails timing",
+        "That the design uses the intended block RAMs and DSP blocks, as mismatches of that kind abort the build",
+        "That the design is functionally correct on the device, because the bitstream is checked against the HDL"
+      ],
+      "answer": 0,
+      "why": "The tool is a compiler and will happily emit a bitstream for a design that misses timing or that inferred the wrong resources. Those facts live in the timing and utilization reports and in the warnings. A bitstream proves only that every stage ran, so the reports have to be read as part of the output."
+    },
+    {
+      "concept": "Inferred latches",
+      "q": "Synthesis warns that a latch was inferred for a signal assigned in a combinational block whose `if` has no `else`. Why does this warning matter on an FPGA design?",
+      "options": [
+        "A latch uses a block RAM bit, so the design loses memory capacity it was expected to have",
+        "A latch is only a cosmetic renaming of a flip-flop and the warning can safely be waived",
+        "A latch makes the simulator and the synthesised design disagree with each other on every single clock cycle",
+        "The design now holds state nobody intended, in a level-sensitive element that is hard to time"
+      ],
+      "answer": 3,
+      "why": "With no assignment on some path, the signal must remember its old value, so the tool builds a level-sensitive storage element. That is almost never what the author meant for combinational logic, it is transparent while its enable is active, and timing analysis of it is awkward and error-prone. It is not a flip-flop and does not use block RAM."
+    },
+    {
+      "concept": "A design with hundreds of ignored warnings has no reviewable state",
+      "q": "A project's build emits about 600 warnings that nobody reads. A change introduces a silently truncated bus width. What is the most likely outcome, and what does it say about the project?",
+      "options": [
+        "The tool stops the build, because warnings about widths are promoted to errors automatically",
+        "The new warning is lost among the others, so the build log cannot be reviewed for real problems",
+        "The truncation is harmless, because a tool only truncates bits that it has proved are unused",
+        "The simulation fails at once, since truncated widths are always caught by the testbench"
+      ],
+      "answer": 1,
+      "why": "A warning is useful only if a new one is noticed. With hundreds accepted by habit, the one that reports dropped upper bits is invisible, and the fault may only show for large values. The tool does not stop and does not prove the bits unused. Warnings have to be fixed or explicitly waived so that the remaining list is short enough to read."
+    },
+    {
+      "concept": "Why the open flow is worth using",
+      "q": "What is the main learning value of running a design through an open-source FPGA flow alongside the vendor tool?",
+      "options": [
+        "It reaches higher clock frequencies than the vendor tool on the same device and constraints",
+        "It supports every device family, so that no vendor tool is needed to produce a bitstream",
+        "Its stages are separate programs, so the netlist and other files between them can be inspected",
+        "It skips placement and routing, which makes the flow simple enough to follow by hand"
+      ],
+      "answer": 2,
+      "why": "In the open flow, synthesis, place and route, and bitstream packing are distinct programs exchanging readable files, so you can open the netlist after synthesis and see what each stage did. That is what removes the magic. It is not generally faster or better in results, covers a limited set of devices, and still places and routes."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The stages of the flow",
+      "q": "Name the four stages that take an HDL design to an FPGA bitstream, say what each one decides, and give an example of a problem that a later stage cannot fix because an earlier one created it.",
+      "reference": "Synthesis turns the HDL into a netlist of the device's primitives: LUTs, flip-flops, block RAMs, DSP blocks. It decides what logic exists and how deep it is. Placement assigns each primitive to a physical site on the device. Routing connects the placed primitives through the device's fixed wires and programmable switches. Bitstream generation emits the configuration that programs those LUTs, sites and switches. Each stage works with what it was given. For example, a path with too many logic levels between registers, or a memory synthesized into flip-flops, cannot be repaired by the placer or router; the remedy is in the HDL or in synthesis. Likewise the router cannot undo a placement that put connected blocks far apart.",
+      "rubric": [
+        "Says synthesis produces a netlist of device primitives from the HDL",
+        "Says placement chooses a physical site for each primitive and routing connects them through the fixed switch fabric",
+        "Says bitstream generation emits the device configuration",
+        "Gives a valid example of an earlier-stage problem, such as logic depth or wrong inference, that later stages cannot fix"
+      ]
+    },
+    {
+      "concept": "Routing is where the delay appears",
+      "q": "Explain why a design can synthesize cleanly and still miss timing after implementation, and why this makes the physical placement of logic something a designer eventually has to care about.",
+      "reference": "Synthesis knows the logic between registers but not where anything will sit, so it can only estimate the delay of the wires. On an FPGA the wires are fixed segments joined by programmable switches, and their delay is a large part of every path, often more than the logic. That delay becomes real only after placement gives each primitive a location and routing picks actual segments. Two connected primitives placed far apart, or routed through a congested area, get a long delay that no synthesis report predicted. So timing is finally decided by where things land. This is why later work uses placement constraints and floorplanning: keeping a critical module compact and near what it talks to shortens its wires.",
+      "rubric": [
+        "Says synthesis can only estimate wire delay because nothing has a location yet",
+        "Says routing through fixed wires and switches contributes a large share of real path delay",
+        "Says the actual delay is known only after place and route, which is why a clean synthesis can still fail timing",
+        "Says placement therefore matters, because distance between connected logic sets wire delay"
+      ]
+    },
+    {
+      "concept": "The utilization report",
+      "q": "A colleague treats the bitstream as the only output of a build. Explain what the utilization report tells you that nothing else does, using a memory or a multiplier as the example, and why the error it reveals is invisible in simulation.",
+      "reference": "The utilization report lists what the tool actually built: how many LUTs, flip-flops, block RAMs and DSP blocks the design uses. Comparing it with what you intended is how you learn what was inferred. A memory described in a way that does not fit the block RAM primitive is built from thousands of flip-flops and multiplexers; a multiplier that misses the DSP pattern is built from LUT logic. Both implement the same function, so simulation and even a board test pass. The damage is in area, routing congestion and speed, and it appears only as an unexpected number in the report: zero block RAMs where one was expected, or a jump in flip-flops. Reading the report is therefore part of the build.",
+      "rubric": [
+        "Says the report shows which primitives and how many the tool actually used",
+        "Gives the example of a memory built from flip-flops or a multiplier built from logic instead of the dedicated block",
+        "Says simulation passes because the function is unchanged; only area and timing suffer",
+        "Says the error is found by comparing the reported resources with what was intended"
+      ]
+    },
+    {
+      "concept": "The warnings that matter",
+      "q": "Name three kinds of synthesis warning that usually indicate a real design error and say what each one means. Then explain why a build with hundreds of ignored warnings is a problem even if every one of them is harmless today.",
+      "reference": "An inferred latch means a combinational block does not assign a signal on every path, so the tool added level-sensitive storage that nobody designed. An unconnected port means a module input is left undriven or an output is unused, which often points to a misspelt or forgotten connection and to logic that is tied off or removed. A width mismatch means a value was silently truncated or extended, so upper bits are lost and the fault appears only for large values. Each of these is the tool reporting that it built something other than what the author meant. When hundreds of warnings are routinely ignored, a new one of these cannot be noticed, so the build log gives no reviewable state. Warnings must be fixed or explicitly waived.",
+      "rubric": [
+        "Says an inferred latch means unintended storage from an incompletely assigned combinational signal",
+        "Says an unconnected port means an undriven input or unused output, typically a wiring mistake",
+        "Says a width mismatch means bits were silently truncated, corrupting large values",
+        "Says a wall of ignored warnings hides any new meaningful one, so warnings must be cleared or waived"
+      ]
+    }
+  ]
+}

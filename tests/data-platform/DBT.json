@@ -1,0 +1,161 @@
+{
+  "course": "DBT",
+  "label": "Analytics engineering & dbt",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The reference function builds the dependency graph",
+      "q": "In a dbt project, a model selects from another model through the reference function instead of writing the schema and table name. What does the tool gain from that?",
+      "options": [
+        "Faster queries, since a referenced table is cached in memory and is not read from the warehouse again",
+        "A dependency graph, so it knows the build order, what to rebuild after a change, and the lineage",
+        "Access control, since only a model that is named through a reference can be read by other models",
+        "Type checking, since a reference makes the tool verify every column's type before the query is run"
+      ],
+      "answer": 1,
+      "why": "Each reference tells the tool that one model depends on another. From all of them it assembles a graph, and the graph gives three things for free: the order in which to build, the set of models downstream of a change, and a lineage diagram. A reference compiles to an ordinary table name, so it adds no caching, permissions or type checks."
+    },
+    {
+      "concept": "What a hard-coded table name breaks",
+      "q": "One model in a dbt project selects from `analytics.stg_orders` by its hard-coded name instead of through the reference function. Which failure can follow?",
+      "options": [
+        "It may be built before `stg_orders` is refreshed, since the tool sees no dependency between the two",
+        "It fails to compile, since the SQL of a model may only name other tables through the reference function",
+        "It is built twice in every run, since the tool treats a hard-coded name as one more model to create",
+        "It returns no rows, since a hard-coded table name always resolves to an empty placeholder table"
+      ],
+      "answer": 0,
+      "why": "The tool orders builds by the graph, and a hard-coded name adds no edge to it. The model may therefore run first and read yesterday's data, it is left out when only what changed is rebuilt, and it is missing from the lineage. The SQL itself is valid and runs, which is what makes the mistake hard to spot."
+    },
+    {
+      "concept": "What a staging model does",
+      "q": "Which of these pieces of work belongs in a staging model?",
+      "options": [
+        "Joining orders to customers and payments to produce one wide table for the revenue dashboard",
+        "Calculating customer lifetime value from the full order history under the agreed business rules",
+        "Aggregating daily sales by region and product category for the finance team's monthly report",
+        "Renaming one source table's columns, casting their types and standardising its timestamps"
+      ],
+      "answer": 3,
+      "why": "A staging model has one job: take a single source and make it clean and consistently named, and nothing more. Because it holds no business logic, everything downstream can rely on it. Joins across sources and reusable business rules belong in intermediate models, and aggregated tables shaped for a consumer are marts."
+    },
+    {
+      "concept": "Skipped layering makes numbers disagree",
+      "q": "Three dashboards show three different counts of active customers from the same warehouse. Each of the three marts behind them computes the definition in its own SQL. What is the structural fix?",
+      "options": [
+        "Materialize the three marts as tables, since views recompute their logic and drift apart between refreshes",
+        "Add a uniqueness test to each of the marts, since duplicated customer rows are what make the counts differ",
+        "Define the logic once in an intermediate model, and have the three marts select from it by reference",
+        "Wrap the SQL of each mart in a macro of its own, since macros keep separate definitions in step with each other"
+      ],
+      "answer": 2,
+      "why": "The same rule was written three times and has diverged, which is what happens when reusable logic has no home. Putting the definition in one intermediate model that every mart reads means there is one answer and one place to change it. Materialization and uniqueness tests do not reconcile three different definitions, and three separate macros are still three definitions."
+    },
+    {
+      "concept": "View against table materialization",
+      "q": "A model defined by an expensive join is materialized as a view and read by a dashboard hundreds of times a day. What does changing it to a table trade?",
+      "options": [
+        "Nothing changes, since a view and a table both store their result and differ only in what they are called",
+        "Queries become slower but fresher, since a table recomputes the join each time that somebody reads it",
+        "Builds become cheaper and queries dearer, since a table defers its work until somebody reads from it",
+        "Queries become cheap, since the join runs once per build; the price is build cost, storage and staleness"
+      ],
+      "answer": 3,
+      "why": "A view stores only the query, so the join runs on every read: cheap to build, costly to query, always current. A table stores the result, so the join runs once at build time and reads are fast, at the cost of rebuilding, storage and data only as fresh as the last build. For a heavily read, expensive model the table is the better trade."
+    },
+    {
+      "concept": "Incremental models miss late rows",
+      "q": "An incremental model processes only source rows whose `event_time` is later than the latest `event_time` already in its table. Some events arrive two days late, carrying their original `event_time`. What happens to them?",
+      "options": [
+        "They are loaded twice, since rows with a timestamp older than the maximum are picked up by every run",
+        "They are never loaded, since their timestamp is below the maximum the model uses as its starting point",
+        "They trigger a full rebuild, since an incremental model detects late rows and reprocesses the whole table",
+        "They are loaded correctly, since an incremental model compares each source row with its target table"
+      ],
+      "answer": 1,
+      "why": "The filter assumes rows arrive in timestamp order. A late event has a timestamp older than the newest row already loaded, so every run's filter excludes it and it is silently missing for ever. The model does not compare the full source with the target; avoiding that is the whole saving. This is the classic way an incremental model goes subtly wrong."
+    },
+    {
+      "concept": "Incremental models duplicate without a key",
+      "q": "To catch late rows, an incremental model reselects the last three days of its source on every run and appends the result, with no key declared for matching rows already in the table. What is the result?",
+      "options": [
+        "Late rows are caught and the table is correct, since an append replaces any rows that are already present",
+        "The run fails, since an incremental model refuses to write rows that already exist in its target table",
+        "Late rows are caught, but the rows of those three days are inserted again on each run and pile up",
+        "Nothing is written, since rows that were selected in an earlier run are skipped by the warehouse"
+      ],
+      "answer": 2,
+      "why": "Reprocessing a window is a sound way to pick up late data, but only if rows already present are replaced. An append adds whatever it is given, so each day's rows are inserted on three successive runs. The model needs a unique key so that incoming rows update or replace existing ones. Nothing fails, so the duplicates surface only as inflated totals."
+    },
+    {
+      "concept": "Tests and documentation live beside the model",
+      "q": "Why keep a model's tests and its documentation in the repository next to its SQL, instead of in a wiki and a separate quality suite?",
+      "options": [
+        "A change to the model, its tests and its description is reviewed in one pull request, so they drift less",
+        "The warehouse runs faster, since a test stored beside a model is compiled into that model's own query",
+        "Tests kept beside a model need not be run, since their presence is verified when the code is merged",
+        "The documentation is generated from the data, so nobody has to write or update a description again"
+      ],
+      "answer": 0,
+      "why": "When the test and the description sit beside the SQL, a pull request that changes a column shows all three together, and a reviewer can ask why the test or the text was not updated. In a separate wiki they are out of sight and go stale. Placement does not speed anything up, tests still have to run, and descriptions are still written by people."
+    },
+    {
+      "concept": "Macros: sparingly",
+      "q": "A project has replaced most of its SQL with nested macros that generate models from configuration. New engineers cannot tell what a model computes without tracing four levels of templating. What is the sound judgement?",
+      "options": [
+        "Inline every macro back into plain SQL, since repeated logic across models costs nothing to maintain",
+        "Keep the macros and add tests to each model, since tested output makes reading the SQL unnecessary",
+        "Keep macros for real, non-trivial duplication and write the rest as plain SQL a reader can follow",
+        "Move the generation into a script outside the project, since the tool's templating syntax is the problem"
+      ],
+      "answer": 2,
+      "why": "A macro earns its place when the same non-trivial fragment would otherwise be copied many times. Its cost is that the reader no longer sees the query that runs, and nested generation multiplies that cost until nobody can review a model. Tests do not replace review, generating elsewhere hides the SQL just as much, and inlining everything brings back duplication that drifts apart."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The reference function and the dependency graph",
+      "q": "Explain how referring to models through a reference function, instead of hard-coded table names, gives the tool a dependency graph. Name three things the graph makes possible and say what goes wrong for a model that bypasses it.",
+      "reference": "Each model is one select statement. When it names its inputs through the reference function, the tool can read from the code which models it depends on, and all those references together form a directed graph. From the graph the tool knows the build order, since inputs must be built before the models that read them; it can rebuild only what changed and whatever is downstream of it; and it can draw lineage without anyone maintaining a diagram. A model that hard-codes a table name still runs, but has no edge in the graph: it may be built before its input is refreshed, is skipped when dependants are selected, and is absent from lineage.",
+      "rubric": [
+        "Says each reference declares a dependency and the references together form the graph",
+        "Says the graph gives the build order because inputs must be built first",
+        "Says the graph allows rebuilding only what changed and its dependants, or gives lineage for free",
+        "Says a hard-coded name leaves the model outside the graph, so it can build in the wrong order or be missed"
+      ]
+    },
+    {
+      "concept": "Layering: staging, intermediate, marts",
+      "q": "Describe the three layers of a well-structured transformation project, what belongs in each, and what happens in a project that skips this separation.",
+      "reference": "Staging models sit directly on the sources, one per source table, and only clean and rename: consistent column names, correct types, standardised values. They contain no business logic. Intermediate models hold reusable business logic: joins between staged sources and definitions such as what counts as an active customer, written once. Marts are the tables consumers actually query, shaped as facts and dimensions, and built from the layers below. When the separation is skipped, each mart reaches into raw sources and re-implements the same cleaning and the same rules in its own way. The copies diverge, so two reports disagree about the same number, and a change to a source or a rule must be found and repeated in many places.",
+      "rubric": [
+        "Says staging models clean and rename one source each and hold no business logic",
+        "Says intermediate models hold reusable business logic defined once",
+        "Says marts are what consumers query, shaped as facts and dimensions",
+        "Says skipping the layers duplicates logic in many places, so the numbers stop agreeing"
+      ]
+    },
+    {
+      "concept": "Materializations and the risks of incremental models",
+      "q": "Compare the view, table and incremental materializations as a trade between build cost and query cost, say when you would choose each, and describe two ways an incremental model can be subtly wrong.",
+      "reference": "A view stores only the query: building costs nothing and the data is always current, but every read pays for the full computation. It suits light models that are read rarely. A table stores the result: each build recomputes everything, and reads are cheap. It suits models that are read often and are affordable to rebuild. An incremental table processes only new or changed rows on each run, saving the most on large tables where a full rebuild is too expensive. It is also the easiest to get wrong. A filter on the latest timestamp silently misses rows that arrive late, and reprocessing a window without a unique key inserts duplicates. A logic change also leaves old rows computed the old way until a full rebuild.",
+      "rubric": [
+        "Says a view is free to build and pays on every query, while a table pays at build time and is cheap to query",
+        "Says an incremental model processes only new rows, so it suits large tables where a full rebuild is too costly",
+        "Gives one incremental failure, such as late-arriving rows missed by the timestamp filter",
+        "Gives a second, such as duplicates without a unique key or old rows left stale after a logic change"
+      ]
+    },
+    {
+      "concept": "Transformations as software",
+      "q": "You inherit a warehouse whose core table is produced by a single 900-line script named `final_v2_new`, edited directly in the warehouse console, with no tests and a description on a wiki page last updated two years ago. Explain what treating transformations as software would change, and why each change matters.",
+      "reference": "The script becomes a set of models, each one select statement kept in version control, so every change is reviewed, has an author and a reason, and can be reverted. The 900 lines are split into small models named for what they mean, layered into staging, intermediate and marts, because one giant query cannot be reviewed, tested in parts or reused, and the project will outlive its first author. Tests such as unique and not-null keys and the documentation move next to each model, so they are changed and reviewed in the same pull request as the SQL and cannot drift far from it. Repetition can be removed with macros, but sparingly, because heavy templating makes the project unreadable.",
+      "rubric": [
+        "Says models live in version control so that changes are reviewed and reversible",
+        "Says to split the script into small models named for what they mean because large ones cannot be reviewed or reused",
+        "Says tests and documentation sit beside the model so they are reviewed with it and do not drift",
+        "Says macros are used sparingly because they trade repetition for readability, or mentions layering the models"
+      ]
+    }
+  ]
+}

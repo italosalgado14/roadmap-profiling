@@ -1,0 +1,161 @@
+{
+  "course": "DIFF",
+  "label": "Diffusion & score-based models",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Closed-form forward process",
+      "q": "Why can a diffusion model be trained on a randomly drawn timestep `t` for each example without simulating the forward chain step by step?",
+      "options": [
+        "Because the network predicts every timestep at once, so a single pass covers the whole chain",
+        "Because `x_t` given `x_0` is a known Gaussian, so any step can be sampled directly in one shot",
+        "Because the forward process is learned jointly, so the model can jump to whichever step it likes",
+        "Because the loss depends only on the last step, so the intermediate steps are never needed"
+      ],
+      "answer": 1,
+      "why": "Composing Gaussian noising steps gives another Gaussian, `N(sqrt(abar_t)*x_0, (1 - abar_t)*I)`, so `x_t` is one scaled copy of the data plus one draw of noise. Training therefore costs one forward pass per example at a random `t`. The forward process is fixed, not learned, the network handles one timestep per call, and the loss covers all noise levels."
+    },
+    {
+      "concept": "Forward marginal",
+      "q": "For scalar data with `x_0 = 1` and `abar_t = 0.36`, what are the mean and variance of `x_t` under `q(x_t | x_0) = N(sqrt(abar_t)*x_0, (1 - abar_t)*I)`?",
+      "options": [
+        "Mean 0.6 and variance 0.64",
+        "Mean 0.36 and variance 0.64",
+        "Mean 0.6 and variance 0.8",
+        "Mean 0.36 and variance 0.8"
+      ],
+      "answer": 0,
+      "why": "The mean is `sqrt(0.36) * 1 = 0.6` and the variance is `1 - 0.36 = 0.64`. A mean of 0.36 forgets the square root on the signal coefficient. The value 0.8 is the standard deviation of the noise, `sqrt(0.64)`, not its variance. Signal power and noise variance sum to one, which is what keeps the scale stable."
+    },
+    {
+      "concept": "Why sampling needs many steps",
+      "q": "Why does ancestral DDPM sampling need many small steps instead of a few large ones?",
+      "options": [
+        "The network can only be evaluated at the integer timesteps that it saw during its training",
+        "Each step removes a fixed amount of noise, so the count is set by the starting noise level",
+        "The true reverse transition is close to Gaussian only for small steps, as the model assumes",
+        "The fresh noise added at each step has to average out, which needs many independent draws"
+      ],
+      "answer": 2,
+      "why": "The model represents each reverse transition as a Gaussian. That is accurate when the forward step added little noise, because the reverse of a small Gaussian step is nearly Gaussian. Across a large step the true reverse distribution can be multimodal and a single Gaussian fits it badly. The amount removed per step is set by the schedule, and averaging noise is not the mechanism."
+    },
+    {
+      "concept": "Parameterisations differ at the ends",
+      "q": "A noise-prediction model is used to recover the clean image at a very high noise level through `x_0_hat = (x_t - sqrt(1 - abar_t) * eps_hat) / sqrt(abar_t)`. Why is the estimate unreliable there?",
+      "options": [
+        "The noise prediction is exact at high noise, so the formula has nothing left to correct",
+        "The numerator vanishes at high noise, so the estimate collapses to zero for every input",
+        "The model was never trained at high noise levels, so its prediction there is arbitrary",
+        "The division by `sqrt(abar_t)`, which is near zero, magnifies small errors in `eps_hat`"
+      ],
+      "answer": 3,
+      "why": "At high noise `abar_t` approaches zero, so the formula divides a small difference by a tiny number and any error in the predicted noise is amplified without bound. This is why noise, clean-image and velocity prediction, although the same model under different loss weightings, differ in conditioning at the extremes. The model is trained at those levels; the conversion is what is ill-conditioned."
+    },
+    {
+      "concept": "A denoiser is a score estimator",
+      "q": "Given a trained noise predictor `eps_theta(x_t, t)`, how is an estimate of the score `grad log q_t(x_t)` obtained?",
+      "options": [
+        "As `-eps_theta / sqrt(1 - abar_t)`: the negated noise estimate over the noise standard deviation",
+        "As `eps_theta / sqrt(1 - abar_t)`: the noise estimate itself over the noise standard deviation",
+        "As `-eps_theta * sqrt(abar_t)`: the negated noise estimate times the signal coefficient",
+        "It cannot be, since noise prediction and score matching are objectives with different optima"
+      ],
+      "answer": 0,
+      "why": "The score of the noised distribution equals `-E[eps | x_t] / sqrt(1 - abar_t)`, and the noise predictor is trained to output exactly that conditional mean. The sign is negative because the score points towards higher density, which is opposite to the noise that was added. The link is exact, which is why denoising score matching and the simple DDPM loss are the same objective up to weighting."
+    },
+    {
+      "concept": "DDPM and DDIM from one network",
+      "q": "The same trained network is sampled once with DDPM and once with DDIM in its usual `eta = 0` setting, where no noise is added during sampling. Which statement is correct?",
+      "options": [
+        "DDIM needs a separately trained network, since its noise-free update requires another loss",
+        "DDPM follows the probability flow ODE, while DDIM follows the reverse SDE with fresh noise",
+        "DDIM discretises the probability flow ODE, so it is deterministic and works in tens of steps",
+        "DDIM has no discretisation error, so its samples are exact for any number of steps at all"
+      ],
+      "answer": 2,
+      "why": "The reverse SDE and the probability flow ODE share the same marginals and both need only the score, so one network serves both. DDPM discretises the SDE and injects noise at every step. DDIM with `eta = 0` discretises the ODE: the same starting noise always gives the same sample, and larger steps are tolerable. Its remaining error is discretisation error, which grows as steps are cut."
+    },
+    {
+      "concept": "The schedule must end near pure noise",
+      "q": "A noise schedule ends at `abar_T = 0.2`, yet sampling starts from pure Gaussian noise `N(0, I)`. What is the problem?",
+      "options": [
+        "Sampling becomes very slow, since the model must first add noise until all the signal has gone",
+        "Training inputs at step `T` still held signal, so sampling starts from inputs never trained on",
+        "The loss weights turn negative at step `T`, so training diverges before any sampling can begin",
+        "There is no problem, since the model is conditioned on `t` and adapts to any starting input"
+      ],
+      "answer": 1,
+      "why": "With `abar_T = 0.2` the last training inputs are `sqrt(0.2)` times the data plus noise of variance 0.8, so they still carry signal and have a different distribution from `N(0, I)`. The network is then asked to denoise inputs it never saw at that timestep. Conditioning on `t` does not help, because the mismatch is in the input distribution itself."
+    },
+    {
+      "concept": "Classifier-free guidance",
+      "q": "With classifier-free guidance, `eps_u + w*(eps_c - eps_u)`, one coordinate has unconditional prediction `eps_u = 1.0` and conditional prediction `eps_c = 2.0`. With guidance weight `w = 3`, what is the guided prediction?",
+      "options": [
+        "7.0",
+        "6.0",
+        "3.0",
+        "4.0"
+      ],
+      "answer": 3,
+      "why": "The guided value is `1.0 + 3 * (2.0 - 1.0) = 4.0`. Guidance extrapolates past the conditional prediction along the direction from unconditional to conditional, which is why it overshoots 2.0. The value 7.0 adds three times the conditional prediction, 6.0 just scales it, and 3.0 forgets to add the unconditional term back."
+    },
+    {
+      "concept": "Exponential moving average of weights",
+      "q": "A team samples from the raw training weights of a diffusion model and finds that sample quality is worse than expected and changes noticeably between nearby checkpoints. Which standard practice is missing?",
+      "options": [
+        "A lower learning rate at the end of training, so that the last weights settle into a sharper minimum",
+        "A larger batch at sampling time, so that the per-sample noise is averaged out across the whole batch",
+        "An exponential moving average of the weights, which is the copy that samples should be drawn from",
+        "A final fine-tuning phase on clean images only, so that the model learns what real data looks like"
+      ],
+      "answer": 2,
+      "why": "Sampling applies the network many times in sequence, so small fluctuations in the weights from the last few noisy gradient steps compound into visible differences. Averaging the weights over many steps smooths them, and for diffusion models the averaged copy samples clearly better, which is why it is treated as required. Batch size at sampling time does not change individual samples."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The training objective",
+      "q": "Describe one training step of a DDPM-style diffusion model and explain why the objective reduces to a simple regression. Say what the network is given and what it must output.",
+      "reference": "A diffusion model learns to undo a fixed corruption. For each training example a timestep `t` is drawn at random and Gaussian noise `eps` is sampled. Because the forward process has a closed form, the noised input is built in one shot: `x_t = sqrt(abar_t)*x_0 + sqrt(1 - abar_t)*eps`. The network receives `x_t` and `t` and predicts the noise, and the loss is the squared error `||eps - eps_theta(x_t, t)||^2`. This simple loss is a reweighted form of the variational bound on the data likelihood: each term of the bound compares Gaussians, and that comparison reduces to a squared difference of means. No chain is simulated during training; the many steps appear only at sampling.",
+      "rubric": [
+        "Says a random timestep and noise are drawn and `x_t` is built in one shot, because the forward process has a closed form",
+        "Says the network takes `x_t` and `t` and predicts the added noise",
+        "Says the loss is the squared error between true and predicted noise",
+        "Says this is a reweighted variational bound, or that it arises from comparing Gaussian transitions"
+      ]
+    },
+    {
+      "concept": "Noise, clean-image and velocity prediction",
+      "q": "A diffusion network can be trained to predict the noise, the clean image or the velocity `v`. Explain in what sense these are the same model, in what sense they differ, and why the choice matters at the extreme noise levels.",
+      "reference": "Given `x_t` and `t`, the noise and the clean image determine each other through `x_t = sqrt(abar_t)*x_0 + sqrt(1 - abar_t)*eps`, and the velocity is a fixed combination of the two. Any one prediction can be converted into the others, so the three are the same model. They differ in how the loss weights the noise levels and in numerical conditioning at the ends. Recovering `x_0` from predicted noise divides by `sqrt(abar_t)`, which vanishes at high noise, so small errors blow up there. At very low noise, predicting noise is the hard direction, since `x_t` is nearly the clean image and holds little information about the noise. Velocity prediction stays well-conditioned at both ends.",
+      "rubric": [
+        "Says the targets are interconvertible given `x_t` and `t`, so they are the same model",
+        "Says they differ in the effective loss weighting across noise levels",
+        "Says recovering `x_0` from predicted noise divides by `sqrt(abar_t)`, which vanishes at high noise and amplifies error",
+        "Says the choice therefore matters at the ends of the schedule, or that velocity prediction stays well-conditioned there"
+      ]
+    },
+    {
+      "concept": "Reverse SDE against probability flow ODE",
+      "q": "Explain the relation between DDPM sampling and DDIM sampling in terms of the reverse SDE and the probability flow ODE. Say what the two share, how they differ in practice, and where the error of DDIM comes from.",
+      "reference": "In continuous time the forward process is an SDE, `dx = f dt + g dw`. Its time reversal is another SDE whose drift contains the score, `dx = [f - g^2 * score] dt + g dw`. There is also a deterministic process, the probability flow ODE `dx = [f - 0.5 * g^2 * score] dt`, with the same marginal distribution at every time. Both need only the score, which the trained denoiser provides, so one network serves both samplers. DDPM discretises the reverse SDE and injects fresh noise at each step, which needs many steps. DDIM discretises the ODE: it is deterministic given the initial noise and works in tens of steps. Its error is discretisation error from taking large steps along a curved trajectory.",
+      "rubric": [
+        "Says the reverse SDE and the probability flow ODE have the same marginals and both use the score",
+        "Says the same trained network serves both samplers, because a denoiser is a score estimator",
+        "Says DDPM discretises the SDE with noise at each step and DDIM discretises the ODE deterministically",
+        "Says DDIM works in tens of steps and its error is discretisation error"
+      ]
+    },
+    {
+      "concept": "Classifier-free guidance",
+      "q": "Explain how classifier-free guidance is set up during training and used during sampling, and what raising the guidance weight above 1 does to the samples and to the cost.",
+      "reference": "During training the condition, for example a caption, is dropped and replaced by a null input in a fraction of the steps, so one network learns both the conditional and the unconditional noise prediction. At sampling both are computed at every step and combined as `eps_u + w*(eps_c - eps_u)`. With `w = 1` this is the plain conditional model. With `w > 1` the prediction is pushed further along the direction that separates conditional from unconditional, which makes samples match the condition more strongly and look sharper: fidelity rises. The price is diversity, since samples concentrate on the most typical modes for the condition, and compute, since two network evaluations per step double the sampling cost.",
+      "rubric": [
+        "Says the condition is dropped in a fraction of training steps, so one network learns conditional and unconditional predictions",
+        "Says sampling combines the two as `eps_u + w*(eps_c - eps_u)`, extrapolating beyond the conditional prediction when `w > 1`",
+        "Says a weight above 1 raises fidelity to the condition and lowers diversity",
+        "Says the cost doubles, because each step needs two network evaluations"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "GENMODEL",
+  "label": "Deep generative models",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What each family gives and gives up",
+      "q": "An application needs the exact log-density of any input and a sample in a single network pass, and it can accept a restricted architecture. Which family provides this combination?",
+      "options": [
+        "An autoregressive model, since its likelihood is exact and each sample takes a single pass",
+        "A VAE, since its bound becomes the exact likelihood once training has fully converged",
+        "A coupling-layer flow, since its invertible map gives exact density and one-pass sampling",
+        "A GAN, since its discriminator returns the exact density of every sample it is shown"
+      ],
+      "answer": 2,
+      "why": "A flow built from coupling layers is exact and cheap in both directions: the change of variables gives the density and the inverse map turns noise into a sample in one pass, paid for with restricted layers. Autoregressive models, and flows built autoregressively, have exact likelihood but sample one dimension per pass. A VAE gives only a bound, and a GAN has no density at all."
+    },
+    {
+      "concept": "The direction of the KL divergence",
+      "q": "A model too simple to represent two well-separated modes is fitted to bimodal data by maximum likelihood, which minimises `KL(p_data || p_model)`. What behaviour should you expect?",
+      "options": [
+        "It spreads mass over both modes and the empty region between, since missing a mode costs without bound",
+        "It locks onto one mode and ignores the other, since mass placed where data is absent costs without bound",
+        "It puts all its mass midway between the modes, since that minimises the squared distance to the data",
+        "It switches between the modes during training and never settles, since the objective has two optima"
+      ],
+      "answer": 0,
+      "why": "The forward KL averages `log(p_data / p_model)` over the data, so any data point where the model has near-zero density costs enormously, while model mass on implausible points costs little. The model therefore covers everything, including the gap. Locking onto one mode is what the reverse direction, `KL(p_model || p_data)`, produces."
+    },
+    {
+      "concept": "Autoregressive models",
+      "q": "An autoregressive model over images with 3,072 dimensions uses a masked network that outputs every conditional `p(x_i | x_<i)` in one pass when given a complete image. Without caching tricks, how do the costs of scoring a given image and of drawing a new one compare?",
+      "options": [
+        "Both take one pass, since the factorisation can be evaluated in parallel in either case",
+        "Both take about 3,072 passes, since the conditionals must be computed one after another",
+        "Scoring takes about 3,072 passes and sampling one, since sampling needs no conditioning",
+        "Scoring takes one pass and sampling about 3,072, since each value depends on earlier ones"
+      ],
+      "answer": 3,
+      "why": "When the whole image is known, all conditionals can be computed together, so the likelihood costs one pass. When sampling, `x_i` cannot be drawn until `x_1` to `x_{i-1}` exist, so the network runs once per dimension. This asymmetry is the price of the exact likelihood and simple training that the chain-rule factorisation provides."
+    },
+    {
+      "concept": "The evidence lower bound",
+      "q": "A VAE maximises the bound `E_q[log p(x|z)] - KL(q(z|x) || p(z))`. What is the gap between `log p(x)` and this bound?",
+      "options": [
+        "`KL(q(z|x) || p(z))`, the divergence from the approximate posterior to the prior",
+        "`KL(q(z|x) || p(z|x))`, the divergence from the approximate to the true posterior",
+        "`KL(p_data || p_model)`, the same divergence that maximum likelihood minimises",
+        "`-E_q[log p(x|z)]`, the reconstruction error, which is zero for a perfect decoder"
+      ],
+      "answer": 1,
+      "why": "The bound is tight exactly when the encoder's distribution equals the true posterior `p(z|x)`, and the shortfall is the KL between the two. The KL to the prior is a term inside the bound, not the gap. So a poor encoder family makes the reported bound loose even when the decoder's true likelihood is good."
+    },
+    {
+      "concept": "The reparameterisation trick",
+      "q": "In a VAE with a Gaussian encoder, the latent is written as `z = mu + sigma * eps` with `eps` drawn from a standard normal. What does this achieve?",
+      "options": [
+        "It makes the bound equal to the exact log-likelihood, by removing the sampling step",
+        "It forces the approximate posterior onto the prior, which prevents any posterior collapse",
+        "It moves the randomness into `eps`, so gradients reach `mu` and `sigma` at low variance",
+        "It makes the encoder invertible, so the latent can be recovered exactly from the data"
+      ],
+      "answer": 2,
+      "why": "Sampling `z` directly from a distribution that depends on the encoder's parameters blocks the gradient. Writing `z` as a deterministic function of the parameters and an independent noise variable lets backpropagation pass through the sample, giving a much lower-variance gradient than score-function estimators. The bound is still a bound and sampling is still present."
+    },
+    {
+      "concept": "Posterior collapse",
+      "q": "A VAE with a very powerful autoregressive decoder trains to a good bound, and its KL term falls to almost zero. What has happened to the latent variable?",
+      "options": [
+        "The decoder models the data without `z`, so `q(z|x)` matches the prior and `z` carries nothing",
+        "The encoder has become exact, so the approximate posterior now equals the true posterior for every input",
+        "The latent now encodes every datapoint exactly, since a zero KL term means no information is lost",
+        "The model has diverged, since a KL term at zero means that the bound is no longer a valid one"
+      ],
+      "answer": 0,
+      "why": "The KL term is the price of sending information through `z`. A decoder able to model the data alone can avoid that price by ignoring `z`, and the encoder then outputs the prior for every input. Zero KL to the prior means `z` is independent of `x`: the model generates well but has learned no representation."
+    },
+    {
+      "concept": "Normalising flows",
+      "q": "A flow computes `log p(x) = log p_z(f(x)) + log |det J_f(x)|` exactly. What is the price it pays for this?",
+      "options": [
+        "Its likelihood is only a lower bound, which has to be tightened with a learned posterior network",
+        "Its sampler needs one network pass per data dimension, exactly as an autoregressive model does",
+        "Its training needs samples from the model at every step in order to estimate a normalising constant",
+        "Its layers must be invertible with cheap Jacobian determinants, and its latent is as large as the data"
+      ],
+      "answer": 3,
+      "why": "The change-of-variables formula needs `f` to be a bijection, so the latent has the same dimension as the data and cannot compress, and needs the determinant of the Jacobian, which is affordable only for specially structured layers. The lower bound belongs to the VAE and the need for model samples to energy-based models."
+    },
+    {
+      "concept": "GANs and the Jensen-Shannon divergence",
+      "q": "Early in training a GAN with the original minimax loss, generated and real data have essentially disjoint supports and the discriminator is near optimal. What happens to the generator's learning signal?",
+      "options": [
+        "It becomes very large, since the Jensen-Shannon divergence grows without bound as distributions separate",
+        "It nearly vanishes, since the Jensen-Shannon divergence is constant when the supports do not overlap",
+        "It is unaffected, since the gradient of the generator does not depend on how good the discriminator is",
+        "It points at one mode, since the discriminator rewards whichever sample it finds the most realistic"
+      ],
+      "answer": 1,
+      "why": "With an optimal discriminator the generator minimises the Jensen-Shannon divergence, which equals `log 2` for any two distributions with disjoint supports, however near or far apart they are. A constant has zero gradient, so the generator gets no direction in which to improve. This is one root of GAN training instability; mode collapse is a separate failure."
+    },
+    {
+      "concept": "Energy-based models and the score",
+      "q": "For an energy-based model `p(x) = exp(-E(x)) / Z`, why is the score `grad_x log p(x)` easier to work with than the likelihood?",
+      "options": [
+        "Because the score is the same for every energy function, so it never has to be learned from data",
+        "Because the score is equal to `Z`, which can then be estimated from a single sample of the data",
+        "Because `Z` does not depend on `x`, so the score is `-grad_x E(x)` and `Z` never appears",
+        "Because the score requires samples from the model, which are cheap for an energy-based model"
+      ],
+      "answer": 2,
+      "why": "`log p(x) = -E(x) - log Z`, and `Z` is an integral over all `x`, usually intractable. Its gradient with respect to `x` is zero, so the score needs only the energy network. The likelihood gradient with respect to parameters does involve `Z` and needs model samples, which is what makes these models hard to train."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What each family gives and gives up",
+      "q": "A generative model can be asked for samples, for the density `p(x)` and for latent representations. For autoregressive models, VAEs, flows and GANs, state what each provides and what it gives up or pays.",
+      "reference": "An autoregressive model factors the density by the chain rule, giving exact likelihood and simple training, but sampling takes one network pass per dimension and there is no latent representation. A VAE gives fast samples and a compact latent, but only a lower bound on the density, since the marginal over the latent is intractable. A flow gives exact density, one-pass sampling and an exact latent, paid for with layers restricted to invertible maps with cheap Jacobians and a latent as large as the data. A GAN gives fast, sharp samples and drops the density altogether, and its training is unstable and prone to mode collapse. No family delivers all three cheaply.",
+      "rubric": [
+        "Says autoregressive models give exact likelihood but sample one dimension per pass",
+        "Says a VAE gives a latent and fast samples but only a bound on the density",
+        "Says a flow gives exact density and sampling at the cost of restricted architecture or a latent as large as the data",
+        "Says a GAN gives samples without a density and trains unstably or collapses modes"
+      ]
+    },
+    {
+      "concept": "The VAE objective",
+      "q": "Explain why a VAE optimises a bound instead of `log p(x)`, what each of the two terms of the bound does, what the gap to `log p(x)` is, and how posterior collapse arises.",
+      "reference": "The likelihood `p(x) = int p(x|z) p(z) dz` integrates over every latent and cannot be computed for a neural decoder. Introducing an encoder `q(z|x)` gives the bound `E_q[log p(x|z)] - KL(q(z|x) || p(z))`. The first term rewards reconstructing `x` from latents the encoder proposes. The second charges for every bit of information the encoder puts into `z` beyond the prior. The gap between the bound and `log p(x)` is `KL(q(z|x) || p(z|x))`, zero only when the encoder matches the true posterior. Posterior collapse arises when the decoder is strong enough to model the data without `z`: the cheapest solution sets the KL term to zero, and the latent is ignored.",
+      "rubric": [
+        "Says the marginal likelihood is intractable because it integrates over the latent",
+        "Says the first term is reconstruction and the second is a KL cost pulling `q(z|x)` toward the prior",
+        "Says the gap is `KL(q(z|x) || p(z|x))`, closed when the encoder equals the true posterior",
+        "Says collapse occurs when a strong decoder ignores `z`, driving the KL term to zero"
+      ]
+    },
+    {
+      "concept": "The direction of the KL divergence",
+      "q": "Explain how minimising `KL(p_data || p_model)` differs in its effect from minimising `KL(p_model || p_data)`, and what each implies about the samples of a model too weak to fit the data exactly.",
+      "reference": "`KL(p_data || p_model)` is an average over data of `log(p_data / p_model)`. Where data exist and the model assigns almost no density the term is unbounded, so the model must cover every mode. Where the model puts mass and no data exist, nothing is charged. A weak model fitted this way, which is maximum likelihood, covers all modes and also places mass on implausible points between them, so some samples are poor. The reverse direction averages over the model: mass on points the data do not support is punished without bound, while ignoring a mode costs little. A weak model then picks a subset of modes and produces clean samples with less variety.",
+      "rubric": [
+        "Says the forward direction punishes missing a mode without bound, because the average is taken over data",
+        "Says the forward direction tolerates model mass on implausible points, giving coverage with some poor samples",
+        "Says the reverse direction punishes mass where data is absent and tolerates dropped modes",
+        "Identifies maximum likelihood with the forward direction"
+      ]
+    },
+    {
+      "concept": "Evaluating generative models",
+      "q": "Two papers report bits per dimension on the same image dataset, and a third argues from sample quality alone. Explain when bits per dimension are comparable, and why good likelihood and good samples do not imply each other.",
+      "reference": "Images are stored as discrete values, and a continuous density can be made arbitrarily high on a discrete set, so noise is added to the data before fitting, called dequantisation. The reported number is then a bound whose tightness depends on the scheme: uniform noise and learned noise give different values for the same model, so bits per dimension are comparable only under the same dequantisation and preprocessing. Likelihood and sample quality separate in both directions. A model that mixes a small weight of a good model with mostly noise loses very little likelihood per dimension, yet its samples are nearly all noise. A model that memorises training images produces excellent samples while assigning poor likelihood to held-out data.",
+      "rubric": [
+        "Says bits per dimension are comparable only under the same dequantisation, because the noise scheme changes the number",
+        "Says dequantisation is needed because continuous densities on discrete data are otherwise unbounded, or that the value is a bound",
+        "Gives a case of good likelihood with poor samples, such as a mixture with noise",
+        "Gives a case of good samples with poor likelihood, such as memorisation or dropped modes"
+      ]
+    }
+  ]
+}

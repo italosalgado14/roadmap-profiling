@@ -1,0 +1,161 @@
+{
+  "course": "GENEVAL",
+  "label": "Evaluating generative models",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "FID is biased at finite sample size",
+      "q": "A paper reports FID 3.1 for its model computed from 50,000 generated images, and quotes FID 3.6 for a baseline that its authors computed from 10,000 images. What is wrong with the comparison?",
+      "options": [
+        "Nothing, because FID is an unbiased estimate and the sample size only affects its variance",
+        "The baseline is favoured, because a smaller sample makes the covariance term smaller",
+        "The estimate is biased upward at small `N`, which inflates the baseline's score",
+        "FID cannot be computed from fewer than 50,000 images, so the baseline number is undefined"
+      ],
+      "answer": 2,
+      "why": "The FID estimate from a finite sample is biased upward and the bias shrinks as `N` grows, so a score at 10,000 is higher than the same model would get at 50,000. The gap here may be entirely sample size. The bias also differs between models, so it cannot be corrected by a constant: scores compare only at equal `N`."
+    },
+    {
+      "concept": "FID depends on preprocessing",
+      "q": "Two codebases compute FID for the same set of generated images against the same reference set and get values that differ by 0.6. Both implement the formula correctly. What is the most likely cause?",
+      "options": [
+        "A different resizing filter or image compression before the feature network",
+        "A different random seed used when the two Gaussians are being fitted",
+        "A different numerical routine used for the trace in the final formula",
+        "A different ordering of the images inside the generated set that was scored"
+      ],
+      "answer": 0,
+      "why": "The feature network sees resized, and sometimes compressed, images, and its features are sensitive to those details: the choice of resizing filter or saving as JPEG moves FID by more than many claimed improvements. Fitting a Gaussian involves no seed, and the statistics do not depend on image order. Numbers from different codebases are therefore not comparable."
+    },
+    {
+      "concept": "FID inherits its feature space",
+      "q": "Human raters prefer the images of a diffusion model to those of a GAN, yet FID computed with Inception-v3 features ranks the GAN ahead. Which explanation fits what is known about the metric?",
+      "options": [
+        "Human raters are unreliable, and a statistical distance over 50,000 images is the better guide",
+        "The diffusion model must have memorised training images, which FID penalises heavily",
+        "FID rewards diversity only, so the GAN simply covers more of the modes in the data",
+        "Inception features, trained for ImageNet classification, under-rate diffusion models"
+      ],
+      "answer": 3,
+      "why": "FID measures distance only in the space of features learned for ImageNet classification, and a study with human raters found that this space under-rates diffusion models, while self-supervised DINOv2 features track human judgement better. Human comparison is the reference, not the metric. FID cannot see memorisation at all, and it mixes fidelity and diversity in one number."
+    },
+    {
+      "concept": "Precision and recall",
+      "q": "A generator produces very realistic faces, but nearly all are young adults facing the camera, while the real dataset covers all ages and poses. How will precision and recall, estimated with k-nearest-neighbour balls in a feature space, describe it?",
+      "options": [
+        "Low precision and high recall",
+        "High precision and low recall",
+        "High precision and high recall",
+        "Low precision and low recall"
+      ],
+      "answer": 1,
+      "why": "Precision is the fraction of generated samples that fall inside the real-data manifold: realistic samples score high. Recall is the fraction of real samples that fall inside the generated manifold: missing ages and poses lower it. FID would fold both into one number, which is why the pair is reported when the question is fidelity against coverage."
+    },
+    {
+      "concept": "Learned preference scores",
+      "q": "A learned preference score is a network trained on which of two images people chose. A team uses it as the only metric to tune a model. What limitation should they expect?",
+      "options": [
+        "It cannot rank images at all unless a human-written caption is supplied for each of them",
+        "It measures only diversity, so tuning on it reduces the fidelity of individual images",
+        "It inherits the taste of the raters it was trained on, and tuning will chase that taste",
+        "It is biased upward at small sample sizes, in the same way as the FID estimate is"
+      ],
+      "answer": 2,
+      "why": "The scorer reproduces the choices of one population of raters on one kind of image, including their preference for certain styles. Optimising against it moves the model toward that style whether or not it serves the intended use. It is a per-image score, so it says nothing about diversity, and its problem is bias of taste, not sample size."
+    },
+    {
+      "concept": "What CLIP score measures",
+      "q": "For the prompt `three red apples on a table`, a model produces a photorealistic image of five red apples on a table. How is the CLIP score likely to treat it?",
+      "options": [
+        "It will score it high, since CLIP similarity is weak at counting and composition",
+        "It will score it low, since the count in the image contradicts the prompt",
+        "It will score it low, since CLIP score penalises images that look too realistic",
+        "It cannot score it, since CLIP score needs a real reference image for comparison"
+      ],
+      "answer": 0,
+      "why": "CLIP score is the cosine similarity between image and prompt embeddings. The embeddings capture which objects and attributes are present far better than how many there are or how they are arranged, so the miscounted image scores about as well as a correct one. It measures prompt alignment, not realism, and needs no reference image."
+    },
+    {
+      "concept": "Sample size of a human study",
+      "q": "In a two-alternative forced choice study, raters pick model A over model B in 55% of comparisons. Using the standard error `sqrt(p(1-p)/n)` and a 95% interval of about two standard errors, roughly at how many comparisons does the interval's half-width shrink to 5 points, so that any larger study would exclude 50%?",
+      "options": [
+        "About 40",
+        "About 100",
+        "About 1,600",
+        "About 400"
+      ],
+      "answer": 3,
+      "why": "The half-width is two standard errors, so two standard errors must be 0.05 and one must be 0.025. With `p(1-p)` about 0.25, `sqrt(0.25/n) = 0.025` gives `n = 400`, the threshold beyond which 50% is excluded. At 100 comparisons the half-width is about 10 points, so 55% is indistinguishable from a coin flip. Halving the width costs four times the data."
+    },
+    {
+      "concept": "Memorisation is invisible to FID",
+      "q": "A model outputs exact copies of its training images. FID is computed against that same training set. What happens, and what does it show?",
+      "options": [
+        "FID is very high, since copies have no diversity; the metric detects memorisation well",
+        "FID is near zero, since the two distributions match; the metric cannot see memorisation",
+        "FID is undefined, since the covariance matrices of two identical sets cannot be compared",
+        "FID is moderate, since Inception features blur the difference between copies and new images"
+      ],
+      "answer": 1,
+      "why": "FID compares the feature distributions of two sets, and a copy of the training set has the same distribution as the training set, so the score is almost perfect. A distribution-level metric cannot tell new samples from copied ones. Memorisation is tested separately, by searching for each generated sample's nearest neighbours in the training data in a feature space."
+    },
+    {
+      "concept": "Likelihood and sample quality",
+      "q": "Two autoregressive image models are compared in bits per dimension, `-log2 p(x) / D`, on held-out images. The one with the better (lower) value produces visibly worse samples. How should this be read?",
+      "options": [
+        "One of the measurements is wrong, since a better likelihood implies better samples",
+        "The model with the better likelihood has memorised the held-out images it was scored on",
+        "It is expected: in high dimension likelihood says little about sample quality",
+        "Bits per dimension is not comparable between two models that have the same output space"
+      ],
+      "answer": 2,
+      "why": "Likelihood is dominated by how well a model assigns probability to fine pixel-level detail across all the data, which has little to do with whether individual samples look right. A model can gain on likelihood while samples worsen, and the reverse. Likelihood is an exact, comparable quantity for autoregressive models and flows, but it answers a different question from sample quality."
+    }
+  ],
+  "open": [
+    {
+      "concept": "What FID computes and when two scores compare",
+      "q": "Explain what FID computes and list the conditions under which two FID scores can be compared. For each condition, say what goes wrong when it is violated.",
+      "reference": "FID embeds real and generated images with Inception-v3, fits a Gaussian to each set of features, and reports the Frechet distance `||mu_r - mu_g||^2 + Tr(S_r + S_g - 2 (S_r S_g)^(1/2))`. It is a single distance that mixes fidelity and diversity. Two scores compare only if they use the same number of generated samples, because the estimate is biased upward at finite `N` and the bias differs between models; the same reference set, because the distance is to that set's statistics; and the same preprocessing, because the resizing filter and image compression shift the score by more than many claimed gains. In practice that means the same code. Even then the result is relative to Inception features, which under-rate diffusion models.",
+      "rubric": [
+        "Says FID is the Frechet distance between Gaussians fitted to Inception features of real and generated sets",
+        "Requires equal sample size because the estimate is biased upward at finite `N` and the bias is model-dependent",
+        "Requires the same reference set and the same preprocessing, because resizing and compression move the score",
+        "Says the score inherits the Inception feature space, which does not always agree with human judgement"
+      ]
+    },
+    {
+      "concept": "Precision, recall and the effect of guidance",
+      "q": "Define precision and recall for a generative model as estimated with k-nearest-neighbour balls, and explain what happens to each when classifier-free guidance is increased or a truncation trick is applied. Why is FID alone unable to show this?",
+      "reference": "Embed real and generated samples in a feature space. Around each real sample draw a ball reaching its k-th nearest real neighbour; the union of these balls approximates the real-data manifold. Precision is the fraction of generated samples that fall inside it, a measure of fidelity. Recall is the reverse: the fraction of real samples that fall inside the manifold built from generated samples, a measure of coverage. Stronger guidance or truncation concentrates samples in high-density, typical regions, so precision rises and recall falls: the model buys fidelity with diversity. FID gives one number that both effects move, so the same FID can come from a sharp, narrow model or a diverse, blurry one.",
+      "rubric": [
+        "Defines precision as the fraction of generated samples inside the real-data manifold estimated from nearest-neighbour balls",
+        "Defines recall as the fraction of real samples inside the manifold of generated samples",
+        "Says guidance or truncation raises precision and lowers recall, because samples concentrate in typical regions",
+        "Says FID mixes fidelity and diversity in one number, so it cannot show which of the two changed"
+      ]
+    },
+    {
+      "concept": "Designing a human study",
+      "q": "You must decide whether a new text-to-image model is preferred over the current one. Design the human study: the task, the controls, and how you would decide whether the observed preference is real. Include the size of study needed to detect a 55% preference.",
+      "reference": "Use two-alternative forced choice: for the same prompt show one image from each model and ask which is better on a stated criterion, with no option to abstain. Randomise the order of prompts and which side each model appears on, and do not reveal which model made which image, so that position and expectation cannot create a preference. Use the same prompts and sampling settings for both and several raters. Analyse the fraction preferring the new model as a binomial proportion with standard error `sqrt(p(1-p)/n)` and report an interval. To separate 55% from 50% at 95% confidence the half-width must be under 5 points, which needs about 400 comparisons; a smaller true difference needs many more.",
+      "rubric": [
+        "Specifies a two-alternative forced choice between outputs for the same prompt",
+        "Randomises order and sides and hides model identity, because position or expectation can bias choices",
+        "Uses a binomial interval with standard error `sqrt(p(1-p)/n)` to judge whether 50% is excluded",
+        "Gives about 400 comparisons for a 55% preference at 95% confidence"
+      ]
+    },
+    {
+      "concept": "Testing for memorisation",
+      "q": "A reviewer suspects that a generator with an excellent FID is reproducing training images. Explain why the FID result cannot answer the suspicion, and describe a test that can.",
+      "reference": "FID compares the distribution of generated features with that of a reference set. A model that returned its training set exactly would match that distribution and score almost perfectly, so a low FID is equally consistent with new images and with copies, and computing FID against the training set rewards copying. The test is a nearest-neighbour search: embed the generated samples and the training images in a feature space suited to detecting copies, find each sample's closest training images, and examine the distribution of distances and the closest pairs by eye. Comparing against distances to held-out real images gives a baseline: generated samples much closer to training data than held-out images are is the sign of memorisation.",
+      "rubric": [
+        "Says a model that reproduces its training set scores almost perfectly on FID, so the metric cannot detect copying",
+        "Proposes nearest-neighbour search of generated samples against the training data",
+        "Says the search is done in a feature space, because pixel distance misses near-copies",
+        "Gives a way to judge the distances, such as inspecting the closest pairs or comparing with held-out data"
+      ]
+    }
+  ]
+}

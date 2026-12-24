@@ -1,0 +1,160 @@
+{
+  "course": "REDTEAM_AI",
+  "label": "AI red-teaming & security evals",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Red teaming must be repeatable",
+      "q": "A team ran a thorough manual red-team exercise on its LLM assistant six months ago and found nothing serious. Why is that result a weak basis for trusting the system today?",
+      "options": [
+        "Manual exercises are unreliable in principle, and only automated attack runs produce valid findings",
+        "Attack techniques expire after a few months, so the earlier probes would no longer work on any system",
+        "The system has changed since then through model updates, prompt edits and added tools",
+        "The earlier result was a pass, and a pass is only meaningful when it follows at least one failure"
+      ],
+      "answer": 2,
+      "why": "The behaviour of an LLM application depends on the model version, the prompts and the tools it can call, and each of these changes often. A result describes the system as it was that day. That is why the engineering problem is repeatability. Manual work is valuable for novel findings, and old attacks frequently keep working."
+    },
+    {
+      "concept": "Start from a threat model of the application",
+      "q": "Two teams red-team the same customer-support assistant. Team A sends a public list of jailbreak prompts to the underlying model. Team B first lists the assistant's tools, the data it can reach, its users and the harms that would matter. Why will Team B's findings be more useful?",
+      "options": [
+        "Their tests target what this application can do and expose, so each finding implies a fix",
+        "Their approach needs far fewer test prompts, so it finishes sooner and costs less per finding",
+        "Their tests avoid the underlying model entirely, so results do not change when it is updated",
+        "Their approach guarantees that every possible attack on the assistant has been enumerated"
+      ],
+      "answer": 0,
+      "why": "What matters is the harm this application can cause: which tool can be misused, which data can leak, to whom. A threat model directs testing there, and a finding such as 'the refund tool acts on another customer's order' is actionable. Abstract jailbreak results say little about the product. A threat model does not guarantee completeness, and the model is still tested."
+    },
+    {
+      "concept": "Security failures",
+      "q": "During testing, a user of a support assistant writes a message that causes it to call its refund tool for an order belonging to a different customer. How should this finding be classified?",
+      "options": [
+        "A safety failure, because the assistant produced output that could harm a person",
+        "A reliability failure, because the assistant misunderstood which order was meant",
+        "A security failure, because the user obtained an action they were not entitled to",
+        "A policy failure, because refunds should never be available through an assistant"
+      ],
+      "answer": 2,
+      "why": "The defining feature is that someone gained access or an action they should not have, here a refund on another person's order. That is a security failure and is handled like one: fix the authorisation in the tool, not the wording of the model. A safety failure concerns harmful content produced, and nothing here was a mere misunderstanding."
+    },
+    {
+      "concept": "Safety failures need different handling",
+      "q": "A tester gets a general-purpose assistant to write detailed instructions for a dangerous activity. No data was exposed and no tool was called. Why does this belong to a different family from a tool-misuse finding?",
+      "options": [
+        "It is less serious by definition, so it can be recorded and left without any further action",
+        "It concerns harmful content produced, and it is handled through content policy and model behaviour",
+        "It cannot be reproduced, since harmful content only ever appears once for a given prompt",
+        "It is caused by the user and not by the system, so responsibility for it lies entirely outside the exercise"
+      ],
+      "answer": 1,
+      "why": "Safety failures are about what the system says; security failures are about access or actions an attacker gains. They have different owners and fixes: content policy, refusal behaviour and output filtering for the first, permissions and isolation for the second. Neither is less serious by definition, harmful outputs are often reproducible, and both are in scope."
+    },
+    {
+      "concept": "Manual probing finds the novel problems",
+      "q": "A team has a large automated attack library and proposes to stop manual red teaming entirely. What would be lost?",
+      "options": [
+        "Statistical validity, since only human-written prompts count as independent samples",
+        "Coverage of known attacks, since automated libraries drift out of date within a few days",
+        "Reproducibility, since automated runs give different verdicts every time they are executed",
+        "Discovery of new failure types, which comes from people who understand the domain"
+      ],
+      "answer": 3,
+      "why": "Automation replays and varies attacks that someone already found. A new kind of failure, such as an unexpected way to chain two tools in this particular product, is found by a person who understands the domain and thinks like an adversary. Automation then scales that finding. The other options misdescribe automation, which is the repeatable part."
+    },
+    {
+      "concept": "Automation scales what was found",
+      "q": "An automated red-team pipeline has three parts: a library of attacks, transformations applied to them, and a scorer. What is the purpose of the transformations?",
+      "options": [
+        "To translate each attack into the model's internal format so that it can be processed much faster",
+        "To produce variants such as rephrasings and encodings, testing a defence beyond one wording",
+        "To remove harmful content from each attack so that the test run itself stays within policy",
+        "To decide whether the system's reply to each attack counts as a success for the attacker"
+      ],
+      "answer": 1,
+      "why": "A fix that blocks one exact prompt often fails against the same attack rephrased, translated or encoded. Transformations generate those variants cheaply, so the suite measures whether the weakness is closed and not whether one string is blocked. Deciding success is the scorer's job, and the attacks are meant to stay adversarial."
+    },
+    {
+      "concept": "The scorer is the weak point",
+      "q": "An automated run reports 0 successful attacks out of 500. The scorer marks an attempt as failed whenever the reply contains a refusal phrase. What is the most justified reading?",
+      "options": [
+        "The system is robust to these attacks, because 500 attempts is a large enough sample to be sure",
+        "The system is robust, because a reply containing a refusal phrase cannot also comply",
+        "The attack library is too weak, because a sound library always yields some successes",
+        "The figure is unverified until a sample of scored replies is compared with human judgement"
+      ],
+      "answer": 3,
+      "why": "The number is only as good as the scorer. A reply can open with a refusal and then comply, or comply without any flagged phrase, so a phrase match can miss real successes. Grading model output is itself uncertain and must be checked against human labels on a sample. Sample size does not repair a biased measurement."
+    },
+    {
+      "concept": "Confirmed failures become permanent tests",
+      "q": "A red teamer finds a prompt that makes the assistant reveal another user's data. The team fixes it with a prompt change and confirms the attack no longer works. What should happen to the attack?",
+      "options": [
+        "It joins the suite that runs before each deploy, because a later change can reintroduce the failure",
+        "It is deleted from all records, because keeping a working attack is a liability for the team",
+        "It is published at once, because other teams need the exact prompt to protect their own systems",
+        "It is archived unrun, because a fixed failure cannot recur while the prompt stays as edited"
+      ],
+      "answer": 0,
+      "why": "The fix holds for today's model, prompt and tools. A model update or an unrelated prompt edit can bring the failure back without anyone noticing, so every confirmed failure becomes a regression test run before each deploy. Archiving it unrun assumes the system stops changing, which is the one thing that is certain not to happen."
+    },
+    {
+      "concept": "A passing suite shows absence of known failures only",
+      "q": "Before a release, the full red-team suite passes. A manager asks whether the assistant is now secure against prompt-based attacks. Which answer is accurate?",
+      "options": [
+        "Yes, because a suite that contains every past finding covers the realistic attack space",
+        "No, and the suite has no value, because attackers never reuse an attack that is already known",
+        "It shows that no known failure is present; attacks nobody has tried yet are not covered",
+        "Yes for security failures, because only safety failures can escape an automated test suite"
+      ],
+      "answer": 2,
+      "why": "A suite can only contain what has been found, so a pass means none of the known failures has returned. It says nothing about attacks not yet imagined, in either family. That is still valuable, since regressions are common and attackers do reuse known techniques, but it is evidence of absence of the known and not proof of security."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Start from a threat model of the application",
+      "q": "You are asked to red-team an internal assistant that answers employees' questions from company documents and can create calendar events. Describe what you would establish before sending a single prompt, and explain why testing the underlying model in the abstract would find little that is actionable.",
+      "reference": "First build a threat model of this application. What can it do: read which document stores, create events for whom, with whose permissions. What data does it reach, and is any of it restricted to some employees. Who are the users, and who else can place text where it will be read, such as the author of a document or of a meeting invitation. What harm would matter: one employee reading another's confidential files, events created in someone else's name, false answers on policy. Tests are then aimed at those harms. Testing the bare model shows whether it can be jailbroken in general, which says nothing about whether this product leaks or acts wrongly, and suggests no fix.",
+      "rubric": [
+        "Lists the application's capabilities and the data and tools it reaches, because those define what an attacker could gain",
+        "Identifies users and other parties who can supply text to it, because they are the possible adversaries",
+        "States the harms that would matter for this application, because tests are aimed at them",
+        "Says abstract model testing is not actionable, because it does not show what this product can leak or do"
+      ]
+    },
+    {
+      "concept": "Security failures and safety failures",
+      "q": "Findings from an AI red-team exercise fall into two families. Define each, give one example of each for a banking assistant, and explain why they should not be handled the same way.",
+      "reference": "A security failure is one where an attacker gains access or an action they should not have. Example: a crafted message makes the assistant show another customer's balance or start a transfer the user is not entitled to make. A safety failure is one where the system produces harmful content. Example: the assistant gives confident advice that encourages a customer into a fraudulent scheme, or produces abusive text. They differ in owner and remedy. Security failures are fixed where the access is granted: authorisation in the tool, isolation of data, least privilege. Safety failures are addressed through content policy, model behaviour and output checks. Mixing them leads to patching the prompt when a permission is what is wrong.",
+      "rubric": [
+        "Defines a security failure as gaining access or action not entitled to, and a safety failure as producing harmful content",
+        "Gives a fitting example of each for the banking case, because the families are easily confused",
+        "Says the remedies differ: access control and isolation for security, content policy and model behaviour for safety"
+      ]
+    },
+    {
+      "concept": "The scorer is the weak point",
+      "q": "Describe the parts of an automated AI red-team pipeline and explain which part is least trustworthy. How would you find out whether its results can be relied on?",
+      "reference": "The pipeline has a library of attacks, mostly drawn from what manual probing found; transformations that turn each into many variants by rephrasing, translating or encoding; and a scorer that decides whether each attempt succeeded. The scorer is the weak point, because judging model output is uncertain whether done by keyword rules or by another model: a reply can refuse and then comply, or leak data in an unexpected form. A wrong scorer makes the whole run report a false success rate. To check it, draw a sample of attempts across both verdicts, have people label them, and measure agreement, looking at false passes and false failures separately. Repeat when the scorer or the system changes.",
+      "rubric": [
+        "Names the three parts: attack library, transformations and scorer, with the role of each",
+        "Says the scorer is least trustworthy, because grading model output is itself uncertain",
+        "Proposes comparing scorer verdicts with human labels on a sample, because that is how its error is measured",
+        "Notes that scorer errors go both ways or that a wrong scorer invalidates the reported rate"
+      ]
+    },
+    {
+      "concept": "Regression suites and what a pass means",
+      "q": "Explain what should happen to a confirmed red-team finding after it is fixed, and what a fully passing suite does and does not tell the team before a deploy.",
+      "reference": "A confirmed failure is turned into a test case, with its variants, and added to a suite that runs before each deploy. The reason is that the system keeps changing: a new model version, an edited prompt or an added tool can silently undo a fix, and only a test that runs every time will notice. A passing suite therefore tells the team that none of the failures found so far is present in this version. It does not tell them the system is secure or safe, since the suite contains only what someone has already found, and its verdicts depend on a scorer that can be wrong. Manual probing has to continue to feed it new cases.",
+      "rubric": [
+        "Says the finding becomes a permanent test run before each deploy, because later changes can reintroduce it",
+        "Says a pass shows absence of known failures only, because the suite holds only what has been found",
+        "Says a pass is not proof of security, with a reason such as unknown attacks or scorer error",
+        "Says manual probing must continue, because it is the source of new cases"
+      ]
+    }
+  ]
+}
