@@ -182,6 +182,12 @@ that track's branch courses; electives are optional and do not count):
 - every prerequisite of a course a track takes is itself taken by that track, so no learner is sent to a course they never reach
 - no roadmap sharing more than half of its course ids with another
 
+Every graph also ends in the same optional Phase 8, "Business & operations": six
+elective courses (`BIZFIN`, `BIZMODEL`, `ENGAGE`, `NEGOT`, `PROJMGMT`, `VENTURE`)
+with identical text in all nine roadmaps. Being electives they do not count as
+a ninth phase of any specialization, and no capstone depends on them. To change
+one, change it in every roadmap.
+
 `SHAPE_RULES_ARE_ERRORS` at the top of the script decides whether a shape problem
 fails the build or only prints a warning.
 

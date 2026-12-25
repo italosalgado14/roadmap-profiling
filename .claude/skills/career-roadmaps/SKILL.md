@@ -14,6 +14,9 @@ To do that, we present roadmaps in the style of university career paths, made up
 The roadmaps are career paths, each with an interactive prerequisite graph and a long-form reference document, plus a career-strategy essay that argues which path to commit to. Every path has Specializations when necessary. It is normal for some paths to share courses, since roadmaps sometimes have shared knowledge. However, if more than 50% of a roadmap is shared with another, it may be a specialization of that Roadmap. Merge them into one if necessary.
 The hierarchy is Roadmap (a few roadmaps) -> Specialization (2 to 4 per Roadmap) -> Phase (5 to 8 per Specialization) -> Course (2 to 5 per Phase).
 
+# The Business Block
+Every roadmap ends in the same optional Phase 8, "Business & operations": six elective courses on how a company earns money, how technical work is priced and contracted, negotiation, project and people management, and founding a company. The owner asked for them in December 2026 as shared courses for every path, so a senior engineer understands the business around the work. They are electives with `tracks: ["all"]`, so they do not count toward the 5 to 8 phases or the 2 to 5 courses per phase, and no capstone may depend on them. Their text, resources and tests are identical in all nine roadmaps (only one sentence of the phase introduction is written per path): change one everywhere or nowhere. A new roadmap gets the block too.
+
 # Objective
 The generated roadmaps must be usable by people to study and acquire the knowledge and valuable skills needed to perform in that area/roadmap.
 Every Course must include a reference for how to acquire the knowledge: books, courses, videos, etc. Present the best match.
