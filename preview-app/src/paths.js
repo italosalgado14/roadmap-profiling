@@ -32,7 +32,7 @@ export const PATHS = [
     roadmap: '/applied-roadmap',
     loadGraph: () => import('../../applied_ai_malla.js'),
     loadRoadmap: () => import('../../applied_ai_roadmap.md?raw'),
-    note: 'Building products on foundation models: retrieval, agents, evaluation and serving. Its own path rather than an Edge AI track, because the spine is Python and backend services, not C++ and model export.',
+    note: 'Building products on foundation models: retrieval, agents, evaluation and serving, plus a full-stack product engineering specialization (the product engineer or full-stack AI engineer who ships a whole web product with coding agents). Its own path rather than an Edge AI track, because the spine is Python and backend services, not C++ and model export.',
     roadmapSubtitle: `The complete reference for the LLM application career: ${ROADMAP_SUBTITLE}`,
   },
   {

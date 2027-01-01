@@ -1,0 +1,161 @@
+{
+  "course": "WEBFUND",
+  "label": "Web platform & TypeScript",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A page load is a sequence ending in layout and paint",
+      "q": "A page's HTML arrives in 80 ms and the browser's tools show the DOM fully built, yet the screen stays white for four seconds. The `<head>` links one stylesheet served by a slow third-party host. What best explains the white screen?",
+      "options": [
+        "The name lookup for the page's own host is still in progress, so nothing that was received can be shown yet",
+        "The parser cannot turn any HTML into DOM nodes until every stylesheet named in the head has arrived",
+        "The browser will not lay out and paint until that stylesheet is fetched and parsed into its own tree",
+        "JavaScript's single thread is occupied downloading the stylesheet, so no paint work can be scheduled"
+      ],
+      "answer": 2,
+      "why": "Layout and paint need both trees: the DOM from the HTML and the style tree from the CSS. A stylesheet in the head therefore blocks rendering until it arrives, even though the DOM is ready. The page's own name was resolved long ago, since its HTML arrived. Parsing HTML into nodes does not wait for CSS, and downloads do not occupy the JavaScript thread."
+    },
+    {
+      "concept": "The box model",
+      "q": "An element has `width: 200px; padding: 20px; border: 5px solid` and the default `box-sizing: content-box`, with no margin. How wide is the box it occupies on screen, measured from border edge to border edge?",
+      "options": [
+        "250px, since padding and border on both sides are added outside the 200px content",
+        "200px, since a declared width always includes the element's padding and its border",
+        "225px, since the padding and the border are each counted once across the box's width",
+        "240px, since padding is added on both sides but the border is drawn inside the content"
+      ],
+      "answer": 0,
+      "why": "With `content-box`, `width` sets the content area only. Padding and border sit outside it on both sides: 200 + 2 x 20 + 2 x 5 = 250px. A total of 200px is what `border-box` would give. Counting each side once, or leaving the border out, are the usual slips that make a layout overflow its container by a few pixels."
+    },
+    {
+      "concept": "Cookie attributes decide when a cookie is sent",
+      "q": "Your site sets its session cookie with `Secure; HttpOnly; SameSite=Lax`. A logged-in user visits another site, whose page silently submits a hidden form as a POST to your `/transfer` endpoint. Is the session cookie attached to that request?",
+      "options": [
+        "Yes, because a cookie is always sent to the host that set it, whichever page started the request to it",
+        "Yes, because `Lax` withholds the cookie only from images and frames, never from a form that is submitted",
+        "No, because `HttpOnly` stops the browser attaching the cookie to any request that a page did not script",
+        "No, because `Lax` sends it across sites only on top-level navigations that use a safe method like GET"
+      ],
+      "answer": 3,
+      "why": "`SameSite=Lax` sends the cookie on same-site requests and on cross-site top-level navigations with a safe method, such as following a link. A cross-site POST is neither, so the request arrives without the session. `HttpOnly` is about script reading the cookie and has no effect on sending. Without `SameSite`, the old behaviour of always sending is what made request forgery possible."
+    },
+    {
+      "concept": "Cache-Control on a shared cache",
+      "q": "`/account` renders the signed-in user's details and is the same URL for everyone. A developer adds `Cache-Control: public, max-age=600` to speed it up. The site sits behind a CDN that follows this header and keys its cache on the URL. What follows?",
+      "options": [
+        "Only each user's own browser keeps a copy, since a response to a request carrying a cookie is never shared",
+        "The CDN may store one user's page and serve it to other users who ask for that URL in the next ten minutes",
+        "Nothing is stored anywhere, because `max-age` applies to static files and is ignored for rendered HTML",
+        "The CDN stores the page but checks with the server on every request, so each user still gets their own"
+      ],
+      "answer": 1,
+      "why": "`public` tells every cache, shared ones included, that the response may be reused, and `max-age=600` says for 600 seconds. Keyed on the URL alone, the CDN hands the first user's account page to the next visitor. A personal response needs `private` or `no-store`. Checking with the server on every use is what `no-cache` asks for, and `max-age` applies to any response."
+    },
+    {
+      "concept": "CORS is not a defence for the server",
+      "q": "A team says: \"Our API only sends `Access-Control-Allow-Origin` for our own frontend, so attackers cannot call it.\" What is wrong with that claim?",
+      "options": [
+        "CORS only tells browsers which pages may read a response; a tool outside a browser ignores it",
+        "CORS protects the API only when the header is a wildcard, which this team has chosen not to send",
+        "CORS is enforced inside the server's network stack, but only for requests that carry a cookie",
+        "CORS does block other origins, but only for GET requests; other methods need a second rule"
+      ],
+      "answer": 0,
+      "why": "The same-origin policy is a rule browsers apply to protect users, and CORS is the server relaxing it for chosen pages. Nothing in it authenticates a caller: a script, a command-line client or another server sends any request it likes and reads the answer. Protecting the API takes authentication and authorization. A wildcard loosens the rule further, and the server's network stack enforces nothing."
+    },
+    {
+      "concept": "The origin and the same-origin policy",
+      "q": "A page at `https://app.example.com` runs `fetch('https://api.example.com/data')`, a plain GET with no custom headers. The API's response carries no CORS headers. What happens?",
+      "options": [
+        "The script reads the response normally, since both hosts share `example.com` and so count as a single origin",
+        "The browser refuses to send the request at all, so the API server never sees it and has nothing to log",
+        "The request reaches the API and is processed, but the browser will not let the script read the response",
+        "The response is readable, but the browser first strips any cookies so that it holds nothing personal"
+      ],
+      "answer": 2,
+      "why": "An origin is scheme, host and port together, so `app` and `api` are different origins even under one registered domain. For a simple GET the browser sends the request and then checks the response for permission; finding none, it rejects the `fetch` and hides the body from the script. The server still did the work, which is why the policy protects reading and is no shield against the request itself."
+    },
+    {
+      "concept": "Microtasks run before the next task",
+      "q": "In a browser, this runs as one script: `console.log('A'); setTimeout(() => console.log('B'), 0); Promise.resolve().then(() => console.log('C')); console.log('D');` In what order are the letters logged?",
+      "options": [
+        "A, B, C, D",
+        "A, D, B, C",
+        "A, C, D, B",
+        "A, D, C, B"
+      ],
+      "answer": 3,
+      "why": "The script is one task and runs to completion, logging A and D. When it ends, the microtask queue is drained before any other task, so the promise callback logs C. The timer callback is a separate task and runs after that, logging B, even with a delay of zero. Neither callback can interrupt the running script, which rules out any order with D last or third."
+    },
+    {
+      "concept": "A forgotten await is a silent bug",
+      "q": "In plain JavaScript, `isAllowed(user)` is an `async` function that resolves to `true` or `false`. A route contains `if (isAllowed(user)) { deleteAccount(); }` with no `await`. What happens for a user who is not allowed?",
+      "options": [
+        "The interpreter throws a type error at the `if`, because a promise cannot be used as a condition there",
+        "The account is deleted, because the call returns a promise object and any object counts as true",
+        "The `if` pauses until the promise settles and then reads `false`, so the deletion is skipped as intended",
+        "The condition reads `undefined` until the promise settles, so the deletion is skipped for the wrong reason"
+      ],
+      "answer": 1,
+      "why": "An `async` function always returns a promise at once, whatever it will later resolve to. A promise is an object, and every object is truthy, so the branch runs for everyone. Nothing throws and nothing waits: only `await` suspends the function until the value is known. That is why this bug is silent and why it passes a test that only tries an allowed user."
+    },
+    {
+      "concept": "Discriminated unions and never",
+      "q": "A union `type Load = { status: 'loading' } | { status: 'ok'; data: string } | { status: 'error'; message: string }` is handled by a `switch` on `status` whose `default` branch assigns the value to a variable of type `never`. A fourth member `{ status: 'empty' }` is added to the union and the `switch` is left alone. What does the compiler do?",
+      "options": [
+        "It compiles cleanly, and the `default` branch throws at run time the first time that an empty value arrives",
+        "It reports an error where the union is declared, because `status` no longer separates all of the members",
+        "It reports an error in the `default` branch, because the unhandled member cannot be assigned to `never`",
+        "It compiles cleanly, because narrowing by `status` is erased before the exhaustiveness check can run"
+      ],
+      "answer": 2,
+      "why": "Each `case` narrows the union by removing one member. While every member is handled, nothing is left in `default` and the value has type `never`. Add a member and it survives to `default`, where it is not assignable to `never`, so the compiler points at the forgotten case. The declaration itself is valid, and the check happens at compile time, before types are erased."
+    }
+  ],
+  "open": [
+    {
+      "concept": "A page load as a sequence",
+      "q": "A user reports that a page \"takes five seconds to show anything\". Lay out the sequence from entering the URL to pixels on the screen, and explain how that sequence lets you tell apart at least three different causes of the delay.",
+      "reference": "The browser resolves the host name to an address, opens a connection, sends the request and waits for the response. It parses the HTML into the DOM as it arrives and the CSS into a second tree, and the two together produce layout and paint; a script can pause parsing while it loads and runs. The sequence splits the causes. A long wait before the first byte points at name lookup, connection or a slow server. HTML that arrives quickly followed by a white screen points at a render-blocking stylesheet or script. A painted but empty shell means the content is built by JavaScript after load, so the wait is for the script or its data request.",
+      "rubric": [
+        "Lists name lookup, connection, then request and response in order, because nothing can be parsed before bytes arrive",
+        "Says HTML becomes the DOM and CSS a second tree, and that both are needed because layout and paint are computed from the two together",
+        "Says a long wait before the first byte points at the network or the server, because rendering has not begun at that point",
+        "Says a delay after the HTML arrived points at blocking CSS or script, or at content rendered by JavaScript, because the browser already holds the document"
+      ]
+    },
+    {
+      "concept": "Types are erased at run time",
+      "q": "A function does `const user = (await response.json()) as User` and the rest of the code relies on `user.email` being a string. Explain what that line does and does not guarantee, what happens when the API one day returns a different shape, and what should be done instead.",
+      "reference": "The annotation is an instruction to the compiler only. Types are removed when the code is compiled, so at run time the line just parses JSON and nothing compares the result with `User`. If the API omits `email` or sends null, the program carries on with a value the types say cannot exist, and it fails later, far from the cause, or stores bad data. Data crossing a boundary the compiler cannot see, such as the network, storage or user input, must be validated at run time against a schema at the point of entry. Invalid data is rejected there, and the static type is best derived from that schema so the two cannot drift apart.",
+      "rubric": [
+        "Says the type assertion performs no run-time check, because types are erased when the code is compiled",
+        "Says a wrong shape passes silently and fails later or corrupts data, because the code trusts a claim nothing verified",
+        "Says network data must be validated at run time at the boundary, because the compiler cannot see what a server will send",
+        "Says the type should be derived from the validation schema or kept in one place with it, because two separate definitions drift apart"
+      ]
+    },
+    {
+      "concept": "One thread and an event loop",
+      "q": "A click handler runs a synchronous loop that takes three seconds, and during that time the page ignores scrolling and clicks and a spinner stops turning. Explain why, explain why marking the handler `async` or wrapping the loop in a promise does not fix it, and name two changes that would.",
+      "reference": "JavaScript on a page runs on one thread, shared with input handling and rendering. The event loop takes one task at a time and runs it to completion, so while the loop runs, no other handler runs and the browser cannot paint. Marking the function `async` changes nothing, because the code still executes on the same thread; a promise callback is a microtask that runs before the next task, so the block only moves. `await` frees the thread only while waiting for something outside it, such as a network reply. Real fixes are to move the computation to a worker thread, to split it into chunks that yield to the event loop between pieces, or to do it on the server.",
+      "rubric": [
+        "Says script, input handling and painting share one thread, because a task runs to completion before anything else gets a turn",
+        "Says `async` or a promise does not help, because the work still runs on the same thread and microtasks run before rendering",
+        "Says `await` frees the thread only while waiting on something external, because suspension is not parallel execution",
+        "Names two sound fixes such as a worker, chunking with yields, or moving the work to the server, because each lets the event loop run"
+      ]
+    },
+    {
+      "concept": "TypeScript as a design tool",
+      "q": "A request's state is modelled as `{ loading: boolean; data?: Item[]; error?: string }`. Explain what is wrong with this type as a design, how a union with a discriminant improves it, and what narrowing and `never` add.",
+      "reference": "Three independent fields allow combinations that mean nothing: loading with an error, data and an error together, or neither loading nor data nor error. Every consumer must guess which field wins, and the compiler cannot help, so each screen decides differently. A union such as loading, ok with data, and error with a message, each tagged by a literal `status`, lists exactly the legal states, so an illegal one cannot be written. Checking `status` narrows the value, so `data` is reachable only in the ok case, with no optional checks. Assigning the leftover to `never` in a final branch makes the compiler report any case added later and not handled.",
+      "rubric": [
+        "Says the flag-and-optional type permits contradictory combinations, because its fields vary independently of one another",
+        "Says a discriminated union lists only the legal states, because each member carries exactly the fields that state has",
+        "Says checking the discriminant narrows the type, because the compiler then knows which member it is and which fields exist",
+        "Says a `never` check reports an unhandled case at compile time, because a remaining member is not assignable to `never`"
+      ]
+    }
+  ]
+}

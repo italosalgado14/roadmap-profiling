@@ -1,0 +1,161 @@
+{
+  "course": "AUTHN",
+  "label": "Authentication & web application security",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Authorization is checked against the specific object",
+      "q": "The handler for `GET /invoices/1042` confirms that the request comes from a logged-in user and then loads invoice 1042. A customer changes the number to 1043 and reads another customer's invoice. What kind of failure is this?",
+      "options": [
+        "Authentication, since the server failed to establish who was sending the second request",
+        "Session handling, since the cookie should have been bound to the first invoice requested",
+        "Input validation, since identifiers placed in a URL should be long and random, not sequential",
+        "Authorization, since nothing checked that this invoice belongs to the user who asked for it"
+      ],
+      "answer": 3,
+      "why": "The server knew exactly who was asking, so authentication worked. What it never asked is whether this user may read this invoice. An endpoint that trusts an identifier from the URL serves other people's data. Random identifiers make guessing harder but are not a permission check: anyone who obtains one still gets in. Sessions identify the user, not the objects they may touch."
+    },
+    {
+      "concept": "Sessions can be revoked, signed tokens cannot",
+      "q": "An employee's laptop is stolen and an administrator presses \"sign out everywhere\". System A uses a random session identifier that the server looks up in its store on each request. System B uses a signed token valid for 24 hours, verified by its signature alone with no lookup. What happens to the thief's access?",
+      "options": [
+        "Both stop at once, since signing out changes the key that either credential is checked against",
+        "A stops at the next request; B keeps working until the token expires, as nothing looks it up",
+        "B stops at the next request; A keeps working until the cookie expires inside the browser",
+        "Neither stops, since a credential already copied to a device is beyond the server's reach"
+      ],
+      "answer": 1,
+      "why": "A session identifier is only a pointer to state on the server: delete the state and the identifier means nothing. A signed token is a claim the server accepts by checking the signature, so with no lookup there is nowhere to record that it was withdrawn, and it stays valid until expiry. That trade is why such tokens are given short lifetimes. Signing out does not rotate the signing key."
+    },
+    {
+      "concept": "Where a credential lives in the browser",
+      "q": "A site keeps its access token in local storage. An attacker manages to get one script to run in the site's pages. How does this compare with keeping the credential in an `HttpOnly` cookie?",
+      "options": [
+        "The script can read the stored token and send it away; an `HttpOnly` cookie it could not read",
+        "The script cannot read local storage, which is private to the code that the site itself shipped",
+        "Both are equally readable, since `HttpOnly` hides a cookie from the network and not from script",
+        "The stored token is safe if it is signed, since a signed token that is copied fails verification"
+      ],
+      "answer": 0,
+      "why": "Any script running in the page's origin can read local storage, and the browser cannot tell injected code from the site's own. The token leaves with one request and works from the attacker's machine. `HttpOnly` keeps a cookie's value out of reach of script, so it cannot be copied that way. A signature proves who issued a token, not who is presenting it."
+    },
+    {
+      "concept": "A cookie is sent automatically",
+      "q": "A team moves its session from local storage into an `HttpOnly` cookie, which closes theft by script. Which exposure does a cookie open that the old design did not have, and why?",
+      "options": [
+        "Injection into SQL, because cookie values are concatenated into queries by the session layer",
+        "Token replay, because a cookie, unlike a header, can be decoded and signed again by its holder",
+        "Request forgery, because the browser attaches it to requests that another site's page starts",
+        "Session fixation, because an `HttpOnly` cookie can no longer be replaced after the user logs in"
+      ],
+      "answer": 2,
+      "why": "A token in local storage is sent only when the site's own code adds it. A cookie is attached by the browser to any request for the site, including one triggered by a page on another site, so that page can act with the user's session. The defences are the `SameSite` attribute and anti-forgery tokens. `HttpOnly` does not prevent the server from replacing the cookie at login."
+    },
+    {
+      "concept": "Password storage makes each guess expensive",
+      "q": "A users table is certain to leak one day. Which way of storing passwords protects the users best once the table is in an attacker's hands?",
+      "options": [
+        "Encrypting each password with a strong cipher whose key is held in the application's settings",
+        "A fast cryptographic digest of each password, mixed with one secret value shared by all users",
+        "A fast cryptographic digest with a salt per user, so that two identical passwords stop matching",
+        "A deliberately slow, memory-hard hash with a salt per user, tuned to what the login server can bear"
+      ],
+      "answer": 3,
+      "why": "The attacker tests guesses against the leaked values, so the defence is the cost of one guess. A slow, memory-hard function makes each attempt take real time and memory, and the salt forces separate work per user. A fast digest allows billions of guesses a second, salted or not. Encryption is reversible: whoever takes the key along with the table has every password."
+    },
+    {
+      "concept": "One identical answer for unknown user and wrong password",
+      "q": "A login form answers \"no such user\" for an unknown email and \"wrong password\" for a known one. What does this difference give an attacker?",
+      "options": [
+        "Nothing useful, since knowing that an account exists is no help without knowing its password",
+        "A way to learn which emails have accounts, which aims guessing and phishing at real users",
+        "The password's length, since the two messages are produced after different amounts of hashing",
+        "A way around rate limits, since requests naming unknown users are not counted against a limit"
+      ],
+      "answer": 1,
+      "why": "Two different answers turn the login form into a test of whether an address is registered. An attacker can then filter a list of emails down to real accounts and spend password guesses and phishing only on those; membership itself can also be sensitive. One identical answer for both cases removes the signal. The messages say nothing about password length, and rate limits are a separate control."
+    },
+    {
+      "concept": "What the state value binds",
+      "q": "In the authorization code flow, the client creates a random `state` value, keeps it in the user's browser session, sends it to the provider, and compares it when the browser returns. What does that comparison stop?",
+      "options": [
+        "A response from a flow this browser never started being accepted, such as an attacker's own code",
+        "A stolen authorization code being exchanged for tokens by a client other than the one that asked",
+        "An ID token that was issued for a different application being accepted as proof of login by this one",
+        "An old ID token being replayed into a new login attempt after the user has already signed out"
+      ],
+      "answer": 0,
+      "why": "`state` ties the provider's response to the browser session that began the flow. Without it, an attacker can start a login, then make a victim's browser deliver the attacker's code to the callback, signing the victim into the attacker's account. Binding the code to the client is the job of the PKCE verifier. A token for another application is caught by the audience check, and replay by the nonce."
+    },
+    {
+      "concept": "A passkey is a key pair bound to the origin",
+      "q": "A user has a passkey for `example.com` and is lured to a convincing copy of the site at `examp1e.com`. Why does the copy obtain nothing it can use to log in as that user?",
+      "options": [
+        "The passkey is a long random password that the browser fills in only after consulting a blocklist",
+        "The private key is sent in encrypted form, so the copy receives it and yet is unable to decrypt it",
+        "The key pair is tied to the real origin, and a signed one-time challenge is of no use anywhere else",
+        "The server holds the private key, so the user's device has nothing that a site could ask it for"
+      ],
+      "answer": 2,
+      "why": "The authenticator keeps a private key registered for one origin and will only sign for that origin, so the copy cannot even request a valid signature. What is ever sent is a signature over a fresh challenge, which cannot be replayed. The private key never leaves the device, and the server stores only the public key, so a leak of its database yields nothing reusable either."
+    },
+    {
+      "concept": "Cross-site scripting is data interpreted as code",
+      "q": "A comment containing `<img src=x onerror=...>` is saved and later inserted into a page by joining strings into HTML, and the script runs in every reader's browser. What is the primary fix?",
+      "options": [
+        "Reject any comment that contains angle brackets when it is submitted, and store the rest as before",
+        "Encode the text for the HTML context at output, so the browser treats it as data and not as markup",
+        "Serve the page over an encrypted connection, so that markup cannot be injected while in transit",
+        "Mark the session cookie `HttpOnly`, so that a script running in the page has nothing left to take"
+      ],
+      "answer": 1,
+      "why": "The flaw is that user data reached a place where the browser reads it as markup. Encoding for the context where the text is inserted keeps it as text, whatever characters it holds. Filtering input guesses at dangerous characters, misses other contexts and blocks honest comments. Encryption protects transit, not stored content, and an `HttpOnly` cookie limits one consequence while the script can still act as the user."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Sessions against signed tokens",
+      "q": "Compare a server-side session with a signed token as ways of recognising a logged-in user. Explain how each is checked, what each costs, and how that trade decides lifetimes and where each belongs.",
+      "reference": "A session is a random identifier in a cookie that points to a record on the server. Every request needs a lookup, and in exchange the server can end the session at any moment by deleting the record: logout, password change and compromise all take effect at once. A signed token carries its claims and is trusted because its signature verifies, with no lookup, which suits calls between services. The cost is that it cannot be withdrawn before it expires unless a lookup is added back. So tokens get short lifetimes, minutes, paired with a revocable refresh credential, while a browser login for one application is usually best served by a session, where revocation matters more than avoiding a lookup.",
+      "rubric": [
+        "Says a session is an identifier pointing to server-side state, because the server looks it up on every request",
+        "Says a session can be revoked immediately, because deleting the server record makes the identifier worthless",
+        "Says a signed token is accepted without a lookup and so cannot be revoked before it expires, because nothing records that it was withdrawn",
+        "Says tokens therefore need short lifetimes or that sessions suit browser logins, because the exposure of a stolen credential lasts until it stops being accepted"
+      ]
+    },
+    {
+      "concept": "Delegated login with the authorization code flow",
+      "q": "Your application offers \"Sign in with\" an external identity provider using the authorization code flow with PKCE. Walk through the flow from your application's side as the client, and say what each of these protects: the `state` value, the PKCE verifier, and the checks on the ID token.",
+      "reference": "The client sends the browser to the provider with a random `state`, a challenge derived from a secret verifier, and a nonce. The user logs in there, and the provider sends the browser back with a short-lived code and the `state`. The client compares `state` with the one in this browser's session, which rejects a response from a flow this browser did not start. It then exchanges the code for tokens directly with the provider, sending the verifier; the provider matches it to the challenge, so a code stolen on the way is useless to anyone else. Before logging anyone in, the client verifies the ID token's signature, that the issuer is the provider, that the audience is this application, and that the nonce matches.",
+      "rubric": [
+        "Describes the redirect to the provider and the return with a code that the client exchanges for tokens, because the user's password never passes through the client",
+        "Says `state` binds the response to the browser that started the flow, because otherwise an attacker's response could be accepted",
+        "Says the PKCE verifier binds the code to the client that requested it, because an intercepted code cannot be exchanged without it",
+        "Says the ID token's signature, issuer, audience and nonce are checked before login, because a forged, misdirected or replayed token must not create a session"
+      ]
+    },
+    {
+      "concept": "Authorization on the server, per object, denied by default",
+      "q": "In a project tool, the interface hides the Edit button from users who are not members of a project, and the endpoint `PATCH /api/projects/:id` checks only that the request has a valid session. Explain what is wrong and state the rules a correct design follows.",
+      "reference": "Hiding a button changes what the interface offers, not what the server accepts. Anyone with a valid session can send the request by hand with any project id, and the endpoint will edit a project they do not belong to, because it checked who they are and never whether they may do this to this object. Authorization has to run on the server, on every request, against the specific object: load the project and confirm that this user holds a role allowing edits before changing anything. The default must be denial, so an endpoint with no rule refuses, and a missing check fails closed. The hidden button remains useful as interface, and it is not a control.",
+      "rubric": [
+        "Says a hidden button protects nothing, because the request can be sent without using the interface",
+        "Says the endpoint authenticates but does not authorize, because it never checks the user's relation to the project named in the URL",
+        "Says the check must run on the server on every request against the specific object, because the identifier is supplied by the caller",
+        "Says access is denied by default, because an endpoint that someone forgot to protect should refuse and not allow"
+      ]
+    },
+    {
+      "concept": "Cross-site scripting and SQL injection as one error",
+      "q": "Explain why cross-site scripting and SQL injection are the same mistake in two places. For each, give the prevention, and say what a content security policy adds and why it is not the primary defence.",
+      "reference": "In both, data supplied by a user is joined into a string that an interpreter then reads as code: the browser parses a comment as markup and script, and the database parses a search term as part of a query. The cure is to keep data and code separate. For SQL, send the query with parameters, so values are never parsed as SQL. For pages, encode output for the context it lands in, such as HTML text, an attribute or a URL, which is what a template system does when it escapes by default. A content security policy limits which scripts a page may run, so an injection that slips through does less damage. It contains the flaw and does not remove it.",
+      "rubric": [
+        "Says both are data being interpreted as code, because user input is concatenated into a string an interpreter parses",
+        "Says SQL injection is prevented by parameters, because parameter values are never parsed as part of the query",
+        "Says cross-site scripting is prevented by encoding output for its context, because the browser then treats the text as data",
+        "Says a content security policy contains an injection and does not prevent it, because the flawed output is still produced"
+      ]
+    }
+  ]
+}

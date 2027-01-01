@@ -1,0 +1,161 @@
+{
+  "course": "SAASOPS",
+  "label": "Billing, tenancy & background jobs",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "Access follows provider events, not the checkout return",
+      "q": "After payment, the provider redirects the browser to `/billing/success` in your app, and the handler for that page marks the account as paid. What is wrong with this design?",
+      "options": [
+        "Nothing, provided the page is served over HTTPS and the handler requires a logged-in session before it changes the account",
+        "The redirect arrives before the provider has settled the payment, so the handler should wait a few seconds before it marks the account",
+        "The redirect can be skipped by a customer who paid and forged by one who did not, so access must follow verified provider events",
+        "The redirect is slower than a webhook, so customers wait longer for access than they would if the handler listened for events"
+      ],
+      "answer": 2,
+      "why": "The return from checkout is a browser navigation. A customer who closes the tab has paid and gets nothing, and anyone can request the URL without paying. HTTPS and a session prove who is asking, not that money moved. The provider owns the subscription state, and signed events from it are the only trustworthy update to your copy. Speed is not the issue."
+    },
+    {
+      "concept": "Verify the signature over the raw body",
+      "q": "A payment provider signs each webhook by computing an HMAC with a shared secret over the exact bytes of the request body. Your handler parses the JSON, serialises the parsed object back to a string and verifies the signature over that string. Verification fails for genuine events. Why?",
+      "options": [
+        "Re-serialising can change whitespace, key order or number formatting, so the bytes checked are not those signed",
+        "An HMAC can only be verified once per event, and the framework's JSON parser already consumed that single verification",
+        "The shared secret is rotated by the provider on every delivery, so a secret stored in configuration is always out of date",
+        "Signatures cover only the headers of a request, so a check over any form of the body will fail for every event sent"
+      ],
+      "answer": 0,
+      "why": "The signature is a function of bytes, and two JSON texts with the same meaning are different bytes. The handler must keep the body exactly as received and verify that before parsing. Nothing about an HMAC limits how often it is checked, the stem states the secret is shared and the signature is over the body, so the other options contradict the setup."
+    },
+    {
+      "concept": "Record the event id so a duplicate does nothing",
+      "q": "A provider delivers webhooks at least once. Your handler for a \"payment succeeded\" event adds 30 days to the account's `paid_until`. The same event is sometimes delivered twice, and those customers get 60 days. Which fix is sound?",
+      "options": [
+        "Reply with status 500 to a delivery that looks like a repeat, so that the provider learns to stop sending that event again",
+        "Ignore any event that arrives within five seconds of an earlier event for the same account, since repeats come close together",
+        "Ask the provider to switch the endpoint to exactly-once delivery, which removes repeats before they reach the handler",
+        "Insert the event id into a table with a unique constraint, in the same transaction as the update, and skip on conflict"
+      ],
+      "answer": 3,
+      "why": "Storing the event id with a uniqueness rule, atomically with the effect, means a repeat finds its id already present and changes nothing. An error status makes the provider retry more, not less. A time window drops genuine events and misses repeats that arrive hours later after a retry. Exactly-once delivery over a network is not something a provider can offer."
+    },
+    {
+      "concept": "An idempotency key is chosen once by the caller",
+      "q": "Your server calls a payment API that accepts an idempotency key: two requests with the same key produce one charge and the same response. A charge request times out and your code retries. Where must the key come from for the retry to be safe?",
+      "options": [
+        "It is generated fresh inside the function that sends the request, so each attempt carries its own unique key",
+        "It is created once for the intended charge, stored before the first attempt, and reused on every retry",
+        "It is derived from the current timestamp in milliseconds, so two attempts can never collide with each other",
+        "It is assigned by the payment API in its response, and your code sends it back when it retries the request"
+      ],
+      "answer": 1,
+      "why": "The key identifies the intent, one charge for this order, so every attempt at that intent must carry the same key. A fresh key or a timestamp per attempt tells the API these are different charges, which is exactly the double charge the key exists to prevent. A key issued in the response is useless here, because a timeout means no response arrived."
+    },
+    {
+      "concept": "Usage billing is metering",
+      "q": "Usage is billed at $0.02 per unit from an append-only table that counts each event id once. In one period the customer's real usage was four events: `e1` of 300 units, `e2` of 200, `e3` of 500 and `e4` of 100. Your app sent `e1`, sent `e2` twice, sent `e3`, and failed to send `e4` without retrying. What is billed, compared with real usage?",
+      "options": [
+        "1,200 units, $24.00: the repeated `e2` is counted twice and the customer is overcharged by $2.00",
+        "1,100 units, $22.00: the repeated `e2` stands in for the missing `e4`, so the bill is $2.00 too high",
+        "1,000 units, $20.00: the id check removes the repeat and restores `e4`, so the bill matches usage",
+        "1,000 units, $20.00: the repeat is counted once, and the lost `e4` is $2.00 of revenue never billed"
+      ],
+      "answer": 3,
+      "why": "Counting each id once gives 300 + 200 + 500 = 1,000 units, or $20.00. Real usage was 1,100 units, $22.00, so the lost event costs $2.00. Unique ids cure duplicates, which would have been an overcharge, but they cannot recover an event that was never recorded. That is why sending usage needs retries and a reconciliation against your own records."
+    },
+    {
+      "concept": "Tenant isolation is enforced below the application",
+      "q": "All customers share one `invoices` table with a `tenant_id` column. A new endpoint is written without the `tenant_id` filter and passes review. Which control would have stopped it returning another customer's invoices?",
+      "options": [
+        "A row-level security policy on the table tied to the tenant set for the session, applied to the role the app connects as",
+        "A convention that every repository function takes the tenant as its first argument, backed by a reviewer checklist item",
+        "Random UUIDs as invoice ids in place of sequential integers, so that one customer cannot guess the ids of another",
+        "A frontend that only ever requests the invoices of the signed-in customer and hides every other record from the page"
+      ],
+      "answer": 0,
+      "why": "The stem's failure is a forgotten filter, and conventions and checklists are what just failed. A policy in the database applies to every query the application role runs, so a query with no filter still returns only the current tenant's rows. Unguessable ids do not help when the endpoint lists rows itself, and the frontend is not a boundary because requests can be sent without it."
+    },
+    {
+      "concept": "A job enqueued inside a transaction",
+      "q": "A request handler opens a database transaction, inserts an order, pushes a \"send receipt\" job to a separate queue service and then commits. Workers sometimes fail with \"order not found\", and now and then a receipt is sent for an order that does not exist. What explains both symptoms?",
+      "options": [
+        "The queue delivers each job more than once, so a second worker picks the job up after the first has removed the order",
+        "The job becomes visible before the commit and survives a rollback, because the queue is outside the transaction",
+        "The workers read from a replica that is permanently behind the primary, so recent orders never appear to them",
+        "The transaction isolation level is too strict, which hides committed rows from every other connection for a while"
+      ],
+      "answer": 1,
+      "why": "The push to the queue takes effect at once, while the order becomes visible only at commit, so a fast worker can run first and find nothing. If the transaction rolls back, the job remains and describes an order that never existed. The cure is to enqueue in the same transaction, in a jobs or outbox table, or only after commit. Duplicate delivery and replica lag do not produce phantom orders."
+    },
+    {
+      "concept": "Retries with backoff and a limit",
+      "q": "A job is allowed 5 attempts in total, counting the first. After a failed attempt the worker waits before the next one: 2 seconds before the first retry, and twice the previous wait before each later retry, with no jitter. Every attempt fails at once. How much waiting passes between the first attempt and the job going to the dead-letter queue?",
+      "options": [
+        "10 seconds",
+        "62 seconds",
+        "30 seconds",
+        "32 seconds"
+      ],
+      "answer": 2,
+      "why": "Five attempts means four retries, so four waits: 2 + 4 + 8 + 16 = 30 seconds. After the fifth failure there is no further wait; the job is dead-lettered. Ten seconds assumes a constant 2 second wait counted five times. Sixty-two adds a fifth wait of 32 seconds, which would belong to a sixth attempt, and 32 is that single wait."
+    },
+    {
+      "concept": "Transactional email is a deliverability problem",
+      "q": "Your app sends receipts through an email service with a From address at your own domain. Large mailbox providers reject them as unauthenticated. What is missing?",
+      "options": [
+        "A valid TLS certificate on your website, which receiving mail servers fetch to confirm that the From domain is real",
+        "DNS records for your domain: SPF naming the servers allowed to send, a DKIM key to check signatures, and a DMARC policy",
+        "A reply address that accepts mail, since receivers test the From address by sending a probe message before accepting",
+        "A paid plan with the email service, since receivers only accept mail that the sending service has vouched for itself"
+      ],
+      "answer": 1,
+      "why": "Receivers decide whether a message really comes from the domain in its From line by looking up that domain's DNS. SPF lists the permitted sending servers, DKIM publishes the key that verifies the message signature, and DMARC ties both to the visible From domain and states what to do on failure. A website certificate, a working reply address or a service's plan play no part in that check."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Billing is a state machine owned by the provider",
+      "q": "Explain how a subscription product should decide whether a customer has access. Say where the true state lives, what your database holds, how it is kept correct, and why the moment the customer returns from checkout is the wrong trigger.",
+      "reference": "The payment provider owns the subscription and moves it through states such as trial, active, past due and cancelled, for reasons your app does not see: a card fails on renewal, a dispute is opened, a trial ends. Your database holds a copy of that state, and access is granted by reading the copy, so requests stay fast and do not depend on the provider being reachable. The copy is updated only by verified events from the provider. The return from checkout is a browser redirect: a customer can pay and never arrive, and anyone can request the URL without paying. It also covers only the first payment, while most state changes happen later with no browser involved.",
+      "rubric": [
+        "Says the provider owns the subscription state and names states such as trial, active, past due and cancelled",
+        "Says the app's database holds a copy and access is decided from that copy",
+        "Says the copy is updated from verified provider events because later changes such as a failed renewal happen without the user present",
+        "Says the checkout return can be skipped or forged because it is only a browser navigation"
+      ]
+    },
+    {
+      "concept": "A webhook is untrusted, repeated and unordered",
+      "q": "Design the handler for a payment provider's webhooks. The provider signs the request body, retries any delivery that is not acknowledged within a few seconds, may deliver an event more than once, and does not guarantee order. Describe what the handler does and which failure each step prevents.",
+      "reference": "First verify the signature over the raw request bytes and reject anything that fails, because the endpoint is public and anyone can post a fake \"payment succeeded\". Then acknowledge quickly: store the event and return success, and do slow work in a background job, because a late reply counts as a failure and causes more deliveries. Record the event id under a unique constraint, in the same transaction as its effect, so a repeat does nothing. Do not rely on arrival order: an old \"active\" arriving after \"cancelled\" must not reopen access, so compare the event's own timestamp or version with what is stored, or fetch the current object from the provider and write that. The test is that duplicated and reversed deliveries end in the same state.",
+      "rubric": [
+        "Verifies the signature over the raw body because the endpoint is public and events can be forged",
+        "Acknowledges quickly and defers slow work because a slow reply is treated as failure and triggers redelivery",
+        "Records the event id uniquely with the effect because the same event can arrive more than once",
+        "Handles out-of-order arrival by comparing timestamps or versions, or by refetching current state, because a stale event must not overwrite a newer one"
+      ]
+    },
+    {
+      "concept": "Background jobs: retries, dead letters and schedules",
+      "q": "A background job calls a partner API that is sometimes down for several minutes. Thousands of these jobs can fail at the same moment. Describe a retry policy for them, including why delays grow, why they are randomised, why there is a limit and what happens at the limit. Then say what a nightly scheduled job must tolerate.",
+      "reference": "Retry with a delay that grows after each failure, since an outage of minutes is not fixed by retrying every second, and immediate retries add load to a service that is already struggling. Add jitter, a random part in each delay, because thousands of jobs that failed together would otherwise all retry at the same instants and arrive as waves. Set a maximum number of attempts, since some jobs fail for a permanent reason such as bad input and would retry for ever. At the limit the job moves to a dead-letter queue, which is only useful if someone is alerted and reads it. A scheduled job must tolerate running twice, so it is idempotent, and not running at all, so the next run covers what was missed.",
+      "rubric": [
+        "Says delays grow because fast retries do not outlast an outage and add load to a failing service",
+        "Says jitter is added because jobs that failed together would otherwise retry together in waves",
+        "Says attempts are limited because some failures are permanent, and failed jobs go to a dead-letter queue that someone reads",
+        "Says a scheduled job must be safe to run twice and must catch up after a missed run"
+      ]
+    },
+    {
+      "concept": "Tenancy models and their enforcement",
+      "q": "Compare the three places tenant isolation can sit: a database per tenant, a schema per tenant, and a shared table with a tenant column. Then, for the shared model, say what the characteristic failure is, where the rule should be enforced and how you would test it.",
+      "reference": "A database per tenant gives the strongest separation and makes backup or deletion of one customer simple, at the price of many databases to migrate and operate. A schema per tenant shares one database but multiplies every migration by the number of tenants. A shared table with a tenant column is cheapest and scales to many small tenants, but isolation then depends on every query carrying the filter, and one forgotten filter shows one customer another customer's data. So the rule goes below the application: row-level security tied to the current tenant, applied to the role the app uses, so an unfiltered query returns only that tenant's rows. Test with two tenants: call every endpoint as tenant B with tenant A's ids and expect a refusal.",
+      "rubric": [
+        "Says separate databases or schemas isolate more strongly but cost more to operate and migrate, while a shared table is cheapest",
+        "Says the shared model fails through one forgotten tenant filter because isolation depends on every query",
+        "Says the rule belongs in the database, for example row-level security, because it then applies to queries the application forgot to filter",
+        "Says the test uses two tenants, with one tenant requesting the other's records and being refused"
+      ]
+    }
+  ]
+}

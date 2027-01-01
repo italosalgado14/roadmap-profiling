@@ -58,6 +58,9 @@ VALID_KINDS = {"spine", "branch", "elective"}
 # restructure is in progress.
 SHAPE_RULES_ARE_ERRORS = True
 TRACKS_PER_ROADMAP = (2, 4)
+# The owner allowed one roadmap past the limit: Applied AI carries a fifth
+# specialization, Full-stack product engineering, added in December 2026.
+TRACKS_EXCEPTIONS = {"applied_ai_malla.js": 5}
 PHASES_PER_TRACK = (5, 8)
 COURSES_PER_PHASE = (2, 5)
 MAX_SHARED_FRACTION = 0.5
@@ -239,6 +242,7 @@ def check_shape(path: pathlib.Path) -> list[str]:
     problems: list[str] = []
 
     lo, hi = TRACKS_PER_ROADMAP
+    hi = TRACKS_EXCEPTIONS.get(path.name, hi)
     if not lo <= len(tracks) <= hi:
         problems.append(f"{len(tracks)} specializations, the skill allows {lo} to {hi}")
 

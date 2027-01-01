@@ -1,0 +1,161 @@
+{
+  "course": "FRONTEND",
+  "label": "Frontend engineering",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "State is minimal and derived values are computed in render",
+      "q": "A cart component keeps `items` in state and also keeps `total` in state, updated inside the add handler. A new remove handler updates `items` only, and the screen now shows a total that disagrees with the list. Which change removes the cause and does not merely patch it?",
+      "options": [
+        "Add an effect that watches `items` and writes the new sum into the `total` state after each render",
+        "Delete the `total` state and compute the sum from `items` each time the component renders",
+        "Move `items` and `total` into a global store, so every handler updates them in the same place",
+        "Memoise the component, so that a stale `total` can never be drawn next to a newer `items`"
+      ],
+      "answer": 1,
+      "why": "`total` is fully determined by `items`, so storing it creates a second copy that every handler must remember to update. Computing it during render makes disagreement impossible. An effect keeps the duplicate and adds a render in which the two differ. A global store moves the duplicate without removing it, and memoisation only skips renders; it does not fix wrong state."
+    },
+    {
+      "concept": "One-way data flow",
+      "q": "A parent owns a `quantity` value and passes it to a child that displays it with a plus button. Under one-way data flow, what should happen when the user presses plus?",
+      "options": [
+        "The child assigns the new number to the property it received, and the parent sees the change on its next read",
+        "The child copies the property into state of its own and changes that, and the parent reads it back from the child",
+        "The child updates the number in the DOM directly, and the library copies the new text into the parent's state",
+        "The child calls a function the parent passed down; the parent changes its state and the new value flows down"
+      ],
+      "answer": 3,
+      "why": "Data goes down as properties and changes come back up as events, so the owner of a value is the only code that changes it. That is what lets you trace a wrong screen in one direction. Properties are read-only for the receiver. A copy in the child is duplicated state that drifts, and editing the DOM by hand is overwritten at the next render."
+    },
+    {
+      "concept": "State that belongs in the URL",
+      "q": "A product list keeps its filters and page number in component state. Users complain that a reload resets the list and that a link sent to a colleague opens the unfiltered first page. Where does this state belong?",
+      "options": [
+        "In the URL, as query parameters, since it must survive a reload and travel with a link",
+        "In the browser's local storage, since values kept there outlive both reloads and restarts",
+        "In a global client store, since state that several components read should have one home",
+        "In a server-side session, since the server can then restore the list on the next visit"
+      ],
+      "answer": 0,
+      "why": "State that should survive a reload and be shareable is part of the address of what the user is looking at, so it belongs in the URL. Local storage and a server session survive a reload but do not travel in a link, so the colleague still sees the default list. A global store lives in memory and is lost on reload like component state."
+    },
+    {
+      "concept": "Fetching in an effect produces races",
+      "q": "A search box fetches results inside an effect that depends on `query` and stores each response in state, with no cleanup. The user types `re` and then `react`. The response for `re` happens to arrive after the response for `react`. What does the screen show?",
+      "options": [
+        "Results for `react`, since the library discards a response whose request began before a later render",
+        "Both result sets merged, since each response is appended to state and does not replace its contents",
+        "Results for `re` beneath a box that reads `react`, since the response that arrives last overwrites state",
+        "An error, since setting state from a request that an earlier render started is rejected by the library"
+      ],
+      "answer": 2,
+      "why": "Two requests are in flight and nothing ties a response to the query that is current when it lands. Whichever arrives last wins, so stale results replace fresh ones. The library does not know which request a callback belongs to and will not discard or reject it. The fix is a cleanup that ignores or aborts the outdated request, which is what a query library does for you."
+    },
+    {
+      "concept": "An effect is synchronisation with an outside system",
+      "q": "Which of these is a sound use of an effect in a component?",
+      "options": [
+        "Computing a filtered list from the properties and storing it in state whenever they change",
+        "Subscribing to a socket when the component appears and unsubscribing in the cleanup",
+        "Sending the order request after the user clicks Buy, by setting a flag the effect watches",
+        "Resetting a child's fields by watching the parent's properties and writing into its state"
+      ],
+      "answer": 1,
+      "why": "An effect keeps the component in step with something outside the rendering system, such as a socket, a timer or a browser API, and its cleanup undoes that connection. A filtered list is derived data and belongs in render. A request caused by a click belongs in the click handler. Resetting state from properties is state duplication solved the long way round."
+    },
+    {
+      "concept": "Keys give list items their identity",
+      "q": "In a library that, like React, keeps a row's existing DOM node whenever its key is unchanged, a list renders one row per item, each with a text input whose content the browser holds (the value is not stored in state), and uses the array index as the key. The user types a note into the first row. A new item is then inserted at the top of the array. Where is the typed note now?",
+      "options": [
+        "On the row of the item it was typed for, which has moved to second place",
+        "Nowhere, since inserting an item makes the library rebuild every row and input from scratch",
+        "On both the first and second rows, since the library clones the row it shifts down",
+        "Still in the first row, which now shows the new item and not the old one"
+      ],
+      "answer": 3,
+      "why": "The key tells the library which element in the new list is the same one as before. With index keys, key 0 is still the first row, so its DOM node and the text inside are kept while the row's item changes underneath. A stable key taken from the item, such as its id, makes the row and its input move together. Nothing is rebuilt or cloned."
+    },
+    {
+      "concept": "Measure before memoising",
+      "q": "Typing in a filter field of a large screen feels sluggish. A colleague proposes wrapping every component in memoisation. What is the sound first step?",
+      "options": [
+        "Record the interaction in a profiler to see which components render and how long each one takes",
+        "Apply the memoisation everywhere, since a skipped render is always cheaper than a comparison",
+        "Move the field's state into a global store, since a store updates without rendering any components",
+        "Keep the field's text in a mutable reference and not in state, so that typing renders nothing"
+      ],
+      "answer": 0,
+      "why": "A render is a recalculation and most are cheap; the slow one has to be found before it can be fixed. A profiler shows which components render on a keystroke and where the time goes. Blanket memoisation adds comparisons and complexity, and compilers now do much of it. A store still renders its subscribers, and a mutable reference stops the screen from reflecting what was typed."
+    },
+    {
+      "concept": "The server is the authority on validation",
+      "q": "An order form checks in the browser that the quantity is at most 10 and blocks submission otherwise. Does the server still need to enforce the limit?",
+      "options": [
+        "No, since the form cannot be submitted with a larger value and a second check only duplicates logic",
+        "Only for older browsers that do not run the form's script, since current browsers enforce the rule",
+        "Yes, since anyone can send the request without the form, and the client check only saves a round trip",
+        "Yes, but only as a logging step, since the server should accept whatever a validated form has sent"
+      ],
+      "answer": 2,
+      "why": "Client code runs on a machine the user controls, and the endpoint accepts any request that reaches it, whether or not a form produced it. Client validation exists to give quick feedback. The rule itself must be enforced where it cannot be bypassed. Browser age is irrelevant, and a server that only logs a violation has still accepted the order."
+    },
+    {
+      "concept": "An ARIA role promises behaviour",
+      "q": "A developer builds a control as `<div role=\"button\">` with a click handler and nothing else. What does a keyboard user get?",
+      "options": [
+        "A full button, since the role makes the browser add focus and key handling as it does for the native element",
+        "An element announced as a button that cannot be reached with Tab or activated with Enter or Space",
+        "An element that can be reached with Tab, but which assistive technology does not announce as a button",
+        "A button that works by keyboard in every browser, but only once a screen reader has been switched on"
+      ],
+      "answer": 1,
+      "why": "A role changes only what assistive technology is told. It adds no behaviour: a `div` is not in the tab order and does not respond to Enter or Space, so the promise made by the role is broken until focusability and key handling are written by hand. The native `button` element provides all of it, which is why native elements come first."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Server data is a cache",
+      "q": "Explain why data fetched from the server should be treated as a cache and not as ordinary component state. Name the conditions a hand-written fetch inside an effect usually handles badly, and say what must happen after the user changes that data.",
+      "reference": "The server owns the data; the client holds a copy that may already be out of date. A copy has conditions that local state does not: it can be loading, it can have failed, and it can be stale. Several components may need the same copy, and two responses can arrive out of order, so an older answer overwrites a newer one. A fetch in an effect tends to ignore errors, repeat requests in each component, and race. After a mutation the cached copy no longer matches the server, so it must be invalidated and fetched again, or updated from the response. A query library exists to handle exactly this: keys, deduplication, cancellation of outdated requests, staleness and invalidation.",
+      "rubric": [
+        "Says the client holds a copy of data the server owns, because the server's value can change without the client knowing",
+        "Names loading, failed and stale as conditions the interface must represent, because a copy can be in any of them",
+        "Says responses can arrive out of order and an old one can overwrite a new one, because nothing links a response to the current request",
+        "Says the cached data must be invalidated or updated after a mutation, because otherwise the screen shows the value from before the change"
+      ]
+    },
+    {
+      "concept": "Minimal state with one owner",
+      "q": "A screen keeps three pieces of state: `items` (an array), `selectedItem` (a copy of one item object) and `itemCount`. After the user renames an item in the list, the detail panel still shows the old name. Diagnose the problem and redesign the state.",
+      "reference": "The same fact is stored twice. `selectedItem` is a copy of an object that also lives in `items`, so renaming the item in the array leaves the copy unchanged and the screen disagrees with itself. `itemCount` is the same mistake waiting to happen, since it repeats the array's length. State should be the smallest set of values from which everything else can be computed, each with one owner. Keep `items` and a `selectedId`, and during render look up the selected item by id and read the count from the array. There is then nothing to keep in step, and the detail panel cannot show a different name from the list.",
+      "rubric": [
+        "Says the selected item is a duplicate of data in the array, because updating one copy leaves the other unchanged",
+        "Says the count is also redundant, because it can be computed from the array's length",
+        "Proposes storing only the items and the selected identifier, because an identifier cannot go out of date with the item's contents",
+        "Says the selected item and the count are computed during render, because derived values then always agree with their source"
+      ]
+    },
+    {
+      "concept": "Forms are where users lose work",
+      "q": "A long application form is submitted over a slow mobile connection. Describe the behaviour the form needs between the press of Submit and the final outcome, covering the pending state, failure, a second press, and the role of client and server validation.",
+      "reference": "While the request is in flight the form shows that it is pending and prevents a second submission, for example by disabling the button, because an impatient second press otherwise creates the record twice; the server should also tolerate a repeated request. If the request fails or the server rejects a field, the form says so next to the cause and keeps everything the user typed, since clearing the fields is how work is lost. Client validation gives quick feedback before a round trip, but it is a convenience: the server checks everything again and is the authority, because a request can be sent without the form. Success is confirmed only when the server answers.",
+      "rubric": [
+        "Says the form shows a pending state while the request is in flight, because without it the user cannot tell whether the press registered",
+        "Says a second submission is prevented or made harmless, because a repeated press on a slow connection otherwise sends the request twice",
+        "Says an error is shown and the typed input is preserved, because clearing the form on failure destroys the user's work",
+        "Says client validation is feedback and the server is the authority, because the request can be sent without passing through the form"
+      ]
+    },
+    {
+      "concept": "Rendering cost and client performance",
+      "q": "A page loads quickly, but typing in a filter above a table of 5,000 rows lags behind the keyboard. Explain what is happening on the main thread, how you would confirm it, and two remedies you would consider once it is confirmed.",
+      "reference": "Each keystroke changes state, and the library recalculates the components that depend on it; here that means thousands of rows are rendered again and the resulting DOM work runs as one long task. The main thread cannot handle the next keystroke or paint until the task ends, so input lags. Performance is judged on the interaction, not on the load. Confirm with a profiler and a performance recording: which components render per keystroke, how long they take, and whether long tasks line up with the keys. Then act on what was measured: render only the visible rows, defer or debounce the filtering so typing stays urgent, keep the input's state away from the table, or memoise rows that did not change.",
+      "rubric": [
+        "Says each keystroke triggers a render of the whole table, because the rows depend on state that changed",
+        "Says the render is a long task that blocks input and paint, because both run on the same main thread",
+        "Says to confirm with a profiler or a performance recording first, because the slow component must be found before it is optimised",
+        "Names two fitting remedies such as rendering only visible rows, deferring the filter work, or memoising unchanged rows, because each shortens the work per keystroke"
+      ]
+    }
+  ]
+}

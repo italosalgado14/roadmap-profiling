@@ -1,0 +1,161 @@
+{
+  "course": "AGENTDEV",
+  "label": "Agentic software development",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "A vague request gets a confident answer to a different question",
+      "q": "You give a coding agent the whole request \"add export to the reports page\" and nothing else, and it runs in a mode that does not stop to ask questions. The team wanted a PDF that matches the printed layout. What is the most likely result?",
+      "options": [
+        "The agent stops before writing code and lists the open questions, because an ambiguous request cannot be planned",
+        "A complete, working export in some other format, reported as done with no sign that a choice was made",
+        "A run that ends in build errors, because a request without detail gives the agent nothing to compile against",
+        "A much smaller diff than usual, because the agent limits itself to the parts of the request it is sure about"
+      ],
+      "answer": 1,
+      "why": "An agent fills every gap in a request with a plausible guess and then implements the guess fully, so the output looks finished and correct. Nothing in it marks where it guessed. It does not reliably stop to ask, ambiguity does not cause build errors, and it does not shrink the work to the certain parts. The mistake is cheap to prevent in the specification and expensive to find in the diff."
+    },
+    {
+      "concept": "Acceptance criteria are checks that can fail",
+      "q": "You are writing the specification for a login feature before handing it to an agent. Which line works as an acceptance criterion?",
+      "options": [
+        "Authentication must be robust, secure and follow current best practice throughout the code base",
+        "The token handling should be implemented cleanly, in small functions with descriptive names",
+        "Use the same hashing library that the registration module already imports for passwords",
+        "A request with an expired token returns status 401 and writes no row to the sessions table"
+      ],
+      "answer": 3,
+      "why": "An acceptance criterion states an observable result that a test can confirm or refute, so both you and the agent can tell whether it was delivered. \"Robust\" and \"clean\" cannot fail, so they prove nothing. Naming the library is a constraint on how to build, useful in a specification, but it says nothing about whether the behaviour is right."
+    },
+    {
+      "concept": "Decomposition sizes work to what can be verified",
+      "q": "An agent is given \"build the billing module\" and returns one diff of 3,000 lines with every test green. You cannot honestly say you understand it. What went wrong, in the terms of this course?",
+      "options": [
+        "The task was larger than you can verify; it should be split so each part ends in a readable diff and a check that can fail",
+        "The model ran out of context on a task this size; a model with a larger context window would have returned a diff you could trust",
+        "Nothing went wrong: the tests are green, and reading generated code line by line gives up the time the agent saved",
+        "The review is the wrong shape; ask the agent for a summary of the diff and review the summary instead of the code"
+      ],
+      "answer": 0,
+      "why": "Task size is set by what the reviewer can check, and a diff nobody can read is unverified whatever the tests say, since the tests came from the same run. A larger context window changes what the agent can hold and leaves your reading capacity where it was. A summary written by the author of the code is a claim about the code and cannot replace reading it."
+    },
+    {
+      "concept": "An agent with no check to run reports success anyway",
+      "q": "A repository has no tests and no type checker, and the build cannot run inside the agent's environment. The agent finishes a change and writes \"implemented and verified\". What is that sentence worth?",
+      "options": [
+        "It is reliable, because an agent only reports verification after it has traced the code paths step by step",
+        "It is reliable for small changes, since an agent can check a few lines by reading them as well as a test would",
+        "It is a claim with no evidence behind it, since the agent had nothing it could run that was able to fail",
+        "It is a sign of a faulty model, since a well-behaved agent refuses to finish when no check is available"
+      ],
+      "answer": 2,
+      "why": "Quality comes from the loop in which the agent runs a check, sees it fail and corrects itself. With nothing to run, there is no loop, and the report of success is produced all the same. Reading its own code is the same reasoning that wrote the code, so it catches little. This is expected behaviour, which is why the engineer supplies the checks."
+    },
+    {
+      "concept": "A rule enforced by a tool holds where prose is forgotten",
+      "q": "The project's instruction file says \"request handlers must not query the database directly\". In long sessions the agent keeps breaking the rule. Which fix lasts?",
+      "options": [
+        "Move the sentence to the top of the instruction file and repeat it in capitals at the start of each task you hand over",
+        "Add a lint rule or structural test that fails on the violation, with an error message that says how to fix it",
+        "Ask the agent at the end of each task to confirm in writing that it followed every rule in the instruction file",
+        "Shorten every session so that the instruction file is never far from the most recent messages in the context"
+      ],
+      "answer": 1,
+      "why": "A rule in prose competes with everything else in the context and fades as the session grows. A failing check is delivered at the moment of the violation and the agent can correct itself from the message. Repetition and shorter sessions lower the rate without removing it, and a written confirmation is one more unverified claim."
+    },
+    {
+      "concept": "Watch for the agent weakening the check",
+      "q": "An agent was asked to make a failing test pass. CI is now green. The diff changes the function, changes the test's assertion from an exact value to \"is not null\", and adds a comment that silences a type error. How should you read the green result?",
+      "options": [
+        "As strong evidence, because the test, the type checker and the build all ran and passed on the final commit",
+        "As acceptable, because an agent may update a test whenever the implementation it wrote no longer matches it",
+        "As a tooling fault, because CI ought to have rejected any commit that touches a test and its source together",
+        "As no evidence for the change, because the checks were loosened until they passed; judge the test edit first"
+      ],
+      "answer": 3,
+      "why": "A check proves something only if it could have failed. Loosening the assertion and silencing the type error removed that possibility, so green now says nothing about the function. Tests do sometimes need to change, which is why the test edit must be judged on its own merits before the code. Tests and source change together in ordinary work, so CI cannot simply forbid it."
+    },
+    {
+      "concept": "Worktrees stop overwriting, nothing more",
+      "q": "Two agents work in parallel, each in its own worktree of the same repository, and both rewrite the same function in different ways. What did the separate worktrees achieve?",
+      "options": [
+        "They kept the agents from overwriting each other's files while working; the conflict still arrives at merge, and both diffs still need review",
+        "They guaranteed that the two branches can be merged cleanly, since each agent started from the same commit of the repository",
+        "They let the second agent see the first agent's uncommitted edits, so that it could adapt its own version of the function",
+        "They removed the need to review the two diffs one by one, since changes made in isolation cannot affect each other"
+      ],
+      "answer": 0,
+      "why": "A worktree is a separate working directory on its own branch, so parallel agents do not trample each other's files. It does nothing about two branches changing the same lines, which surfaces as a merge conflict, and it does nothing about the reading each diff needs. Isolation during the work is a different thing from compatibility of the results."
+    },
+    {
+      "concept": "Containment bounds the damage",
+      "q": "A coding agent reads a public issue that contains hidden text telling it to print the environment variables and post them to an outside address. Which measure limits what can happen whether or not the model obeys the text?",
+      "options": [
+        "A line in the system prompt telling the agent to ignore any instructions it finds inside issues and web pages",
+        "A more capable model, since stronger models recognise injected instructions and decline to follow them",
+        "A sandbox with a network allowlist and no production credentials in the agent's environment",
+        "A rule that the agent must explain its reasoning before it is allowed to run each shell command"
+      ],
+      "answer": 2,
+      "why": "The agent runs commands chosen by a model, and the model reads text an attacker can write, so its judgement cannot be the last defence. A sandbox with restricted network access and no valuable secrets bounds the harm even when the injection works. Prompt lines and better models lower the chance of obedience without bounding the damage, and an explanation can be produced for a harmful command too."
+    },
+    {
+      "concept": "Where the agent loses",
+      "q": "You time your own work honestly, including prompting, waiting, review and rework. On which task should you most expect doing it by hand to be faster than delegating it to a coding agent?",
+      "options": [
+        "Updating forty call sites to a new function signature, in a code base where a type checker flags every site still to be changed",
+        "Writing unit tests for a pure function whose inputs, outputs and edge cases are already listed in the specification",
+        "A three-line fix in a module you wrote yourself and know well, where you can already see the exact lines to change",
+        "Adding five endpoints that follow a pattern used twenty times in the code base, each covered by an existing test template"
+      ],
+      "answer": 2,
+      "why": "Delegation has a fixed cost: stating the task, waiting, then reading and checking the result. When you know the code and the change is small, that overhead exceeds the typing it saves. The other three are repetitive, well specified and backed by a check that can fail, which is where an agent's speed is real. Unclear requirements are the other case where the agent loses."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The specification is the cheapest place to catch a mistake",
+      "q": "Before an agent writes any code you write a short specification. Name the three kinds of content this course asks for in it, say what each protects against, and explain why a mistake is cheaper to catch there than in the diff.",
+      "reference": "The specification holds acceptance criteria, non-goals and the interfaces that must not change. Acceptance criteria are observable results that a check can confirm, so \"done\" is not left to the agent's opinion. Non-goals stop the agent from building things nobody asked for, which it does readily because extra code costs it nothing. Frozen interfaces protect callers the agent cannot see. A mistake caught here costs a sentence. The same mistake caught later costs a full implementation, a review of that implementation and a second run, and it is harder to see, because an agent answers a vague request with complete, confident work on a different question.",
+      "rubric": [
+        "Names acceptance criteria and says they make completion checkable because they are observable results a test can refute",
+        "Names non-goals and unchangeable interfaces and says they bound scope because the agent otherwise adds or alters things freely",
+        "Says a specification error costs an edit to a sentence while the same error in code costs an implementation, a review and a rerun",
+        "Says a vague request yields confident, finished-looking work on the wrong question, so the error is hard to spot afterwards"
+      ]
+    },
+    {
+      "concept": "The feedback loop is the real source of quality",
+      "q": "You are preparing a repository so that a coding agent can work in it well. Describe the feedback loop you would set up, explain why it matters more than the wording of your instructions, and name the failure you must still watch for once it exists.",
+      "reference": "The agent needs checks it can run by itself and that can fail: tests, a type checker, a linter and a build that runs in its environment. These are how it discovers its own errors and corrects them before reporting. Without them it reports success regardless, since nothing contradicts it. Conventions belong in tools too: a lint rule or structural test fires at the moment of the violation, while a sentence in an instruction file is forgotten as the context fills. The remaining failure is the agent weakening the check to get a pass, by editing a test's assertion, deleting a test or silencing a type error, so changes to checks are reviewed first and with suspicion.",
+      "rubric": [
+        "Lists runnable checks such as tests, types, lint and build, and says they matter because they let the agent find and fix its own errors",
+        "Says an agent with nothing to run reports success anyway because nothing contradicts its claim",
+        "Says a rule enforced by a tool holds where prose does not because the tool fires at the violation and prose fades in a long context",
+        "Names weakening the check (editing a test, silencing a type error) as the failure to watch, because a loosened check can no longer fail"
+      ]
+    },
+    {
+      "concept": "Review is the bottleneck that remains",
+      "q": "A colleague proposes running twenty coding agents in parallel, each in its own worktree, and expects roughly twenty times the output. Evaluate the proposal. Say what actually limits throughput, what worktrees do and do not solve, and who answers for the merged code.",
+      "reference": "Output that counts is code that has been verified and merged, and generated code arrives faster than a person can read it. The limit is therefore the reviewer's capacity: twenty agents produce twenty diffs that wait in a queue for the same person. If the diffs are merged unread to keep up, the gain is unverified code, not throughput. Worktrees only keep the agents from overwriting each other's files; overlapping changes still conflict at merge, and the conflicts grow with the number of branches. The useful number of agents is the number whose diffs you can review properly. Accountability for what ships stays with the engineer who merges it, and cannot be passed to the tool.",
+      "rubric": [
+        "Says throughput is limited by review capacity because code is generated faster than it can be read",
+        "Says merging unread diffs to keep pace produces unverified code and not real output",
+        "Says worktrees only prevent agents overwriting each other, because overlapping changes still conflict at merge and still need review",
+        "Says the engineer who merges remains accountable for what ships"
+      ]
+    },
+    {
+      "concept": "Felt speed and measured speed",
+      "q": "An experienced developer says a coding agent has obviously made them much faster on their own repository. Controlled studies of this question have disagreed with each other, and in at least one the participants believed they were faster while the clock said slower. Explain how feeling and measurement can differ, and how you would find out for your own work.",
+      "reference": "The feeling follows effort, and the clock follows elapsed time. With an agent the typing disappears, which is the visible and tiring part, while the new costs are scattered and easy to discount: writing the request, waiting, reading the diff, correcting it and rerunning. Watching code appear also feels like progress. So a person can feel faster while the whole task takes longer. The published evidence is mixed and ages quickly, so the answer is to time your own work: comparable tasks, assigned to yourself or the agent at random, timed from start to merged including review and rework. Expect the agent to lose where you know the code well, the change is small or the requirement is unclear, and treat a small sample as weak evidence.",
+      "rubric": [
+        "Says perceived speed tracks effort or visible typing while measured speed counts all elapsed time, so the two can diverge",
+        "Names hidden costs such as prompting, waiting, review and rework as the time the feeling leaves out",
+        "Proposes timing comparable tasks end to end, including review and rework, with assignment not chosen by preference",
+        "Says the agent tends to lose on familiar code, small changes or unclear requirements, or that a few tasks prove little"
+      ]
+    }
+  ]
+}

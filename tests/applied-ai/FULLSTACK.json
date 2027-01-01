@@ -1,0 +1,161 @@
+{
+  "course": "FULLSTACK",
+  "label": "Full-stack frameworks & deployment",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What is shipped to the client is public",
+      "q": "A component that runs in the browser imports a helper that reads `process.env.PAYMENT_SECRET` and calls the payment provider directly. The framework replaces environment variables referenced in client code with their values when it builds the bundle. What is the result?",
+      "options": [
+        "The secret stays private, since environment variables exist only in the memory of the server process",
+        "The secret stays private, since the bundle is minified and the values in it cannot be read back out",
+        "The secret is in the downloaded script, where any visitor can read it with the browser's own tools",
+        "The secret is exposed only to signed-in users, since the bundle is served after the login check"
+      ],
+      "answer": 2,
+      "why": "Code that runs in the browser has to be sent to the browser, with every value it needs. Once the build inlines the variable, the secret is a string in a public file. Minification renames things and hides nothing. Bundles are static assets served to anyone. The call belongs on the server, which holds the secret and exposes only the result."
+    },
+    {
+      "concept": "What the edge is good for",
+      "q": "An edge runtime executes close to each user, offers a restricted set of APIs, and is far from the application's single-region database. Which job suits it?",
+      "options": [
+        "Redirecting visitors who have no session cookie to the login page before the origin is reached",
+        "Running a report that issues forty queries, one after another, against the primary database",
+        "Generating a large PDF with a native library that needs the full server runtime and a local disk",
+        "Holding a transaction open while an outside provider confirms the payment that the user made"
+      ],
+      "answer": 0,
+      "why": "The edge answers quickly when it can decide from the request alone: a redirect, a session check, a cached response. Forty sequential queries from far away pay the distance forty times, so that work belongs next to the database. A native library needs what the restricted runtime leaves out, and a transaction should not wait on a network call anywhere."
+    },
+    {
+      "concept": "Rendering strategies answer when the HTML is produced",
+      "q": "A pricing page is identical for every visitor, receives heavy traffic, and changes about once a week; a change must appear within an hour. Which strategy is the cheapest one that meets this?",
+      "options": [
+        "Render it on the server for each request, so that every visitor is certain to get the newest price",
+        "Render it on the client after the script loads, so that the server only ever sends an empty shell",
+        "Stream it from the server in pieces, so that the slowest of its queries cannot hold back the rest",
+        "Generate it at build time and revalidate it on change, so that one cached copy serves every visitor"
+      ],
+      "answer": 3,
+      "why": "HTML that is the same for everyone and rarely changes can be produced once and served from a cache, the cheapest and fastest option; revalidation bounds how stale it gets. Rendering per request repeats identical work for every visit. Client rendering delays content behind a script for no benefit. Streaming solves a slow part of a per-request page, which this page does not have."
+    },
+    {
+      "concept": "Hydration",
+      "q": "A server-rendered product page looks complete half a second after navigation, but on a slow phone tapping \"Add to cart\" does nothing for three more seconds. What explains the gap?",
+      "options": [
+        "The server is still rendering the button, and the browser shows a placeholder until it has finished",
+        "The HTML is painted, but the script that attaches the handlers has not yet loaded and executed",
+        "The tap is sent to the server at once, and the reply is slow because the database is far away",
+        "The stylesheet for the button has not arrived, so the browser ignores input on that element"
+      ],
+      "answer": 1,
+      "why": "Server HTML is only markup. The button responds once the client has downloaded, parsed and run the script that attaches behaviour to it, which is hydration, and on a slow device that takes seconds. So a page can look ready before it is. The button was already rendered, no request is sent by an element with no handler yet, and missing styles do not block input."
+    },
+    {
+      "concept": "Streaming",
+      "q": "A page rendered per request has a header, product details from a 50 ms query, and recommendations from a 2 second query. What does streaming the response change for the visitor?",
+      "options": [
+        "The slow query itself finishes sooner, since the server gives a streamed query a larger share of resources",
+        "Nothing visible, since a browser waits for the closing tag of the document before it paints anything",
+        "The header and details arrive first with a placeholder, and the slow part fills in once it is ready",
+        "The slow part is moved to build time, so that no visitor's request ever has to wait for that query"
+      ],
+      "answer": 2,
+      "why": "Without streaming the server sends nothing until the slowest query returns, so the whole page waits about 2 seconds. Streaming sends the HTML in pieces: the parts that are ready go out at once and the slow section follows on the same response. The query is no faster; it only stops holding everything else back. Browsers render HTML as it arrives."
+    },
+    {
+      "concept": "A server function is a public endpoint",
+      "q": "A framework lets a client component import `deletePost(id)` and call it like a function; the framework runs it on the server by exposing it as an HTTP endpoint. The Delete button is rendered only for a post's author. Is that enough protection?",
+      "options": [
+        "No: the function can be reached by a hand-made request, so it must check the caller and the post",
+        "Yes: the function can be invoked only by the component that imports it, which only authors receive",
+        "Yes: the framework signs every call, so a request that the rendered button did not make is rejected",
+        "No: but only the argument's type needs a check, since the framework verifies ownership on its behalf"
+      ],
+      "answer": 0,
+      "why": "The function call is drawn in the code, but underneath it is a network request to an endpoint anyone can address with any identifier. Which button was rendered is irrelevant to the server. The function must validate its input, identify the caller from the session and confirm that this caller may delete this post. No framework knows your ownership rules, so none can check them for you."
+    },
+    {
+      "concept": "The boundary is a network call that can arrive twice",
+      "q": "A client calls the server function `placeOrder(cart)`. The server completes the order, but the response is lost on a flaky connection and the client retries. What must the design assume?",
+      "options": [
+        "Nothing special: a function call either returns or throws, so the first attempt cannot have run",
+        "Nothing special: the framework spots the duplicate, since both calls carry the same arguments",
+        "The retry is harmless, since the server undoes any call whose response was never delivered",
+        "The order may be placed twice, so the function needs a way to recognise a repeated request"
+      ],
+      "answer": 3,
+      "why": "Across a network the caller cannot tell a request that never arrived from one that succeeded and whose answer was lost. A retry can therefore run the function a second time. The server has no idea whether its response was delivered and undoes nothing. Identical arguments do not prove a duplicate, since a user may order the same cart twice, so the request needs its own identity."
+    },
+    {
+      "concept": "A mutation must invalidate what it changed",
+      "q": "A user changes their display name and the write to the database succeeds, yet their profile page shows the old name for five minutes, even after a reload. The framework's data cache keeps the profile query's result for five minutes. What is the cause?",
+      "options": [
+        "The database write was lost, since a mutation that succeeded always shows on the next page load",
+        "The mutation changed the database but did not invalidate the cached query result that it affected",
+        "Hydration failed, so the browser kept the server's HTML and never ran the updated component",
+        "The transaction has not been committed yet, since commits are grouped into five-minute batches"
+      ],
+      "answer": 1,
+      "why": "The database holds the new name, but the page is built from a cached copy of the query result, and nothing told that layer its entry was out of date. Most stale-data bugs are exactly this: a mutation that did not invalidate what it changed. The write succeeded, a reload reaches the server so hydration is not involved, and databases do not delay commits by minutes."
+    },
+    {
+      "concept": "One build promoted between environments",
+      "q": "A team builds its application from source once for preview and again for production. Dependency versions are given as ranges and are not pinned, and a dependency publishes a new release between the two builds. What is the risk?",
+      "options": [
+        "None, since one commit always yields the same output, whenever and wherever it happens to be built",
+        "Only slower deploys, since a second build repeats work but cannot change what the code then does",
+        "Production runs an artifact that nobody tested, since the second build can differ from the first",
+        "Preview data leaks into production, since each build embeds the database rows that it has read"
+      ],
+      "answer": 2,
+      "why": "A build depends on more than the commit: resolved dependency versions, the toolchain and the build environment all feed it. Two builds can therefore differ, and what was checked in preview is then not what ships. Building once and promoting that same artifact, with only configuration changing, makes the test meaningful. A build does not embed the rows of whatever database it could reach."
+    }
+  ],
+  "open": [
+    {
+      "concept": "The three places code runs",
+      "q": "For each of the server, the client and the edge, state what code running there can reach and what it costs. Then place these three tasks and justify each: reading a customer's orders with a database password, opening a menu when a button is pressed, and turning away visitors who have no session.",
+      "reference": "The server can reach the database and the secrets, and its answers pay network latency to the user. The client responds instantly because it is on the user's device, but it has only what was shipped to it, all of which is public and all of which costs download and parse time. The edge is a restricted runtime near the user, usually far from the database. Reading orders belongs on the server, since the password must never be shipped and the data is next to it. Opening a menu belongs on the client, since a round trip would make it feel slow and no private data is involved. Turning away visitors with no session suits the edge, because it needs only the request's cookie.",
+      "rubric": [
+        "Says the server reaches the database and secrets but pays latency to the user, and places the orders query there because the password must not leave it",
+        "Says the client responds instantly but everything shipped to it is public and costs download and parse time, and places the menu there because no round trip is needed",
+        "Says the edge is close to the user, restricted and far from the database, and places the session check there because it needs only the request",
+        "Says a secret must never be in code sent to the browser, because anything in the bundle can be read by any visitor"
+      ]
+    },
+    {
+      "concept": "Choosing a rendering strategy",
+      "q": "A product page has three parts: a description that changes a few times a year, a stock level that changes every minute, and personal recommendations from a slow query. Name the rendering strategies available and propose how each part should be produced, with the reason.",
+      "reference": "The strategies differ in when the HTML is produced: at build time, per request on the server, streamed in pieces, or on the client after the script loads. The description is the same for everyone and rarely changes, so it is generated at build time and revalidated when edited; this is the cheapest and fastest and is stale only until revalidation. The stock level would be wrong if frozen at build, so it is rendered per request or revalidated on a short interval, or fetched on the client. The recommendations are personal and slow, so they are rendered on the server and streamed: the rest of the page is sent at once with a placeholder, and one slow query does not hold it back.",
+      "rubric": [
+        "Names build time, per request, streaming and client rendering, because they are the possible answers to when HTML is produced",
+        "Puts the description at build time with revalidation, because it is shared by all visitors and changes rarely",
+        "Puts the stock level per request, on a short revalidation or on the client, because a build-time copy would be stale within minutes",
+        "Streams or defers the recommendations, because one slow personal query should not delay the rest of the page"
+      ]
+    },
+    {
+      "concept": "Caching as layers",
+      "q": "Describe the layers of caching between a user and the database in a deployed full-stack application. Explain the most common caching bug and the most serious one, and how each is prevented.",
+      "reference": "A response may be reused on the user's device, at the content delivery network, in the framework's data cache and inside the database, and each layer has its own key and its own lifetime. The most common bug is stale data: a mutation writes to the database but does not invalidate the entries in the layers above that were computed from the old value, so users see what they just changed revert. Every mutation must therefore name and invalidate what it affects, by key, tag or path. The most serious bug is a shared cache storing a personalized response, which then serves one user's page to another. Personal responses must be marked private or uncacheable, or the cache key must include the user's identity.",
+      "rubric": [
+        "Names at least three layers such as the device, the delivery network, the framework's data cache and the database, because a response can be reused at each",
+        "Says each layer has its own key and lifetime, because knowing them is what tells you where a stale copy is held",
+        "Says the common bug is a mutation that does not invalidate what it changed, because the layers above still hold results computed from the old value",
+        "Says the worst bug is a personalized response in a shared cache, because one user is then served another user's data"
+      ]
+    },
+    {
+      "concept": "Environments and promotion",
+      "q": "Describe a sound arrangement of environments for a full-stack application, from a pull request to production. Cover what is built and how often, what a preview deployment needs, where secrets live, and how database migrations relate to deploys.",
+      "reference": "The application is built once and the same artifact is promoted from preview to production, with only configuration differing, so that what was tested is what runs. Each pull request gets its own preview deployment with its own data, never production's, so a reviewer can try the change and a faulty migration harms nothing real. Secrets stay out of the repository and are supplied by the environment at run time; none may be placed in a variable that the framework exposes to the client bundle, since that publishes it. Migrations are ordered against deploys: a change the new code needs is applied before that code starts, and it must remain compatible with the old code still running, while removals wait until no running version uses them.",
+      "rubric": [
+        "Says one build is promoted with only configuration changing, because a rebuilt artifact is not the one that was tested",
+        "Says each pull request gets a preview deployment with its own data, because testing against production data risks real damage",
+        "Says secrets are kept out of the repository and out of client-exposed variables, because both places make them readable by others",
+        "Says migrations are ordered against deploys and stay compatible with the running code, because old and new versions share the schema during a rollout"
+      ]
+    }
+  ]
+}

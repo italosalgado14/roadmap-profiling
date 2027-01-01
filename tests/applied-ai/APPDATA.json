@@ -1,0 +1,161 @@
+{
+  "course": "APPDATA",
+  "label": "Application data & Postgres",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "What one row stands for, and its key",
+      "q": "A table `enrollments(id, student_id, course_id, enrolled_at)` has only the generated `id` as its key. A retried request inserts the same student into the same course a second time, and reports now count that student twice. What was missing from the design?",
+      "options": [
+        "An index on `enrolled_at`, so that the second insert could find the earlier row and skip itself",
+        "A random identifier in place of the generated number, so that a retry reuses the first row's `id`",
+        "A key stating what a row is: one student in one course, unique on `(student_id, course_id)`",
+        "A transaction around the insert, so that a request that is retried cannot be applied a second time"
+      ],
+      "answer": 2,
+      "why": "A row here means one student's enrollment in one course, and only a key on that pair makes the database refuse a second copy. A generated `id` is unique by construction and says nothing about what a row stands for. An index on a date finds rows but forbids nothing, and a transaction makes one insert atomic without making two inserts into one."
+    },
+    {
+      "concept": "Constraints are the invariants that hold under concurrency",
+      "q": "Signup code runs `SELECT` to look for the email and, when no row comes back, runs `INSERT`. There is no unique constraint. Two requests with the same email arrive together, each in its own transaction at Postgres's default level, read committed. What is the outcome?",
+      "options": [
+        "Both checks find no row and both inserts succeed, leaving two accounts with one email",
+        "The second check waits for the first transaction to commit, then finds its row and stops",
+        "The database notices that both transactions read the same range and aborts one of them",
+        "The second insert fails, since a transaction reserves the values that it has searched for"
+      ],
+      "answer": 0,
+      "why": "A plain `SELECT` takes no lock that blocks another reader or an insert, and neither transaction can see the other's uncommitted row. Both conclude the email is free and both insert. Read committed does not track what was read, so nothing is aborted; that is what serializable does. A unique constraint is checked by the database at write time and cannot be raced."
+    },
+    {
+      "concept": "The lost update",
+      "q": "An account holds 100. Request A withdraws 30 and request B withdraws 50. Each reads the balance with `SELECT`, subtracts in application code, and writes the result with `UPDATE accounts SET balance = <computed value>`. Both run at read committed and both read 100 before either writes. A's update commits first, then B's. What is the final balance?",
+      "options": [
+        "20, since the second update is applied to the row as the first update left it",
+        "70, since the second update is rejected once the row has changed underneath it",
+        "100, since two writers in conflict at this level are both rolled back together",
+        "50, since B writes a value computed from the balance that it read at the start"
+      ],
+      "answer": 3,
+      "why": "A computes 100 - 30 = 70 and writes it. B computed 100 - 50 = 50 from the balance it read earlier and writes that literal value over A's, so the result is 50 and A's withdrawal has vanished. The correct balance is 20. Read committed lets the second write proceed once the first commits; it neither rejects it nor recomputes a value the application calculated."
+    },
+    {
+      "concept": "Remedies for the lost update",
+      "q": "Two requests can each read an account balance, subtract in application code and write the result back, at Postgres's read committed level. Which change, on its own, stops one withdrawal from overwriting the other?",
+      "options": [
+        "Wrap the read and the write in one transaction, so that the two statements share a single snapshot",
+        "Let the database do the arithmetic in one statement: `UPDATE ... SET balance = balance - 30`",
+        "Read the balance twice before writing, and go ahead only when the two readings are the same",
+        "Add an index on the account id, so that the read and the write reach the row at one instant"
+      ],
+      "answer": 1,
+      "why": "A single `UPDATE` that computes from the current row is atomic: a second such statement waits for the first and then subtracts from the committed value. A transaction at read committed does not stop another request reading the same balance in between. Reading twice leaves the same gap before the write, only narrower, and an index changes speed, not correctness. A row lock taken before reading also works."
+    },
+    {
+      "concept": "Transactions are short and never wait on the network",
+      "q": "A handler opens a transaction, locks an order row, calls a payment provider over HTTP (which can take up to 30 seconds), then updates the row and commits. What is the main problem with this shape?",
+      "options": [
+        "The provider's charge is undone automatically if the transaction rolls back, which hides failures",
+        "The database rejects a transaction that stays open for longer than one statement would have taken",
+        "The row lock and a pooled connection stay held while an outside service decides how long to take",
+        "The isolation level is lowered for the rest of the transaction once it has waited on the network"
+      ],
+      "answer": 2,
+      "why": "While the transaction is open, its lock blocks other requests for that row and it occupies one of a limited number of connections. A slow provider then turns into queued requests and an exhausted pool. A rollback cannot undo an outside charge, which is a second reason to keep the call outside. The database accepts long transactions without complaint, and waiting does not change isolation."
+    },
+    {
+      "concept": "Migrations on a running system",
+      "q": "A column `name` must become `full_name`. Deploys are rolling, so for some minutes old and new application instances run against the same database. Which sequence keeps every instance working throughout?",
+      "options": [
+        "Add `full_name`, write to both and backfill, switch reads to it, then drop `name` in a later deploy",
+        "Rename the column in a single migration that runs just before the new instances begin to start up",
+        "Deploy the new code first, and rename the column once every old instance has been replaced by a new one",
+        "Rename the column inside a transaction, so that old and new code each see the name they were built for"
+      ],
+      "answer": 0,
+      "why": "During the deploy two versions of the code share one schema, so each step must work with both. Adding a column breaks nobody; dropping the old one waits until nothing reads it. A rename before the deploy breaks the old instances, and deploying first breaks the new ones, which query a column that does not exist yet. A transaction makes the rename atomic, not visible under two names."
+    },
+    {
+      "concept": "The lock a schema change takes",
+      "q": "In Postgres, adding a column needs a brief exclusive lock on the table. A reporting transaction has been reading that table for ten minutes and is still open. The migration starts and waits for its lock, with no lock timeout set. What happens to ordinary queries on the table that arrive after the migration began waiting?",
+      "options": [
+        "They run normally, since a query conflicts with an exclusive lock only once it has been granted",
+        "They run normally, and the migration is cancelled after it has waited past a short built-in limit",
+        "They fail at once with an error, since a table with a schema change pending refuses new readers",
+        "They queue behind the waiting migration, so the table is unusable until the report finishes"
+      ],
+      "answer": 3,
+      "why": "Lock requests are served in order. The migration's exclusive request waits behind the report, and every later query, even a plain read, conflicts with that pending request and waits behind it. The table is frozen for as long as the report runs, although the change itself takes milliseconds. Postgres has no lock timeout unless one is set, which is why migrations set one and retry."
+    },
+    {
+      "concept": "Column order in an index",
+      "q": "A screen lists one tenant's recent events with `WHERE tenant_id = ? AND created_at > ? ORDER BY created_at`. The table holds many tenants. Which B-tree index serves this access path best?",
+      "options": [
+        "`(created_at, tenant_id)`, since the range column narrows the search most and so should come first",
+        "`(tenant_id, created_at)`, since the equality column leads and the range is then one ordered run",
+        "One on `created_at` alone, since an index can serve only one of a query's predicates in any case",
+        "Either column order, since a composite index stores the same entries and the planner reorders them"
+      ],
+      "answer": 1,
+      "why": "A B-tree is sorted by its first column, then the second. With `tenant_id` first, one tenant's entries are contiguous and already ordered by `created_at`, so the scan reads exactly the matching rows in the order requested. With the date first, the scan walks every tenant's events in the range and filters. Column order changes which rows are adjacent, so it is not interchangeable."
+    },
+    {
+      "concept": "What an object-relational mapper hides",
+      "q": "An ORM loads a related row lazily, on first attribute access. Code fetches 100 orders with one query and then loops over them printing `order.customer.name`. Every order has a different customer, and nothing was preloaded or cached. How many queries reach the database in total?",
+      "options": [
+        "1 query",
+        "2 queries",
+        "101 queries",
+        "200 queries"
+      ],
+      "answer": 2,
+      "why": "One query loads the orders, and each of the 100 attribute accesses runs its own query for that order's customer: 1 + 100 = 101. The code looks like a field read, which is how the cost hides. Two queries is what the fix gives, by declaring that customers should be loaded with the orders. A test that counts queries catches the regression."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Constraints against checks in application code",
+      "q": "A colleague argues that constraints in the database are redundant because the application already validates everything before writing. Explain why that is wrong, using a uniqueness rule as the example, and say what the same argument implies for not-null, foreign key and check constraints.",
+      "reference": "A check in application code is a read followed by a write, and another request can act between the two. Two signups with one email both find no existing row and both insert, so the rule is broken although each request obeyed it. A unique constraint is enforced by the database at the moment of the write, across all connections, so the second insert fails whatever the timing. The application is also not the only writer: scripts, migrations, a second service and future code all bypass its validation. The same holds for not-null, foreign keys and check constraints. A column without them will sooner or later hold the value everyone assumed impossible, and every reader must then defend against it.",
+      "rubric": [
+        "Says an application check is a read followed by a write, because a concurrent request can pass the same check in between",
+        "Says a unique constraint cannot be raced, because the database enforces it at write time across every connection",
+        "Says other writers such as scripts, migrations or other services bypass application validation, because only the database sees every write",
+        "Extends the point to not-null, foreign key and check constraints, because an unconstrained column eventually holds an unexpected value"
+      ]
+    },
+    {
+      "concept": "The lost update and its remedies",
+      "q": "Describe the lost update: what two requests do, and why a transaction at the default isolation level does not prevent it. Then give the remedies and say when each fits.",
+      "reference": "Two requests read the same value, each computes a new value from what it read, and each writes. The second write replaces the first, so one change disappears with no error. Read committed, the default, guarantees only that a statement sees committed data; it does not stop a second request from reading the row between the first one's read and write. The remedies: a single atomic statement that computes from the current row, when the change can be expressed in SQL; a row lock taken before reading, such as `SELECT ... FOR UPDATE`, when logic must run between read and write; a constraint, such as a check that a balance is not negative, as a backstop; or a serializable transaction, which the database may abort and the application must retry.",
+      "rubric": [
+        "Describes two requests reading the same value and each writing a result computed from it, because the later write silently discards the earlier one",
+        "Says the default level does not prevent it, because another transaction may read the row between this one's read and its write",
+        "Names an atomic single statement and a row lock taken before the read, because each makes the second request work from the committed value",
+        "Names a constraint or a serializable transaction with retry, because the database then rejects the conflicting outcome and the application must handle the failure"
+      ]
+    },
+    {
+      "concept": "Migrations and locks on a running system",
+      "q": "A busy `users` table needs a new required column, `country`, that the new version of the application will read and write. Describe how you would roll this out without downtime, and explain the two distinct ways a careless version of this change causes an outage.",
+      "reference": "Split the change into steps that are each compatible with the code running at that moment. Add the column as nullable, which old code ignores. Deploy code that writes it. Backfill existing rows in small batches. Only when every row has a value and all code writes it, add the not-null rule, and remove anything obsolete later. One outage comes from compatibility: adding a required column, or deploying code that reads it before it exists, breaks whichever version does not match the schema during the deploy. The other comes from locking: the schema change needs an exclusive lock, and if it waits behind a long transaction, every later query queues behind it. A lock timeout with retries, and batched backfills, keep each step short.",
+      "rubric": [
+        "Gives the ordered steps add, backfill, switch and tighten or remove, because each step must work with both old and new code",
+        "Says old and new code share one schema during a deploy, because instances are replaced gradually and not all at once",
+        "Says a schema change waiting for its lock blocks every query queued after it, because lock requests are served in order behind a long transaction",
+        "Says the backfill runs in batches or the change uses a lock timeout, because one long statement or wait holds locks that stall the table"
+      ]
+    },
+    {
+      "concept": "Indexes and keyset pagination",
+      "q": "An activity feed is paged with `ORDER BY created_at DESC LIMIT 20 OFFSET n`. Page 1 is fast and page 5,000 is slow, and users sometimes see an item twice while scrolling. Explain both symptoms, describe keyset pagination, and state what it needs and what it gives up.",
+      "reference": "With an offset the database must produce and discard every row before the requested page, so page 5,000 reads 100,000 rows to return 20, and cost grows with depth. Because the offset counts positions, a row inserted at the top shifts everything down, and an item already seen appears again on the next page. Keyset pagination remembers the sort values of the last row shown and asks for rows after them, for example `WHERE (created_at, id) < (?, ?)`. With an index on those columns in that order the database seeks straight to the position, so every page costs the same and insertions do not shift it. It needs a unique tiebreaker in the ordering, and it gives up jumping to an arbitrary page number.",
+      "rubric": [
+        "Says a deep offset is slow because the database reads and throws away all the rows before the page",
+        "Says duplicates appear because new rows shift the positions that an offset counts",
+        "Describes keyset pagination as filtering on the last row's sort values with a matching index, because the database can then seek directly to that point",
+        "Says it needs a unique ordering or tiebreaker, or that it cannot jump to an arbitrary page, because the position is defined by a row and not by a number"
+      ]
+    }
+  ]
+}

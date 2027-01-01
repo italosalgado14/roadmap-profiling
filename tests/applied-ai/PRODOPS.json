@@ -1,0 +1,161 @@
+{
+  "course": "PRODOPS",
+  "label": "Operating a web product",
+  "minutes": 60,
+  "mcq": [
+    {
+      "concept": "The error budget is arithmetic",
+      "q": "The objective is that 99.9% of requests succeed, measured over the last 28 days. In those 28 days the service handled 4,000,000 requests, of which 2,500 failed. What was the error budget for the window, and how much of it is left?",
+      "options": [
+        "The budget was 400 failed requests, and it is overspent by 2,100",
+        "The budget was 4,000 failed requests, and 1,500 of them are left",
+        "The budget was 40,000 failed requests, and 37,500 of them are left",
+        "The budget was 4,000 failed requests, and 2,500 of them are left"
+      ],
+      "answer": 1,
+      "why": "The objective allows 0.1% of requests to fail: 0.001 x 4,000,000 = 4,000. With 2,500 already failed, 4,000 - 2,500 = 1,500 remain, which is 37.5% of the budget. Four hundred is 0.01% and 40,000 is 1%, both misplacing the decimal. The last option reports the amount spent as the amount remaining."
+    },
+    {
+      "concept": "An indicator is measured where the user feels it",
+      "q": "A probe requests `/health` every minute and has reported 100% for a month. During that month a bug in the payment call made a third of checkout submissions fail for two days, and nobody was alerted. Which indicator would have shown it?",
+      "options": [
+        "The share of minutes in which the `/health` probe succeeded, measured from three regions in place of one",
+        "The average CPU and memory use across the application servers, compared with the same hour a week before",
+        "The number of deploys each week that completed without anyone having to roll them back by hand",
+        "The share of checkout requests that succeeded out of all checkout requests, counted at the edge"
+      ],
+      "answer": 3,
+      "why": "An indicator is a ratio of good events to all events for something the user is trying to do, taken as close to the user as possible. A health probe answers whether a process is up, and more probe locations ask the same question. Resource use and deploy counts are properties of the system that can look normal while a user journey is failing."
+    },
+    {
+      "concept": "Burn rate",
+      "q": "Burn rate is the observed error ratio divided by the error ratio the objective allows. The objective is 99.9% success over a 28-day window, and the error ratio is holding steady at 1.4%. What is the burn rate, and how long would a full budget last at this rate?",
+      "options": [
+        "A burn rate of 14; the budget lasts 2 days",
+        "A burn rate of 1.4; the budget lasts 20 days",
+        "A burn rate of 14; the budget lasts 14 days",
+        "A burn rate of 140; the budget lasts 5 hours"
+      ],
+      "answer": 0,
+      "why": "The objective allows an error ratio of 0.1%, so the burn rate is 1.4 / 0.1 = 14. A burn rate of 1 uses the budget in exactly the window, so 14 uses it in 28 / 14 = 2 days. A rate of 1.4 treats the error percentage as the rate, and 140 compares 1.4% with 0.01%. Fourteen days halves the window instead of dividing by the rate."
+    },
+    {
+      "concept": "Error tracking: grouping, release and affected users",
+      "q": "An error tracker groups exceptions by stack trace. Today it shows two groups. Group A: 11,500 events from 3 users, first seen two months ago. Group B: 400 events from 380 users, first seen in the release deployed this morning. Which deserves attention first?",
+      "options": [
+        "Group A, because the number of events is the measure of harm and it has almost thirty times as many as group B",
+        "Group A, because an error that has survived for two months is proven to be real, while a new one may be a blip",
+        "Group B, because it reaches hundreds of users and is tied to this morning's release, which can be rolled back",
+        "Group B, because newer errors always matter more than older ones, whatever the number of users they reach"
+      ],
+      "answer": 2,
+      "why": "Raw event counts mislead: three users in a retry loop produce thousands of events. The count of affected users measures harm, and the link to a release names both the probable cause and the first remedy. Group A is a real bug for later. Newness alone is not the reason; a new error touching one user would not outrank an old one touching thousands."
+    },
+    {
+      "concept": "Alert on symptoms, not causes",
+      "q": "Four conditions are detected at 03:00. Which one should wake a person?",
+      "options": [
+        "Checkout requests are failing fast enough to use up the month's error budget in two days",
+        "CPU use on one of the six application servers has stayed above 90% for the last ten minutes",
+        "A container has restarted twice in the past hour and is reporting healthy again each time",
+        "The disk on the database host has reached 70% of its capacity and is growing slowly"
+      ],
+      "answer": 0,
+      "why": "A page should mean users are being hurt now and a person must act. Failing checkouts that burn the budget quickly are exactly that. High CPU on one server and a container that recovers may have no effect on users at all, and a disk at 70% is work for office hours. Paging on such causes trains people to ignore the pager."
+    },
+    {
+      "concept": "An LLM feature fails without throwing",
+      "q": "After a prompt change, an assistant inside your product starts citing the wrong documents. The error rate is zero, latency is normal and the error tracker is empty. What does this show about monitoring such a feature?",
+      "options": [
+        "The error tracker is misconfigured, since a correctly installed tracker reports wrong answers as exceptions",
+        "Availability and latency objectives are enough, and wrong answers are a matter for the support team to collect",
+        "The prompt change should have been deployed in a separate release, so that its errors would be grouped apart",
+        "The feature can fail while every request succeeds, so answer quality needs an indicator of its own"
+      ],
+      "answer": 3,
+      "why": "A wrong answer is a successful request: status 200, normal latency, no exception. No tracker configuration turns it into an error. Quality therefore needs its own ratio of good events to all events, for example the share of sampled answers that pass a check or the share that users rate as helpful. Leaving it to support means finding out days later. Release grouping only helps for failures that throw."
+    },
+    {
+      "concept": "Deployment and release are separate acts",
+      "q": "A new checkout flow is merged and deployed to production with its feature flag off for every user. Which statement describes the situation?",
+      "options": [
+        "It is released, since any code running on production servers is by definition available to the users of the product",
+        "It is deployed but not released: no user sees it, and it can be enabled for a small share and withdrawn without a deploy",
+        "It is neither deployed nor released, since code behind a flag that is off is removed from the build that gets shipped",
+        "It is released to everyone but inactive, so turning it off later would require a rollback of the entire deployment"
+      ],
+      "answer": 1,
+      "why": "Deployment puts code on the servers; release exposes behaviour to users. A flag separates the two, so new code can sit dark, be shown to one percent, be compared with the old path and be switched off in seconds. Flagged code is still in the build. The price is that each flag adds a path to maintain until it is removed."
+    },
+    {
+      "concept": "The migration is what makes rollback impossible",
+      "q": "Release 2 contains a migration that renames the column `name` to `full_name`, and code that reads `full_name`. The deploy tool rolls back code only; it does not reverse migrations. Release 2 turns out to be bad for an unrelated reason and you roll the code back to release 1. What happens?",
+      "options": [
+        "Release 1 runs normally, because the database keeps the old column name available as an alias after a rename",
+        "Release 1 runs normally, because a rollback of the code restores the schema that the code was built against",
+        "Release 1 fails wherever it reads `name`, because the schema no longer matches the code that was rolled back to",
+        "Release 1 runs but silently loses writes, because values for `name` are stored in a hidden copy of the column"
+      ],
+      "answer": 2,
+      "why": "After the rename there is no `name` column, so every query from the old code that names it errors, and the rollback does not restore service. A rename keeps no alias, and the stem says migrations are not reversed. Rollback stays possible only if each schema change is compatible with the previous code: add the new column, write both, move readers, and drop the old column in a later release."
+    },
+    {
+      "concept": "Performance is measured on real users at the 75th percentile",
+      "q": "Largest Contentful Paint collected from real sessions is 4.1 seconds at the 75th percentile. A laboratory run on a developer's laptop reports 1.2 seconds. Which reading is correct?",
+      "options": [
+        "The laboratory figure is the true one, since it was taken under controlled conditions and field data are mostly noise",
+        "The average real user waits 4.1 seconds, so the typical experience is about three times worse than the laboratory run",
+        "Three quarters of real page loads took longer than 4.1 seconds, so nearly every user has a slow experience on the page",
+        "A quarter of real page loads took 4.1 seconds or longer; the laboratory run describes one fast device on a fast network"
+      ],
+      "answer": 3,
+      "why": "The 75th percentile is the value that three quarters of loads beat and one quarter do not, so it describes the slower experiences without being ruled by rare extremes. It is neither the mean nor the fast majority. The laboratory run is one device and one network, useful for finding causes, but it says little about a phone on a poor connection, which is where the users are."
+    }
+  ],
+  "open": [
+    {
+      "concept": "Error budget and burn-rate alerting",
+      "q": "Explain how an objective and its error budget turn \"is the product reliable enough\" into a decision, and then how you would alert on that budget. Say why the alert looks at how fast the budget burns over a long and a short window together.",
+      "reference": "The indicator is the ratio of good events to all events for something users do. The objective is a target for that ratio over a window, and the error budget is the remainder: the failures the objective permits. While budget remains, the product is reliable enough by its own definition and the team can ship and take risks. When it is spent, feature work stops in favour of reliability. Alerting follows the same number: page when the budget burns fast enough to be gone long before the window ends. A long window shows the burn is significant and not one bad minute, so the alert is believed. A short window shows it is still happening, so the alert fires promptly and clears soon after recovery.",
+      "rubric": [
+        "Defines the budget as the failures the objective allows, derived from a ratio of good events to all events over a window",
+        "Says remaining budget permits shipping and a spent budget means stopping feature work, because the budget makes the trade explicit",
+        "Says the alert is on burn rate because it measures user harm relative to the objective and not an internal cause",
+        "Says the long window filters brief blips and the short window confirms the problem is current, so neither outage is missed nor alert distrusted"
+      ]
+    },
+    {
+      "concept": "Rollback and compatible schema changes",
+      "q": "You need to rename a column in a table that running code uses, and you want to be able to roll back the code at any moment. Describe the sequence of changes that keeps rollback possible, and explain why a single migration that renames the column breaks it.",
+      "reference": "Rollback is the first response to a bad release, and it returns the previous code to a database that has already been migrated. A one-step rename leaves that previous code querying a column that no longer exists, so rolling back makes things worse. The safe sequence keeps every schema state compatible with the code one version back. Add the new column. Deploy code that writes both columns and still reads the old one, and copy existing values across. Deploy code that reads the new column. Only when no deployed or rollback-target version uses the old column, drop it in a later release. At each step the previous code still works against the current schema.",
+      "rubric": [
+        "Says rollback returns old code to an already migrated database, so the schema must stay compatible with the previous code version",
+        "Says a one-step rename breaks rollback because the old code reads a column that is gone",
+        "Describes adding the new column and writing both, with existing data copied, before readers move",
+        "Says the old column is dropped only in a later release, once no version that could be running needs it"
+      ]
+    },
+    {
+      "concept": "An incident and its review",
+      "q": "Describe how a small team should run an incident and what it should produce afterwards. Explain why one person coordinates, why a timeline is kept, and why the written review is blameless.",
+      "reference": "During the incident one person coordinates: they decide, assign and communicate, and do not debug. Without that role everyone investigates the same thing, nobody tells users, and conflicting changes are made at once. A timeline of what was seen and done, with times, is kept as it happens, since memory rewrites the order within hours and the order is what shows how long detection and recovery took. The first aim is to restore service, usually by rolling back; the cause can wait. Afterwards a written review explains how the system allowed the failure. It is blameless because people who fear punishment hide what they did, and because \"be more careful\" changes nothing. Its output is changed systems: a new alert, a guard, a test.",
+      "rubric": [
+        "Says one person coordinates and communicates without debugging, because otherwise work is duplicated or contradictory",
+        "Says a timeline is recorded during the incident because memory is unreliable and it shows the time to detect and recover",
+        "Says the review is blameless because blame makes people conceal facts or because human error is a symptom of the system",
+        "Says the output is changes to systems such as alerts, guards or tests, and not corrected individuals"
+      ]
+    },
+    {
+      "concept": "A backup is a claim until a restore is timed",
+      "q": "A founder says: \"We take a database backup every night, so our data is safe.\" Evaluate the statement. Define recovery point and recovery time, say what the nightly schedule implies for each, and say what would turn the claim into a fact.",
+      "reference": "The statement describes a job that runs, not an ability to recover. The recovery point is how much recent data can be lost, measured back from the failure to the last usable copy. With one backup a night it can be close to 24 hours, so a failure in the evening loses the day. The recovery time is how long until the product serves users again, and the schedule says nothing about it. Both are numbers the team chooses and then pays for, for example with more frequent or continuous backups. The claim becomes a fact only through a restore drill: load the latest backup into an empty database, check the data is complete and usable, and time it. Untested backups often turn out empty or unreadable.",
+      "rubric": [
+        "Defines recovery point as the window of data that can be lost and recovery time as the time until service is restored",
+        "Says a nightly backup means up to about a day of data can be lost",
+        "Says the schedule does not tell the recovery time, and that both figures are chosen targets with a cost",
+        "Says only a timed restore into an empty database proves the backup works, because an untested backup may be unusable"
+      ]
+    }
+  ]
+}

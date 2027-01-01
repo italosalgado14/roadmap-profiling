@@ -17,7 +17,7 @@ long-form roadmap:
 
 - **Career Strategy**: the meta layer. A 5/10/15-year outlook, durable career principles, and a decision framework (primary specialization, hedge, 90-day actions, annual signals) that ties the roadmaps together.
 - **Edge AI / Physical AI**: the ML and deployment career (TensorRT, Jetson, robotics, MLOps).
-- **Applied AI / LLM engineering**: building products on foundation models (retrieval, agents, evaluation, serving). Its own path rather than an Edge AI track, because the spine is Python and backend services, not C++ and model export.
+- **Applied AI / LLM engineering**: building products on foundation models (retrieval, agents, evaluation, serving), plus a full-stack product engineering specialization for the engineer who ships a whole web product with coding agents. Its own path rather than an Edge AI track, because the spine is Python and backend services, not C++ and model export.
 - **Data Engineering & Platforms**: the data career (modeling, pipelines, lakehouse and streaming, data quality and governance, and the platforms analytics and ML build on). Split out of Edge AI, where it was the ML platform & data infra track, for the same spine-divergence reason as Applied AI.
 - **FPGA & Digital Hardware**: designing the silicon behaviour itself (digital logic, HDL, timing closure, verification, board bring-up, firmware). The supplier path: accelerators feed Edge AI, real-time execution feeds Control, and the converter and RF signal chain feeds the Quantum hardware track.
 - **Control Systems & Robotics**: the classical, model-based control career (signals and classical control, state-space, estimation/Kalman, MPC, GNC).
@@ -176,7 +176,7 @@ It also enforces the roadmap shape set in `.claude/skills/career-roadmaps/SKILL.
 reading each specialization the way a learner walks it (every spine course plus
 that track's branch courses; electives are optional and do not count):
 
-- 2 to 4 specializations per roadmap
+- 2 to 4 specializations per roadmap (Applied AI has five, a stated exception: Full-stack product engineering was added as a fifth instead of becoming a tenth roadmap)
 - 5 to 8 phases per specialization, with no empty phase in the middle of its path
 - 2 to 5 courses per phase
 - every prerequisite of a course a track takes is itself taken by that track, so no learner is sent to a course they never reach

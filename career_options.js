@@ -52,7 +52,7 @@ export const OPTIONS = [
       de: "Enterprise software and Mittelstand digitalisation projects, plus a growing startup layer around document and process automation.",
       ca: "Broad SaaS and enterprise adoption, and a dense startup scene in the major tech hubs.",
     },
-    entry: "The shortest hop for a working backend or full-stack engineer. One shipped system with a real evaluation suite is worth more than any certificate.",
+    entry: "The shortest hop for a working backend or full-stack engineer. One shipped system with a real evaluation suite is worth more than any certificate. Its Full-stack product engineering specialization is the modern full-stack profile itself, hired as product engineer, full-stack AI engineer or founding engineer.",
     fit: "Good fit if you like product velocity and treating evaluation, not training, as the hard part.",
     depth: "roadmap",
     route: "#/applied-roadmap",
